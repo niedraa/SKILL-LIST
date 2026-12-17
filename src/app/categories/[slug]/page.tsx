@@ -67,3 +67,6 @@ export default async function CategoryPage({ params }: PageProps<"/categories/[s
     </div>
   );
 }
+
+/** ISR: picks up newly approved Workshop skills within a minute. */
+export const revalidate = 60;

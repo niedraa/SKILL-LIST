@@ -1,6 +1,6 @@
 # Deploying SkillList
 
-The app is a standard Next.js 16 server. Recommended setup: **Vercel (fra1) + Neon Postgres (eu-central-1) + Stripe + Resend**. A Docker image is also provided for any container host (Railway, Fly.io, Render, a VPS).
+The app is a standard Next.js 16 server. Supported targets: **Cloudflare Workers (OpenNext)**, **Vercel (fra1)** or any **Docker** host — with Neon Postgres (eu-central-1), Stripe and Resend.
 
 ## 1. Database — Neon (done)
 
@@ -13,7 +13,7 @@ A dedicated Neon project **`skilllist`** (Postgres 17, AWS eu-central-1 / Frankf
 
 Get the connection string: Neon Console → project `skilllist` → **Connect** → branch `main`, pooled connection → copy. Use it as `DATABASE_URL`.
 
-The app detects `*.neon.tech` URLs and connects over WebSockets (`@neondatabase/serverless`), which works on serverless platforms and supports transactions. Migrations run automatically on boot; to run them yourself set `AUTO_MIGRATE=false` and run `npm run db:migrate` in your pipeline.
+The app detects `*.neon.tech` URLs and uses Neon's HTTP driver (`@neondatabase/serverless`): stateless queries that work on Workers and serverless platforms. Order fulfilment uses an atomic conditional `UPDATE … RETURNING`, so no interactive transactions are needed. Set `DATABASE_DRIVER=neon-ws` to use WebSockets on a long-running Node server. Migrations run automatically on boot; to run them yourself set `AUTO_MIGRATE=false` and run `npm run db:migrate` in your pipeline.
 
 ## 2. Environment variables
 
@@ -42,7 +42,28 @@ At boot the server refuses to start without the required variables and logs a wa
 3. Deploy. `vercel.json` pins functions to **fra1** (Frankfurt), next to the database.
 4. Add your domain, then update `NEXT_PUBLIC_SITE_URL` and redeploy.
 
-### Option B — Docker
+### Option B — Cloudflare Workers (OpenNext)
+
+The repo ships a ready `wrangler.jsonc` (Worker **`skill-list`**) and `open-next.config.ts`:
+R2 for the ISR cache (`skill-list-opennext-cache`, created automatically on first deploy) and a Durable Object tag cache for on-demand revalidation. The full E2E suite passes on the Workers runtime against Neon.
+
+**Workers Builds settings** (Worker → Settings → Build):
+
+| Setting | Value |
+|---|---|
+| Build command | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Non-production branch deploy command | `npx opennextjs-cloudflare upload` |
+| Build variables | `NEXT_PUBLIC_SITE_URL=https://your-domain` (inlined at build time) |
+
+**Runtime secrets** (Worker → Settings → Variables and Secrets, type *Secret*): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `ADMIN_EMAILS` (plain text is fine), and when ready `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`.
+`wrangler.jsonc` sets `AUTO_MIGRATE=false` (Workers have no filesystem) and `keep_vars: true` so dashboard variables survive deploys — run `npm run db:migrate` against Neon whenever `drizzle/` changes.
+
+Local preview of the Worker: copy `.dev.vars.example` to `.dev.vars`, then `npm run cf:preview`.
+
+> The worker name in `wrangler.jsonc` and in the `WORKER_SELF_REFERENCE` service binding must both match the Worker's name in the dashboard.
+
+### Option C — Docker
 ```bash
 docker build --build-arg NEXT_PUBLIC_SITE_URL=https://your-domain.com -t skilllist .
 docker run -p 3000:3000 --env-file .env.production skilllist

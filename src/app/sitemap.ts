@@ -18,3 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...skills.map((s) => ({ url: `${site.url}/skills/${s.slug}`, lastModified: s.publishedAt, changeFrequency: "monthly" as const, priority: 0.9 })),
   ];
 }
+
+/** ISR: picks up newly approved Workshop skills within a minute. */
+export const revalidate = 60;

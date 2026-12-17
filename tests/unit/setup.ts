@@ -6,4 +6,6 @@ vi.mock("next/cache", () => ({
   revalidateTag: () => {},
   updateTag: () => {},
   refresh: () => {},
+  // Passthrough: tests exercise the real query, not the cache layer.
+  unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }));

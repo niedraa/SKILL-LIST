@@ -57,3 +57,6 @@ export default async function Home() {
     </div>
   );
 }
+
+/** ISR: picks up newly approved Workshop skills within a minute. */
+export const revalidate = 60;

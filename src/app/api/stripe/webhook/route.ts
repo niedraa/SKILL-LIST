@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { getStripe, handleStripeEvent } from "@/lib/payments";
 
 export async function POST(req: Request) {
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
   const stripe = await getStripe();
   let event;
   try {
-    event = await stripe.webhooks.constructEventAsync(raw, sig, secret);
+    event = await stripe.webhooks.constructEventAsync(raw, sig, secret, undefined, Stripe.createSubtleCryptoProvider());
   } catch {
     return new Response("Invalid signature", { status: 400 });
   }

@@ -45,3 +45,6 @@ export default async function CollectionPage({ params }: PageProps<"/collections
     </div>
   );
 }
+
+/** ISR: picks up newly approved Workshop skills within a minute. */
+export const revalidate = 60;

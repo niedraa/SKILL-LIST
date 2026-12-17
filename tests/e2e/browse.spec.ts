@@ -99,8 +99,8 @@ test("security headers are set", async ({ request }) => {
 });
 
 test("404 page", async ({ page }) => {
-  // With Cache Components the shell streams with 200; Next marks the page noindex instead.
-  await page.goto("/skills/this-does-not-exist");
+  const res = await page.goto("/skills/this-does-not-exist");
+  expect(res?.status()).toBe(404);
   await expect(page.getByText("This page wandered off")).toBeVisible();
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
 });

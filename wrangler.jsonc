@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard (Workers Builds deploys to it).
+  "name": "skill-list",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference used by OpenNext for caching; the service MUST equal "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "skill-list"
+    }
+  ],
+  "r2_buckets": [
+    {
+      // ISR / prerender cache. Wrangler creates the bucket on first deploy if it doesn't exist.
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "skill-list-opennext-cache"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      // Tag cache for on-demand revalidation (see open-next.config.ts).
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOShardedTagCache"] }],
+  "vars": {
+    // Workers have no filesystem: run `npm run db:migrate` against Neon instead of migrating on boot.
+    "AUTO_MIGRATE": "false"
+  },
+  // Keep variables set in the Cloudflare dashboard across deploys (secrets are always kept).
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { officialSkills } from "@/content/skills";
 import { categories } from "@/content/categories";
 import type { CategorySlug } from "@/content/types";
@@ -19,10 +19,9 @@ export function isOfficialSlug(slug: string) {
 }
 
 /** Approved community skills from the Workshop. Never touches the DB during `next build`. */
-export async function getCommunitySkills(): Promise<Skill[]> {
-  "use cache";
-  cacheTag(COMMUNITY_TAG);
-  cacheLife("minutes");
+export const getCommunitySkills = unstable_cache(loadCommunitySkills, [COMMUNITY_TAG], { tags: [COMMUNITY_TAG], revalidate: 60 });
+
+async function loadCommunitySkills(): Promise<Skill[]> {
   if (process.env.NEXT_PHASE === "phase-production-build" || process.env.SKIP_DB_AT_BUILD === "true") return [];
   try {
     const { getDb, schema } = await import("./db");

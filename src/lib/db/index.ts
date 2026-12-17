@@ -8,6 +8,12 @@ export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const MIGRATIONS = join(process.cwd(), "drizzle");
 
+/** Cloudflare Workers (OpenNext): no filesystem, no long-lived sockets shared across requests. */
+export const isWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+
+/** Migrations read SQL files from disk, which Workers can't do — run `npm run db:migrate` in CI instead. */
+const autoMigrate = () => process.env.AUTO_MIGRATE !== "false" && !isWorkers;
+
 declare global {
   var __skilllistDb: Promise<DB> | undefined;
 }
@@ -15,17 +21,32 @@ declare global {
 async function create(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   const isPostgres = !!url && /^postgres(ql)?:\/\//.test(url);
-  const driver = process.env.DATABASE_DRIVER ?? (isPostgres && /\.neon\.tech([:/]|$)/.test(new URL(url!).host) ? "neon" : "postgres");
+  const isNeon = isPostgres && /\.neon\.tech([:/]|$)/.test(new URL(url!).host);
+  const driver = process.env.DATABASE_DRIVER ?? (isNeon ? "neon-http" : "postgres");
 
-  if (isPostgres && driver === "neon") {
-    // Neon over WebSockets: works on serverless platforms and supports interactive transactions.
+  if (!isPostgres && isWorkers) throw new Error("DATABASE_URL (postgres://…) is required on Cloudflare Workers");
+
+  if (isPostgres && driver === "neon-http") {
+    // Neon over HTTPS: stateless per query — safe on Workers and serverless, no pool to manage.
+    const { neon } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-http");
+    const db = drizzle(neon(url!), { schema });
+    if (autoMigrate()) {
+      const { migrate } = await import("drizzle-orm/neon-http/migrator");
+      await migrate(db, { migrationsFolder: MIGRATIONS });
+    }
+    return db as unknown as DB;
+  }
+
+  if (isPostgres && driver === "neon-ws") {
+    // Neon over WebSockets (long-running Node servers only).
     const { Pool, neonConfig } = await import("@neondatabase/serverless");
     const { drizzle } = await import("drizzle-orm/neon-serverless");
     const { default: ws } = await import("ws");
     neonConfig.webSocketConstructor = ws;
     const pool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_SIZE ?? 5) });
     const db = drizzle(pool, { schema });
-    if (process.env.AUTO_MIGRATE !== "false") {
+    if (autoMigrate()) {
       const { migrate } = await import("drizzle-orm/neon-serverless/migrator");
       await migrate(db, { migrationsFolder: MIGRATIONS });
     }
@@ -37,7 +58,7 @@ async function create(): Promise<DB> {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const client = postgres(url, { max: Number(process.env.DATABASE_POOL_SIZE ?? 5), prepare: false });
     const db = drizzle(client, { schema });
-    if (process.env.AUTO_MIGRATE !== "false") {
+    if (autoMigrate()) {
       const { migrate } = await import("drizzle-orm/postgres-js/migrator");
       await migrate(db, { migrationsFolder: MIGRATIONS });
     }

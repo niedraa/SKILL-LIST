@@ -13,14 +13,10 @@ const folder = join(process.cwd(), "drizzle");
 
 async function main() {
   if (/\.neon\.tech([:/]|$)/.test(new URL(url!).host) && process.env.DATABASE_DRIVER !== "postgres") {
-    const { Pool, neonConfig } = await import("@neondatabase/serverless");
-    const { drizzle } = await import("drizzle-orm/neon-serverless");
-    const { migrate } = await import("drizzle-orm/neon-serverless/migrator");
-    const { default: ws } = await import("ws");
-    neonConfig.webSocketConstructor = ws;
-    const pool = new Pool({ connectionString: url });
-    await migrate(drizzle(pool), { migrationsFolder: folder });
-    await pool.end();
+    const { neon } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-http");
+    const { migrate } = await import("drizzle-orm/neon-http/migrator");
+    await migrate(drizzle(neon(url!)), { migrationsFolder: folder });
   } else {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");

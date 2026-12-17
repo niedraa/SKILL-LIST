@@ -23,7 +23,8 @@ export async function getStripe(): Promise<Stripe> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not configured");
   const { default: StripeCtor } = await import("stripe");
-  stripeClient = new StripeCtor(key, { appInfo: { name: site.name } });
+  // Fetch + WebCrypto work everywhere (Node, Vercel, Cloudflare Workers).
+  stripeClient = new StripeCtor(key, { appInfo: { name: site.name }, httpClient: StripeCtor.createFetchHttpClient() });
   return stripeClient;
 }
 
@@ -103,19 +104,20 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
 /** Idempotently marks an order paid and grants the purchased skills. */
 export async function fulfillOrder(orderId: string): Promise<boolean> {
   const db = await getDb();
-  const granted = await db.transaction(async (tx) => {
-    const [o] = await tx.select().from(schema.order).where(eq(schema.order.id, orderId)).for("update");
-    if (!o) return null;
-    if (o.status === "paid") return null;
-    await tx.update(schema.order).set({ status: "paid", paidAt: new Date() }).where(eq(schema.order.id, orderId));
-    const per = Math.round(o.totalCents / Math.max(1, o.items.length));
-    if (o.items.length)
-      await tx
-        .insert(schema.purchase)
-        .values(o.items.map((slug) => ({ userId: o.userId, skillSlug: slug, orderId: o.id, priceCents: per })))
-        .onConflictDoNothing();
-    return o;
-  });
+  // Atomic claim: only one caller can flip pending/failed → paid (no interactive transaction needed,
+  // which keeps this working on HTTP database drivers and edge runtimes).
+  const [granted] = await db
+    .update(schema.order)
+    .set({ status: "paid", paidAt: new Date() })
+    .where(and(eq(schema.order.id, orderId), inArray(schema.order.status, ["pending", "failed"])))
+    .returning();
+  if (granted?.items.length) {
+    const per = Math.round(granted.totalCents / Math.max(1, granted.items.length));
+    await db
+      .insert(schema.purchase)
+      .values(granted.items.map((slug) => ({ userId: granted.userId, skillSlug: slug, orderId: granted.id, priceCents: per })))
+      .onConflictDoNothing();
+  }
   if (!granted) return false;
   try {
     revalidateTag(STATS_TAG, { expire: 0 });

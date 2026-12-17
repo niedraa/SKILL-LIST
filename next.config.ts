@@ -27,8 +27,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Classic caching model (ISR + unstable_cache): fully supported by OpenNext on Cloudflare Workers,
+  // where Cache Components / PPR are not supported yet.
+  cacheComponents: false,
   reactStrictMode: true,
   poweredByHeader: false,
   // Self-contained server bundle for Docker / VPS (Vercel ignores this).
