@@ -7,6 +7,12 @@ test("guest cart → sign up → checkout → library → download → review �
   const title = (await firstCard.getByRole("heading").innerText()).trim();
   await firstCard.getByRole("button", { name: /Add .* to cart/ }).click();
   await expect(page.getByTestId("cart-count")).toHaveText("1");
+  // Adding opens the cart drawer with the item in it
+  const drawer = page.getByTestId("cart-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText(title).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
 
   // Wishlist (from a skill page)
   await page.getByTestId("skill-card").nth(1).getByRole("link").first().click();

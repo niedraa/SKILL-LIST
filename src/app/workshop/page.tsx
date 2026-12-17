@@ -44,17 +44,17 @@ export default function WorkshopPage() {
         <MySkills />
       </Suspense>
 
-      <section className="mt-20">
+      <section className="reveal mt-20">
         <h2 className="border-b border-fg pb-3 text-lg font-medium tracking-[-0.02em]">From idea to income</h2>
-        <ol className="grid gap-px border-b border-border bg-border md:grid-cols-4">
+        <ol className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { t: "Write", d: "Start from a proven template or import your SKILL.md. Attach scripts, templates and references." },
             { t: "Lint & preview", d: "Live quality score, best-practice checks, secret-leak detection and a listing preview." },
             { t: "Submit", d: "Reviewers test your skill on real tasks and reply within 48 hours." },
             { t: "Earn", d: `Every sale pays you ${formatPrice(Math.round(PRICE_CENTS * CREATOR_SHARE))} (${Math.round(CREATOR_SHARE * 100)}%). Monthly payouts.` },
           ].map((s, i) => (
-            <li key={s.t} className="bg-bg py-6 md:px-5 md:first:pl-0">
-              <div className="meta">{String(i + 1).padStart(2, "0")}</div>
+            <li key={s.t} className="lift reveal border border-border bg-bg-elev p-5" style={{ "--i": i } as React.CSSProperties}>
+              <div className="font-display text-3xl text-muted">{String(i + 1).padStart(2, "0")}</div>
               <h3 className="mt-3 text-lg font-medium tracking-tight">{s.t}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{s.d}</p>
             </li>
@@ -62,7 +62,7 @@ export default function WorkshopPage() {
         </ol>
       </section>
 
-      <section className="mt-16 grid gap-12 md:grid-cols-2">
+      <section className="reveal mt-16 grid gap-12 md:grid-cols-2">
         <div>
           <h3 className="meta text-fg">Review guidelines</h3>
           <ul className="mt-4 divide-y divide-border border-y border-border text-[15px]">

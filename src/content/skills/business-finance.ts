@@ -95,6 +95,22 @@ Then: Headline-only storyline (numbered list), Investor Q&A (10 questions), Teas
 - [ ] Traction chart is honest (axis from zero, time on x).
 - [ ] Team slide shows why this team wins, not just CVs.
 
+## Example
+Input: "Seed, raising $2.5M on a post-money SAFE. B2B SaaS that audits freight invoices for mid-size shippers. 40k MRR, up from 22k six months ago, 31 customers, no churned logos yet, founders ran carrier billing at a 3PL."
+
+Expected start of output:
+- Spine: **traction-led** (MRR above 20k with roughly 10% monthly growth), team pulled forward to slide 4 because the domain proof is unusual.
+- Headline storyline:
+  1. Freightly catches the invoice errors that cost shippers [X]% of freight spend — raising $2.5M seed.
+  2. 40k MRR, up 82% in six months, with zero logo churn.
+  3. Mid-size shippers overpay carriers because nobody checks 2,000 invoices a month by hand.
+  4. We ran carrier billing at a 3PL and know where the errors hide.
+  5. ...
+- Slide 2 evidence: "MRR by month, Jan-Jun, y-axis from 0; callouts on two largest new logos. Evidence: Stripe export, June 30. Zero churn is over a short window: say 'since launch, 7 months'."
+- Data gap flagged: "[X]% of freight spend" has no source yet — MISSING, ask founder for audit results across current customers (median recovered amount as % of audited spend).
+
+Technique worth copying: test the **why now** slide by naming the dated change (a regulation, an API, a price drop) and asking "could a team have built this in 2019?" If the answer is yes, the slide is weak and should be cut or merged into the problem slide.
+
 ## Pitfalls to avoid
 - Vanity metrics (signups, pageviews) presented as traction without activation or revenue.
 - Invented market numbers. If a figure is unknown, leave a marked placeholder; never fabricate.
@@ -199,6 +215,7 @@ If the user has historical financials, use the last 2-3 years to calibrate ratio
    - Cash comes ONLY from the cash flow statement.
 5. **Cash flow statement (indirect):** Net income + D&A - increase in receivables - increase in inventory + increase in payables = CFO. CFI = -capex. CFF = equity raised - debt repaid - dividends. Ending cash = opening cash + net change.
 6. **Balance check:** Total assets - (total liabilities + equity) per period. It must be exactly 0. If not, debug in this order: (a) a balance sheet item that changes without a cash flow line, (b) a sign error on working capital changes, (c) opening balance sheet not balanced, (d) interest computed on closing debt creating circularity.
+   **Read the size of the error.** Compare the imbalance in the first broken period with every line item for that period: if it equals one item, that item is missing from the cash flow; if it equals twice an item, that item has the wrong sign. If the imbalance is constant in every period, the opening balance sheet is off; if it grows each period, a recurring flow is missing and accumulating.
 7. **Avoid circular references.** Compute interest on opening debt (or average with iterative calc explicitly enabled and flagged). Default: opening balance.
 8. **Sanity-check outputs:** gross margin within the industry range the user gives, cash never negative without a financing line (flag the month or year cash goes below zero and compute the funding need), DSO and DPO plausible for the business type.
 9. **Scenarios:** add Base / Upside / Downside growth and margin rows and a selector cell using CHOOSE or INDEX, only after the base model balances.
@@ -224,6 +241,17 @@ If the user has historical financials, use the last 2-3 years to calibrate ratio
 - [ ] Cash on balance sheet links to cash flow ending cash.
 - [ ] Tax never negative unless an NOL policy is explicit.
 - [ ] Units and currency labeled.
+
+## Example
+Input: "5-year model for a DTC coffee brand, 1.2M revenue this year, growing about 35% then slowing, 42% COGS, we hold 75 days of inventory, 300k loan at 6%."
+
+Expected start of output:
+1. Generator run with \`--revenue 1200000 --years 5\`, then Assumptions edited: growth 35/30/25/20%, COGS 42%, DIO 75, DSO 5 (card payments settle in days, not 45 as in B2B), DPO 30, debt 300k at 6% with 60k annual repayment.
+2. Key outputs table: revenue, gross margin %, EBITDA, net income, ending cash, funding need per year.
+3. Finding stated in plain English: "Inventory at 75 days absorbs [amount from the model] of cash by year 3. Cash bottoms out in year [n] at [amount]; every 15 days of inventory you cut frees roughly COGS x 15 / 365 of cash."
+4. Top sensitivities: growth rate, COGS %, DIO.
+
+If the user's own model is off by 48,000 in year 3 only, and year 3 capex is 48,000, capex was never added to PP&E or never deducted in investing cash flow: go straight to that line.
 
 ## Pitfalls to avoid
 - Plugging cash or equity to force a balance. Find the real error.
@@ -493,7 +521,7 @@ Turn raw subscription data into a correct MRR bridge and retention metrics, then
 - **Gross revenue retention (GRR)** = (start MRR - contraction - churned) / start MRR, over a cohort of customers present at the start.
 - **Net revenue retention (NRR)** = (start MRR + expansion - contraction - churned) / start MRR, same cohort, excluding new customers. Report monthly and trailing-12-month (compound the same cohort over 12 months, do not multiply monthly averages naively unless stated as an approximation).
 - **ARPA** = MRR / active customers.
-- **LTV** = ARPA x gross margin % / monthly revenue churn rate. If churn is below 1% per month, cap the lifetime at 5 years and say so; uncapped LTVs are misleading.
+- **LTV** = ARPA x gross margin % / monthly revenue churn rate. If the implied lifetime (1 / churn) exceeds 60 months, i.e. monthly churn below about 1.7%, cap the lifetime at 5 years and say so; uncapped LTVs are misleading.
 - **CAC** = sales and marketing spend in period / new customers in period (use a one-month lag if the sales cycle is longer than 30 days).
 - **CAC payback (months)** = CAC / (ARPA of new customers x gross margin %).
 
@@ -534,6 +562,18 @@ CAC: X | Payback: X months | LTV: X | LTV/CAC: X
 - [ ] NRR excludes new customers.
 - [ ] LTV churn input is revenue churn or logo churn, stated explicitly.
 - [ ] No benchmark presented as a statistic without a source.
+
+## Example
+Input: "Is my LTV/CAC healthy? CAC is 1,800 and ARPA is 120/month at 82% gross margin." Churn is missing, so ask for it or compute it from the export; here the user answers "about 2.5% of MRR churns per month, net of expansion it's 1%."
+
+Expected start of output:
+- Monthly contribution per account = 120 x 0.82 = 98.40.
+- CAC payback = 1,800 / 98.40 = **18.3 months**: long for a self-serve SMB motion, acceptable only with annual prepayment or an enterprise motion.
+- LTV on gross revenue churn = 98.40 / 0.025 = 3,936, so **LTV/CAC = 2.2**. On net churn (1%) the implied lifetime is 100 months, above the 60-month cap, so LTV = 98.40 x 60 = 5,904 and LTV/CAC = 3.3.
+- Verdict: "Healthy only if expansion holds. Report the gross-churn version as the base case and the net version as upside; say which one the board deck uses."
+- Levers ranked: (1) cut gross churn (each 0.5 point less raises LTV by about 25%), (2) push annual plans to fund the 18-month payback, (3) raise ARPA via the tier with the most expansion.
+
+Technique: when LTV/CAC looks great but payback is long, trust payback. It measures cash at risk today; LTV depends on a churn rate that small, young cohorts cannot yet prove.
 
 ## Pitfalls to avoid
 - Counting annual prepayments as MRR in the payment month (creates fake spikes).
@@ -649,11 +689,11 @@ if __name__ == "__main__":
     category: "business-finance",
     tagline: "Pick the right value metric, tiers and price points — with a test plan instead of a guess.",
     description: "Designs or revises pricing and packaging for SaaS and digital products: value metric selection, good-better-best tiers, feature fencing, price points anchored on willingness-to-pay research (Van Westendorp, competitor anchors), discount and annual-plan policy, and a rollout plan for existing customers. Use when the user asks how to price a product, restructure plans, raise prices, design a pricing page, or choose between per-seat and usage-based pricing.",
-    tools: ["Stripe", "Paddle", "Typeform", "Google Sheets", "Notion"],
+    tools: ["Stripe", "Paddle", "Typeform", "Google Sheets", "Notion", "Python"],
     tags: ["pricing", "packaging", "saas", "monetization", "willingness to pay"],
     level: "intermediate",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Value metric recommendation with rationale", "Three-tier packaging matrix with feature fences", "Price points with anchors and annual discount policy", "Van Westendorp survey script and analysis method", "Grandfathering and price-increase rollout plan"],
+    outcomes: ["Value metric recommendation with rationale", "Three-tier packaging matrix with feature fences", "Price points with anchors and annual discount policy", "Van Westendorp survey plus a Python analyser for acceptable price ranges per segment", "Grandfathering and price-increase rollout plan"],
     examplePrompts: ["How should I price my AI meeting notes tool? Per seat or per minute?", "Design Starter / Pro / Business tiers for my project management SaaS.", "I want to raise prices 30% — how do I roll it out without losing customers?"],
     publishedAt: "2026-03-02",
     body: `# SaaS Pricing Strategy Designer
@@ -692,7 +732,11 @@ Pricing is the highest-leverage growth lever most companies under-manage. Produc
    - Tier ratios: middle tier commonly 2-3x the entry tier; top tier 2-3x middle. The middle tier should be the obvious choice for the target segment.
    - Use charm or round prices consistently (19/49/99 or 20/50/100), not mixed.
    - Check gross margin per tier at the 90th-percentile heavy user.
-5. **Validate willingness to pay.** Provide a Van Westendorp survey (four questions: too cheap, a bargain/cheap, getting expensive, too expensive) for 30+ respondents per segment, and explain the analysis: plot cumulative distributions; the range between the "too cheap"/"expensive" and "cheap"/"too expensive" intersections is the acceptable range. Complement with 5-10 customer interviews about budget and alternatives.
+5. **Validate willingness to pay.** Provide a Van Westendorp survey (four questions: too cheap, a bargain/cheap, getting expensive, too expensive) for 30+ respondents per segment, and explain the analysis: plot cumulative distributions; the range between the "too cheap"/"expensive" and "cheap"/"too expensive" intersections is the acceptable range. Run the bundled analyser on the survey export (one row per respondent; inconsistent answers are dropped and counted):
+   \`\`\`bash
+   python scripts/van_westendorp.py --input wtp.csv --segment segment --out curves.csv
+   \`\`\`
+   Compare segments: if the acceptable ranges of two segments barely overlap, that is evidence for separate tiers rather than one compromise price. Complement with 5-10 customer interviews about budget and alternatives, and treat survey answers as an upper bound: stated willingness to pay usually exceeds what people actually pay, so confirm with a live test (new-visitor price split or a price on a waitlist page).
 6. **Policy.** Annual discount (commonly about 15-20%, equivalent to roughly two months free), nonprofit/education discounts, discount approval limits for sales (e.g. reps up to 10%, manager up to 20%, above requires founder), free tier vs free trial decision (free tier only when the product has network or viral effects or very low marginal cost).
 7. **Price increase rollout** (if changing existing prices): grandfather existing customers for a defined period (e.g. 6-12 months) or until renewal, give 30-60 days written notice, explain what improved, offer annual lock-in at the old price as a conversion lever, and monitor churn and downgrades weekly for 90 days. Check contract terms for notice requirements.
 8. **Pricing page.** Highlight the recommended tier, show annual/monthly toggle with savings stated, list 3-5 differentiators per tier, put FAQ on billing, cancellation and overages under the table, and include a clear enterprise CTA.
@@ -712,6 +756,20 @@ Pricing is the highest-leverage growth lever most companies under-manage. Produc
 - [ ] Competitor prices marked "verify current" with date checked.
 - [ ] Price changes respect existing contract notice terms.
 
+## Example
+Input: "How should I price my AI meeting notes tool? Per seat or per minute? Inference costs us about 0.6 cents per transcribed minute; heavy users record 2,500 minutes a month."
+
+Expected start of output:
+| Metric | Value alignment | Grows with success | Predictable | Tracks cost | Total |
+|---|---|---|---|---|---|
+| Per seat | 4 | 3 | 5 | 2 | 14 |
+| Per minute | 3 | 4 | 2 | 5 | 14 |
+| Seat + included minutes + overage | 4 | 4 | 4 | 4 | **16** |
+
+Recommendation: hybrid. Team tier at [price] per seat includes 1,000 minutes per seat per month; overage billed per 100 minutes. Margin check at the 90th-percentile user: 2,500 minutes x 0.006 = 15 of inference cost per seat, so the seat price must stay well above 15 plus hosting and support for that user to stay profitable; prices are hypotheses until the Van Westendorp survey and a live test confirm them.
+
+Technique: put the overage price on the pricing page even if few customers will hit it. It anchors the included allowance as valuable and removes the fear of surprise bills that blocks purchase.
+
 ## Pitfalls to avoid
 - Pricing on cost-plus alone for software.
 - Too many tiers (more than four self-serve choices causes decision paralysis).
@@ -721,6 +779,108 @@ Pricing is the highest-leverage growth lever most companies under-manage. Produc
 
 Remind the user that consumer protection, VAT display and auto-renewal rules differ by country; have the pricing page and terms reviewed before launch.`,
     files: [
+      { path: "scripts/van_westendorp.py", content: `"""Van Westendorp Price Sensitivity Meter from survey responses.
+
+Input CSV: one row per respondent with four price answers (same currency, same billing period):
+    too_cheap, cheap, expensive, too_expensive
+(column names configurable). Optional segment column to analyse each segment separately.
+
+Usage:
+    python van_westendorp.py --input wtp.csv
+    python van_westendorp.py --input wtp.csv --segment segment --out curves.csv
+"""
+import argparse
+
+import numpy as np
+import pandas as pd
+
+
+def clean(df):
+    cols = ["too_cheap", "cheap", "expensive", "too_expensive"]
+    df = df.dropna(subset=cols).copy()
+    for c in cols:
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+    df = df.dropna(subset=cols)
+    ok = (df["too_cheap"] <= df["cheap"]) & (df["cheap"] <= df["expensive"]) & (df["expensive"] <= df["too_expensive"])
+    return df[ok], int((~ok).sum())
+
+
+def curves(df, points=400):
+    lo = df[["too_cheap", "cheap", "expensive", "too_expensive"]].min().min()
+    hi = df[["too_cheap", "cheap", "expensive", "too_expensive"]].max().max()
+    grid = np.linspace(lo, hi, points)
+    n = len(df)
+    out = pd.DataFrame({"price": grid})
+    # Descending curves: share who find price P too cheap / cheap (their threshold is at or above P)
+    out["too_cheap"] = [(df["too_cheap"] >= p).sum() / n for p in grid]
+    out["cheap"] = [(df["cheap"] >= p).sum() / n for p in grid]
+    # Ascending curves: share who find price P expensive / too expensive (their threshold is at or below P)
+    out["expensive"] = [(df["expensive"] <= p).sum() / n for p in grid]
+    out["too_expensive"] = [(df["too_expensive"] <= p).sum() / n for p in grid]
+    return out
+
+
+def crossing(c, falling, rising):
+    diff = (c[falling] - c[rising]).to_numpy()
+    price = c["price"].to_numpy()
+    for i in range(1, len(diff)):
+        if diff[i - 1] > 0 and diff[i] <= 0:
+            d0, d1 = diff[i - 1], diff[i]
+            t = d0 / (d0 - d1) if d0 != d1 else 0
+            return float(price[i - 1] + t * (price[i] - price[i - 1]))
+    return None
+
+
+def analyse(df, label):
+    clean_df, dropped = clean(df)
+    print(f"\\n== {label}: {len(clean_df)} valid responses ({dropped} inconsistent dropped)")
+    if len(clean_df) < 30:
+        print("   WARNING: fewer than 30 valid responses; treat the range as directional only.")
+    if clean_df.empty:
+        return None
+    c = curves(clean_df)
+    pmc = crossing(c, "too_cheap", "expensive")
+    pme = crossing(c, "cheap", "too_expensive")
+    opp = crossing(c, "too_cheap", "too_expensive")
+    ipp = crossing(c, "cheap", "expensive")
+    fmt = lambda x: "n/a" if x is None else f"{x:,.2f}"
+    print(f"   Point of marginal cheapness (PMC):      {fmt(pmc)}")
+    print(f"   Optimal price point (OPP):              {fmt(opp)}")
+    print(f"   Indifference price point (IPP):         {fmt(ipp)}")
+    print(f"   Point of marginal expensiveness (PME):  {fmt(pme)}")
+    if pmc is not None and pme is not None:
+        print(f"   Acceptable price range: {fmt(pmc)} to {fmt(pme)}")
+    print("   Median answers: " + ", ".join(f"{k}={clean_df[k].median():,.2f}" for k in ["too_cheap", "cheap", "expensive", "too_expensive"]))
+    c.insert(0, "segment", label)
+    return c
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--too-cheap", default="too_cheap")
+    ap.add_argument("--cheap", default="cheap")
+    ap.add_argument("--expensive", default="expensive")
+    ap.add_argument("--too-expensive", default="too_expensive")
+    ap.add_argument("--segment", help="optional column to split results by segment")
+    ap.add_argument("--out", help="optional CSV of the four cumulative curves (for charting)")
+    a = ap.parse_args()
+    raw = pd.read_csv(a.input).rename(columns={a.too_cheap: "too_cheap", a.cheap: "cheap",
+                                               a.expensive: "expensive", a.too_expensive: "too_expensive"})
+    results = []
+    if a.segment:
+        for seg, part in raw.groupby(a.segment):
+            results.append(analyse(part, str(seg)))
+    results.append(analyse(raw, "all respondents"))
+    if a.out:
+        pd.concat([r for r in results if r is not None]).to_csv(a.out, index=False)
+        print(f"\\nWrote {a.out}")
+    print("\\nStated-preference data overstates real willingness to pay; validate with live price tests.")
+
+
+if __name__ == "__main__":
+    main()
+` },
       { path: "templates/packaging-matrix.md", content: `# Packaging Matrix
 
 | | Solo | Team (recommended) | Business | Enterprise |
@@ -763,6 +923,14 @@ Remind the user that consumer protection, VAT display and auto-renewal rules dif
     body: `# TAM/SAM/SOM Market Sizing
 
 Size a market so that a skeptical reader can audit every number. The output is a formula, not a headline: number of buyers x price x frequency, with each input sourced or explicitly labeled as an assumption.
+
+## When to use
+- A market slide for a pitch deck, business plan, grant or board memo.
+- Checking whether a niche can support a venture-scale or a lifestyle business before building.
+- Auditing someone else's TAM claim ("we claim a $40B TAM" usually means a top-down industry number).
+- Choosing between segments or countries to enter first (compare SAMs built the same way).
+
+Do not use for demand forecasting of a specific product launch (use a funnel or sales-capacity forecast) or for valuation.
 
 ## Definitions
 - **TAM (total addressable market):** annual revenue if every potential buyer of this category, everywhere, bought your type of solution at a realistic price.
@@ -818,6 +986,26 @@ SOM = [capacity logic] = X ([share]% of SAM by [year])
 - [ ] SOM is tied to a time frame and capacity logic.
 - [ ] Sensitivity range shown.
 - [ ] No fabricated report citations. If you cannot access a source, say so.
+
+## Example
+Input: "Size the market for scheduling software for independent physiotherapists in Europe. We plan 49 EUR per practitioner per month."
+
+Expected start of output:
+- Buyer definition: independent physiotherapy practices with 1-10 practitioners; unit sold = practitioner seat; price = 49 x 12 = 588 EUR per seat per year.
+- Inputs log:
+
+| Input | Value | Source / assumption | Year | Confidence |
+|---|---|---|---|---|
+| Practising physiotherapists, EU-27 | [N] | Eurostat health personnel statistics (physiotherapists) — look up and cite | [year] | H |
+| Share working in independent practice | [x]% | National association surveys for FR/DE/ES; assumption for others | [year] | M |
+| Seats already on a competitor or on no software | [y]% | Assumption; validate in 20 discovery calls | — | L |
+| Serviceable countries now | FR, BE, CH (French-language product) | Product scope | — | H |
+
+- Calculation shown as formulas with the placeholders, then computed once the user or a browsing agent fills the counts. Do not fill [N] from memory.
+- SOM from capacity: "2 sales reps x 15 practices per month x 2.5 seats x 36 months = 2,700 seats = about 1.6M EUR ARR by year 3", then expressed as a share of SAM to sanity-check it.
+- Key research gap: the independent-practice share has Medium confidence and drives SAM linearly; it is the first number to validate.
+
+Technique: build SAM per country as a small table (count x share x price) rather than one multiplication. It shows which country carries the number, and the entry-order decision often falls out of the table.
 
 ## Pitfalls to avoid
 - Double counting buyers across segments.
@@ -908,7 +1096,7 @@ A good update is short, consistent, numerical and honest. Investors read dozens;
 6. What help they need: intros, hires, advice, customers.
 
 ## Workflow
-1. **Compute numbers first.** Month-over-month change as both absolute and %. Runway = cash / average net monthly burn over the last 3 months (state the basis). If the company is profitable, say "default alive" and omit runway. Double-check arithmetic; investors notice.
+1. **Compute numbers first.** Month-over-month change as both absolute and %. Runway = cash / average net monthly burn over the last 3 months (state the basis). If burn is rising month over month, also compute runway on the latest month's burn and report the shorter figure; a 3-month average hides acceleration. If the company is profitable, say "default alive" and omit runway. Double-check arithmetic; investors notice.
 2. **Write the TL;DR** in 2-3 sentences: the single most important thing this month, the trajectory, and the top ask.
 3. **KPI table** with the same metrics every month. Add a short note for any metric that moved more than about 10% either way.
 4. **Highlights** (max 3-5 bullets): outcomes, not activity. "Signed Acme, 24k ACV, our largest customer" not "Had many calls with enterprises".
@@ -992,11 +1180,11 @@ Thanks for the support,
     category: "business-finance",
     tagline: "A lender- and investor-ready business plan in plain language, with numbers that tie together.",
     description: "Writes a concise, structured business plan (executive summary, problem and offer, market, competition, go-to-market, operations, team, financial summary, risks, milestones) or a one-page Lean Canvas, adapted to the audience: bank loan, investor, grant, incubator or internal planning. Use when the user asks to write a business plan, lean canvas, plan for a bank loan or grant application, or to turn an idea into a structured plan.",
-    tools: ["Google Docs", "Microsoft Word", "Notion", "Google Sheets"],
+    tools: ["Google Docs", "Microsoft Word", "Notion", "Google Sheets", "Python"],
     tags: ["business plan", "lean canvas", "small business", "startup", "bank loan"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Complete business plan document (8-15 pages) or one-page lean canvas", "Executive summary that stands alone", "Financial summary table consistent with the narrative", "Risk register with mitigations", "12-month milestone plan"],
+    outcomes: ["Complete business plan document (8-15 pages) or one-page lean canvas", "Executive summary that stands alone", "Financial summary table consistent with the narrative", "Risk register with mitigations", "12-month milestone plan", "Cash low point, break-even and DSCR from the bundled calculator"],
     examplePrompts: ["Write a business plan for a specialty bakery in Lyon; I need it for a bank loan of 80k.", "Turn my app idea into a lean canvas.", "I'm applying to an incubator — help me write a business plan for my AI tutoring startup."],
     publishedAt: "2026-05-04",
     body: `# Lean Business Plan Writer
@@ -1035,7 +1223,13 @@ Ask in one batch; accept rough answers:
    8. Risks and mitigations: top 5 risks with likelihood, impact and mitigation.
    9. Milestones: 12-month plan with dates and measurable outcomes.
    10. Executive summary: one page, stands alone, ends with the specific request (amount, use, repayment or return).
-3. **Make the numbers tie.** Revenue in the financial summary must equal price x volume stated in the go-to-market section. Startup costs must equal uses of funds. Break-even = fixed costs / (price - variable cost per unit) — show the calculation.
+3. **Make the numbers tie.** Revenue in the financial summary must equal price x volume stated in the go-to-market section. Startup costs must equal uses of funds. Break-even = fixed costs / (price - variable cost per unit) — show the calculation. When files can be run, compute everything in one pass:
+   \`\`\`bash
+   python scripts/plan_numbers.py --startup-costs "equipment=42000,fit-out=18000,working capital=12000" \\
+     --owner-equity 15000 --loan 57000 --rate 0.055 --loan-years 5 --price 6.5 --variable-cost 2.1 \\
+     --fixed-monthly 9800 --units-month1 1200 --units-steady 2600 --ramp-months 8
+   \`\`\`
+   It checks that sources equal uses, computes the loan payment, operating and cash break-even (including the loan payment), a month-by-month ramp with the **cash low point**, and DSCR per year. Plans fail most often at the cash low point during the ramp, not at steady state: if it goes negative, size working capital to cover it plus a margin before the plan is sent.
 4. **Evidence over adjectives.** Replace "huge demand" with the actual evidence. If evidence is missing, list it under "Validation next steps" instead of inventing it.
 5. **Audience pass.** For banks: emphasize collateral, owner contribution, cash flow and conservative assumptions. For investors: market size, growth, differentiation, scalability. For grants: map each criterion to the section that satisfies it, using the funder's own vocabulary.
 
@@ -1053,6 +1247,17 @@ Markdown document with H2 sections in the order above (executive summary first i
 - [ ] Competitors are named, not "few competitors".
 - [ ] Licenses, insurance and tax registration listed as items to verify locally.
 
+## Example
+Input: "Business plan for a specialty bakery in Lyon, I need a 70k bank loan and can put in 15k myself. Average ticket 6.50 EUR, ingredients and packaging about 2.10, fixed costs 9,800 a month including my salary, I hope for 2,600 tickets a month once known."
+
+Expected start of output:
+- Format: lean plan (10-12 pages), bank audience: emphasis on owner contribution, conservative ramp, repayment capacity.
+- Numbers run first (one example run): with 70k loan + 15k equity, uses of 85k including 12k working capital, steady-state cash break-even is about 2,530 tickets a month (2,600 planned, so a thin 3% margin of safety) and the 8-month ramp takes cash to about -10.5k in month 7.
+- Finding stated in the plan's language: "At 2,600 tickets the business covers costs and the loan, but only just. We therefore (a) increase working capital to 25k, funded by a larger owner contribution, and (b) show a downside case at 2,200 tickets with the actions taken (reduced opening hours on Mondays, second sales channel: café wholesale)."
+- Executive summary closes with the request: "a 70k EUR, 5-year loan for equipment and fit-out; owner contribution [amount]; DSCR year 2 [x]."
+
+Technique: always present the margin of safety, (planned volume - break-even volume) / planned volume. Bankers read a 3% margin very differently from 30%, and it tells the founder which assumption to stress-test first.
+
 ## Pitfalls to avoid
 - Over-optimistic month-one revenue; ramp realistically.
 - Forgetting owner salary, taxes, insurance, payment fees and VAT treatment.
@@ -1060,6 +1265,122 @@ Markdown document with H2 sections in the order above (executive summary first i
 - Fabricated statistics. Use placeholders flagged for the user to fill with a sourced figure.
 
 Add a closing note: "Financial projections are estimates, not financial advice; have an accountant review the numbers and confirm local legal and tax requirements before submission."`,
+    files: [
+      { path: "scripts/plan_numbers.py", content: `"""Small-business plan numbers: sources and uses, loan payment, break-even, 24-month cash path, DSCR.
+
+Usage example (bakery):
+    python plan_numbers.py --startup-costs "equipment=42000,fit-out=18000,deposit=6000,initial stock=4000,launch marketing=3000,working capital=12000" \\\\
+        --owner-equity 15000 --loan 70000 --rate 0.055 --loan-years 5 \\\\
+        --price 6.5 --variable-cost 2.1 --fixed-monthly 9800 \\\\
+        --units-month1 1200 --units-steady 2600 --ramp-months 8 --months 24
+All amounts in one currency, excluding VAT/sales tax. Fixed costs must include owner salary,
+rent, insurance, utilities, software, accountant fees; they exclude the loan payment (added separately).
+"""
+import argparse
+
+
+def parse_costs(text):
+    items = {}
+    for part in filter(None, (p.strip() for p in text.split(","))):
+        name, _, value = part.partition("=")
+        items[name.strip()] = float(value)
+    return items
+
+
+def annuity(principal, annual_rate, years):
+    n = int(round(years * 12))
+    if principal <= 0 or n <= 0:
+        return 0.0
+    r = annual_rate / 12
+    if r == 0:
+        return principal / n
+    return principal * r / (1 - (1 + r) ** -n)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--startup-costs", required=True, help='"item=amount,..." — include a "working capital" item for cash kept in the bank')
+    ap.add_argument("--owner-equity", type=float, default=0)
+    ap.add_argument("--loan", type=float, default=0)
+    ap.add_argument("--other-funding", type=float, default=0, help="grants, family loans, etc.")
+    ap.add_argument("--rate", type=float, default=0.0, help="annual interest rate, e.g. 0.055")
+    ap.add_argument("--loan-years", type=float, default=5)
+    ap.add_argument("--price", type=float, required=True, help="average net price per unit (or per customer per month)")
+    ap.add_argument("--variable-cost", type=float, required=True, help="variable cost per unit incl. payment fees")
+    ap.add_argument("--fixed-monthly", type=float, required=True)
+    ap.add_argument("--units-month1", type=float, required=True)
+    ap.add_argument("--units-steady", type=float, required=True)
+    ap.add_argument("--ramp-months", type=int, default=6)
+    ap.add_argument("--months", type=int, default=24)
+    a = ap.parse_args()
+
+    uses = parse_costs(a.startup_costs)
+    total_uses = sum(uses.values())
+    sources = {"Owner equity": a.owner_equity, "Loan": a.loan, "Other funding": a.other_funding}
+    total_sources = sum(sources.values())
+    print("SOURCES AND USES")
+    for k, v in uses.items():
+        print(f"  use     {k:28}{v:>12,.0f}")
+    print(f"  {'Total uses':36}{total_uses:>12,.0f}")
+    for k, v in sources.items():
+        if v:
+            print(f"  source  {k:28}{v:>12,.0f}")
+    print(f"  {'Total sources':36}{total_sources:>12,.0f}")
+    gap = total_sources - total_uses
+    print("  Balanced." if abs(gap) < 0.5 else f"  NOT BALANCED: sources - uses = {gap:,.0f}")
+    if total_uses:
+        print(f"  Owner contribution: {a.owner_equity / total_uses:.0%} of total project cost")
+
+    unit_margin = a.price - a.variable_cost
+    payment = annuity(a.loan, a.rate, a.loan_years)
+    print("\\nLOAN")
+    print(f"  Monthly payment: {payment:,.2f} ({payment * 12:,.0f} per year) over {a.loan_years:g} years at {a.rate:.2%}")
+
+    print("\\nBREAK-EVEN")
+    if unit_margin <= 0:
+        raise SystemExit("  Price does not cover variable cost: every unit loses money. Fix pricing first.")
+    be_ops = a.fixed_monthly / unit_margin
+    be_cash = (a.fixed_monthly + payment) / unit_margin
+    print(f"  Unit contribution: {unit_margin:,.2f} ({unit_margin / a.price:.0%} of price)")
+    print(f"  Operating break-even: {be_ops:,.0f} units/month = {be_ops * a.price:,.0f} revenue/month")
+    print(f"  Cash break-even incl. loan payment: {be_cash:,.0f} units/month")
+
+    opening_cash = total_sources - total_uses + uses.get("working capital", 0)
+    cash, low, low_month, first_positive = opening_cash, opening_cash, 0, None
+    print(f"\\nCASH PATH (opening cash available = {opening_cash:,.0f}, includes any working-capital line)")
+    print(f"  {'month':>5}{'units':>9}{'revenue':>12}{'op. profit':>12}{'cash':>12}")
+    yearly_ocf = {}
+    for m in range(1, a.months + 1):
+        if a.ramp_months <= 1:
+            units = a.units_steady
+        else:
+            frac = min(1.0, (m - 1) / (a.ramp_months - 1))
+            units = a.units_month1 + frac * (a.units_steady - a.units_month1)
+        op = units * unit_margin - a.fixed_monthly
+        cash += op - payment
+        yearly_ocf[(m - 1) // 12 + 1] = yearly_ocf.get((m - 1) // 12 + 1, 0) + op
+        if cash < low:
+            low, low_month = cash, m
+        if first_positive is None and op - payment >= 0:
+            first_positive = m
+        if m <= 12 or m % 6 == 0:
+            print(f"  {m:>5}{units:>9,.0f}{units * a.price:>12,.0f}{op:>12,.0f}{cash:>12,.0f}")
+    print(f"  Cash low point: {low:,.0f} in month {low_month}" + ("  <-- NEGATIVE: raise more or cut costs" if low < 0 else ""))
+    print(f"  First month with positive cash flow after loan payment: {first_positive or 'not reached'}")
+
+    print("\\nDEBT SERVICE COVERAGE (operating cash flow before loan / annual loan payments)")
+    for y, ocf in yearly_ocf.items():
+        if payment:
+            dscr = ocf / (payment * 12)
+            flag = "" if dscr >= 1.25 else "  <-- below 1.25x: thin for most lenders (verify their threshold)"
+            print(f"  Year {y}: {dscr:.2f}x{flag}")
+    print("\\nEstimates only, not financial advice. Have an accountant review before submitting.")
+
+
+if __name__ == "__main__":
+    main()
+` },
+    ],
   },
   {
     slug: "competitor-analysis-matrix",
@@ -1119,6 +1440,22 @@ Competitive analysis is useful only if it changes a decision: positioning, roadm
 - [ ] Battlecard responses are factual and fair (no disparagement).
 - [ ] Pricing marked with "checked on [date]".
 
+## Example
+Input: "Who are my real competitors for a B2B expense app in Spain and where's the gap? We target companies with 10-50 employees."
+
+Expected start of output:
+| Competitor | Group | Positioning (verbatim, from homepage) | Target | Entry price | Source |
+|---|---|---|---|---|---|
+| [Local expense app A] | Direct | "[copy headline]" | SMB Spain | [price, checked on date] | pricing page |
+| [Pan-European spend platform B] | Direct | "[...]" | 50-1,000 employees | [contact sales] | pricing page |
+| Corporate cards with built-in receipt capture | Indirect | — | SMB | free with card | bank site |
+| Excel + accountant (gestoría) | Status quo | — | under 50 employees | gestoría fee | interviews |
+
+- Criteria chosen from the user's lost-deal notes: handles Spanish invoice requirements, gestoría export, price at 25 users, mobile receipt capture, approval flows, time to set up.
+- Gap hypothesis: "Pan-European platforms start at 50+ employees and sell through sales calls; gestorías dominate under 50. A self-serve product with a native gestoría export is unclaimed." Evidence needed: 5 calls with gestorías to confirm they would recommend it.
+
+Technique: read competitors' 3-star reviews and their job postings together. Reviews tell you the weakness customers tolerate; postings tell you whether the competitor is already hiring to fix it (then the gap is closing).
+
 ## Where to find evidence
 - Positioning and pricing: competitor homepage, pricing page, changelog, docs (check the date of the page and archived versions if prices look stale).
 - Customer sentiment: G2, Capterra, Trustpilot, app store reviews, Reddit and community forums. Read the 3-star reviews first; they are the most specific about trade-offs.
@@ -1168,11 +1505,11 @@ X axis: [ ] — Y axis: [ ]
     category: "business-finance",
     tagline: "Write OKRs that measure outcomes, not to-do lists — and keep them alive all quarter.",
     description: "Facilitates quarterly or annual OKR planning: turns strategy into 2-4 objectives with measurable key results, rewrites task-style KRs into outcome metrics, aligns company and team OKRs, sets baselines and targets, and designs a weekly check-in and end-of-quarter scoring ritual. Use when the user asks to write OKRs, review or score OKRs, set quarterly goals, cascade company goals to teams, or fix OKRs that feel like task lists.",
-    tools: ["Notion", "Google Sheets", "Lattice", "Asana", "Linear"],
+    tools: ["Notion", "Google Sheets", "Lattice", "Asana", "Linear", "Python"],
     tags: ["okr", "goals", "strategy", "planning", "management"],
     level: "beginner",
-    compatibility: ["claude-ai", "claude-api", "agent-sdk"],
-    outcomes: ["Company OKR set with baselines and targets", "Team-level OKRs aligned to company objectives", "Rewritten key results converting tasks to outcomes", "Weekly check-in template with confidence scores", "End-of-quarter scoring and retrospective guide"],
+    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
+    outcomes: ["Company OKR set with baselines and targets", "Team-level OKRs aligned to company objectives", "Rewritten key results converting tasks to outcomes", "Weekly check-in template with confidence scores", "OKR linter and scorer script (CSV in, flags and scores out)"],
     examplePrompts: ["Help me write Q1 OKRs for my 12-person SaaS startup — focus is reducing churn.", "These are my team's OKRs, tell me what's wrong with them.", "Cascade our company OKRs to marketing and engineering."],
     publishedAt: "2026-07-15",
     body: `# OKR Planning Coach
@@ -1211,7 +1548,11 @@ OKRs fail when key results are tasks, when there are too many, or when nobody lo
 5. **Align.** For each team, link each team objective to a company objective. Teams may also own 1 objective of their own (local improvement). Check for conflicts (e.g. sales KR on volume vs CS KR on retention) and add shared KRs when two teams must collaborate.
 6. **Initiatives.** Under each KR, list 2-5 bets with owners. These are hypotheses; they can change mid-quarter.
 7. **Cadence:** weekly 15-minute check-in: per KR current value, confidence (1-10 or red/amber/green), blockers. Mid-quarter review to drop or change initiatives. End-of-quarter scoring (0.0-1.0) plus retrospective: what did we learn, what continues.
-8. **Score** at the end: score = (actual - baseline) / (target - baseline), clamped to 0-1. Discuss the why, not just the number.
+8. **Score** at the end: score = (actual - baseline) / (target - baseline), clamped to 0-1. Discuss the why, not just the number. With a CSV of the OKRs (objective, kr, type, baseline, target, current, owner, source), lint and score in one pass:
+   \`\`\`bash
+   python scripts/okr_score.py --input okrs.csv --week 6 --weeks 13
+   \`\`\`
+   It flags task-style KRs, missing baselines, owners and data sources, too many objectives or KRs, and KRs behind pace at mid-quarter. The formula also works for metrics that should go down (churn, response time) because baseline and target carry the direction.
 
 ## Output format
 \`\`\`
@@ -1241,11 +1582,127 @@ Then: rewritten KR table (before → after, reason), weekly check-in template, s
 - [ ] Guardrails where needed.
 - [ ] A weekly cadence is defined.
 
+## Example
+Input: "Q1 OKRs for my 12-person SaaS, focus is reducing churn. Draft: O1 Improve retention. KR1 Launch health score. KR2 Do 30 customer calls. KR3 Reduce churn."
+
+Expected start of output:
+| Before | After | Why |
+|---|---|---|
+| Launch health score | Initiative under KR1 | Output, not outcome |
+| Do 30 customer calls | Initiative under KR1 | Activity |
+| Reduce churn | Monthly logo churn from 3.1% to 2.2% (ChartMogul, 3-month average) | Needs baseline, target, source |
+
+O1: Customers who start with us stay with us (committed)
+- KR1: Monthly logo churn from 3.1% to 2.2% — owner: Head of CS — ChartMogul
+- KR2: Accounts reaching "3 active users in 30 days" from 41% to 60% — owner: PM Onboarding — product analytics
+- Guardrail: support tickets per account stay at or below 1.4 per month.
+- Target math shown: "2.2% means losing about 5 fewer accounts per month at today's base of 560."
+
+Technique: pair every lagging KR (churn, revenue) with a leading KR the team can move within weeks (activation, usage depth). Lagging KRs alone give no signal until the quarter is almost over.
+
 ## Pitfalls to avoid
 - Listing every project as an OKR.
 - Using OKRs for performance reviews directly.
 - Setting KRs no one can measure until the quarter ends.
 - Writing OKRs and never reviewing them.`,
+    files: [
+      { path: "scripts/okr_score.py", content: `"""Lint and score OKRs from a CSV.
+
+Columns (header row required):
+    objective, kr, type (committed|aspirational), baseline, target, current, owner, source
+Leave current empty while planning: the script then only lints.
+
+Usage:
+    python okr_score.py --input okrs.csv
+    python okr_score.py --input okrs.csv --week 6 --weeks 13
+"""
+import argparse
+import csv
+import re
+
+TASK_VERBS = ("launch", "build", "ship", "hire", "write", "create", "implement", "publish", "release",
+              "design", "migrate", "complete", "finish", "deliver", "set up", "setup", "start", "run", "hold")
+METRIC_HINT = re.compile(r"\\d|%|rate|ratio|nps|revenue|mrr|arr|churn|retention|time|count|number|conversion")
+
+
+def num(x):
+    try:
+        return float(str(x).replace(",", "").replace("%", "").strip())
+    except ValueError:
+        return None
+
+
+def score(baseline, target, current):
+    if None in (baseline, target, current) or target == baseline:
+        return None
+    return max(0.0, min(1.0, (current - baseline) / (target - baseline)))
+
+
+def lint(row):
+    issues = []
+    kr = row.get("kr", "").strip()
+    first = kr.lower()
+    if any(first.startswith(v) for v in TASK_VERBS):
+        issues.append("reads like a task/output: rewrite as a metric moving from baseline to target, move the task to initiatives")
+    if not METRIC_HINT.search(kr.lower()):
+        issues.append("no measurable metric detected in the KR text")
+    if num(row.get("baseline")) is None:
+        issues.append("baseline missing: first initiative = measure it by week 2")
+    if num(row.get("target")) is None:
+        issues.append("target missing")
+    if not row.get("owner", "").strip():
+        issues.append("no single owner")
+    if not row.get("source", "").strip():
+        issues.append("no data source: how will it be measured without debate?")
+    if row.get("type", "").strip().lower() not in ("committed", "aspirational"):
+        issues.append("label as committed or aspirational")
+    return issues
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--week", type=int, help="current week of the period (for pace check)")
+    ap.add_argument("--weeks", type=int, default=13, help="weeks in the period (default 13 = quarter)")
+    a = ap.parse_args()
+    rows = list(csv.DictReader(open(a.input, newline="", encoding="utf-8")))
+    objectives = {}
+    for r in rows:
+        objectives.setdefault(r["objective"].strip(), []).append(r)
+
+    if len(objectives) > 4:
+        print(f"WARNING: {len(objectives)} objectives; keep 2-4 per team.")
+    for obj, krs in objectives.items():
+        print(f"\\nO: {obj}")
+        if len(krs) > 4:
+            print(f"   WARNING: {len(krs)} key results; keep 2-4.")
+        scores = []
+        for r in krs:
+            b, t, c = num(r.get("baseline")), num(r.get("target")), num(r.get("current"))
+            s = score(b, t, c)
+            line = f"   KR: {r['kr'].strip()}"
+            if s is not None:
+                scores.append(s)
+                line += f"  -> score {s:.2f}"
+                if a.week:
+                    expected = min(1.0, a.week / a.weeks)
+                    if s < expected - 0.2:
+                        line += f"  (behind pace: expected about {expected:.2f} by week {a.week})"
+                if r.get("type", "").strip().lower() == "committed" and s < 1.0 and a.week is None:
+                    line += "  (committed KR missed)"
+            print(line)
+            for issue in lint(r):
+                print(f"      - {issue}")
+        if scores:
+            print(f"   Objective score (mean of KRs): {sum(scores) / len(scores):.2f}")
+    print("\\nScoring: (current - baseline) / (target - baseline), clamped 0-1; works for metrics that should go down.")
+    print("Convention: committed KRs expect 1.0; aspirational around 0.7 is a good result.")
+
+
+if __name__ == "__main__":
+    main()
+` },
+    ],
   },
   {
     slug: "unit-economics-calculator",
@@ -1286,13 +1743,13 @@ Ask for what matters to the model type:
    - CM2 = lifetime contribution - CAC.
    - Payback period = CAC / contribution per month per customer (or number of orders needed: CAC / CM1 per order).
    - LTV/CAC = lifetime contribution / CAC. Use contribution, never revenue, in LTV.
-3. **Subscription variant:** monthly contribution = price x gross margin %; LTV = monthly contribution / monthly churn (cap at 36-60 months and state the cap); payback = CAC / monthly contribution.
+3. **Subscription variant:** monthly contribution = price x gross margin %; LTV = monthly contribution / monthly churn (cap at 36-60 months and state the cap); payback = CAC / monthly contribution. The script has a subscription mode: \`python scripts/unit_economics.py --monthly-price 39 --gross-margin 0.78 --monthly-churn 0.035 --cac 180 --fixed-monthly 25000\`.
 4. **Break-even:** break-even units per month = fixed costs / CM1 per unit (after variable marketing if CAC applies to every order, use CM2 per order).
 5. **Run the calculator** for reproducibility:
    \`\`\`bash
    python scripts/unit_economics.py --aov 48 --cogs 14 --shipping 6 --fulfilment 2.5 --fee-pct 0.029 --fee-fixed 0.30 --returns-rate 0.05 --return-cost 8 --cac 32 --orders-per-year 1.6 --years 2 --fixed-monthly 18000
    \`\`\`
-   It prints the waterfall, payback, LTV/CAC, break-even and a sensitivity grid.
+   It prints the waterfall, payback, LTV/CAC, break-even and a sensitivity grid. \`--return-cost\` is the all-in cost of one return (unsellable product, reverse shipping, handling), not just the shipping label.
 6. **Sensitivity:** vary price/AOV, CAC and repeat rate by +/- 10-20%; rank levers by profit impact. Usually price and retention dominate.
 7. **Diagnosis and actions:** e.g. raise AOV with bundles or free-shipping thresholds set just above current AOV, cut CAC via channel mix, improve repeat rate via post-purchase flows, renegotiate shipping. Tie each action to the metric it moves.
 
@@ -1321,6 +1778,26 @@ CM1/order | orders/customer | lifetime contribution | CAC | CM2 | payback | LTV/
 - [ ] CAC type (paid vs blended) stated.
 - [ ] Sensitivity shown for at least three levers.
 
+## Example
+Input: "My skincare store: AOV 48, COGS 14, shipping 6, fulfilment 2.50, Stripe 2.9% + 0.30, 5% returns costing about 8 each, CAC 32, 1.6 orders per customer per year. Am I profitable? Fixed costs 18k a month."
+
+Expected start of output (from the bundled script):
+| Line | Amount | % of net revenue |
+|---|---|---|
+| Net revenue | 48.00 | 100% |
+| COGS | -14.00 | -29.2% |
+| Net shipping | -6.00 | -12.5% |
+| Fulfilment | -2.50 | -5.2% |
+| Payment fees | -1.69 | -3.5% |
+| Expected returns | -0.40 | -0.8% |
+| **CM1** | **23.41** | **48.8%** |
+
+- Over 2 years (3.2 orders): lifetime contribution 74.91, CM2 42.91, payback after 1.37 orders, LTV/CAC 2.34.
+- Break-even: about 1,340 orders a month to cover 18k of fixed costs.
+- Reading: profitable per customer, but only from the second order. Since 1 order covers only 23.41 of a 32 CAC, first-order economics are negative: repeat rate is the lever (+10% orders per year adds about 7.50 of CM2 per customer, more than twice the 3.20 gained from a 10% CAC cut).
+
+Technique: always compute first-order profit (CM1 - CAC) separately. If it is negative, growth consumes cash until repeat orders arrive, so the payback period, not LTV/CAC, sets how fast the store can scale on its own cash.
+
 ## Pitfalls to avoid
 - Using gross margin (revenue - COGS) as if it were contribution.
 - Infinite LTV from very low churn assumptions.
@@ -1331,10 +1808,17 @@ These are planning estimates, not financial advice; validate with your accountan
     files: [
       { path: "scripts/unit_economics.py", content: `"""Per-order and per-customer unit economics with sensitivity analysis.
 
-Example:
-    python unit_economics.py --aov 48 --cogs 14 --shipping 6 --fulfilment 2.5 --fee-pct 0.029 \\
-        --fee-fixed 0.30 --returns-rate 0.05 --return-cost 8 --cac 32 --orders-per-year 1.6 \\
+Per-order mode (e-commerce, marketplaces, services):
+    python unit_economics.py --aov 48 --cogs 14 --shipping 6 --fulfilment 2.5 --fee-pct 0.029 \\\\
+        --fee-fixed 0.30 --returns-rate 0.05 --return-cost 8 --cac 32 --orders-per-year 1.6 \\\\
         --years 2 --fixed-monthly 18000
+
+Subscription mode (SaaS, boxes, memberships):
+    python unit_economics.py --monthly-price 39 --gross-margin 0.78 --monthly-churn 0.035 --cac 180 \\\\
+        --life-cap-months 48 --fixed-monthly 25000
+
+--return-cost is the all-in cost of one returned order: refunded margin you cannot resell,
+reverse shipping and handling. It is multiplied by --returns-rate.
 """
 import argparse
 import math
@@ -1367,14 +1851,55 @@ def economics(p):
             "breakeven_orders_month": breakeven}
 
 
+def subscription(p):
+    monthly_contrib = p["monthly_price"] * p["gross_margin"]
+    churn = p["monthly_churn"]
+    raw_life = 1 / churn if churn > 0 else math.inf
+    life = min(raw_life, p["life_cap_months"])
+    ltv = monthly_contrib * life
+    payback = p["cac"] / monthly_contrib if monthly_contrib > 0 else math.inf
+    return {"monthly_contrib": monthly_contrib, "raw_life": raw_life, "life": life, "ltv": ltv,
+            "payback": payback, "ltv_cac": ltv / p["cac"] if p["cac"] > 0 else math.inf}
+
+
+def run_subscription(p):
+    r = subscription(p)
+    capped = r["raw_life"] > p["life_cap_months"]
+    print("Subscription unit economics")
+    print(f"  Monthly contribution per customer: {r['monthly_contrib']:.2f} "
+          f"({p['monthly_price']:.2f} x {p['gross_margin']:.0%} gross margin)")
+    print(f"  Expected lifetime: {r['life']:.1f} months" + (f" (capped from {r['raw_life']:.0f})" if capped else ""))
+    print(f"  LTV (contribution): {r['ltv']:.2f}  |  CAC: {p['cac']:.2f}  |  LTV/CAC: {r['ltv_cac']:.2f}")
+    print(f"  CAC payback: {r['payback']:.1f} months")
+    if r["monthly_contrib"] > 0 and p["fixed_monthly"]:
+        print(f"  Break-even: {p['fixed_monthly'] / r['monthly_contrib']:.0f} active subscribers to cover fixed costs")
+    print("\\nSensitivity: LTV/CAC when one input changes")
+    print(f"  {'input':18}{'-20%':>10}{'-10%':>10}{'+10%':>10}{'+20%':>10}")
+    for key in ("monthly_price", "gross_margin", "monthly_churn", "cac"):
+        row = []
+        for d in (-0.2, -0.1, 0.1, 0.2):
+            q = dict(p)
+            q[key] = p[key] * (1 + d)
+            row.append(subscription(q)["ltv_cac"])
+        print(f"  {key:18}" + "".join(f"{x:>10.2f}" for x in row))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    for name, default in [("aov", None), ("cogs", None), ("discount", 0.0), ("packaging", 0.0),
+    for name, default in [("monthly-price", 0.0), ("gross-margin", 0.8), ("monthly-churn", 0.03),
+                          ("life-cap-months", 48.0)]:
+        ap.add_argument(f"--{name}", type=float, default=default)
+    for name, default in [("aov", 0.0), ("cogs", None), ("discount", 0.0), ("packaging", 0.0),
                           ("fulfilment", 0.0), ("shipping", 0.0), ("fee-pct", 0.0), ("fee-fixed", 0.0),
                           ("returns-rate", 0.0), ("return-cost", 0.0), ("commission-pct", 0.0),
                           ("cac", 0.0), ("orders-per-year", 1.0), ("years", 2.0), ("fixed-monthly", 0.0)]:
-        ap.add_argument(f"--{name}", type=float, default=default, required=default is None)
+        ap.add_argument(f"--{name}", type=float, default=default)
     p = {k.replace("-", "_"): v for k, v in vars(ap.parse_args()).items()}
+    if p["monthly_price"] > 0:
+        run_subscription(p)
+        return
+    if p["aov"] <= 0:
+        raise SystemExit("Give --aov (per-order mode) or --monthly-price (subscription mode).")
     r = economics(p)
 
     print("Per-order waterfall")

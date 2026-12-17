@@ -37,7 +37,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
       >
         <AddAllButton slugs={items.map((s) => s.slug)} label={`Add all ${items.length} — ${formatPrice(items.length * PRICE_CENTS)}`} />
       </PageHeader>
-      <SkillGrid className="mt-6">
+      <SkillGrid className="mt-10">
         {items.map((s) => (
           <SkillCard key={s.slug} skill={toSummary(s)} />
         ))}

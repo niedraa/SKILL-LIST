@@ -30,10 +30,10 @@ export const motifFor: Record<CategorySlug, Motif> = {
   productivity: "contour",
 };
 
-const W = 400;
-const H = 300;
+export const W = 400;
+export const H = 300;
 
-function hash(s: string) {
+export function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -42,7 +42,7 @@ function hash(s: string) {
   return h >>> 0;
 }
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed || 1;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -54,8 +54,8 @@ function rng(seed: number) {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-type R = () => number;
-type Draw = (r: R, id: string, cat: CategorySlug) => React.ReactNode;
+export type R = () => number;
+export type Draw = (r: R, id: string, cat: CategorySlug) => React.ReactNode;
 
 const rings: Draw = (r, _id, cat) => {
   const cx = 120 + r() * 160;
@@ -356,7 +356,7 @@ const contour: Draw = (r) => {
   return <g>{out}</g>;
 };
 
-const motifs: Record<Motif, Draw> = { rings, halftone, iso, frames, lines, bars, graph, waves, contour };
+export const motifs: Record<Motif, Draw> = { rings, halftone, iso, frames, lines, bars, graph, waves, contour };
 
 export function SkillCover({ slug, category, className, label }: { slug: string; category: CategorySlug; className?: string; label?: string }) {
   const seed = hash(slug);

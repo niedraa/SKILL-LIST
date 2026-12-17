@@ -17,6 +17,7 @@ const skills: SkillDefinition[] = [
       "Full two-column script (voice + visuals) with timestamps",
       "Hook variants (3) for the first 30 seconds",
       "Retention diagnosis and edit list for existing videos",
+      "Line-by-line timing sheet with words to cut or add (script_timing.py)",
     ],
     examplePrompts: [
       "Write a 10-minute YouTube script about how I built a SaaS in 30 days.",
@@ -51,7 +52,9 @@ Write scripts where every line earns the next 10 seconds of attention. The title
    No logo intros, no "hey guys welcome back", no long context. Write 3 hook variants.
 3. **Structure the body.** Choose: list (ranked, best last or best first with escalating stakes), story (setup, conflict, turning point, resolution), tutorial (result shown first, then steps), or argument (claim, evidence, counterpoint, conclusion). Each segment: mini-hook, value, transition that opens the next question.
 4. **Retention devices** every 30-60 seconds: open loops closed later, pattern interrupts (visual change, B-roll, graphic, location/angle change, sound cue), concrete examples and numbers, re-hooks before likely drop-off points ("but this is where it went wrong").
-5. **Tighten.** Cut setup that does not change understanding; prefer short spoken sentences; remove hedges and repetition; read aloud test (~150 words per minute for conversational delivery; adjust to the creator's pace).
+5. **Tighten.** Cut setup that does not change understanding; prefer short spoken sentences; remove hedges and repetition; read aloud test (~150 words per minute for conversational delivery; adjust to the creator's pace — measure it from one of their past videos: transcript words / minutes). Run \`python scripts/script_timing.py script.md --wpm <pace> --target mm:ss\` on the two-column script: it reads only the Voice column, counts numbers as spoken words, adds pause marks, prints a start time per line (paste into the Time column), flags lines over 25 words and stretches over 90 s with no visual change, and says how many words to cut or add.
+   - "But/therefore" test between beats: if two consecutive segments connect with "and then", the second has no reason to exist yet — rewrite the transition so it raises a question ("but that meant...") or answers one ("so...").
+   - Callback the hook: the last 20% of the video should explicitly refer back to the opening promise, so viewers who stayed feel the loop close.
 6. **Visual layer.** Two-column script: left = voice, right = visuals (A-roll, B-roll, screen capture, on-screen text, SFX). Every 5-10 seconds something on screen should change for fast-paced formats.
 7. **Ending.** Deliver the final payoff, then end quickly. Point to one specific next video (end screen) with a reason to watch it; avoid "that's it for today" signals that trigger exits before the end screen.
 8. **Diagnose existing videos** (when data provided):
@@ -86,6 +89,26 @@ Use \`templates/two-column-script.md\` as the layout.
 - Writing for reading instead of speaking (long sentences, parentheticals).
 - Generic CTAs mid-video that interrupt momentum.
 - Copying the creator's competitors' phrasing instead of their own voice.
+
+## Example
+Input: "My videos lose 45% of viewers in the first 30 seconds. Here's the intro of 'I built a SaaS in 30 days': 'Hey guys, welcome back to the channel! Before we start, don't forget to subscribe. So a few months ago I was thinking about side projects...'"
+
+Expected output (beginning):
+\`\`\`
+## Diagnosis
+0:00-0:12 is channel housekeeping and backstory; the title promised a 30-day build and a result, and neither
+appears until 1:40. Viewers who clicked for the result have no reason to stay.
+
+## Hook variants
+A (result first)
+| 0:00 | Thirty days ago this app didn't exist. This week it made fifteen hundred dollars. | Stripe dashboard, numbers ticking |
+| 0:06 | But on day twelve I almost deleted the whole thing. | Hard cut: empty terminal, error log |
+| 0:11 | Here's every decision, including the one I'd never make again. | Day-by-day timeline graphic, 30 dots |
+B (mistake first) ...
+C (challenge framing) ...
+
+Retention notes: open loop "day twelve" is closed at ~6:30; re-hook before the tech-stack section (typical dip).
+\`\`\`
 `,
     files: [
       {
@@ -118,6 +141,148 @@ Target length: <mm:ss> | Format: <talking head / voiceover / screen> | Promise: 
 Word count: <n> | Estimated runtime at <wpm> wpm: <mm:ss>
 `,
       },
+      {
+        path: "scripts/script_timing.py",
+        content: `#!/usr/bin/env python3
+"""Estimate spoken runtime and timecodes for a script. Standard library only.
+
+python script_timing.py script.md [--wpm 150] [--target 10:00] [--column Voice] [--csv timing.csv]
+
+Input: a Markdown two-column script (a table whose header has a "Voice", "VO" or "Narration" column;
+only that column is timed) or plain text (each non-empty line or paragraph is one unit).
+Headings (# ...) start a new section. Pause marks add silence: "/" = 0.3 s, "//" = 0.8 s,
+"[pause 2s]" or "[beat]" (= 1 s). Numbers are counted as the words a speaker says ("2026" -> 2 words,
+"$1,500" -> 3), which matters for narration-heavy scripts.
+
+Prints a start timecode per line, section totals, total runtime vs target, and flags lines over
+25 words (hard to say in one breath) and sections over 90 s without a visual cue in the table.
+"""
+import argparse
+import csv
+import re
+import sys
+
+PAUSE_RE = re.compile(r"\\[(?:pause\\s*(\\d+(?:\\.\\d+)?)\\s*s|beat)\\]", re.I)
+
+
+def spoken_words(text: str) -> float:
+    text = PAUSE_RE.sub(" ", text)
+    text = re.sub(r"\\*\\*|__|\\*|_|\`", "", text)
+    words = 0.0
+    for tok in re.findall(r"[$€£]?\\d[\\d,.]*%?|[A-Za-zÀ-ÿ'’-]+", text):
+        if tok[0].isdigit() or tok[0] in "$€£":
+            digits = re.sub(r"\\D", "", tok)
+            n = 1 if len(digits) <= 2 else 2 if len(digits) <= 4 else 3
+            n += 1 if tok[0] in "$€£" or tok.endswith("%") else 0
+            words += n
+        else:
+            words += 1
+    return words
+
+
+def pauses(text: str) -> float:
+    t = 0.0
+    for m in PAUSE_RE.finditer(text):
+        t += float(m.group(1)) if m.group(1) else 1.0
+    stripped = PAUSE_RE.sub("", text)
+    stripped = re.sub(r"https?://\\S+", "", stripped)
+    t += stripped.count("//") * 0.8
+    t += (stripped.count("/") - 2 * stripped.count("//")) * 0.3
+    return t
+
+
+def tc(seconds: float) -> str:
+    s = int(round(seconds))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def parse(path, column):
+    units, section, col_idx, visual_idx = [], "Intro", None, None
+    for raw in open(path, encoding="utf-8"):
+        line = raw.rstrip("\\n")
+        if line.startswith("#"):
+            section = line.lstrip("#").strip() or section
+            col_idx = None
+            continue
+        if line.strip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if col_idx is None:
+                names = [c.lower() for c in cells]
+                wanted = [column.lower()] if column else ["voice", "vo", "narration", "voiceover", "vo (with / pauses and emphasis)"]
+                for i, n in enumerate(names):
+                    if any(n == w or n.startswith(w) for w in wanted):
+                        col_idx = i
+                        break
+                visual_idx = next((i for i, n in enumerate(names) if n.startswith("visual")), None)
+                continue
+            if set("".join(cells)) <= set("-: "):
+                continue
+            if col_idx is not None and col_idx < len(cells) and cells[col_idx]:
+                visual = cells[visual_idx] if visual_idx is not None and visual_idx < len(cells) else ""
+                units.append((section, cells[col_idx], visual))
+            continue
+        if line.strip() and not line.strip().startswith(("Target", "Word count", "---")):
+            units.append((section, line.strip(), ""))
+    return units
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--wpm", type=float, default=150)
+    ap.add_argument("--target", help="mm:ss")
+    ap.add_argument("--column")
+    ap.add_argument("--csv")
+    a = ap.parse_args()
+    units = parse(a.path, a.column)
+    if not units:
+        sys.exit("No spoken lines found (is there a Voice/VO column or plain text?)")
+    t, rows, sections, warnings = 0.0, [], {}, []
+    since_visual, last_section = 0.0, None
+    for section, text, visual in units:
+        w = spoken_words(text)
+        dur = w / a.wpm * 60 + pauses(text)
+        rows.append((tc(t), section, round(w), round(dur, 1), text))
+        sections[section] = sections.get(section, 0.0) + dur
+        if w > 25:
+            warnings.append(f"{tc(t)} line has {round(w)} words — split it for breath and pacing")
+        if section != last_section:
+            since_visual, last_section = 0.0, section
+        since_visual = 0.0 if visual else since_visual + dur
+        if since_visual > 90:
+            warnings.append(f"{tc(t)} over 90 s without a visual change noted in '{section}'")
+            since_visual = 0.0
+        t += dur
+    print(f"{'start':>6}  {'words':>5}  {'sec':>5}  line")
+    for start, section, w, d, text in rows:
+        print(f"{start:>6}  {w:>5}  {d:>5}  {text[:80]}")
+    print("\\nSections:")
+    for s, d in sections.items():
+        print(f"  {tc(d):>6}  {s}")
+    total_words = sum(r[2] for r in rows)
+    print(f"\\nTotal: {total_words} spoken words, about {tc(t)} at {a.wpm:.0f} wpm (pauses included)")
+    if a.target:
+        m, s = a.target.split(":")
+        target = int(m) * 60 + int(s)
+        diff = t - target
+        pct = diff / target * 100
+        verdict = "within 10%" if abs(pct) <= 10 else ("too long: cut about %d words" % (diff / 60 * a.wpm) if diff > 0 else
+                                                      "too short: add about %d words" % (-diff / 60 * a.wpm))
+        print(f"Target {a.target}: {pct:+.0f}% -> {verdict}")
+    for w in warnings:
+        print("WARN", w)
+    if a.csv:
+        with open(a.csv, "w", newline="", encoding="utf-8") as f:
+            cw = csv.writer(f)
+            cw.writerow(["start", "section", "words", "seconds", "text"])
+            cw.writerows(rows)
+        print(f"Wrote {a.csv}")
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
     ],
   },
   {
@@ -127,7 +292,7 @@ Word count: <n> | Estimated runtime at <wpm> wpm: <mm:ss>
     tagline: "A pro DaVinci Resolve pipeline from ingest to delivery — proxies, color, Fairlight loudness and scripted render queues.",
     description:
       "Plans and runs efficient DaVinci Resolve post-production: project and media organization, proxy or optimized media, editing on the Cut and Edit pages, color management and node structure on the Color page, Fairlight audio to loudness targets, Deliver presets for YouTube and social, and Python scripting of render queues. Use when the user asks for a DaVinci Resolve workflow, color grading steps, export settings, or to automate Resolve renders.",
-    tools: ["DaVinci Resolve", "DaVinci Resolve Studio", "Python", "Fairlight"],
+    tools: ["DaVinci Resolve", "DaVinci Resolve Studio", "Python", "Fairlight", "FFmpeg"],
     tags: ["davinci resolve", "video editing", "color grading", "post-production", "fairlight"],
     level: "intermediate",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
@@ -135,7 +300,7 @@ Word count: <n> | Estimated runtime at <wpm> wpm: <mm:ss>
       "Project setup and folder/bin structure",
       "Page-by-page workflow checklist (Media to Deliver)",
       "Color node tree template and color management settings",
-      "Delivery specs per platform and a render-queue script",
+      "Delivery specs per platform, a render-queue script and an automated render QC script",
     ],
     examplePrompts: [
       "Set up a DaVinci Resolve workflow for a weekly YouTube show shot on Sony S-Log3.",
@@ -197,6 +362,8 @@ Use Shared Nodes or Group grading (pre-clip / post-clip) to apply camera correct
 - Social vertical: create a separate 1080x1920 timeline (Timeline > Timeline Settings, uncheck "Use Project Settings") and reframe; Studio offers Smart Reframe.
 - Masters: ProRes 422 HQ or DNxHR HQX for archive.
 - Save custom render presets; queue all timelines and render overnight.
+- Verify every render automatically: \`bash scripts/export_qc.sh render.mp4 --res 3840x2160 --fps 23.976 --lufs -14 --tp -1\` checks codec, resolution, frame rate, loudness, true peak, black segments, silences and frozen frames with ffmpeg, and exits non-zero on failure.
+- Gamma shift check on Mac: if a Rec.709 Gamma 2.4 export looks brighter/washed out in QuickTime or browsers than in Resolve, that is the 2.4 vs display-gamma mismatch, not a render bug. Decide once per project (tag Rec.709-A, or grade on a calibrated 2.4 reference and accept the web shift) and write the decision in the setup sheet.
 
 ### 7. Automation
 \`scripts/resolve_render_queue.py\` uses Resolve's Python scripting API to add a render job for every timeline in the current project using a saved preset, then starts rendering. Run it from Workspace > Scripts (place it in the Resolve Scripts folder) or externally with the scripting environment variables set (see the comments in the script). External scripting requires Resolve Studio; the in-app Scripts menu works in both.
@@ -207,12 +374,39 @@ Use Shared Nodes or Group grading (pre-clip / post-clip) to apply camera correct
 3. Node tree and audio chain.
 4. Delivery table (platform, codec, resolution, frame rate, bitrate/quality, audio, loudness).
 
+## Quality checklist
+- Timeline frame rate, resolution and colour management set before the first edit (values recorded in the setup sheet).
+- Every clip has the correct input colour space; no LUT applied before exposure/white balance.
+- Scopes, not the viewer, confirm levels: no unintended clipping on the waveform, skin tones near the skin-tone line.
+- Main bus loudness meets the deliverable spec (e.g. -14 LUFS integrated, true peak at or below -1 dBTP for web) and \`scripts/export_qc.sh\` passes on each render.
+- Render queue contains every deliverable with the right preset, file name and version suffix.
+- Project archive (Project Manager > Export Project, or Media Management for footage) made before deleting cache or proxies.
+
 ## Pitfalls to avoid
 - Starting edits before setting frame rate and color management.
 - Applying LUTs designed for a different log profile or before exposure correction.
 - Grading on an uncalibrated laptop screen with night shift / true tone on.
 - Exporting with "Data levels" mismatches causing washed-out blacks.
 - Rendering in place of proper delivery codecs for the web (e.g. uploading ProRes 422 HQ when bandwidth is limited — fine for quality, slow for upload).
+
+## Example
+Input: "Set up a DaVinci Resolve workflow for a weekly YouTube show shot on Sony S-Log3 (FX30, 4K 23.976, XAVC S-I) and a Zoom H6 for audio. M2 MacBook Pro, Resolve Studio."
+
+Expected output (beginning):
+\`\`\`
+## Setup sheet
+Timeline: 3840x2160, 23.976 fps (set before import)
+Color science: DaVinci YRGB Color Managed, SDR; input Sony S-Gamut3.Cine/S-Log3 (from metadata — verify per clip);
+timeline/output: Rec.709 Gamma 2.4 for grading; deliver tagged Rec.709-A for web on Mac (decision recorded)
+Proxies: not needed for XAVC S-I on M2 — test playback first; generate ProRes Proxy only if playback drops frames
+Audio: Auto Sync Audio > Based on Waveform (H6 track 1 + camera scratch)
+
+## Weekly checklist
+Media: [ ] copy cards with checksum [ ] bins 01_Footage/<date> ...
+Fairlight: dialogue bus HPF 80 Hz -> Voice Isolation (Studio) -> compressor 3:1 -> limiter -1 dBTP; target -14 LUFS
+Deliver: preset "YT_4K_H265" (H.265, 23.976, AAC 320 kbps 48 kHz); run resolve_render_queue.py --preset YT_4K_H265 --start
+QC: export_qc.sh ep42.mp4 --res 3840x2160 --fps 23.976 --lufs -14 --tp -1
+\`\`\`
 `,
     files: [
       {
@@ -302,6 +496,94 @@ if __name__ == "__main__":
     main()
 `,
       },
+      {
+        path: "scripts/export_qc.sh",
+        content: `#!/usr/bin/env bash
+# Automated QC of an exported video against a delivery spec. Requires ffmpeg + ffprobe.
+#
+# Usage: export_qc.sh FILE [--res 1920x1080] [--fps 25] [--lufs -14] [--tp -1] [--lu-tol 1]
+#                          [--max-black 0.5] [--max-silence 2] [--duration SECONDS]
+#
+# Checks: video codec / resolution / frame rate / pixel format, audio codec / sample rate / channels,
+# integrated loudness and true peak (EBU R128 meter), black segments longer than --max-black seconds,
+# silences longer than --max-silence seconds (-50 dB), frozen frames (> 2 s) and duration.
+# Prints PASS / WARN / FAIL per check; exit code 1 if any FAIL. It does not replace watching the file.
+set -uo pipefail
+
+[ $# -ge 1 ] || { sed -n '2,10p' "$0"; exit 2; }
+f="$1"; shift
+[ -f "$f" ] || { echo "file not found: $f" >&2; exit 2; }
+command -v ffprobe >/dev/null || { echo "ffprobe not found" >&2; exit 2; }
+
+RES=""; FPS=""; LUFS="-14"; TP="-1"; LUTOL="1"; MAXBLACK="0.5"; MAXSIL="2"; DUR=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --res) RES="$2"; shift 2 ;;
+    --fps) FPS="$2"; shift 2 ;;
+    --lufs) LUFS="$2"; shift 2 ;;
+    --tp) TP="$2"; shift 2 ;;
+    --lu-tol) LUTOL="$2"; shift 2 ;;
+    --max-black) MAXBLACK="$2"; shift 2 ;;
+    --max-silence) MAXSIL="$2"; shift 2 ;;
+    --duration) DUR="$2"; shift 2 ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+fails=0
+report() { printf '%-5s %-14s %s\\n' "$1" "$2" "$3"; [ "$1" = "FAIL" ] && fails=$((fails+1)); return 0; }
+probe() { ffprobe -v error -select_streams "$1" -show_entries "stream=$2" -of default=nw=1:nk=1 "$f" | head -n1; }
+cmp() { awk -v a="$1" -v b="$2" -v t="$3" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= t) }'; }
+
+echo "QC: $f"
+vcodec=$(probe v:0 codec_name); w=$(probe v:0 width); h=$(probe v:0 height)
+rate=$(probe v:0 avg_frame_rate); pix=$(probe v:0 pix_fmt)
+fps=$(awk -v r="$rate" 'BEGIN { split(r, p, "/"); if (p[2] == 0 || p[2] == "") print p[1]; else printf "%.3f", p[1] / p[2] }')
+if [ -z "$vcodec" ]; then report FAIL video "no video stream"; else
+  report PASS video "$vcodec \${w}x\${h} @ \${fps} fps, $pix"
+  [ -n "$RES" ] && { [ "\${w}x\${h}" = "$RES" ] && report PASS resolution "$RES" || report FAIL resolution "\${w}x\${h} (expected $RES)"; }
+  [ -n "$FPS" ] && { cmp "$fps" "$FPS" 0.01 && report PASS frame-rate "$fps" || report FAIL frame-rate "$fps (expected $FPS)"; }
+  case "$pix" in yuv420p|yuvj420p) ;; *) [ "$vcodec" = "h264" ] || [ "$vcodec" = "hevc" ] && report WARN pixel-format "$pix: many phones/browsers expect yuv420p" ;; esac
+fi
+
+acodec=$(probe a:0 codec_name)
+if [ -z "$acodec" ]; then report WARN audio "no audio stream"; else
+  sr=$(probe a:0 sample_rate); ch=$(probe a:0 channels)
+  report PASS audio "$acodec \${sr} Hz, \${ch} ch"
+  [ "$sr" = "48000" ] || report WARN sample-rate "$sr Hz (video deliverables are usually 48000)"
+  meter=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p')
+  I=$(echo "$meter" | awk '/I:/ { print $2; exit }')
+  P=$(echo "$meter" | awk '/Peak:/ { print $2; exit }')
+  if [ -z "$I" ]; then report WARN loudness "could not measure"; else
+    cmp "$I" "$LUFS" "$LUTOL" && report PASS loudness "$I LUFS integrated (target $LUFS ±$LUTOL)" \\
+      || report FAIL loudness "$I LUFS integrated (target $LUFS ±$LUTOL)"
+    awk -v p="$P" -v t="$TP" 'BEGIN { exit !(p <= t) }' && report PASS true-peak "$P dBTP (max $TP)" \\
+      || report FAIL true-peak "$P dBTP (max $TP)"
+  fi
+  sil=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:a:0 -af "silencedetect=noise=-50dB:d=$MAXSIL" -f null - 2>&1 | grep -c "silence_end")
+  [ "$sil" -eq 0 ] && report PASS silence "no gaps over \${MAXSIL}s" || report WARN silence "$sil silence(s) over \${MAXSIL}s — intended?"
+fi
+
+if [ -n "$vcodec" ]; then
+  black=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:v:0 -vf "blackdetect=d=$MAXBLACK:pix_th=0.10" -an -f null - 2>&1 | grep -o "black_start:[0-9.]* black_end:[0-9.]*")
+  if [ -z "$black" ]; then report PASS black "no black segments over \${MAXBLACK}s"; else
+    n=$(echo "$black" | wc -l); report WARN black "$n black segment(s) — check: $(echo "$black" | head -3 | tr '\\n' ' ')"; fi
+  frz=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:v:0 -vf "freezedetect=n=0.003:d=2" -an -f null - 2>&1 | grep -c "freeze_start")
+  [ "$frz" -eq 0 ] && report PASS freeze "no frozen frames over 2 s" || report WARN freeze "$frz frozen segment(s) over 2 s (stills are fine if intended)"
+fi
+
+d=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$f")
+if [ -n "$DUR" ]; then
+  cmp "$d" "$DUR" 0.5 && report PASS duration "\${d}s" || report FAIL duration "\${d}s (expected \${DUR}s)"
+else
+  report PASS duration "\${d}s"
+fi
+
+echo "---"
+[ "$fails" -eq 0 ] && echo "RESULT: PASS (still watch the full export once)" || echo "RESULT: $fails FAIL(s)"
+[ "$fails" -eq 0 ]
+`,
+      },
     ],
   },
   {
@@ -311,7 +593,7 @@ if __name__ == "__main__":
     tagline: "A battle-tested Adobe Premiere Pro workflow — organized projects, faster edits, clean audio and error-free exports.",
     description:
       "Guides Adobe Premiere Pro projects from ingest to export with a professional checklist: project and bin structure, proxies, sequence settings, editing passes (assembly, rough, fine, picture lock), Essential Sound and loudness, Lumetri color basics, captions, Media Encoder export presets and a final QC pass. Use when the user asks for a Premiere Pro workflow, editing checklist, export settings, or help organizing or speeding up Premiere edits.",
-    tools: ["Adobe Premiere Pro", "Adobe Media Encoder", "Adobe After Effects", "Frame.io"],
+    tools: ["Adobe Premiere Pro", "Adobe Media Encoder", "Adobe After Effects", "Frame.io", "FFmpeg"],
     tags: ["premiere pro", "video editing", "adobe", "export settings", "post-production"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
@@ -320,6 +602,7 @@ if __name__ == "__main__":
       "Editing pass checklist from assembly to picture lock",
       "Audio and color finishing checklist with targets",
       "Export presets per platform and a QC checklist",
+      "Automated export QC (specs, loudness, true peak, black and frozen frames) via export_qc.sh",
     ],
     examplePrompts: [
       "Give me a Premiere Pro checklist for editing client testimonial videos.",
@@ -361,7 +644,7 @@ Edit in passes, decide technical settings once, and QC before anything leaves th
 ### 4. Editing passes
 1. **Selects**: mark usable takes (subclips or markers); Text-Based Editing to find quotes fast in interviews.
 2. **Assembly**: story order, no trimming finesse.
-3. **Rough cut**: structure and pacing; remove repetition; aim 10-20% over target length.
+3. **Rough cut**: structure and pacing; remove repetition; aim 10-20% over target length. Watch it once without stopping and log every moment your attention drifts with a marker — those are the cuts for the fine pass; fixing details while watching hides pacing problems.
 4. **Fine cut**: J/L cuts for natural dialogue, B-roll coverage of jump cuts, rhythm to music, titles placeholder.
 5. **Picture lock**: sign-off before sound and color finishing. Duplicate sequence and version up.
 Shortcuts that pay off: Ripple Trim Previous/Next (Q/W), Add Edit (Cmd/Ctrl+K), Match Frame (F), Nest, adjustment layers for global effects.
@@ -390,7 +673,8 @@ Shortcuts that pay off: Ripple Trim Previous/Next (Q/W), Add Edit (Cmd/Ctrl+K), 
 Queue exports in Media Encoder to keep editing while rendering. Save presets.
 
 ### 9. QC before delivery
-- Watch the full export at 100% (not only the timeline): flash frames, black gaps, missing media, offline clips.
+- Run the automated pass first: \`bash scripts/export_qc.sh export.mp4 --res 1920x1080 --fps 25 --lufs -14 --tp -1 --duration 312\` (ffmpeg/ffprobe). It checks codec, resolution, frame rate, pixel format, sample rate, integrated loudness, true peak, black segments, long silences, frozen frames and duration, and exits non-zero on any FAIL — run it on every deliverable in the batch, not just the master.
+- Watch the full export at 100% (not only the timeline): flash frames, black gaps, missing media, offline clips. Single-frame flashes are easiest to catch by scrubbing the export's thumbnail strip or stepping through every edit point with the Down arrow in the source monitor.
 - Audio: loudness reading, no clipping, music fades, left/right balance.
 - Spelling in titles and captions; legal (music licenses, logos, releases).
 - File name, resolution, frame rate and duration as specified.
@@ -401,13 +685,133 @@ Queue exports in Media Encoder to keep editing while rendering. Save presets.
 3. Export preset table for the user's deliverables.
 4. QC sheet.
 
+## Quality checklist
+- Sequence settings match the deliverable (frame size, frame rate, pixel aspect) before the first export.
+- No offline or proxy media in the export (Export uses full-res media; check "Use Previews" is off unless previews are full quality).
+- \`scripts/export_qc.sh\` returns PASS for each deliverable: loudness within ±1 LU of target, true peak at or below -1 dBTP, correct resolution and frame rate.
+- Captions proofread against a name/term list; burned-in captions stay inside the title-safe area and platform UI zones.
+- Picture lock signed off (name, date) before sound and colour finishing.
+- Music and stock licences recorded for every asset in the timeline.
+- File names follow the agreed convention and include the version.
+
 ## Pitfalls to avoid
 - Mixing frame rates without a plan (stutter); conform slow-motion clips intentionally (Modify > Interpret Footage).
 - Editing directly from cards or external slow drives.
 - Exporting with "Use Previews" on low-quality previews.
 - Skipping picture lock, then redoing sound and color.
 - Relying on auto captions without proofreading.
+
+## Example
+Input: "Checklist for editing 6 client testimonial videos (2-3 min each, Sony FX3 S-Log3 4K 25p, two lav mics) plus 30-second vertical cutdowns for Instagram."
+
+Expected output (beginning):
+\`\`\`
+## Project setup
+PROJECT/01_Footage/FX3_A_Day1 ... 06_Exports | Sequences: Client_Testimonials_<Name>_16x9_v01, _9x16_v01
+Proxies: ProRes Proxy 1/4 res at ingest (4K 10-bit long-GOP)
+Log: Lumetri input LUT = Sony S-Log3/S-Gamut3.Cine to Rec.709 on a source-clip effect, then correct per clip
+
+## Editing passes (per video)
+[ ] Selects: Text-Based Editing transcript -> mark the 3 strongest quotes (result, emotion, recommendation)
+[ ] Assembly: problem -> turning point -> result -> recommendation
+[ ] Rough cut at ~2:45 for a 2:30 target ...
+
+## Deliverables and QC
+| Deliverable | Format | QC command |
+| 16:9 master | H.264 3840x2160 25p, -14 LUFS | export_qc.sh f.mp4 --res 3840x2160 --fps 25 --lufs -14 |
+| 9:16 cutdown | H.264 1080x1920 25p, -14 LUFS | export_qc.sh f.mp4 --res 1080x1920 --fps 25 --duration 30 |
+\`\`\`
 `,
+    files: [
+      {
+        path: "scripts/export_qc.sh",
+        content: `#!/usr/bin/env bash
+# Automated QC of an exported video against a delivery spec. Requires ffmpeg + ffprobe.
+#
+# Usage: export_qc.sh FILE [--res 1920x1080] [--fps 25] [--lufs -14] [--tp -1] [--lu-tol 1]
+#                          [--max-black 0.5] [--max-silence 2] [--duration SECONDS]
+#
+# Checks: video codec / resolution / frame rate / pixel format, audio codec / sample rate / channels,
+# integrated loudness and true peak (EBU R128 meter), black segments longer than --max-black seconds,
+# silences longer than --max-silence seconds (-50 dB), frozen frames (> 2 s) and duration.
+# Prints PASS / WARN / FAIL per check; exit code 1 if any FAIL. It does not replace watching the file.
+set -uo pipefail
+
+[ $# -ge 1 ] || { sed -n '2,10p' "$0"; exit 2; }
+f="$1"; shift
+[ -f "$f" ] || { echo "file not found: $f" >&2; exit 2; }
+command -v ffprobe >/dev/null || { echo "ffprobe not found" >&2; exit 2; }
+
+RES=""; FPS=""; LUFS="-14"; TP="-1"; LUTOL="1"; MAXBLACK="0.5"; MAXSIL="2"; DUR=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --res) RES="$2"; shift 2 ;;
+    --fps) FPS="$2"; shift 2 ;;
+    --lufs) LUFS="$2"; shift 2 ;;
+    --tp) TP="$2"; shift 2 ;;
+    --lu-tol) LUTOL="$2"; shift 2 ;;
+    --max-black) MAXBLACK="$2"; shift 2 ;;
+    --max-silence) MAXSIL="$2"; shift 2 ;;
+    --duration) DUR="$2"; shift 2 ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+fails=0
+report() { printf '%-5s %-14s %s\\n' "$1" "$2" "$3"; [ "$1" = "FAIL" ] && fails=$((fails+1)); return 0; }
+probe() { ffprobe -v error -select_streams "$1" -show_entries "stream=$2" -of default=nw=1:nk=1 "$f" | head -n1; }
+cmp() { awk -v a="$1" -v b="$2" -v t="$3" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= t) }'; }
+
+echo "QC: $f"
+vcodec=$(probe v:0 codec_name); w=$(probe v:0 width); h=$(probe v:0 height)
+rate=$(probe v:0 avg_frame_rate); pix=$(probe v:0 pix_fmt)
+fps=$(awk -v r="$rate" 'BEGIN { split(r, p, "/"); if (p[2] == 0 || p[2] == "") print p[1]; else printf "%.3f", p[1] / p[2] }')
+if [ -z "$vcodec" ]; then report FAIL video "no video stream"; else
+  report PASS video "$vcodec \${w}x\${h} @ \${fps} fps, $pix"
+  [ -n "$RES" ] && { [ "\${w}x\${h}" = "$RES" ] && report PASS resolution "$RES" || report FAIL resolution "\${w}x\${h} (expected $RES)"; }
+  [ -n "$FPS" ] && { cmp "$fps" "$FPS" 0.01 && report PASS frame-rate "$fps" || report FAIL frame-rate "$fps (expected $FPS)"; }
+  case "$pix" in yuv420p|yuvj420p) ;; *) [ "$vcodec" = "h264" ] || [ "$vcodec" = "hevc" ] && report WARN pixel-format "$pix: many phones/browsers expect yuv420p" ;; esac
+fi
+
+acodec=$(probe a:0 codec_name)
+if [ -z "$acodec" ]; then report WARN audio "no audio stream"; else
+  sr=$(probe a:0 sample_rate); ch=$(probe a:0 channels)
+  report PASS audio "$acodec \${sr} Hz, \${ch} ch"
+  [ "$sr" = "48000" ] || report WARN sample-rate "$sr Hz (video deliverables are usually 48000)"
+  meter=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p')
+  I=$(echo "$meter" | awk '/I:/ { print $2; exit }')
+  P=$(echo "$meter" | awk '/Peak:/ { print $2; exit }')
+  if [ -z "$I" ]; then report WARN loudness "could not measure"; else
+    cmp "$I" "$LUFS" "$LUTOL" && report PASS loudness "$I LUFS integrated (target $LUFS ±$LUTOL)" \\
+      || report FAIL loudness "$I LUFS integrated (target $LUFS ±$LUTOL)"
+    awk -v p="$P" -v t="$TP" 'BEGIN { exit !(p <= t) }' && report PASS true-peak "$P dBTP (max $TP)" \\
+      || report FAIL true-peak "$P dBTP (max $TP)"
+  fi
+  sil=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:a:0 -af "silencedetect=noise=-50dB:d=$MAXSIL" -f null - 2>&1 | grep -c "silence_end")
+  [ "$sil" -eq 0 ] && report PASS silence "no gaps over \${MAXSIL}s" || report WARN silence "$sil silence(s) over \${MAXSIL}s — intended?"
+fi
+
+if [ -n "$vcodec" ]; then
+  black=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:v:0 -vf "blackdetect=d=$MAXBLACK:pix_th=0.10" -an -f null - 2>&1 | grep -o "black_start:[0-9.]* black_end:[0-9.]*")
+  if [ -z "$black" ]; then report PASS black "no black segments over \${MAXBLACK}s"; else
+    n=$(echo "$black" | wc -l); report WARN black "$n black segment(s) — check: $(echo "$black" | head -3 | tr '\\n' ' ')"; fi
+  frz=$(ffmpeg -hide_banner -nostats -i "$f" -map 0:v:0 -vf "freezedetect=n=0.003:d=2" -an -f null - 2>&1 | grep -c "freeze_start")
+  [ "$frz" -eq 0 ] && report PASS freeze "no frozen frames over 2 s" || report WARN freeze "$frz frozen segment(s) over 2 s (stills are fine if intended)"
+fi
+
+d=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$f")
+if [ -n "$DUR" ]; then
+  cmp "$d" "$DUR" 0.5 && report PASS duration "\${d}s" || report FAIL duration "\${d}s (expected \${DUR}s)"
+else
+  report PASS duration "\${d}s"
+fi
+
+echo "---"
+[ "$fails" -eq 0 ] && echo "RESULT: PASS (still watch the full export once)" || echo "RESULT: $fails FAIL(s)"
+[ "$fails" -eq 0 ]
+`,
+      },
+    ],
   },
   {
     slug: "ffmpeg-automation-toolkit",
@@ -422,7 +826,7 @@ Queue exports in Media Encoder to keep editing while rendering. Save presets.
     compatibility: ["claude-code", "claude-ai", "claude-api"],
     outcomes: [
       "Exact FFmpeg commands for the task with each flag explained",
-      "Ready-to-run ffmpeg_toolkit.sh with 12 subcommands",
+      "Ready-to-run ffmpeg_toolkit.sh with 15 subcommands, tested",
       "Batch processing loop for whole folders",
       "Verification steps with ffprobe",
     ],
@@ -457,6 +861,9 @@ Produce FFmpeg commands that are correct the first time: right codec and contain
 - Even dimensions: scale with \`-2\` (e.g. \`scale=-2:720\`).
 - Map streams explicitly when files have multiple audio/subtitle tracks (\`-map 0:v:0 -map 0:a:0\`).
 - Hardware encoders (h264_nvenc, h264_videotoolbox, h264_qsv) are much faster but less efficient per bit; use for drafts or real-time.
+- Target a file size instead of a quality: video bitrate (kbit/s) = (target MB x 8192 / duration s) - audio kbit/s; encode two-pass (\`-b:v <rate>k -pass 1 -an -f null /dev/null\`, then \`-pass 2\` with audio). Keep 3-5% headroom for container overhead.
+- Variable-frame-rate sources (phone recordings, screen captures) drift out of sync in editors: conform with \`-fps_mode cfr -r 30\` (older builds: \`-vsync cfr\`) when converting for editing.
+- Filter order matters: crop/scale before \`subtitles\` so text renders at output resolution; put \`setsar=1\` last after scaling to non-square sizes.
 
 ## Recipes
 - **Web encode**: \`ffmpeg -i in.mov -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart out.mp4\`
@@ -480,7 +887,7 @@ scripts/ffmpeg_toolkit.sh vertical input.mp4 vertical.mp4
 scripts/ffmpeg_toolkit.sh clip input.mp4 clip.mp4 00:01:20 45
 scripts/ffmpeg_toolkit.sh batch web ./raw ./out
 \`\`\`
-Run it without arguments to list all subcommands.
+Run it without arguments to list all subcommands. \`loudnorm\` prints the measured input loudness and re-measures the output (\`result: I=-16.0 LUFS ...\`), so the log proves the target was hit; \`loudness IN\` measures a file without changing it. Tested with FFmpeg 6/7 on Linux; on macOS the default Bash 3.2 lacks the \`\${var,,}\` lowercase expansion used for extensions — run it with Homebrew Bash 4+.
 
 ## Workflow
 1. Probe the input. 2. Choose the recipe and parameters for the target. 3. Test on a 10-30 second excerpt (\`-t 20\`) before full runs. 4. Run. 5. Verify output with ffprobe (codec, resolution, duration, audio) and, for loudness, re-measure with loudnorm or \`ebur128\`. 6. For batches, log failures and continue.
@@ -488,12 +895,38 @@ Run it without arguments to list all subcommands.
 ## Output format
 - The command(s) in a code block, one flag explanation table, expected output properties, and a verification command.
 
+## Quality checklist
+- The command was tested on a 10-30 s excerpt before the full run, and the output was probed (codec, resolution, frame rate, duration, audio streams).
+- Web deliverables use yuv420p, \`+faststart\` and AAC; Apple-targeted HEVC carries the \`hvc1\` tag.
+- Loudness-normalized files were re-measured and are within ±1 LU of the target with true peak under the ceiling.
+- Batch jobs skip existing outputs, never write over inputs, log failures and finish with a failure count.
+- Paths with spaces, quotes and colons are quoted (and escaped inside filter arguments such as \`subtitles=\`).
+- Each flag in the delivered command is explained in one line, so the user can adapt it.
+
 ## Pitfalls to avoid
 - \`-c copy\` trims that start on a non-keyframe (frozen or black first frames).
 - Forgetting \`-pix_fmt yuv420p\` for 10-bit or 4:2:2 sources (won't play in browsers/phones).
 - Single-pass loudnorm on short clips when accuracy matters (dynamic mode can pump); use two-pass linear.
 - Upscaling to "improve" quality.
 - Overwriting inputs: never use the same file as input and output; use \`-n\` to refuse overwrite in batch jobs.
+
+## Example
+Input: "Compress this 4 GB screen recording (3840x2160, 60 fps, 22 min, mostly static code editor) for the web without visible quality loss."
+
+Expected output (beginning):
+\`\`\`bash
+# 1. Probe
+ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,pix_fmt -of default=nw=1 rec.mov
+# 2. Test 20 s first, then the full file
+ffmpeg -ss 00:05:00 -t 20 -i rec.mov -vf "scale=-2:1440,fps=30" -c:v libx264 -crf 22 -preset slow \\
+  -tune stillimage -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart test.mp4
+\`\`\`
+| Flag | Why |
+| scale=-2:1440 | 1440p keeps small code text readable at a fraction of 4K's pixels; -2 keeps the width even |
+| fps=30 | a static editor gains nothing from 60 fps; halves the frames to encode |
+| -crf 22 -preset slow | quality-based; check text edges in the test clip, drop to 20 if letters smear |
+| -tune stillimage | favours sharp detail for mostly static content (drop it if the recording has a lot of motion) |
+Expected: roughly a tenth of the original size or less for static content; verify by viewing the test clip at 100%.
 `,
     files: [
       {
@@ -524,6 +957,7 @@ Usage: ffmpeg_toolkit.sh <command> [args]
   subs IN SUBS.srt OUT             burn subtitles (needs libass)
   concat LIST.txt OUT              concat same-codec files (file 'a.mp4' per line)
   silence IN [noise=-35dB] [min_s=0.7]   print silence ranges
+  loudness IN                      measure integrated loudness, LRA and true peak (EBU R128)
   batch <web|hevc|loudnorm|audio> INDIR OUTDIR   process every media file
 EOF
 }
@@ -565,6 +999,8 @@ case "$cmd" in
       *.mp3) $FF -i "$in" -af "$filter" -ar 44100 -c:a libmp3lame -b:a 192k "$out" ;;
       *) $FF -i "$in" -af "$filter" -ar 48000 "$out" ;;
     esac
+    after=$(ffmpeg -hide_banner -nostats -i "$out" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p')
+    echo "result: I=$(echo "$after" | awk '/I:/ {print $2; exit}') LUFS, true peak=$(echo "$after" | awk '/Peak:/ {print $2; exit}') dBTP (target I=$I, TP=$TP)"
     ;;
   vertical)
     need 2 "$@"
@@ -598,6 +1034,10 @@ case "$cmd" in
   concat)
     need 2 "$@"
     $FF -f concat -safe 0 -i "$1" -c copy "$2"
+    ;;
+  loudness)
+    need 1 "$@"
+    ffmpeg -hide_banner -nostats -i "$1" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
     ;;
   silence)
     need 1 "$@"
@@ -637,7 +1077,7 @@ esac
     tagline: "From transcript to publish-ready show notes, chapters, titles, quotes and SEO descriptions in one pass.",
     description:
       "Turns podcast transcripts into publish-ready assets: episode titles, summaries, timestamped chapters for YouTube, Spotify and Apple Podcasts, show notes with links and resources, guest bio, pull quotes, social clips list and an SEO-friendly description. Use when the user asks for podcast show notes, chapters or timestamps, an episode description, or to repurpose a podcast transcript.",
-    tools: ["Descript", "Riverside", "Spotify for Creators", "Apple Podcasts Connect", "YouTube"],
+    tools: ["Descript", "Riverside", "Spotify for Creators", "Apple Podcasts Connect", "YouTube", "FFmpeg"],
     tags: ["podcast", "show notes", "chapters", "transcript", "seo", "repurposing"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
@@ -646,6 +1086,7 @@ esac
       "Timestamped chapters formatted for YouTube and podcast apps",
       "Full show notes with key takeaways, resources and guest bio",
       "Pull quotes and clip candidates with timestamps",
+      "Validated chapters exported for YouTube, embedded MP3/M4A chapters and Podcasting 2.0 JSON",
     ],
     examplePrompts: [
       "Here's the transcript of episode 42 with timestamps — write show notes and chapters.",
@@ -675,12 +1116,13 @@ Turn a long transcript into assets that help listeners decide to press play, nav
    - Aim for one chapter every 4-10 minutes in interviews; split at topic changes, not mid-answer. Place the timestamp at the start of the question that opens the topic.
    - Titles: 3-7 words, specific and curiosity-driven ("Why we killed our best-selling product", not "Product discussion").
    - Apple Podcasts and Spotify can show chapters from timestamps in the description or from chapter metadata embedded in the file (ID3 CHAP frames for MP3; tools such as Forecast, Podcast Chapters or hosting-platform chapter editors). Recommend the user's host's supported method.
+   - Validate and convert with \`scripts/chapters_tool.py\`: \`validate chapters.txt --duration H:MM:SS\` enforces the YouTube rules and flags generic or overlong chapters; \`shift --offset 0:45\` moves every chapter after the cold open when an intro or ad was inserted after transcription; \`export --format ffmetadata | podcast20 | vtt | youtube\` produces embeddable metadata (the script header has the ffmpeg command that writes MP3 CHAP frames or M4A chapters), Podcasting 2.0 JSON chapters, or WebVTT chapters.
 3. **Titles.** 5 options under ~70 characters, leading with the most compelling idea or outcome; include the guest name when the guest is known to the audience. Avoid episode numbers at the start (wastes the visible part on mobile).
 4. **Summary/description.** First 1-2 sentences are what shows in app previews: state who, what, and why it matters to the listener. Then 3-5 key takeaways as bullets. Include natural keywords people search for (the topic, guest name, problem solved) without stuffing.
-5. **Show notes body.** Takeaways, resources and links mentioned (with exact names; flag any unclear references as "[verify link]"), guest bio (2-3 sentences, from the transcript or provided info only), sponsor block, CTA (subscribe/review/newsletter — one primary).
+5. **Show notes body.** Write takeaways as outcomes with the guest's specifics ("how Dana priced her first plan at 3x competitors and kept 90% of trials converting" — only if those numbers are said in the episode), not topics ("pricing"). Then: Takeaways, resources and links mentioned (with exact names; flag any unclear references as "[verify link]"), guest bio (2-3 sentences, from the transcript or provided info only), sponsor block, CTA (subscribe/review/newsletter — one primary).
 6. **Pull quotes.** 3-6 verbatim quotes (lightly cleaned of filler words only), each with speaker and timestamp, under ~200 characters for social images.
 7. **Clip candidates.** 3-5 moments of 30-90 seconds that stand alone: strong opener line, complete thought, emotional or contrarian payoff. Give start/end timestamps and a hook caption.
-8. **QC.** Check every timestamp exists in the transcript, names are spelled consistently, no invented facts, links flagged where uncertain.
+8. **QC.** Check every timestamp exists in the transcript, names are spelled consistently, no invented facts, links flagged where uncertain. Spot-check three chapter starts in the actual audio: transcripts exported from an unedited recording drift from the final file after every cut, not only at the intro.
 
 ## Output format
 \`\`\`
@@ -714,6 +1156,27 @@ See \`templates/show-notes.md\` for the full template.
 - Summaries that describe the conversation ("we talk about...") instead of the value ("how to...").
 - Over-long show notes that bury links.
 - Cleaning quotes so much that meaning changes.
+
+## Example
+Input: 68-minute interview transcript with "[00:12:30] Speaker:" timestamps; guest Dana Ruiz, founder of a bakery-software startup; a 45-second sponsor read was inserted at 00:00 after transcription.
+
+Expected output (beginning):
+\`\`\`
+# Episode 42: Why Dana Ruiz Killed Her Best-Selling Product
+## Title options
+1. Why Dana Ruiz Killed Her Best-Selling Product (and Grew Anyway)
+2. The Pricing Experiment That Doubled Bakery Software Revenue
+...
+## Short description
+Dana Ruiz built software 400 bakeries pay for — then shut down the product that made most of her revenue.
+How she decided, what she told customers, and the pricing test that replaced it.
+
+Chapters (shifted +0:45 for the sponsor read; validated with chapters_tool.py):
+00:00 Sponsor and cold open
+02:59 Finding the first 10 bakeries
+19:50 Why we killed our best-selling product
+42:15 Pricing: the 3-tier experiment
+\`\`\`
 `,
     files: [
       {
@@ -758,6 +1221,166 @@ Guest: <Name>, <role @ company> | Host: <Name> | Duration: <hh:mm:ss> | Publishe
 |---|---|---|---|
 `,
       },
+      {
+        path: "scripts/chapters_tool.py",
+        content: `#!/usr/bin/env python3
+"""Validate, shift and export podcast/YouTube chapters. Standard library only.
+
+chapters.txt: one chapter per line, "MM:SS Title" or "H:MM:SS Title" (as pasted in a YouTube description).
+
+python chapters_tool.py validate chapters.txt [--duration 1:12:30]
+python chapters_tool.py shift chapters.txt shifted.txt --offset 0:45      # intro/ad added before the content (+)
+python chapters_tool.py export chapters.txt --format ffmetadata --duration 1:12:30 > chapters.ffmeta
+python chapters_tool.py export chapters.txt --format podcast20 > chapters.json      # Podcasting 2.0 JSON chapters
+python chapters_tool.py export chapters.txt --format vtt --duration 1:12:30 > chapters.vtt
+python chapters_tool.py export chapters.txt --format youtube
+
+Embed in the audio file (MP3 gets ID3 CHAP frames, M4A/MP4 gets chapter atoms):
+  ffmpeg -i episode.mp3 -i chapters.ffmeta -map 0:a -map_metadata 0 -map_chapters 1 -c copy episode_chapters.mp3
+"""
+import argparse
+import json
+import re
+import sys
+
+LINE = re.compile(r"^\\s*(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\s*[-–—:|]?\\s*(.+?)\\s*$")
+
+
+def to_s(t: str) -> int:
+    parts = [int(p) for p in t.strip().lstrip("+").split(":")]
+    sign = -1 if t.strip().startswith("-") else 1
+    parts = [abs(p) for p in parts]
+    while len(parts) < 3:
+        parts.insert(0, 0)
+    h, m, s = parts
+    return sign * (h * 3600 + m * 60 + s)
+
+
+def fmt(s: int, force_hours: bool = False) -> str:
+    h, rem = divmod(max(0, s), 3600)
+    m, sec = divmod(rem, 60)
+    return f"{h}:{m:02d}:{sec:02d}" if h or force_hours else f"{m:02d}:{sec:02d}"
+
+
+def parse(path):
+    chapters, bad = [], []
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        if not line.strip():
+            continue
+        m = LINE.match(line)
+        if not m:
+            bad.append((n, line.strip()))
+            continue
+        h, mi, se, title = m.groups()
+        chapters.append([int(h or 0) * 3600 + int(mi) * 60 + int(se), title])
+    return chapters, bad
+
+
+def validate(a):
+    ch, bad = parse(a.path)
+    errors, warns = [], []
+    for n, l in bad:
+        errors.append(f"line {n} is not 'MM:SS Title': {l[:60]}")
+    if not ch:
+        errors.append("no chapters found")
+    else:
+        if ch[0][0] != 0:
+            errors.append(f"first chapter starts at {fmt(ch[0][0])}; YouTube requires 00:00")
+        if len(ch) < 3:
+            errors.append(f"{len(ch)} chapters; YouTube requires at least 3")
+        dur = to_s(a.duration) if a.duration else None
+        for i, (t, title) in enumerate(ch):
+            nxt = ch[i + 1][0] if i + 1 < len(ch) else dur
+            if i and t <= ch[i - 1][0]:
+                errors.append(f"{fmt(t)} '{title}' is not after the previous chapter")
+            if nxt is not None and nxt - t < 10:
+                errors.append(f"{fmt(t)} '{title}' lasts {nxt - t}s; YouTube requires at least 10 s")
+            if dur is not None and t >= dur:
+                errors.append(f"{fmt(t)} '{title}' starts after the episode ends ({fmt(dur)})")
+            words = len(title.split())
+            if words > 9 or len(title) > 60:
+                warns.append(f"{fmt(t)} title is long ({len(title)} chars); 3-7 words read best")
+            if re.fullmatch(r"(?i)(intro(duction)?|discussion|q&a|part \\d+|chapter \\d+|outro|misc)", title.strip()):
+                warns.append(f"{fmt(t)} '{title}' is generic; name what the listener gets")
+            if nxt is not None and nxt - t > 15 * 60:
+                warns.append(f"{fmt(t)} '{title}' runs {(nxt - t) // 60} min; consider splitting at a topic change")
+    for e in errors:
+        print("ERROR", e)
+    for w in warns:
+        print("WARN ", w)
+    print(f"{len(ch)} chapters, {len(errors)} errors, {len(warns)} warnings")
+    return 1 if errors else 0
+
+
+def shift(a):
+    ch, bad = parse(a.path)
+    if bad:
+        sys.exit(f"unparseable lines: {bad[:3]}")
+    off = to_s(a.offset)
+    out = []
+    for i, (t, title) in enumerate(ch):
+        nt = 0 if i == 0 else t + off
+        out.append((nt, title))
+    hours = any(t >= 3600 for t, _ in out)
+    with open(a.output, "w", encoding="utf-8") as f:
+        f.write("\\n".join(f"{fmt(t, hours)} {title}" for t, title in out) + "\\n")
+    print(f"shifted {len(out) - 1} chapters by {off:+d}s (first chapter kept at 00:00) -> {a.output}")
+    return 0
+
+
+def export(a):
+    ch, bad = parse(a.path)
+    if bad:
+        sys.exit(f"unparseable lines: {bad[:3]}")
+    dur = to_s(a.duration) if a.duration else None
+    ends = [ch[i + 1][0] for i in range(len(ch) - 1)] + [dur]
+    if a.format in ("ffmetadata", "vtt") and dur is None:
+        sys.exit("--duration is required for this format (end time of the last chapter)")
+    if a.format == "youtube":
+        hours = any(t >= 3600 for t, _ in ch) or (dur or 0) >= 3600
+        print("\\n".join(f"{fmt(t, hours)} {title}" for t, title in ch))
+    elif a.format == "ffmetadata":
+        print(";FFMETADATA1")
+        for (t, title), end in zip(ch, ends):
+            safe = re.sub(r"([=;#\\\\\\n])", r"\\\\\\1", title)
+            print(f"\\n[CHAPTER]\\nTIMEBASE=1/1000\\nSTART={t * 1000}\\nEND={end * 1000}\\ntitle={safe}")
+    elif a.format == "podcast20":
+        print(json.dumps({"version": "1.2.0", "chapters": [{"startTime": t, "title": title} for t, title in ch]},
+                         ensure_ascii=False, indent=2))
+    elif a.format == "vtt":
+        def v(s):
+            return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}.000"
+        print("WEBVTT\\n")
+        for i, ((t, title), end) in enumerate(zip(ch, ends), 1):
+            print(f"{i}\\n{v(t)} --> {v(end)}\\n{title}\\n")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate")
+    v.add_argument("path")
+    v.add_argument("--duration")
+    v.set_defaults(fn=validate)
+    s = sub.add_parser("shift")
+    s.add_argument("path")
+    s.add_argument("output")
+    s.add_argument("--offset", required=True, help="e.g. 0:45 or -0:12")
+    s.set_defaults(fn=shift)
+    e = sub.add_parser("export")
+    e.add_argument("path")
+    e.add_argument("--format", choices=["youtube", "ffmetadata", "podcast20", "vtt"], required=True)
+    e.add_argument("--duration")
+    e.set_defaults(fn=export)
+    a = ap.parse_args()
+    sys.exit(a.fn(a))
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
     ],
   },
   {
@@ -774,7 +1397,7 @@ Guest: <Name>, <role @ company> | Host: <Name> | Duration: <hh:mm:ss> | Publishe
     outcomes: [
       "Valid SRT (and VTT) file following readability standards",
       "Validation report: overlaps, CPS, line length, durations",
-      "Timing shift or re-sync applied across the file",
+      "Constant shift or linear drift correction (two sync points or frame-rate pair)",
       "Translated subtitles with preserved timing and line limits",
     ],
     examplePrompts: [
@@ -812,7 +1435,7 @@ Make subtitles people can actually read: short lines, sensible breaks, enough ti
 ## Workflow
 1. **Segment by meaning.** Break cues at sentence ends, then at clause boundaries (after commas, before conjunctions or prepositions). Never split an article from its noun, a first name from a last name, or a verb from its auxiliary across lines.
 2. **Line breaking.** Prefer a bottom-heavy pyramid (shorter top line) when both lines are needed; keep line lengths balanced otherwise. One line if it fits.
-3. **Timing.** Start the cue at speech onset (word-level timestamps) and end when speech ends, extended to satisfy min duration and reading speed if there is room before the next cue. Do not cross shot changes when known (move the in/out to the cut if within ~0.5 s).
+3. **Timing.** Diagnose sync problems before fixing them: compare the offset at the first and the last line of dialogue. Same offset -> \`shift\`. Offset grows steadily -> \`retime\` with two sync points (an offset ratio near 25/23.976 = 1.0427 means a frame-rate mismatch). Offset jumps at one point -> an edit was made after subtitling; shift only the cues after that point. Start the cue at speech onset (word-level timestamps) and end when speech ends, extended to satisfy min duration and reading speed if there is room before the next cue. Do not cross shot changes when known (move the in/out to the cut if within ~0.5 s).
 4. **Edit for reading speed.** If CPS is too high: merge with a neighbour cue if timing allows, else condense the text (remove fillers, repetitions, false starts) without changing meaning. Verbatim is required only for some accessibility/legal contexts; ask.
 5. **SDH extras** (captions): speaker labels when off-screen or ambiguous ("JANE:"), sound descriptions in brackets, music notes (♪) for lyrics.
 6. **Translate** (if requested): translate per cue keeping meaning across cue boundaries; then re-apply line and CPS limits in the target language (German/French often run 20-30% longer than English: condense).
@@ -823,10 +1446,12 @@ Make subtitles people can actually read: short lines, sensible breaks, enough ti
 \`\`\`bash
 python scripts/srt_tools.py validate subs.srt --max-cps 17 --max-chars 42
 python scripts/srt_tools.py shift subs.srt fixed.srt --ms 2500      # delay by 2.5 s (negative to advance)
-python scripts/srt_tools.py fix subs.srt fixed.srt                  # renumber, fix overlaps/min gaps, rewrap lines
+python scripts/srt_tools.py fix subs.srt fixed.srt                  # renumber, rewrap, split 3+ line cues, fix overlaps/min gaps
+python scripts/srt_tools.py retime subs.srt fixed.srt --sync 00:00:05,000=00:00:05,400 01:10:00,000=01:13:02,500
+python scripts/srt_tools.py retime subs.srt fixed.srt --fps-from 25 --fps-to 23.976
 python scripts/srt_tools.py to-vtt subs.srt subs.vtt
 \`\`\`
-Standard library only (Python 3.9+).
+\`fix\` splits cues that need more than two lines into several cues (at punctuation where possible) and shares the original time by character count, then reports cues it could not bring to the minimum duration — those need merging or condensing by hand. \`retime\` applies a linear correction for progressive drift from two sync points (subtitle time = correct time, one near the start and one near the end) or from a frame-rate pair. Standard library only (Python 3.9+).
 
 ## SRT format reminder
 \`\`\`
@@ -846,12 +1471,37 @@ Comma before milliseconds in SRT; WebVTT uses a period and starts with a "WEBVTT
 - Validation summary: cue count, errors fixed, remaining warnings with cue numbers.
 - Notes on condensations made (for verbatim-sensitive content).
 
+## Quality checklist
+- \`srt_tools.py validate\` reports 0 errors; every remaining warning (CPS, line length, duration) was reviewed and either fixed or accepted for a stated reason.
+- Spot-check sync at the start, the middle and the end of the video, not only the first minute.
+- No cue splits a name, a number and its unit, or an article from its noun across lines or cues.
+- Names, brands and technical terms match a provided glossary; numbers and units match the audio.
+- SDH files include speaker IDs and meaningful sound cues; plain subtitles do not.
+- Burned-in subtitles stay out of the platform's UI zones; sidecar files are UTF-8 and numbered from 1.
+
 ## Pitfalls to avoid
 - Fixed-length chunking that cuts sentences mid-phrase.
 - Applying a constant shift when drift is progressive (frame-rate mismatch such as 23.976 vs 25 fps): use a linear re-time (scale) instead.
 - Three-line cues and lines over 42 characters on TV/web players.
 - Translating with machine output only; review idioms, names and numbers.
 - Burned-in subtitles in the platform UI safe zones (bottom of TikTok/Reels covered by captions and buttons).
+
+## Example
+Input: "My subtitles are fine at the start but about 3 minutes late by the end of this 70-minute film. Here is the SRT."
+
+Expected output (beginning):
+\`\`\`
+## Diagnosis
+First dialogue line: subtitle 00:00:05,000, audio 00:00:05,400 (+0.4 s). Last line: subtitle 01:10:00,000,
+audio 01:13:02,500 (+182.5 s). The offset grows steadily, so this is drift, not a late start.
+\`\`\`
+Correction — the drift is progressive, so a constant shift cannot fix it:
+\`\`\`bash
+python scripts/srt_tools.py retime film.srt film_synced.srt --sync 00:00:05,000=00:00:05,400 01:10:00,000=01:13:02,500
+# prints the scale factor (about 1.043 here); 25 / 23.976 = 1.0427, so the subtitles were timed for a 25 fps version
+python scripts/srt_tools.py validate film_synced.srt
+\`\`\`
+Validation summary: 1184 cues, 0 errors; 23 warnings (CPS over 17 in fast dialogue at cues 212-219, condensed as listed below).
 `,
     files: [
       {
@@ -863,6 +1513,12 @@ python srt_tools.py validate in.srt [--max-cps 17] [--max-chars 42] [--max-lines
 python srt_tools.py shift in.srt out.srt --ms 2500
 python srt_tools.py fix in.srt out.srt [--max-chars 42] [--min-gap-ms 83] [--min-dur-ms 833]
 python srt_tools.py to-vtt in.srt out.vtt
+python srt_tools.py retime in.srt out.srt --sync 00:00:05,000=00:00:05,400 01:10:00,000=01:13:02,500
+python srt_tools.py retime in.srt out.srt --fps-from 25 --fps-to 23.976
+
+retime fixes progressive drift (the gap grows over the file): give two sync points (subtitle time =
+correct time) near the start and the end, or the frame-rate pair when subtitles were timed for a
+different frame rate. A constant offset only needs "shift".
 """
 import argparse
 import re
@@ -995,19 +1651,88 @@ def rewrap(lines: list, width: int) -> list:
     return wrapped
 
 
+def split_text(text: str, width: int) -> list:
+    """Split text into chunks that each fit in 2 lines, preferring sentence/clause boundaries."""
+    words = text.split()
+    chunks, cur = [], []
+    for w in words:
+        trial = " ".join(cur + [w])
+        if cur and len(rewrap([trial], width)) > 2:
+            # back off to the last punctuation inside cur if it leaves a reasonable chunk
+            cut = max((i for i, x in enumerate(cur[:-1]) if x[-1] in ".,;:!?"), default=None)
+            if cut is not None and cut >= len(cur) // 2:
+                chunks.append(" ".join(cur[: cut + 1]))
+                cur = cur[cut + 1:]
+            else:
+                chunks.append(" ".join(cur))
+                cur = []
+        cur.append(w)
+    if cur:
+        chunks.append(" ".join(cur))
+    return chunks
+
+
 def fix(a) -> int:
     cues = sorted(parse(a.input), key=lambda c: c.start)
     cues = [c for c in cues if c.lines]
-    for i, c in enumerate(cues):
-        c.lines = rewrap(c.lines, a.max_chars)
-        nxt = cues[i + 1].start if i + 1 < len(cues) else None
+    out = []
+    n_split = 0
+    for c in cues:
+        text = " ".join(c.lines)
+        lines = rewrap(c.lines, a.max_chars)
+        if len(lines) <= 2:
+            out.append(Cue(c.start, c.end, lines))
+            continue
+        parts = split_text(text, a.max_chars)
+        n_split += 1
+        total = sum(len(p) for p in parts)
+        t = c.start
+        for i, p in enumerate(parts):
+            dur = (c.end - c.start) * len(p) / total
+            end = c.end if i == len(parts) - 1 else round(t + dur)
+            out.append(Cue(round(t), end, rewrap([p], a.max_chars)))
+            t = end
+    short = 0
+    for i, c in enumerate(out):
+        nxt = out[i + 1].start if i + 1 < len(out) else None
         if c.end - c.start < a.min_dur_ms:
             c.end = c.start + a.min_dur_ms
         if nxt is not None and c.end > nxt - a.min_gap_ms:
             c.end = max(c.start + 1, nxt - a.min_gap_ms)
-    long = sum(1 for c in cues if len(c.lines) > 2)
+        if c.end - c.start < a.min_dur_ms:
+            short += 1
+    write(out, a.output)
+    msg = f"wrote {len(out)} cues -> {a.output}"
+    if n_split:
+        msg += f"; split {n_split} overlong cue(s) by character share of their time"
+    if short:
+        msg += f"; {short} cue(s) still under {a.min_dur_ms} ms because the next cue starts too soon: merge or condense them"
+    print(msg)
+    return 0
+
+
+def retime(a) -> int:
+    cues = parse(a.input)
+    if a.sync:
+        if len(a.sync) != 2:
+            raise SystemExit("--sync needs exactly two points: OLD=NEW OLD=NEW")
+        (o1, n1), (o2, n2) = [tuple(to_ms(x) for x in p.split("=")) for p in a.sync]
+        if o1 == o2:
+            raise SystemExit("sync points must be at different times")
+        scale = (n2 - n1) / (o2 - o1)
+        offset = n1 - o1 * scale
+    elif a.fps_from and a.fps_to:
+        scale, offset = a.fps_from / a.fps_to, 0.0
+    else:
+        raise SystemExit("give --sync OLD=NEW OLD=NEW or --fps-from/--fps-to")
+    for c in cues:
+        c.start = round(c.start * scale + offset)
+        c.end = round(c.end * scale + offset)
+    cues = [c for c in cues if c.end > 0]
+    for c in cues:
+        c.start = max(0, c.start)
     write(cues, a.output)
-    print(f"wrote {len(cues)} cues -> {a.output}" + (f" ({long} cues still exceed 2 lines: split or condense them)" if long else ""))
+    print(f"retimed {len(cues)} cues: new = old x {scale:.6f} {offset:+.0f} ms -> {a.output}")
     return 0
 
 
@@ -1038,6 +1763,13 @@ def main() -> int:
     f.add_argument("--min-gap-ms", type=int, default=83)
     f.add_argument("--min-dur-ms", type=int, default=833)
     f.set_defaults(fn=fix)
+    r = sub.add_parser("retime")
+    r.add_argument("input")
+    r.add_argument("output")
+    r.add_argument("--sync", nargs="+", help="two points OLD=NEW, e.g. 00:00:05,000=00:00:05,400")
+    r.add_argument("--fps-from", type=float)
+    r.add_argument("--fps-to", type=float)
+    r.set_defaults(fn=retime)
     t = sub.add_parser("to-vtt")
     t.add_argument("input")
     t.add_argument("output")
@@ -1059,7 +1791,7 @@ if __name__ == "__main__":
     tagline: "Thumbnail concepts that earn the click honestly — composition, text, contrast and A/B test variants.",
     description:
       "Creates YouTube thumbnail concepts and briefs: aligns thumbnail with the title promise, defines focal subject, emotion, composition, text (0-4 words), color contrast and mobile legibility, writes designer or AI image prompts, and plans A/B variants for YouTube's Test and Compare. Use when the user asks for thumbnail ideas, a thumbnail brief, to improve click-through rate, or to critique a thumbnail.",
-    tools: ["YouTube Studio", "Photoshop", "Figma", "Canva"],
+    tools: ["YouTube Studio", "Photoshop", "Figma", "Canva", "Pillow"],
     tags: ["youtube", "thumbnails", "ctr", "design brief", "packaging"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
@@ -1068,6 +1800,7 @@ if __name__ == "__main__":
       "Designer brief per concept (layout, assets, colors, text)",
       "Image-generation or photo-shoot prompts",
       "A/B test plan and critique checklist",
+      "Spec check and mobile-size comparison sheet of thumbnail files (thumb_check.py)",
     ],
     examplePrompts: [
       "Give me thumbnail ideas for a video titled 'I tried living on $10 a day in Paris'.",
@@ -1099,12 +1832,13 @@ A thumbnail and title are one package: together they make a promise the video ke
    - Faces: clear, expressive emotion matching the video's tone, eyes visible, facing toward the key object or text.
    - Text: 0-4 words, very large, high-contrast, thick sans-serif; complements the title. Avoid the bottom-right corner (the duration badge covers it).
    - Contrast: separate subject from background (rim light, outline/glow, blurred or darkened background); use complementary colors; check in grayscale for value contrast.
-   - Legibility test: view at ~160 px wide (mobile feed size). If it reads, it works.
+   - Legibility test: view at ~160 px wide (mobile feed size). If it reads, it works. With mockups or exports on disk, run \`python scripts/thumb_check.py a.png b.png c.png --sheet compare.png [--dark]\`: it checks size, 16:9 ratio, the 2 MB limit and format, prints relative value contrast and colourfulness per variant, and renders all variants side by side at 320 px, 160 px and in grayscale with the duration-badge corner blacked out — the fastest way to spot text hidden by the badge or a subject that disappears in grayscale.
+   - Squint test for value contrast: if the subject and background have similar brightness in grayscale, separation relies on hue alone and collapses on small or dimmed screens; push the subject at least clearly lighter or darker than its surroundings.
    - Consistency: recognizable channel style without making every thumbnail look identical.
 4. **Specs.** 1280x720 px (16:9), minimum width 640 px, JPG/PNG/GIF under 2 MB (check YouTube's current limits). Design safe from the timestamp corner and with good legibility in dark and light mode.
 5. **Write briefs** for each concept: layout sketch description (left/right thirds), assets, background, text and font, colors, emotion/pose direction, and reference examples.
 6. **Generate prompts** if mockups are needed (for AI image tools or a photo shoot shot list). Never fabricate misleading imagery of real people or events; don't use others' copyrighted images or trademarks without rights.
-7. **Plan the test.** Use YouTube Studio's Test & Compare (up to three thumbnails tested on the same video; results based on watch time share). Test concepts that differ in idea, not tiny tweaks. Decide winners after the experiment concludes rather than early impressions.
+7. **Plan the test.** Pre-write the hypothesis per variant ("B wins if the result-first image beats the face-first image") so the outcome teaches something reusable. Use YouTube Studio's Test & Compare (up to three thumbnails tested on the same video; results based on watch time share). Test concepts that differ in idea, not tiny tweaks. Decide winners after the experiment concludes rather than early impressions.
 8. **Critique mode.** Score: clarity of focal point, promise strength, text legibility, contrast, emotional cue, title complementarity, mobile legibility, honesty (does the video deliver it?). Give specific fixes. Compare CTR only within similar traffic sources and against the channel's own typical range, not generic benchmarks.
 
 ## Output format
@@ -1134,7 +1868,142 @@ Prompt / shot list: ...
 - Misleading imagery (high CTR followed by low retention damages performance and trust).
 - Copying a viral thumbnail format without the matching video payoff.
 - Judging a thumbnail on a desktop monitor only.
+
+## Example
+Input: "Thumbnail ideas for 'I Tried Living on $10 a Day in Paris'. I have footage of me at a bakery, a supermarket receipt, and the Eiffel Tower at night."
+
+Expected output (beginning):
+\`\`\`
+## Concept A — "The receipt"
+Promise: can it actually be done? | Pairs with title: I Tried Living on $10 a Day in Paris
+Layout: left third — creator's face, eyebrows raised, looking at the receipt; right two-thirds — crumpled receipt
+held toward camera, total circled
+Text: "$9.87" (heavy sans, white with black outline, on the receipt area, top-right — away from the badge corner)
+Subject & emotion: disbelief, half-smile
+Background & color: Paris street blurred and darkened 40%; warm receipt paper vs cool blue background
+Assets needed: new photo (5 min shoot), receipt prop
+## Concept B — "Luxury vs budget" (split screen: Eiffel Tower dinner vs baguette on a bench, text "DAY 7")
+## Concept C — ...
+## Test plan
+Test & Compare: A vs B (different ideas: proof vs contrast). Decide when YouTube reports a result; keep the loser's
+lesson in the channel's thumbnail notes.
+\`\`\`
 `,
+    files: [
+      {
+        path: "scripts/thumb_check.py",
+        content: `#!/usr/bin/env python3
+"""Check YouTube thumbnails and build a mobile-size comparison sheet. Requires Pillow (pip install pillow).
+
+python thumb_check.py thumbA.png thumbB.jpg thumbC.png --sheet compare.png [--dark]
+
+Per file: pixel size and aspect ratio, file size vs the upload limit, format, mean luminance,
+RMS contrast of the luminance channel, and colourfulness (Hasler & Suesstrunk metric) — compare
+variants against each other rather than against absolute targets.
+The sheet shows each thumbnail at feed sizes (320 px and 160 px wide), a grayscale copy to judge
+value contrast, and a shaded box where YouTube's duration badge sits (bottom-right).
+"""
+import argparse
+import math
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageOps, ImageStat
+
+MAX_BYTES = 2 * 1024 * 1024  # YouTube custom thumbnail limit at the time of writing: check current help pages
+
+
+def metrics(img):
+    rgb = img.convert("RGB").resize((320, 180))
+    gray = ImageOps.grayscale(rgb)
+    st = ImageStat.Stat(gray)
+    mean = st.mean[0]
+    rms = st.stddev[0]
+    r_, g_, b_ = rgb.split()
+    px = list(zip(r_.tobytes(), g_.tobytes(), b_.tobytes()))
+    rg = [r - g for r, g, b in px]
+    yb = [0.5 * (r + g) - b for r, g, b in px]
+
+    def ms(v):
+        m = sum(v) / len(v)
+        return m, math.sqrt(sum((x - m) ** 2 for x in v) / len(v))
+
+    (mrg, srg), (myb, syb) = ms(rg), ms(yb)
+    colourful = math.sqrt(srg ** 2 + syb ** 2) + 0.3 * math.sqrt(mrg ** 2 + myb ** 2)
+    return mean, rms, colourful
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--sheet", help="write a comparison PNG")
+    ap.add_argument("--dark", action="store_true", help="sheet background like YouTube dark mode")
+    a = ap.parse_args()
+    imgs, problems = [], 0
+    print("| file | size px | ratio | KB | format | mean lum | RMS contrast | colourfulness | issues |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for f in a.files:
+        try:
+            im = Image.open(f)
+            im.load()
+        except Exception as e:
+            print(f"| {f} | unreadable: {e} |")
+            problems += 1
+            continue
+        w, h = im.size
+        kb = os.path.getsize(f) / 1024
+        issues = []
+        if abs(w / h - 16 / 9) > 0.01:
+            issues.append("not 16:9")
+        if w < 640:
+            issues.append("width under 640 px")
+        if (w, h) != (1280, 720) and w >= 640:
+            issues.append("1280x720 recommended")
+        if os.path.getsize(f) > MAX_BYTES:
+            issues.append("over 2 MB")
+        if im.format not in ("JPEG", "PNG", "GIF", "BMP"):
+            issues.append(f"format {im.format}")
+        mean, rms, col = metrics(im)
+        problems += any(i for i in issues if i != "1280x720 recommended")
+        print(f"| {os.path.basename(f)} | {w}x{h} | {w / h:.3f} | {kb:.0f} | {im.format} | {mean:.0f} | {rms:.0f} | {col:.0f} | {', '.join(issues) or 'ok'} |")
+        imgs.append((os.path.basename(f), im.convert("RGB")))
+    if len(imgs) > 1:
+        best = max(imgs, key=lambda x: metrics(x[1])[1])[0]
+        print(f"\\nHighest value contrast: {best}. Contrast and colourfulness are relative signals only; "
+              "judge the 160 px column for whether the idea reads in one glance.")
+    if a.sheet and imgs:
+        bg = (15, 15, 15) if a.dark else (255, 255, 255)
+        fg = (240, 240, 240) if a.dark else (20, 20, 20)
+        cols = [320, 160, 160]
+        pad = 16
+        row_h = 180 + 28
+        W = sum(cols) + pad * (len(cols) + 1)
+        H = pad + row_h * len(imgs)
+        sheet = Image.new("RGB", (W, H), bg)
+        d = ImageDraw.Draw(sheet)
+        for r, (name, im) in enumerate(imgs):
+            y = pad + r * row_h
+            x = pad
+            for i, cw in enumerate(cols):
+                ch = round(cw * 9 / 16)
+                thumb = im.resize((cw, ch), Image.LANCZOS)
+                if i == 2:
+                    thumb = ImageOps.grayscale(thumb).convert("RGB")
+                sheet.paste(thumb, (x, y))
+                bw, bh = round(cw * 0.16), round(ch * 0.13)
+                d.rectangle([x + cw - bw - 4, y + ch - bh - 4, x + cw - 4, y + ch - 4], fill=(0, 0, 0))
+                x += cw + pad
+            d.text((pad, y + 182), f"{name}   (320 px | 160 px | grayscale; black box = duration badge)", fill=fg)
+        sheet.save(a.sheet)
+        print(f"Wrote {a.sheet}")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+    ],
   },
   {
     slug: "sound-design-brief",
@@ -1182,6 +2051,9 @@ Sound carries emotion, rhythm and clarity; half of what viewers perceive as "pro
 4. **Use silence and contrast.** Plan at least one moment of reduced sound before a key reveal; contrast makes impact.
 5. **Music direction.** Tempo (BPM) and whether edits cut to the beat, instrumentation, energy curve, where music drops for VO, and ending (button ending vs fade). Licensing: confirm the license covers the platforms, paid ads, territory and duration; keep license records. Not legal advice — have someone qualified review licenses for paid campaigns.
 6. **Mix priorities.** Ordered list (usually: dialogue/VO intelligibility > key hit SFX > music > ambience). Ducking amounts, stereo width, low-end management (high-pass non-bass elements), mono compatibility for phones.
+   - Give each layer a frequency lane so nothing fights the voice: VO owns roughly 1-4 kHz for intelligibility, so ask for music that leaves that band open under speech (or a dynamic EQ dip keyed from the VO); sub and kick own the low end; UI and sparkle sounds sit above the voice; ambience stays wide and low in level.
+   - Phone-speaker reality: most small speakers reproduce little below roughly 150-200 Hz. A hit that only lives in the sub disappears on phones — layer it with a mid-range transient (a click or knock) so it still reads.
+   - Hard-sync cues must land on the exact frame of the visual event; for impacts, starting the sound a frame early often feels more in sync than a frame late — check by stepping frame by frame.
 7. **Loudness and delivery specs.**
    - Online video: commonly mixed around -14 LUFS integrated, true peak at or below -1 dBTP (platforms normalize; check current platform specs).
    - Broadcast: EBU R128 -23 LUFS (Europe), ATSC A/85 -24 LKFS (US), per the broadcaster's spec sheet.
@@ -1216,6 +2088,26 @@ Sound carries emotion, rhythm and clarity; half of what viewers perceive as "pro
 - Library sounds that every viewer recognizes (the overused "Wilhelm"-style clichés) unless intentional.
 - Briefs with adjectives only ("make it epic") and no references or timestamps.
 - Delivering only a full mix without stems, blocking later localization or edits.
+
+## Example
+Input: "Sound design brief for our 45-second launch video for a smart thermostat (VO + product shots + app demo). Feeling: calm, precise, premium. Delivery: YouTube, Instagram, and a 15-second paid cutdown."
+
+Expected output (beginning):
+\`\`\`
+# Sound design brief — Thermostat launch (45 s + 15 s cutdown)
+## Sonic identity
+Statement: a quiet home that responds to you. Palette: organic room tone + soft, precise synthetic UI sounds;
+sparse; one build to the reveal, then calm. Don't: whooshes on every cut, "tech" bleeps, risers longer than 2 s.
+Brand mapping: calm -> low density, long reverb tails at low level; precise -> short, clean transients on every
+dial tick; premium -> felt and metal foley recorded close, no plastic clicks.
+## Cue sheet (excerpt)
+| ID | TC in | Layer | Description | Purpose | Sync |
+| AMB-01 | 00:00:00:00 | ambience | Living room at dawn, distant birds, no traffic | Sets "home" before any product | loose |
+| FOL-03 | 00:00:06:12 | foley | Thumb rotates dial: 6 soft detents matching the 6 visible ticks | Precision | hard, per frame |
+| SIL-01 | 00:00:20:00 | silence | Music cuts, room tone only for 0.8 s before the reveal | Contrast | loose |
+## Technical specs
+Web masters: -14 LUFS integrated, true peak -1 dBTP; stems: VO, music, SFX, M&E; 48 kHz / 24-bit WAV.
+\`\`\`
 `,
     files: [
       {
@@ -1238,7 +2130,7 @@ LOGO-001,00:00:25:00,00:00:27:00,End card,sonic logo,Brand sonic logo,Brand reca
     tagline: "Turn one long video or podcast into a week of Shorts, Reels and TikToks — clip selection, hooks, captions and edit specs.",
     description:
       "Repurposes long-form videos, podcasts and webinars into short-form clips for YouTube Shorts, Instagram Reels, TikTok and LinkedIn: finds standalone moments in transcripts, rewrites hooks for the first 2 seconds, specifies vertical reframing, captions, on-screen text and B-roll, writes platform-specific captions and a posting plan. Use when the user asks to make clips, shorts, reels or TikToks from a long video or podcast.",
-    tools: ["CapCut", "Descript", "Premiere Pro", "Opus Clip", "YouTube Shorts", "TikTok"],
+    tools: ["CapCut", "Descript", "Premiere Pro", "Opus Clip", "YouTube Shorts", "TikTok", "FFmpeg"],
     tags: ["short-form video", "repurposing", "tiktok", "reels", "youtube shorts", "clips"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
@@ -1247,6 +2139,7 @@ LOGO-001,00:00:25:00,00:00:27:00,End card,sonic logo,Brand sonic logo,Brand reca
       "Hook rewrite and on-screen text for each clip",
       "Edit spec (reframe, captions style, B-roll, length)",
       "Platform captions, hashtags and a posting calendar",
+      "Cut-ready 1080x1920 clips with re-timed burned-in captions (cut_clips.py)",
     ],
     examplePrompts: [
       "Find 8 clips for TikTok and Reels in this 1-hour podcast transcript.",
@@ -1276,7 +2169,7 @@ Extract moments that work without context, open them with a hook in the first se
    - Emotional peaks (laughter, vulnerability, surprise).
    - Clean question-answer pairs where the question itself is a hook.
 2. **Check standalone-ness.** The clip must make sense without the rest: no unresolved references ("like I said earlier", "that thing"). If needed, add 1 line of on-screen context text or start at a cleaner sentence.
-3. **Set in/out points.** Start on the most compelling line, not the beginning of the answer; cut wind-up ("so, um, yeah, I think..."). End on the payoff or a punchline; avoid trailing summaries. Typical lengths: 20-60 s performs reliably; up to ~90 s for strong stories; LinkedIn tolerates 30-90 s. Check current platform maximums before planning longer clips.
+3. **Set in/out points.** Use the "first sentence test": read only the first sentence of the clip aloud to someone without context — if it needs the previous sentence to make sense, move the in-point or add an on-screen context line. Start on the most compelling line, not the beginning of the answer; cut wind-up ("so, um, yeah, I think..."). End on the payoff or a punchline; avoid trailing summaries. Typical lengths: 20-60 s performs reliably; up to ~90 s for strong stories; LinkedIn tolerates 30-90 s. Check current platform maximums before planning longer clips.
 4. **Write the hook (first 1-2 seconds).** Combine a spoken opener with on-screen text that states the stakes or the question (e.g. text: "The pricing mistake that cost us $200k"). If the best line is mid-clip, consider a cold open: show the payoff line first, then the setup.
 5. **Edit spec per clip.**
    - Reframe to 9:16 (1080x1920); keep the speaker's face in the upper-middle; split screen for two speakers when both react.
@@ -1288,7 +2181,8 @@ Extract moments that work without context, open them with a hook in the first se
    - Instagram Reels: cover image readable in the grid (1080x1920 with center 1080x1350 safe for the grid crop), caption with first line hook.
    - YouTube Shorts: title-like caption with keywords; link to the related long video via the Shorts related video feature.
    - LinkedIn: native upload, subtitles essential (most viewers watch muted), post text that adds a takeaway, no more than ~3 hashtags.
-7. **Rank and schedule.** Score each clip 1-5 on hook strength, standalone clarity, value, and emotion; publish the best first, spread topics, and track retention (average percentage viewed, rewatches) to learn which clip types to make more of.
+7. **Cut the clips** (Claude Code, when the source file is available): write the selected clips to a CSV (\`name,start,end,x_center\`) and run \`python scripts/cut_clips.py episode.mp4 clips.csv --outdir clips --srt episode.srt\`. It re-encodes frame-accurate 1080x1920 clips cropped around the speaker (\`x_center\` = face position as a share of frame width), normalizes loudness to -14 LUFS, and burns in the episode's captions re-timed to each clip, raised above the bottom UI zone. Use \`--dry-run\` to print the ffmpeg commands. Check each clip's first frame: the face must be fully inside the crop at the hook line.
+8. **Rank and schedule.** Score each clip 1-5 on hook strength, standalone clarity, value, and emotion; publish the best first, spread topics, and track retention (average percentage viewed, rewatches) to learn which clip types to make more of.
 
 ## Output format
 \`\`\`
@@ -1318,7 +2212,171 @@ Captions:
 - Identical captions across platforms.
 - Watermarks from one platform on another (re-export clean files).
 - Overusing trending audio over speech content.
+
+## Example
+Input: "Find 8 clips for TikTok and Reels in this 1-hour podcast transcript" (founder interview, timestamped, speakers labelled).
+
+Expected output (beginning):
+\`\`\`
+| # | In | Out | Length | Topic | Hook (on-screen text) | Opening line | Score |
+| 1 | 12:31.5 | 13:20 | 49 s | Pricing | "We tripled our price. Sales went up." | "Most founders get pricing backwards." | 18/20 |
+| 2 | 24:02 | 24:51 | 49 s | First customers | "How I found customer #1 on Reddit" | "I didn't build anything for six weeks." | 17/20 |
+| 3 | 38:10 | 39:25 | 75 s | Near-death moment | "Day 12, $40 left in the bank" | "On day twelve I had forty dollars." | 16/20 |
+
+## Clip 1 — Pricing backwards
+In/out: 12:31.5-13:20 | Cold open: yes — starts on the punchline, setup question cut
+On-screen text (0-2 s): "We tripled our price. Sales went up."
+Edit notes: speaker at x_center 0.35; punch-in 115% at "three times"; captions 1 line, 3-4 words per beat
+Captions:
+- TikTok: Why charging more made it easier to sell #pricing #startup #saas
+\`\`\`
 `,
+    files: [
+      {
+        path: "scripts/cut_clips.py",
+        content: `#!/usr/bin/env python3
+"""Cut vertical short-form clips from a long video with FFmpeg. Python 3.9+ standard library + ffmpeg in PATH.
+
+python cut_clips.py episode.mp4 clips.csv --outdir clips [--srt episode.srt] [--lufs -14] [--dry-run]
+
+clips.csv columns (header required; x_center optional):
+  name,start,end,x_center
+  pricing-mistake,00:12:31.5,00:13:20,0.35
+  first-customers,00:24:02,00:24:51,
+start/end: HH:MM:SS(.ms) or seconds. x_center: horizontal position of the speaker's face as a share
+of the frame width (0 = left edge, 0.5 = centre, 1 = right) so the 9:16 crop keeps them in frame.
+
+Per clip: frame-accurate re-encode, 9:16 crop around x_center scaled to 1080x1920, loudness
+normalized (single-pass loudnorm, fine for short clips; use two-pass for masters), H.264/AAC with
+faststart. With --srt, the cues inside the clip are re-timed to the clip and burned in, large,
+centred and raised above the bottom ~25% where platform buttons and captions sit.
+"""
+import argparse
+import csv
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TS = re.compile(r"(\\d+):(\\d{2}):(\\d{2})[,.](\\d{1,3})")
+
+
+def secs(t: str) -> float:
+    t = t.strip()
+    if re.fullmatch(r"\\d+(\\.\\d+)?", t):
+        return float(t)
+    parts = t.split(":")
+    if len(parts) == 2:
+        parts.insert(0, "0")
+    h, m, s = parts
+    return int(h) * 3600 + int(m) * 60 + float(s)
+
+
+def srt_ts(x: float) -> str:
+    ms = max(0, round(x * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def parse_srt(path):
+    text = Path(path).read_text(encoding="utf-8-sig").replace("\\r\\n", "\\n")
+    cues = []
+    for block in re.split(r"\\n\\s*\\n", text.strip()):
+        lines = block.split("\\n")
+        idx = next((i for i, l in enumerate(lines) if "-->" in l), None)
+        if idx is None:
+            continue
+        a, b = lines[idx].split("-->")
+        ma, mb = TS.search(a), TS.search(b)
+        if not ma or not mb:
+            continue
+        to = lambda m: int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) + int(m[4].ljust(3, "0")) / 1000
+        cues.append((to(ma), to(mb), " ".join(l.strip() for l in lines[idx + 1:] if l.strip())))
+    return cues
+
+
+def clip_srt(cues, start, end, path):
+    out, n = [], 0
+    for a, b, text in cues:
+        if b <= start or a >= end:
+            continue
+        n += 1
+        out.append(f"{n}\\n{srt_ts(max(a, start) - start)} --> {srt_ts(min(b, end) - start)}\\n{text}\\n")
+    Path(path).write_text("\\n".join(out), encoding="utf-8")
+    return n
+
+
+def probe_size(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", path], capture_output=True, text=True, check=True)
+    w, h = r.stdout.strip().split(",")[:2]
+    return int(w), int(h)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("video")
+    ap.add_argument("clips")
+    ap.add_argument("--outdir", default="clips")
+    ap.add_argument("--srt")
+    ap.add_argument("--lufs", type=float, default=-14)
+    ap.add_argument("--crf", type=int, default=20)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    w, h = probe_size(a.video)
+    crop_w = min(w, round(h * 9 / 16 / 2) * 2)
+    out = Path(a.outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    cues = parse_srt(a.srt) if a.srt else []
+    tmp = Path(tempfile.mkdtemp(prefix="clips_"))
+    failures = 0
+    with open(a.clips, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        name = re.sub(r"[^\\w-]+", "-", row["name"].strip()).strip("-") or "clip"
+        start, end = secs(row["start"]), secs(row["end"])
+        if end <= start:
+            print(f"skip {name}: end before start", file=sys.stderr)
+            failures += 1
+            continue
+        xc = float(row.get("x_center") or 0.5)
+        x = int(min(max(xc * w - crop_w / 2, 0), w - crop_w)) // 2 * 2
+        vf = f"crop={crop_w}:{h}:{x}:0,scale=1080:1920:flags=lanczos,setsar=1"
+        if cues:
+            sub = tmp / f"{name}.srt"
+            n = clip_srt(cues, start, end, sub)
+            if n:
+                style = "FontName=Arial,FontSize=13,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=80"
+                vf += f",subtitles=filename='{sub.as_posix()}':force_style='{style}'"
+        dst = out / f"{name}.mp4"
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-i", a.video,
+               "-t", f"{end - start:.3f}", "-vf", vf,
+               "-af", f"loudnorm=I={a.lufs}:TP=-1.5:LRA=11", "-ar", "48000",
+               "-c:v", "libx264", "-crf", str(a.crf), "-preset", "medium", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(dst)]
+        print(f"{name}: {row['start']} -> {row['end']} ({end - start:.1f} s), crop x={x}")
+        if a.dry_run:
+            print("  " + " ".join(cmd))
+            continue
+        r = subprocess.run(cmd)
+        if r.returncode != 0:
+            print(f"  FAILED: {name}", file=sys.stderr)
+            failures += 1
+        elif end - start > 90:
+            print("  note: over 90 s; check the platform's current maximum and whether the story holds")
+    print(f"done: {len(rows) - failures} ok, {failures} failed -> {out}/")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+    ],
   },
   {
     slug: "voiceover-script-music-licensing",
@@ -1359,17 +2417,18 @@ Write narration that is easy to speak, lands within the timing, and directs the 
 4. Voice preferences: gender-neutral description of tone, age range, accent, energy; human talent or AI voice.
 5. Music: mood references, budget, and intended uses (organic social, paid ads, TV, events, client work, territories, duration).
 
-## Voiceover workflow
-1. **Budget the words.** Typical pace: ~130-160 words per minute for conversational narration; slower (~110-130) for e-learning or luxury brands; faster (~170+) for energetic social ads. A 30-second spot usually holds ~65-80 words. Leave breathing room for music and visual moments.
+## Workflow
+### A. Voiceover
+1. **Budget the words.** Typical pace: ~130-160 words per minute for conversational narration; slower (~110-130) for e-learning or luxury brands; faster (~170+) for energetic social ads. A 30-second spot usually holds ~65-80 words. Leave breathing room for music and visual moments. Check every draft with \`python scripts/script_timing.py script.md --wpm 140 --target 0:30\`: it times only the VO column of a two-column table (or plain lines), counts numbers as spoken words ("$1,500" is three), adds your pause marks (/ = 0.3 s, // = 0.8 s, [beat] = 1 s), prints a start time per line and says how many words to cut or add. For an existing edit, time each line against the picture slot it must fit rather than the total only.
 2. **Write for the ear.** Short sentences; one idea per sentence; active voice; concrete nouns; numbers written as spoken ("twenty-four seven"); no parentheticals or abbreviations the talent must interpret. Read every line aloud.
 3. **Sync to picture.** Two-column script with timecodes; the VO names what the viewer sees only when it adds meaning; leave space for on-screen text instead of narrating it word-for-word.
 4. **Structure.** Hook (problem or intrigue) -> value (what it is, why it matters) -> proof (specific) -> CTA (one, clear). For tutorials: outcome first, then steps.
-5. **Direction.** Mark emphasis (CAPS on one word per sentence at most, or bold), pauses (/ short, // long), tone shifts per section ("warm and curious", "confident, slight smile"), and pace changes. Provide a pronunciation guide (phonetic respelling, e.g. "Nuance — NOO-ahns").
+5. **Direction.** Direct with intent, not adjectives: tell the talent who they are speaking to and why ("you're telling a friend who just got burned by a bad contractor that this is different") — performers adjust delivery more reliably from a situation than from "warmer" or "more energy". Mark emphasis (CAPS on one word per sentence at most, or bold), pauses (/ short, // long), tone shifts per section ("warm and curious", "confident, slight smile"), and pace changes. Provide a pronunciation guide (phonetic respelling, e.g. "Nuance — NOO-ahns").
 6. **AI voice notes** (e.g. ElevenLabs): pick a voice matching the brief; use punctuation and line breaks to control pacing; write numbers and acronyms phonetically; render in short sections to fix lines individually; check the tool's commercial-use terms for your plan; never clone a real person's voice without explicit written consent.
 7. **Recording specs** (human talent): 48 kHz/24-bit WAV, treated room, consistent mic distance, room tone 10 s, 2-3 takes of key lines with different reads, slate with file naming.
 8. **Deliver** the script, direction notes, pronunciation guide and timing table.
 
-## Music licensing workflow
+### B. Music licensing
 1. **Define uses** precisely: platforms (YouTube, Instagram, TikTok), organic vs paid ads, client work, broadcast, events, territory, term (perpetual vs time-limited).
 2. **Pick a source type.**
    - Royalty-free subscription libraries (Epidemic Sound, Artlist, Musicbed, Soundstripe): check whether the license covers your plan's channels, paid ads and client work, and whether coverage continues after the subscription ends for content published during it.
@@ -1404,12 +2463,176 @@ Write narration that is easy to speak, lands within the timing, and directs the 
 - Assuming "royalty-free" means "free for any use".
 - Using a commercial song because it is "only 10 seconds" (no such exemption).
 - Forgetting the music license when the client publishes the video on new channels later.
+
+## Example
+Input: "60-second voiceover for our app explainer (Nuance: meeting recorder that writes summaries). Audience: busy team leads. CTA: free trial. Music for YouTube and paid Instagram ads."
+
+Expected output (beginning):
+\`\`\`
+## VO script — Nuance explainer (60 s, ~135 words at 140 wpm; checked with script_timing.py: 0:58)
+| TC | Visual | VO | Direction |
+| 0:00 | Calendar wall-to-wall meetings | Six meetings today. / And you'll remember... // maybe two. | Dry, knowing smile |
+| 0:06 | App icon opens | Meet NUANCE. | Warm, slower |
+| 0:09 | Live transcript scrolling | It listens to every meeting / so you don't have to take notes. | Light, conversational |
+...
+| 0:52 | End card + "Try free" | Try Nuance free / for fourteen days. | Clear, unhurried; CTA once |
+
+## Pronunciation guide
+Nuance — NOO-ahns | SOC 2 — "sock two"
+
+## Licensing checklist
+Uses: YouTube organic + Instagram paid ads, worldwide, perpetual. Subscription libraries: confirm the plan
+explicitly covers paid social ads and that content published during the subscription stays licensed after it ends.
+Not legal advice — have the license terms reviewed for the paid campaign.
+\`\`\`
 `,
     files: [
       {
         path: "templates/music-license-log.csv",
         content: `project,track_title,artist_or_composer,source,license_type,license_id_or_certificate,date_licensed,covered_platforms,paid_ads_covered,territory,term,client_work_covered,content_id_cleared,notes
 Spring launch video,Example Track,Example Composer,Epidemic Sound,Subscription (Commercial plan),CERT-12345,2026-03-02,YouTube; Instagram; TikTok; Website,yes,worldwide,perpetual for content published during subscription,yes,channel whitelisted,
+`,
+      },
+      {
+        path: "scripts/script_timing.py",
+        content: `#!/usr/bin/env python3
+"""Estimate spoken runtime and timecodes for a script. Standard library only.
+
+python script_timing.py script.md [--wpm 150] [--target 10:00] [--column Voice] [--csv timing.csv]
+
+Input: a Markdown two-column script (a table whose header has a "Voice", "VO" or "Narration" column;
+only that column is timed) or plain text (each non-empty line or paragraph is one unit).
+Headings (# ...) start a new section. Pause marks add silence: "/" = 0.3 s, "//" = 0.8 s,
+"[pause 2s]" or "[beat]" (= 1 s). Numbers are counted as the words a speaker says ("2026" -> 2 words,
+"$1,500" -> 3), which matters for narration-heavy scripts.
+
+Prints a start timecode per line, section totals, total runtime vs target, and flags lines over
+25 words (hard to say in one breath) and sections over 90 s without a visual cue in the table.
+"""
+import argparse
+import csv
+import re
+import sys
+
+PAUSE_RE = re.compile(r"\\[(?:pause\\s*(\\d+(?:\\.\\d+)?)\\s*s|beat)\\]", re.I)
+
+
+def spoken_words(text: str) -> float:
+    text = PAUSE_RE.sub(" ", text)
+    text = re.sub(r"\\*\\*|__|\\*|_|\`", "", text)
+    words = 0.0
+    for tok in re.findall(r"[$€£]?\\d[\\d,.]*%?|[A-Za-zÀ-ÿ'’-]+", text):
+        if tok[0].isdigit() or tok[0] in "$€£":
+            digits = re.sub(r"\\D", "", tok)
+            n = 1 if len(digits) <= 2 else 2 if len(digits) <= 4 else 3
+            n += 1 if tok[0] in "$€£" or tok.endswith("%") else 0
+            words += n
+        else:
+            words += 1
+    return words
+
+
+def pauses(text: str) -> float:
+    t = 0.0
+    for m in PAUSE_RE.finditer(text):
+        t += float(m.group(1)) if m.group(1) else 1.0
+    stripped = PAUSE_RE.sub("", text)
+    stripped = re.sub(r"https?://\\S+", "", stripped)
+    t += stripped.count("//") * 0.8
+    t += (stripped.count("/") - 2 * stripped.count("//")) * 0.3
+    return t
+
+
+def tc(seconds: float) -> str:
+    s = int(round(seconds))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def parse(path, column):
+    units, section, col_idx, visual_idx = [], "Intro", None, None
+    for raw in open(path, encoding="utf-8"):
+        line = raw.rstrip("\\n")
+        if line.startswith("#"):
+            section = line.lstrip("#").strip() or section
+            col_idx = None
+            continue
+        if line.strip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if col_idx is None:
+                names = [c.lower() for c in cells]
+                wanted = [column.lower()] if column else ["voice", "vo", "narration", "voiceover", "vo (with / pauses and emphasis)"]
+                for i, n in enumerate(names):
+                    if any(n == w or n.startswith(w) for w in wanted):
+                        col_idx = i
+                        break
+                visual_idx = next((i for i, n in enumerate(names) if n.startswith("visual")), None)
+                continue
+            if set("".join(cells)) <= set("-: "):
+                continue
+            if col_idx is not None and col_idx < len(cells) and cells[col_idx]:
+                visual = cells[visual_idx] if visual_idx is not None and visual_idx < len(cells) else ""
+                units.append((section, cells[col_idx], visual))
+            continue
+        if line.strip() and not line.strip().startswith(("Target", "Word count", "---")):
+            units.append((section, line.strip(), ""))
+    return units
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--wpm", type=float, default=150)
+    ap.add_argument("--target", help="mm:ss")
+    ap.add_argument("--column")
+    ap.add_argument("--csv")
+    a = ap.parse_args()
+    units = parse(a.path, a.column)
+    if not units:
+        sys.exit("No spoken lines found (is there a Voice/VO column or plain text?)")
+    t, rows, sections, warnings = 0.0, [], {}, []
+    since_visual, last_section = 0.0, None
+    for section, text, visual in units:
+        w = spoken_words(text)
+        dur = w / a.wpm * 60 + pauses(text)
+        rows.append((tc(t), section, round(w), round(dur, 1), text))
+        sections[section] = sections.get(section, 0.0) + dur
+        if w > 25:
+            warnings.append(f"{tc(t)} line has {round(w)} words — split it for breath and pacing")
+        if section != last_section:
+            since_visual, last_section = 0.0, section
+        since_visual = 0.0 if visual else since_visual + dur
+        if since_visual > 90:
+            warnings.append(f"{tc(t)} over 90 s without a visual change noted in '{section}'")
+            since_visual = 0.0
+        t += dur
+    print(f"{'start':>6}  {'words':>5}  {'sec':>5}  line")
+    for start, section, w, d, text in rows:
+        print(f"{start:>6}  {w:>5}  {d:>5}  {text[:80]}")
+    print("\\nSections:")
+    for s, d in sections.items():
+        print(f"  {tc(d):>6}  {s}")
+    total_words = sum(r[2] for r in rows)
+    print(f"\\nTotal: {total_words} spoken words, about {tc(t)} at {a.wpm:.0f} wpm (pauses included)")
+    if a.target:
+        m, s = a.target.split(":")
+        target = int(m) * 60 + int(s)
+        diff = t - target
+        pct = diff / target * 100
+        verdict = "within 10%" if abs(pct) <= 10 else ("too long: cut about %d words" % (diff / 60 * a.wpm) if diff > 0 else
+                                                      "too short: add about %d words" % (-diff / 60 * a.wpm))
+        print(f"Target {a.target}: {pct:+.0f}% -> {verdict}")
+    for w in warnings:
+        print("WARN", w)
+    if a.csv:
+        with open(a.csv, "w", newline="", encoding="utf-8") as f:
+            cw = csv.writer(f)
+            cw.writerow(["start", "section", "words", "seconds", "text"])
+            cw.writerows(rows)
+        print(f"Wrote {a.csv}")
+
+
+if __name__ == "__main__":
+    main()
 `,
       },
     ],

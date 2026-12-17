@@ -3,7 +3,7 @@ import Link from "next/link";
 import { collections, resolveCollection } from "@/content/collections";
 import { getOfficialSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
-import { SkillCover } from "@/components/skill-cover";
+import { SkillArt } from "@/components/skill-art";
 import { formatPrice, PRICE_CENTS } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -17,14 +17,14 @@ export default async function CollectionsPage() {
   return (
     <div className="container-page">
       <PageHeader eyebrow="Collections" title={<>Kits that work together. <span className="text-muted">One mission each.</span></>} description="Hand-picked skills that chain into a complete workflow. Add a whole kit to your cart in one click." />
-      <div className="mt-6 grid gap-px border border-border bg-border md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {collections.map((c, i) => {
           const items = resolveCollection(c, skills);
           return (
-            <Link key={c.slug} href={`/collections/${c.slug}`} className="group flex flex-col bg-bg-elev">
+            <Link key={c.slug} href={`/collections/${c.slug}`} className="group lift reveal flex flex-col border border-border bg-bg-elev" style={{ ["--i" as string]: i % 3 }}>
               <div className="grid grid-cols-2 gap-px border-b border-border bg-border">
                 {items.slice(0, 4).map((s) => (
-                  <SkillCover key={s.slug} slug={s.slug} category={s.category} />
+                  <SkillArt key={s.slug} slug={s.slug} category={s.category} tools={s.tools} title={s.title} />
                 ))}
               </div>
               <div className="flex flex-1 flex-col p-4">

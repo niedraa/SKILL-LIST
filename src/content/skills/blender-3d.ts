@@ -7,12 +7,12 @@ const skills: SkillDefinition[] = [
     category: "blender-3d",
     tagline: "Generate city blocks of parametric buildings with real facades in one headless Blender command.",
     description: "Generates parametric buildings and city blocks in Blender 4.2+ with Python (bpy + bmesh): floors, window bays, recessed glazing, piers, cornices, parapets, rooftop units and material slots, in modern, classic or industrial styles. Runs headless and saves a .blend plus optional preview render. Use when the user asks for procedural buildings, a city block, background architecture, a skyline, archviz massing, or a Python script that creates buildings in Blender.",
-    tools: ["Blender", "Python", "bpy", "bmesh"],
-    tags: ["blender", "procedural modeling", "architecture", "bpy", "city", "python"],
+    tools: ["Blender","Python","bpy","bmesh"],
+    tags: ["blender","procedural modeling","architecture","bpy","city","python"],
     level: "intermediate",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["A .blend file with one optimized mesh per building and 5 material slots", "Row or block of varied buildings from a single seed", "Preview render (Cycles) of the generated block", "A customized script variant for the user's style and dimensions"],
-    examplePrompts: ["Generate 6 different classic Parisian-style buildings in Blender for a background", "Write a Blender script that makes a 12-floor modern office tower with glass facade", "I need a quick procedural city block for a game blockout, export-friendly"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["A .blend file with one optimized mesh per building and 5 material slots","Row or block of varied buildings from a single seed, with a bounded floor range","Preview render (Cycles) of the generated block","A customized script variant for the user's style and dimensions"],
+    examplePrompts: ["Generate 6 different classic Parisian-style buildings in Blender for a background","Write a Blender script that makes a 12-floor modern office tower with glass facade","I need a quick procedural city block for a game blockout, export-friendly"],
     publishedAt: "2026-01-14",
     featured: true,
     body: `# Blender Procedural Building Generator
@@ -36,7 +36,7 @@ You build architecture procedurally in Blender with Python. The bundled script \
 - One \`bmesh\` per building, built from axis-aligned boxes tagged with **material indices** (Facade, Glass, Frame, Trim, Roof) → a single object per building = one draw call per material, cheap for viewports and engines.
 - Core volume is inset by the reveal depth so the glass reads as recessed; piers between bays add facade rhythm; floor bands (classic/industrial) and a top cornice; parapet and random rooftop units.
 - Ground floor gets taller shopfront glazing. A small random chance of blank bays breaks repetition.
-- \`--count N\` varies floors and bays per building from one \`--seed\`, so results are reproducible.
+- \`--count N\` varies floors and bays per building from one \`--seed\`, so results are reproducible; \`--floor-range 5-7\` bounds the floor variation.
 
 ## Workflow
 1. **Map the brief to flags.** Example: "six Haussmann-ish buildings, 5–7 floors" → \`--style classic --floors 5 --count 6 --spacing 22 --seed 12\`.
@@ -45,6 +45,7 @@ You build architecture procedurally in Blender with Python. The bundled script \
    blender -b -P scripts/procedural_building.py -- --floors 8 --bays-x 6 --bays-y 4 --style modern --seed 7 --out building.blend --render preview.png
    \`\`\`
    Everything after \`--\` goes to the script. Paths are resolved to absolute paths, so relative paths are relative to the shell's working directory.
+   **Detail budget by camera distance** (decide before generating): far background (> 150 m or under ~10% of frame height) → modern style, 3–4 bays per side, no bevels, consider a single textured box instead; mid-ground (30–150 m) → defaults; hero (< 30 m, fills the frame) → defaults + Bevel modifier, interior/lit windows, and hand-modelled entrance. Rendering 50 hero-detail buildings that sit in fog is the most common waste.
 3. **Inspect:** read the console lines \`[building] Building_00: N floors, F faces, height H m\`. Sanity-check: background buildings should stay under ~5k faces each; if the user needs 200 buildings, keep bays modest or instance repeated buildings (Alt+D linked duplicates share mesh data).
 4. **Look at the preview render** (if you can view images) and fix proportions: windows too wide → lower the width ratio in \`STYLE\`; facade too flat → increase \`depth\`.
 5. **Extend when needed** (edit \`STYLE\` or \`build()\`):
@@ -65,6 +66,14 @@ Regenerate: blender -b -P scripts/procedural_building.py -- --style classic --co
 Next options: balconies on floors 2-5 | lit windows | GLB export
 \`\`\`
 
+## Example
+Input: "Six Haussmann-style buildings for the background of a street shot, 5–7 floors, render a preview."
+Mapping: Haussmann → \`classic\` (floor bands, deep reveals, cornice); floor height 3.2 m; \`--floor-range 5-7\` keeps every building inside the brief (without it, \`--count\` varies floors from −2 to +4 around \`--floors\`); spacing 22 m so neighbours almost touch like a Paris block.
+\`\`\`bash
+blender -b -P scripts/procedural_building.py -- --style classic --floor-range 5-7 --floor-height 3.2 --count 6 --spacing 22 --seed 12 --out haussmann_block.blend --render haussmann_block.png
+\`\`\`
+Then report face counts per building and offer the extensions that matter for this style: mansard roof (pitched-roof prism with a steep lower slope) and wrought-iron balconies on floors 2 and 5.
+
 ## Quality checklist
 - [ ] Real-world scale: 1 unit = 1 m; a floor is ~3 m, a door ~2.1 m.
 - [ ] Glass recessed behind the facade plane (reads as depth in renders).
@@ -81,7 +90,9 @@ Next options: balconies on floors 2-5 | lit windows | GLB export
 - When using the pip \`bpy\` module instead of the Blender binary, \`import bpy\` must come before \`import bmesh\` (the script does this).
 `,
     files: [
-      { path: "scripts/procedural_building.py", content: `"""Procedural building generator for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/procedural_building.py",
+        content: `"""Procedural building generator for Blender 4.2+ (also runs on 5.x).
 
 Run headless:
   blender -b -P procedural_building.py -- --floors 8 --bays-x 6 --bays-y 4 --style modern --seed 7 --out building.blend
@@ -112,6 +123,7 @@ def parse_args():
     p.add_argument("--style", choices=["modern", "classic", "industrial"], default="modern")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--count", type=int, default=1, help="number of buildings in a row")
+    p.add_argument("--floor-range", default="", help="MIN-MAX floors per building with --count (default: floors-2 .. floors+4)")
     p.add_argument("--spacing", type=float, default=25.0)
     p.add_argument("--out", default="building.blend")
     p.add_argument("--render", default="", help="optional PNG path for a preview render")
@@ -130,7 +142,8 @@ MAT_FACADE, MAT_GLASS, MAT_FRAME, MAT_TRIM, MAT_ROOF = range(5)
 
 def principled(name, rgba, rough=0.6, metal=0.0, transmission=0.0):
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    mat.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = rgba
     bsdf.inputs["Roughness"].default_value = rough
@@ -290,7 +303,11 @@ def main():
     for i in range(args.count):
         a = argparse.Namespace(**vars(args))
         if args.count > 1:  # vary each building in a row
-            a.floors = max(2, args.floors + rng.randint(-2, 4))
+            if args.floor_range:
+                lo, hi = (int(x) for x in args.floor_range.split("-"))
+                a.floors = rng.randint(min(lo, hi), max(lo, hi))
+            else:
+                a.floors = max(2, args.floors + rng.randint(-2, 4))
             a.bays_x = max(2, args.bays_x + rng.randint(-1, 1))
         obj, h = build(a, i, mats, rng)
         tallest = max(tallest, h)
@@ -303,7 +320,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -312,12 +330,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Build a reusable asset library of procedural and texture-based PBR materials with previews.",
     description: "Creates physically based materials in Blender 4.2+ with Python: 12 procedural node materials (brushed steel, gold, oak, concrete, glass, car paint, rubber, neon, skin, velvet...) and automatic materials from PBR texture sets (base color, roughness, metallic, normal, height, AO) with correct color spaces. Marks them as assets, renders sphere previews and saves a library .blend. Use when the user asks for PBR materials, a material library, shader setup, importing a texture set, or fixing materials that look wrong.",
-    tools: ["Blender", "Python", "Cycles", "Poly Haven", "ambientCG"],
-    tags: ["blender", "pbr", "materials", "shader nodes", "asset library", "texturing"],
+    tools: ["Blender","Python","Cycles","Poly Haven","ambientCG"],
+    tags: ["blender","pbr","materials","shader nodes","asset library","texturing"],
     level: "intermediate",
-    compatibility: ["claude-code", "agent-sdk", "claude-ai"],
-    outcomes: ["Library .blend with materials marked as assets and tagged", "Automatic node setups for downloaded PBR texture folders", "512px sphere preview render per material", "Diagnosis of incorrect material setups (color space, normal map, metal/roughness values)"],
-    examplePrompts: ["Turn my folder of ambientCG textures into a Blender asset library", "Make me a realistic brushed aluminium and car paint material in Blender", "Why does my normal map look inverted and my metal look like plastic?"],
+    compatibility: ["claude-code","agent-sdk","claude-ai"],
+    outcomes: ["Library .blend with materials marked as assets and tagged","Automatic node setups for Poly Haven, ambientCG and Substance texture folders (ARM/ORM, gloss, DirectX normals handled)","512px sphere preview render per material","Diagnosis of incorrect material setups (color space, normal map, metal/roughness values)"],
+    examplePrompts: ["Turn my folder of ambientCG textures into a Blender asset library","Make me a realistic brushed aluminium and car paint material in Blender","Why does my normal map look inverted and my metal look like plastic?"],
     publishedAt: "2026-02-10",
     featured: true,
     body: `# Blender PBR Material Library Builder
@@ -341,8 +359,9 @@ You create correct, reusable physically based materials in Blender and package t
 - **Base color ranges:** dielectrics roughly sRGB 50–240 (avoid pure black/white); metals use their reflectance color (gold ≈ linear (1.0, 0.77, 0.34), silver/aluminium near-white grey).
 - **Roughness carries the realism.** Add variation (noise, grunge, fingerprints) even for "smooth" materials; perfectly uniform roughness looks CG.
 - **Color spaces:** base color/albedo = sRGB; roughness, metallic, normal, height, AO, opacity = **Non-Color**. Wrong color space is the #1 bug.
-- **Normal maps:** Blender expects OpenGL (Y+). DirectX normal maps (common from Unreal/Substance DX exports) need the green channel inverted (Separate Color → invert G → Combine) or download the GL variant. The script skips files with "dx" in the name and picks GL.
-- **AO:** don't multiply AO into base color for Cycles hero renders (Cycles computes occlusion); it can help in EEVEE or for stylized looks. The script multiplies it if present — remove the Mix node for physically pure Cycles renders.
+- **Normal maps:** Blender expects OpenGL (Y+). DirectX normal maps (common from Unreal/Substance DX exports) need the green channel inverted (Separate Color → 1 − G → Combine). The script prefers a GL map when both exist and builds that flip automatically when only a DX map is present. Tell-tale of a wrong convention: bumps look lit from below while the rest of the scene is lit from above.
+- **AO:** don't multiply AO into base color for Cycles hero renders (Cycles computes occlusion); it can help in EEVEE or for stylized looks. The script multiplies it at factor 0.5 if present — set the Mix factor to 0 (or delete the node) for physically pure Cycles renders.
+- **Packed maps:** ARM/ORM textures (Poly Haven \`_arm_\`, Unreal-style) pack AO in R, Roughness in G, Metallic in B — split them with Separate Color, never plug the RGB into one socket. Gloss/glossiness maps are inverted roughness (Invert node). The script handles both.
 - **Height/displacement:** connected to Material Output → Displacement. In Blender 4.2+ set Material settings → Displacement to "Displacement and Bump" (Cycles) and add enough subdivision (Adaptive subdivision is in Cycles experimental feature set) for true displacement; otherwise it acts as bump only.
 - **Blender 4.x socket names:** Subsurface Weight, Specular IOR Level, Transmission Weight, Coat Weight, Sheen Weight, Emission Color. Scripts written for 3.x will raise KeyError; the bundled \`sock()\` helper tries both.
 
@@ -354,11 +373,18 @@ You create correct, reusable physically based materials in Blender and package t
    blender -b -P scripts/pbr_library.py -- --textures ./textures --out scanned.blend --preview previews/ --samples 64
    blender -b -P scripts/pbr_library.py -- --only gold,car_paint --out metals.blend
    \`\`\`
-3. **Texture sets:** one sub-folder per material. The classifier matches \`basecolor|albedo|diffuse|_col\`, \`rough\`, \`metal\`, \`normal|nor|nrm\`, \`height|disp\`, \`ambientocclusion|_ao\`, \`opacity|alpha\`. Check the console line \`[pbr] Name: ao, color, normal, rough\` — a missing map means the naming didn't match; extend \`PATTERNS\`.
+3. **Texture sets:** one sub-folder per material (\`--only none\` builds texture sets only; \`--no-pack\` keeps images external instead of packing them into the library). The classifier first strips the prefix/suffix every file in the folder shares (so a set named \`metal_plate\` or \`Metal032_2K-JPG\` is not mistaken for a metalness map), then matches whole tokens: \`basecolor|albedo|diffuse|diff|col|color\`, \`roughness|rough\`, \`gloss\` (inverted), \`metallic|metalness|metal\`, \`normal|nor|nrm\` + \`gl\`/\`dx\`, \`arm|orm\`, \`height|displacement|disp|bump\`, \`ao|ambientocclusion|occlusion\`, \`opacity|alpha|mask\`. This covers Poly Haven (\`_diff_2k\`, \`_nor_gl_\`, \`_arm_\`), ambientCG (\`_Color\`, \`_NormalGL\`, \`_Displacement\`) and Substance/Quixel names. Check the console line \`[pbr] Name: arm, color, height, normal, rough\` — a missing map means the naming didn't match; extend \`PATTERNS\`.
 4. **Register the library:** Preferences → File Paths → Asset Libraries → add the folder containing the saved .blend. Materials appear in the Asset Browser with the \`pbr\` tag; drag onto objects.
 5. **Review previews** (\`previews/*.png\`) for: blown highlights (roughness too low), plastic-looking metal (metallic not 1 or base color too dark), muddy wood (roughness too high, no coat).
 6. **Customize** by editing builder functions — e.g. scale (\`mapping(nt, scale)\`), color ramps, bump strength (keep bump strength 0.05–0.3; higher looks like crumpled foil).
 7. **Diagnosis mode** (user's existing material): ask for a screenshot of the node tree or run a short script that prints each node, its links and image color spaces; then compare against the rules above and give exact fixes.
+
+## Example
+Input: "Turn my ambientCG downloads into a library — \`textures/Metal032/\`, \`textures/Bricks075/\`, \`textures/PavingStones131/\` (JPG, 2K)."
+\`\`\`bash
+blender -b -P scripts/pbr_library.py -- --only none --textures ./textures --no-pack --out textures/library.blend --preview previews/ --samples 32
+\`\`\`
+Console: \`[pbr] Metal032: color, height, metal, normal_dx, rough\` → the set only shipped a DirectX normal, so the green flip was added; mention it. Then check previews: if Metal032 looks like grey plastic, its metalness map is probably mostly black — open it and verify before blaming the shader.
 
 ## Output format
 \`\`\`
@@ -386,7 +412,9 @@ Notes:
 - Expecting Blender 4.x EEVEE ("EEVEE Next") to match Cycles transmission and SSS exactly — always validate in the final renderer.
 `,
     files: [
-      { path: "scripts/pbr_library.py", content: `"""PBR material library builder for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/pbr_library.py",
+        content: `"""PBR material library builder for Blender 4.2+ (also runs on 5.x).
 
 Creates procedural, resolution-independent node materials and/or materials
 from downloaded PBR texture sets, marks them as assets and saves a library .blend.
@@ -396,9 +424,11 @@ Headless:
   blender -b -P pbr_library.py -- --textures ./textures --out materials.blend --preview previews/
   blender -b -P pbr_library.py -- --only brushed_steel,oak_wood --out subset.blend
 
---textures expects one sub-folder per material, e.g. textures/Bricks075/ containing
-files whose names include basecolor|albedo|diffuse, roughness, metal(lic|ness),
-normal (OpenGL), height|displacement, ao|ambientocclusion, opacity|alpha.
+--textures expects one sub-folder per material, e.g. textures/Bricks075/. Map types are
+read from filename tokens (Poly Haven, ambientCG, Quixel/Substance naming): color/albedo/
+diff, rough or gloss (inverted), metal, normal GL (preferred) or DX (green flipped),
+arm/orm packed maps, height/disp, ao, opacity. Use --only none for texture sets only and
+--no-pack to keep images external instead of packing them into the library.
 """
 import argparse
 import math
@@ -418,13 +448,15 @@ def args_after_dashdash():
     p.add_argument("--only", default="", help="comma-separated procedural material keys")
     p.add_argument("--preview", default="", help="folder for one PNG preview per material")
     p.add_argument("--samples", type=int, default=48)
+    p.add_argument("--no-pack", action="store_true", help="do not pack texture images into the .blend")
     return p.parse_args(argv)
 
 
 # ---------------------------------------------------------------- helpers
 def new_material(name):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        mat.use_nodes = True
     nt = mat.node_tree
     for n in list(nt.nodes):
         nt.nodes.remove(n)
@@ -630,29 +662,44 @@ PROCEDURAL = {
 }
 
 # ---------------------------------------------------------------- texture sets
-PATTERNS = {
-    "color": r"(base[_-]?colou?r|albedo|diffuse|_col(or)?[_.])",
-    "rough": r"rough",
-    "metal": r"metal",
-    "normal": r"(normal|nor[_.]|_nrm)",
-    "height": r"(height|disp)",
-    "ao": r"(ambient[_-]?occlusion|_ao[_.])",
-    "alpha": r"(opacity|alpha)",
-}
+# Map types are recognised from separator-delimited tokens AFTER stripping the prefix and
+# suffix shared by every file in the folder, so a set called "metal_plate" or
+# "Metal032_2K-JPG" is not mistaken for a metalness map. Covers Poly Haven
+# (name_diff_2k, _nor_gl_, _arm_), ambientCG (_Color, _NormalGL, _Displacement),
+# Quixel/Substance (_BaseColor, _Normal, _Roughness, _Metallic) and gloss/spec workflows.
+PATTERNS = [  # (key, regex on "_token_token_"); order matters
+    ("normal_dx", r"_(normal|nor|nrm|norm)_?(dx|directx)_"),
+    ("normal", r"_(normal|nor|nrm|norm)(_?(gl|opengl))?_"),
+    ("arm", r"_(arm|orm)_"),                       # packed R=AO G=Roughness B=Metal (glTF order)
+    ("color", r"_(base_?colou?r|albedo|diffuse|diff|col|colou?r)_"),
+    ("rough", r"_(roughness|rough|rgh)_"),
+    ("gloss", r"_(glossiness|gloss)_"),            # inverted roughness
+    ("metal", r"_(metallic|metalness|metal|mtl)_"),
+    ("height", r"_(height|displacement|disp|bump)_"),
+    ("ao", r"_(ambient_?occlusion|occlusion|ao)_"),
+    ("alpha", r"_(opacity|alpha|mask)_"),
+]
 IMG_EXT = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".exr", ".webp")
 
 
+def _norm(stem):
+    return "_" + re.sub(r"[\\s.\\-]+", "_", stem.lower()).strip("_") + "_"
+
+
 def classify(folder):
+    files = [f for f in sorted(os.listdir(folder)) if f.lower().endswith(IMG_EXT)]
+    stems = [_norm(os.path.splitext(f)[0]) for f in files]
+    if len(stems) > 1:  # strip the shared prefix/suffix at a token boundary
+        pre = os.path.commonprefix(stems)
+        pre = pre[: pre.rfind("_") + 1]
+        suf = os.path.commonprefix([x[::-1] for x in stems])[::-1]
+        suf = suf[suf.find("_"):] if "_" in suf else ""
+        stems = ["_" + x[len(pre): len(x) - len(suf) if suf else None].strip("_") + "_" for x in stems]
     found = {}
-    for f in sorted(os.listdir(folder)):
-        low = f.lower()
-        if not low.endswith(IMG_EXT):
-            continue
-        if "normal" in low and ("dx" in low or "directx" in low):
-            continue  # Blender expects OpenGL-style (Y+) normal maps
-        for key, pat in PATTERNS.items():
-            if key not in found and re.search(pat, low):
-                found[key] = os.path.join(folder, f)
+    for f, stem in zip(files, stems):
+        for key, pat in PATTERNS:
+            if re.search(pat, stem):
+                found.setdefault(key, os.path.join(folder, f))
                 break
     return found
 
@@ -661,44 +708,77 @@ def texture_set_material(folder):
     name = os.path.basename(os.path.normpath(folder))
     maps = classify(folder)
     if "color" not in maps:
-        print(f"[pbr] skip {name}: no base color map found")
+        print(f"[pbr] skip {name}: no base color map found in {sorted(os.listdir(folder))}")
         return None
     mat, nt, bsdf, out = new_material(name)
-    tc = node(nt, "ShaderNodeTexCoord", -1200, 0)
-    mp = node(nt, "ShaderNodeMapping", -1000, 0)
+    tc = node(nt, "ShaderNodeTexCoord", -1400, 0)
+    mp = node(nt, "ShaderNodeMapping", -1200, 0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
 
     def tex(key, y, non_color):
         img = bpy.data.images.load(maps[key], check_existing=True)
         img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
-        t = node(nt, "ShaderNodeTexImage", -650, y, image=img)
+        t = node(nt, "ShaderNodeTexImage", -850, y, image=img)
         nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
         return t
 
-    col = tex("color", 400, False)
+    col = tex("color", 500, False)
+    ao_out = rough_out = metal_out = None
+    if "arm" in maps:
+        arm = tex("arm", 150, True)
+        sep = node(nt, "ShaderNodeSeparateColor", -550, 150)
+        nt.links.new(arm.outputs["Color"], sep.inputs["Color"])
+        ao_out, rough_out, metal_out = sep.outputs["Red"], sep.outputs["Green"], sep.outputs["Blue"]
     if "ao" in maps:
-        ao = tex("ao", 650, True)
-        mix = node(nt, "ShaderNodeMix", -300, 450, data_type="RGBA", blend_type="MULTIPLY")
-        mix.inputs["Factor"].default_value = 1.0
+        ao_out = tex("ao", 800, True).outputs["Color"]
+    if ao_out is not None:
+        # AO multiplied into albedo is an approximation (Cycles/EEVEE compute their own
+        # occlusion); keep it subtle so crevices darken without double-shadowing.
+        mix = node(nt, "ShaderNodeMix", -300, 550, data_type="RGBA", blend_type="MULTIPLY")
+        mix.inputs["Factor"].default_value = 0.5
         nt.links.new(col.outputs["Color"], mix.inputs["A"])
-        nt.links.new(ao.outputs["Color"], mix.inputs["B"])
+        nt.links.new(ao_out, mix.inputs["B"])
         nt.links.new(mix.outputs["Result"], sock(bsdf, "Base Color"))
     else:
         nt.links.new(col.outputs["Color"], sock(bsdf, "Base Color"))
     if "rough" in maps:
-        nt.links.new(tex("rough", 100, True).outputs["Color"], sock(bsdf, "Roughness"))
+        rough_out = tex("rough", 250, True).outputs["Color"]
+    elif "gloss" in maps:
+        inv = node(nt, "ShaderNodeInvert", -300, 250)
+        nt.links.new(tex("gloss", 250, True).outputs["Color"], inv.inputs["Color"])
+        rough_out = inv.outputs["Color"]
+    if rough_out is not None:
+        nt.links.new(rough_out, sock(bsdf, "Roughness"))
     if "metal" in maps:
-        nt.links.new(tex("metal", -150, True).outputs["Color"], sock(bsdf, "Metallic"))
+        metal_out = tex("metal", 0, True).outputs["Color"]
+    if metal_out is not None:
+        nt.links.new(metal_out, sock(bsdf, "Metallic"))
     if "alpha" in maps:
-        nt.links.new(tex("alpha", -400, True).outputs["Color"], sock(bsdf, "Alpha"))
-    if "normal" in maps:
-        nm = node(nt, "ShaderNodeNormalMap", -300, -650)
-        nt.links.new(tex("normal", -650, True).outputs["Color"], nm.inputs["Color"])
+        nt.links.new(tex("alpha", -250, True).outputs["Color"], sock(bsdf, "Alpha"))
+    nkey = "normal" if "normal" in maps else ("normal_dx" if "normal_dx" in maps else None)
+    if nkey:
+        nmap_in = tex(nkey, -500, True).outputs["Color"]
+        if nkey == "normal_dx":  # DirectX (Y-) map: flip green to get Blender's OpenGL (Y+)
+            sep = node(nt, "ShaderNodeSeparateColor", -550, -500)
+            inv = node(nt, "ShaderNodeMath", -400, -560, operation="SUBTRACT")
+            inv.inputs[0].default_value = 1.0
+            comb = node(nt, "ShaderNodeCombineColor", -250, -500)
+            nt.links.new(nmap_in, sep.inputs["Color"])
+            nt.links.new(sep.outputs["Red"], comb.inputs["Red"])
+            nt.links.new(sep.outputs["Green"], inv.inputs[1])
+            nt.links.new(inv.outputs["Value"], comb.inputs["Green"])
+            nt.links.new(sep.outputs["Blue"], comb.inputs["Blue"])
+            nmap_in = comb.outputs["Color"]
+        nm = node(nt, "ShaderNodeNormalMap", -100, -500)
+        nt.links.new(nmap_in, nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], sock(bsdf, "Normal"))
     if "height" in maps:
-        disp = node(nt, "ShaderNodeDisplacement", 300, -500)
-        disp.inputs["Scale"].default_value = 0.05
-        nt.links.new(tex("height", -900, True).outputs["Color"], disp.inputs["Height"])
+        # Bump-only by default (Material > Settings > Displacement = Bump Only): cheap and
+        # safe. True displacement needs Cycles + a densely subdivided mesh.
+        disp = node(nt, "ShaderNodeDisplacement", 300, -650)
+        disp.inputs["Scale"].default_value = 0.02
+        disp.inputs["Midlevel"].default_value = 0.5
+        nt.links.new(tex("height", -800, True).outputs["Color"], disp.inputs["Height"])
         nt.links.new(disp.outputs["Displacement"], out.inputs["Displacement"])
     print(f"[pbr] {name}: {', '.join(sorted(maps))}")
     return mat
@@ -749,6 +829,8 @@ def main():
     a = args_after_dashdash()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     keys = [k.strip() for k in a.only.split(",") if k.strip()] or list(PROCEDURAL)
+    if keys == ["none"]:
+        keys = []
     mats = []
     for k in keys:
         if k not in PROCEDURAL:
@@ -769,7 +851,7 @@ def main():
             m.asset_data.description = f"{m.name} - generated by pbr_library.py"
     if a.preview:
         render_previews(mats, a.preview, a.samples)
-    if a.textures:
+    if a.textures and not a.no_pack:
         bpy.ops.file.pack_all()  # make the library self-contained
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.out))
     print(f"[pbr] saved {len(mats)} materials to {os.path.abspath(a.out)}")
@@ -777,7 +859,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -786,12 +869,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Drop in any GLB, OBJ, FBX or STL and get e-commerce-ready studio renders from every angle.",
     description: "Automates product photography in Blender 4.2+: imports a model (GLB, glTF, OBJ, FBX, STL, PLY, USD), normalizes scale and position, builds a seamless cyclorama, three-point area lighting or an HDRI, frames the camera automatically and renders multiple angles with Cycles, including transparent PNGs with shadow catcher. Use when the user asks for product renders, packshots, e-commerce images, Amazon or Shopify product photos from a 3D model, or a studio setup in Blender.",
-    tools: ["Blender", "Cycles", "Python", "Shopify", "Amazon Seller Central"],
-    tags: ["blender", "product rendering", "packshot", "e-commerce", "lighting", "cycles"],
+    tools: ["Blender","Cycles","Python","Shopify","Amazon Seller Central"],
+    tags: ["blender","product rendering","packshot","e-commerce","lighting","cycles"],
     level: "beginner",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["Multi-angle PNG renders (front, three-quarter, side, top, back, hero)", "Transparent-background versions with contact shadows", "Marketplace-compliant image sizes and aspect ratios", "A saved studio .blend for manual art direction"],
-    examplePrompts: ["Render my sneaker.glb from 5 angles on a white background for Shopify", "I have an STL of a 3D-printed vase, make nice product shots", "Give me transparent PNGs of this watch model for my landing page"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["Multi-angle PNG renders (front, three-quarter, side, top, back, hero)","Transparent-background versions with contact shadows","Marketplace-compliant image sizes and aspect ratios","A saved studio .blend for manual art direction"],
+    examplePrompts: ["Render my sneaker.glb from 5 angles on a white background for Shopify","I have an STL of a 3D-printed vase, make nice product shots","Give me transparent PNGs of this watch model for my landing page"],
     publishedAt: "2026-03-03",
     body: `# Blender Product Render Studio
 
@@ -832,7 +915,18 @@ You turn a 3D model into professional product imagery with one command, then art
    - Hero angle: \`low_hero\` (slightly below center line) makes products feel bigger.
    - Dark premium: \`--bg 0.02,0.02,0.02\`, reduce Fill to 30%, strengthen Rim for edge definition.
    - Depth of field: \`cam.data.dof.use_dof = True\`, focus object = product root, f-stop 2.8–5.6 (at 1 m scale).
-7. **Deliver** a table of files with angle, size, background.
+7. **Material sanity by product type** (fix before the final render, since lighting cannot rescue wrong materials): white plastic → base colour ~0.8 linear, not 1.0 (pure white clips under AgX/Filmic); brushed or polished metal → Metallic 1 and an \`--hdri\` or it renders black; glass bottles → modelled thickness (solidify), IOR 1.5, Cycles only; fabric/leather → roughness 0.6–0.9 plus a fine bump; labels → separate material with roughness 0.3–0.5 so the print doesn't look like a sticker.
+8. **Shot list for a product page** (when the user asks for "all the images"): hero 3/4 on brand backdrop, front, side, back, top, detail crops (render at 2× and crop), and one transparent cut-out for marketing — keep camera lens and lighting identical across the set so the gallery feels like one photoshoot.
+9. **Deliver** a table of files with angle, size, background.
+
+## Example
+Input: "sneaker.glb, 5 angles, white background for Shopify, plus transparent PNGs for the landing page. I have an RTX GPU."
+\`\`\`bash
+blender -b -P scripts/product_studio.py -- --model sneaker.glb --out drafts/ --samples 32 --res 800 --angles three_quarter,front,side,back,top
+blender -b -P scripts/product_studio.py -- --model sneaker.glb --out shopify/ --samples 256 --res 2048 --aspect 1:1 --bg 0.9,0.9,0.9 --angles three_quarter,front,side,back,top --gpu --save-blend shopify/studio.blend
+blender -b -P scripts/product_studio.py -- --model sneaker.glb --out web_png/ --transparent --samples 256 --res 2048 --angles three_quarter --gpu
+\`\`\`
+Review the drafts first: sneaker soles are usually white rubber — if the sole clips to flat white, lower its base colour to ~0.75 before the finals.
 
 ## Output format
 \`\`\`
@@ -860,7 +954,9 @@ Regenerate: blender -b -P scripts/product_studio.py -- ...
 - Forgetting the marketplace's rules (no added text/props on Amazon main images).
 `,
     files: [
-      { path: "scripts/product_studio.py", content: `"""One-command product render studio for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/product_studio.py",
+        content: `"""One-command product render studio for Blender 4.2+ (also runs on 5.x).
 
 Imports a model, normalizes it, builds a seamless cyclorama, 3-point area lighting
 (optionally an HDRI), frames a camera per angle and renders PNGs with Cycles.
@@ -922,7 +1018,8 @@ def import_model(a):
         ob.modifiers.new("Subdiv", "SUBSURF").levels = 2
         bpy.ops.object.shade_smooth()
         mat = bpy.data.materials.new("Demo Paint")
-        mat.use_nodes = True
+        if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+            mat.use_nodes = True
         b = mat.node_tree.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value = (0.8, 0.25, 0.05, 1)
         b.inputs["Roughness"].default_value = 0.3
@@ -999,7 +1096,8 @@ def cyclorama(color, transparent):
     bev.width, bev.segments, bev.limit_method = 3.0, 24, "ANGLE"
     bpy.ops.object.shade_smooth()
     mat = bpy.data.materials.new("Cyc")
-    mat.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        mat.use_nodes = True
     b = mat.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*color, 1)
     b.inputs["Roughness"].default_value = 0.8
@@ -1027,7 +1125,8 @@ def lighting(center, radius, hdri):
     area("Rim", center + Vector((0.8, 2.6, 2.2)) * r * 1.6, center, 320 * r * r, 1.2 * r, (1.0, 0.97, 0.92))
     world = bpy.data.worlds.new("StudioWorld")
     bpy.context.scene.world = world
-    world.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        world.use_nodes = True
     nt = world.node_tree
     bg = nt.nodes.get("Background")
     bg.inputs["Strength"].default_value = 0.4
@@ -1131,7 +1230,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -1140,12 +1240,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Clean, budget, LOD and export any model to engine-ready GLB files with a validation report.",
     description: "Turns models into game-ready assets with a headless Blender 4.2+ pipeline: applies modifiers, merges and cleans geometry, fixes normals, generates UVs if missing, sets the origin to the bottom center, decimates to a triangle budget, creates LOD levels and exports GLB (optionally Draco-compressed) with a JSON report. Use when the user asks to optimize a model for Unity, Unreal, Godot, three.js or the web, export GLB/glTF, reduce polycount, create LODs, or prepare low-poly game assets.",
-    tools: ["Blender", "glTF", "three.js", "Godot", "Unity", "Unreal Engine"],
-    tags: ["blender", "game assets", "gltf", "glb", "low poly", "lod", "optimization"],
+    tools: ["Blender","glTF","three.js","Godot","Unity","Unreal Engine"],
+    tags: ["blender","game assets","gltf","glb","low poly","lod","optimization"],
     level: "intermediate",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["LOD0-LODn GLB files sized to explicit triangle budgets", "JSON report: triangles, dimensions, materials, UV maps, warnings", "Clean topology: merged duplicates, no loose geometry, consistent normals", "Engine import notes for Unity, Unreal, Godot and three.js"],
-    examplePrompts: ["Optimize this 2M-triangle FBX into a 5k-tri GLB for my three.js site", "Create LODs for all props in props.blend and export them as GLB", "My GLB shows up huge and rotated in Godot, fix the export"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["LOD0-LODn GLB files sized to explicit triangle budgets","JSON report: triangles, dimensions, materials, UV maps, warnings","Clean topology: merged duplicates, no loose geometry, consistent normals","Engine import notes for Unity, Unreal, Godot and three.js"],
+    examplePrompts: ["Optimize this 2M-triangle FBX into a 5k-tri GLB for my three.js site","Create LODs for all props in props.blend and export them as GLB","My GLB shows up huge and rotated in Godot, fix the export"],
     publishedAt: "2026-04-07",
     body: `# Low-Poly Game Asset Pipeline (GLB + LODs)
 
@@ -1166,15 +1266,16 @@ You prepare 3D assets for real-time engines and the web. The bundled \`scripts/g
 
 ## Pipeline (what the script does, in order)
 1. **Load** — opens .blend or imports the file into an empty scene.
-2. **Convert & join** — converts visible meshes to mesh (applies all modifiers), joins into one object named \`--name\`. glTF only stores final geometry, so modifiers must be applied anyway.
-3. **Apply rotation/scale** — so the exported node has identity transform (prevents scale/rotation surprises in engines).
-4. **Hygiene** — merge by distance (0.1 mm), delete loose, dissolve degenerate, recalculate normals outward, remove unused/empty material slots.
-5. **UVs** — if none, Smart UV Project with a warning (fine for flat colors/trim sheets; unwrap by hand for hero textures).
-6. **Origin** — bottom-center by default; object placed at world origin.
-7. **Budget** — Decimate (Collapse) to \`--tris\`, with triangulation.
-8. **Shading** — smooth by angle (\`--smooth-angle\`, default 40°) using \`shade_smooth_by_angle\` (4.1+).
-9. **LODs** — copies decimated to ratios of LOD0 (\`--lods 0.5,0.25\`).
-10. **Export** — GLB, Y-up, normals + UVs + materials, optional Draco, and \`<name>_report.json\`.
+2. **Guard** — stops with an explanation if the scene has an armature or Armature modifier (converting would bake the pose and drop skinning) and warns about shape keys (lost when modifiers are applied).
+3. **Convert & join** — converts visible meshes to mesh (applies all modifiers), joins into one object named \`--name\`. glTF only stores final geometry, so modifiers must be applied anyway.
+4. **Apply rotation/scale** — so the exported node has identity transform (prevents scale/rotation surprises in engines).
+5. **Hygiene** — merge by distance (0.1 mm), delete loose, dissolve degenerate, recalculate normals outward, remove unused/empty material slots.
+6. **UVs** — if none, Smart UV Project with a warning (fine for flat colors/trim sheets; unwrap by hand for hero textures).
+7. **Origin** — bottom-center by default; object placed at world origin.
+8. **Budget** — Decimate (Collapse) to \`--tris\`, with triangulation.
+9. **Shading** — smooth by angle (\`--smooth-angle\`, default 40°) using \`shade_smooth_by_angle\` (4.1+).
+10. **LODs** — copies decimated to ratios of LOD0 (\`--lods 0.5,0.25\`).
+11. **Export** — GLB, Y-up, normals + UVs + materials, optional Draco, and \`<name>_report.json\` (warns on missing materials, > 3 materials, extra UV maps, suspicious scale).
 
 ## Workflow
 1. Run a first pass and read the report:
@@ -1183,13 +1284,21 @@ You prepare 3D assets for real-time engines and the web. The bundled \`scripts/g
    \`\`\`
 2. Interpret warnings: wrong scale (> 50 m or < 1 cm → use \`--scale 0.01\` for centimetre FBX exports), > 3 materials (draw calls; consider atlasing), auto-UVs generated.
 3. **Visual check of decimation:** Collapse decimation preserves silhouette poorly on very low ratios (< 10%). If LOD0 needs more than a 90% reduction, recommend retopology or the Decimate "Planar" mode for hard-surface, or a remesh + bake workflow.
-4. **Texture budget:** recommend 512–1024 px for web props, 2K for hero assets; KTX2/Basis compression in three.js (\`gltf-transform\` CLI: \`gltf-transform etc1s in.glb out.glb\` or \`uastc\`) for big texture savings. Note that gltf-transform is a separate Node.js tool.
+4. **Texture budget:** recommend 512–1024 px for web props, 2K for hero assets; KTX2/Basis compression in three.js (\`gltf-transform\` CLI: \`gltf-transform etc1s in.glb out.glb\` for colour maps or \`uastc\` for normal maps) for big GPU-memory savings. gltf-transform is a separate Node.js tool and its KTX2 commands need KTX-Software's \`toktx\` installed. Texel density rule of thumb: pick one px-per-metre for all props in a scene (e.g. 512 px/m for web) and size each texture from the asset's largest dimension, so neighbouring props don't look sharper/blurrier than each other.
+   **LOD ratios and switch points:** halve triangles per LOD (\`--lods 0.5,0.25\`) and switch when the object's screen height roughly halves (e.g. LOD1 below ~50% of screen height, LOD2 below ~25%, cull or impostor below a few %). Halving both keeps triangle density on screen roughly constant. Skip LODs for assets that never get far from the camera.
 5. **Engine notes:**
    - *three.js / R3F:* \`useGLTF\` / \`GLTFLoader\`; Draco needs \`DRACOLoader\` with decoder path set; set \`castShadow\` on meshes.
    - *Godot 4:* import GLB directly; LODs can also be auto-generated on import — choose one approach.
    - *Unity:* use glTFast package or export FBX instead; Unity has its own LOD Group component — import each LOD GLB and assign.
    - *Unreal 5:* glTF importer exists; Nanite makes LODs unnecessary for static meshes in many cases — confirm before generating LODs.
 6. **Batch:** loop over files in a shell: \`for f in raw/*.fbx; do blender -b -P scripts/game_asset_pipeline.py -- --input "$f" --name "$(basename "$f" .fbx)" --tris 1500 --out export/; done\`.
+
+## Example
+Input: "2M-triangle photogrammetry FBX of a stone well (exported in cm) → 5k-tri GLB for a three.js scene, with LODs."
+\`\`\`bash
+blender -b -P scripts/game_asset_pipeline.py -- --input well_scan.fbx --name stone_well --scale 0.01 --tris 5000 --lods 0.5,0.25 --origin bottom --out export/
+\`\`\`
+Reading the report: 2,000,000 → 5,000 is a 99.75% reduction — Collapse decimation alone will smear the silhouette and the scan's UVs/texture. Recommend instead: decimate to ~50k here for a bake source, retopologise or remesh to 5k, bake the scan's colour and normal onto the low-poly, then run this pipeline on the baked result for cleanup, LODs and export. Draco only if the three.js app already loads \`DRACOLoader\`.
 
 ## Output format
 \`\`\`
@@ -1216,7 +1325,9 @@ Report: export/chair_report.json
 - Leaving hidden helper objects visible: the script exports only the joined visible meshes.
 `,
     files: [
-      { path: "scripts/game_asset_pipeline.py", content: `"""Game-ready asset pipeline: clean -> budget -> LODs -> GLB, for Blender 4.2+ (also 5.x).
+      {
+        path: "scripts/game_asset_pipeline.py",
+        content: `"""Game-ready asset pipeline: clean -> budget -> LODs -> GLB, for Blender 4.2+ (also 5.x).
 
 Headless:
   blender -b -P game_asset_pipeline.py -- --input crate.fbx --name crate --tris 1500 --lods 0.5,0.25 --out export/
@@ -1291,6 +1402,12 @@ def clean_and_join(a, warnings):
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.visible_get()]
     if not meshes:
         sys.exit("No visible mesh objects found")
+    if any(o.type == "ARMATURE" for o in bpy.context.scene.objects) or any(
+            m.type == "ARMATURE" for o in meshes for m in o.modifiers):
+        sys.exit("Rigged asset detected: converting would bake the pose and drop skinning. "
+                 "This pipeline is for static props - export skinned meshes with the glTF exporter directly.")
+    if any(o.data.shape_keys for o in meshes):
+        warnings.append("Shape keys found - they are removed when modifiers are applied/joined")
     # Apply modifiers by converting to mesh (works for every modifier type).
     select_only(meshes)
     bpy.ops.object.convert(target="MESH")
@@ -1391,6 +1508,8 @@ def main():
         warnings.append(f"Largest dimension {max(dims)} m - check units/scale (1 Blender unit = 1 m in glTF)")
     if max(dims) < 0.01:
         warnings.append("Asset is under 1 cm - probably exported in wrong units; use --scale")
+    if not any(sl.material for sl in ob.material_slots):
+        warnings.append("No materials: engines will show their default (usually white/grey) material")
     if len(ob.material_slots) > 3:
         warnings.append(f"{len(ob.material_slots)} materials = {len(ob.material_slots)} draw calls; consider an atlas")
 
@@ -1421,7 +1540,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -1430,12 +1550,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Seamless 360 turntables, orbits, dollies and crane shots rendered to PNG or MP4 headlessly.",
     description: "Adds perfectly looping turntables and cinematic camera moves (orbit, dolly push-in, crane) to any Blender 4.2+ scene with Python, auto-framed to the subject, with linear or eased keyframes that work on layered actions in 4.4+ and 5.x, then renders PNG sequences or H.264 MP4. Use when the user asks for a turntable, 360 spin, portfolio showcase video, orbit animation, camera animation, or a looping product video in Blender.",
-    tools: ["Blender", "Python", "FFmpeg", "Cycles", "EEVEE"],
-    tags: ["blender", "animation", "turntable", "camera", "portfolio", "rendering"],
+    tools: ["Blender","Python","FFmpeg","Cycles","EEVEE"],
+    tags: ["blender","animation","turntable","camera","portfolio","rendering"],
     level: "beginner",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["Seamless looping 360 turntable (no duplicate frame at the loop point)", "Orbit, dolly or crane camera animation auto-framed to the subject", "PNG sequence or H.264 MP4 render", "Saved .blend with the rig for manual tweaks"],
-    examplePrompts: ["Make an 8-second turntable of my character for ArtStation", "Add a slow dolly-in camera move to my scene and render an MP4", "My turntable stutters at the loop point, fix it"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["Seamless looping 360 turntable (no duplicate frame at the loop point)","Orbit, dolly or crane camera animation auto-framed to the subject","PNG sequence or H.264 MP4 render","Saved .blend with the rig for manual tweaks"],
+    examplePrompts: ["Make an 8-second turntable of my character for ArtStation","Add a slow dolly-in camera move to my scene and render an MP4","My turntable stutters at the loop point, fix it"],
     publishedAt: "2026-05-05",
     body: `# Blender Turntable & Camera Moves
 
@@ -1467,6 +1587,7 @@ You add presentation animation to Blender scenes: the classic portfolio turntabl
    \`\`\`
 2. **Check framing:** the camera distance fits the bounding sphere with 25% margin (\`dist = radius * 1.25 / sin(fov/2)\`). Tighter framing → lower 1.25; use \`--lens 85\` for less perspective distortion on characters/products.
 3. **Elevation:** 10–20° for products and characters; 30–45° for environments/dioramas.
+   **Speed from degrees per frame, not seconds:** step = 360 / (seconds × fps). Keep it ≤ ~1.5°/frame for detailed models (10 s at 30 fps = 1.2°) — larger steps make fine detail and thin edges strobe, especially after platform re-compression. For a 24 fps upload, use 12–15 s per revolution rather than 8. For GIFs/web loops at 15 fps, accept ~3°/frame and keep the clip short.
 4. **Final render:**
    \`\`\`bash
    blender -b scene.blend -P scripts/turntable.py -- --mode turntable --seconds 10 --fps 30 --engine cycles --samples 128 --out //renders/turn_
@@ -1479,6 +1600,15 @@ You add presentation animation to Blender scenes: the classic portfolio turntabl
    - \`--mode crane\`: rises and tilts down over the subject — use for environment establishing shots.
 6. **Turntable of a lit environment:** if the scene has a floor, the script still spins only the subject objects (Floor/Ground excluded); for a whole-diorama spin, parent everything to \`TT_Pivot\` manually in the saved file.
 7. **Save for tweaks:** \`--save turntable_setup.blend --no-render\`, then adjust in the UI (Graph Editor to modify easing).
+
+## Example
+Input: "8-second turntable of my character for ArtStation, MP4, my server has no GPU."
+No GPU → Cycles (EEVEE/Workbench need an OpenGL/Vulkan context and fail headless). 8 s × 30 fps = 240 frames → 1.5°/frame: at the limit for a detailed character, so propose 10 s (1.2°) and let the user choose.
+\`\`\`bash
+blender -b character.blend -P scripts/turntable.py -- --mode turntable --seconds 10 --fps 30 --elevation 12 --lens 85 --engine cycles --samples 128 --res 1920x1080 --out //renders/turn_
+ffmpeg -framerate 30 -i renders/turn_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 turntable.mp4
+\`\`\`
+Check: frame 300 → frame 1 advances exactly 1.2°, like every other pair (no held frame).
 
 ## Output format
 \`\`\`
@@ -1502,7 +1632,9 @@ Output: renders/turn_0001-0300.png → turntable.mp4 (ffmpeg command above)
 - Forgetting that social and video platforms re-compress uploads: upload high-bitrate masters.
 `,
     files: [
-      { path: "scripts/turntable.py", content: `"""Turntable + camera-move generator for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/turntable.py",
+        content: `"""Turntable + camera-move generator for Blender 4.2+ (also runs on 5.x).
 
 Adds a perfectly looping 360-degree turntable (or orbit / dolly / crane moves) around
 the objects in a .blend (or a demo object), then renders frames or an MP4.
@@ -1712,7 +1844,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -1721,12 +1854,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Generate Geometry Nodes systems from Python: scatter, instancing and exposed modifier controls.",
     description: "Builds Blender Geometry Nodes trees programmatically with the 4.x node-group interface API: scatter systems (distribute points, instance from a collection, random rotation and scale, align to normal, realize instances), exposed modifier inputs, and patterns for arrays, curves and procedural props. Includes a tested scatter generator. Use when the user asks for geometry nodes, procedural scattering (rocks, trees, grass), instancing, a node setup explained step by step, or to create geometry nodes with Python.",
-    tools: ["Blender", "Geometry Nodes", "Python", "bpy"],
-    tags: ["blender", "geometry nodes", "procedural", "scattering", "instancing", "bpy"],
+    tools: ["Blender","Geometry Nodes","Python","bpy"],
+    tags: ["blender","geometry nodes","procedural","scattering","instancing","bpy"],
     level: "advanced",
-    compatibility: ["claude-code", "agent-sdk", "claude-ai"],
-    outcomes: ["A reusable GN_Scatter node group with modifier-panel controls", "Scatter applied to a target mesh with instances from a collection", "Step-by-step node recipes for manual building in the UI", "Python patterns for creating any geometry node tree"],
-    examplePrompts: ["Scatter the rocks collection on my terrain with random scale and rotation using geometry nodes", "Write a Python script that builds a geometry nodes setup I can tweak in the modifier panel", "Explain how to make a fence along a curve with geometry nodes"],
+    compatibility: ["claude-code","agent-sdk","claude-ai"],
+    outcomes: ["A reusable GN_Scatter node group with modifier-panel controls","Scatter applied to a target mesh with slope masking and true surface-normal alignment","Step-by-step node recipes for manual building in the UI","Python patterns for creating any geometry node tree"],
+    examplePrompts: ["Scatter the rocks collection on my terrain with random scale and rotation using geometry nodes","Write a Python script that builds a geometry nodes setup I can tweak in the modifier panel","Explain how to make a fence along a curve with geometry nodes"],
     publishedAt: "2026-06-02",
     body: `# Geometry Nodes Builder (Python)
 
@@ -1749,10 +1882,10 @@ You design Geometry Nodes systems and, when useful, generate them with Python so
 - Create a tree: \`ng = bpy.data.node_groups.new("Name", "GeometryNodeTree")\`.
 - Interface sockets (4.0+ replaced \`ng.inputs.new\`): \`ng.interface.new_socket(name="Density", in_out="INPUT", socket_type="NodeSocketFloat")\`. Set \`default_value\`, \`min_value\`, \`max_value\` on the returned item.
 - Group I/O nodes: \`NodeGroupInput\`, \`NodeGroupOutput\`; their sockets appear after the interface is defined.
-- Nodes by \`bl_idname\`: \`GeometryNodeDistributePointsOnFaces\`, \`GeometryNodeInstanceOnPoints\`, \`GeometryNodeCollectionInfo\`, \`GeometryNodeRealizeInstances\`, \`GeometryNodeJoinGeometry\`, \`GeometryNodeSwitch\` (set \`input_type\`), \`FunctionNodeRandomValue\` (set \`data_type\`), \`FunctionNodeRotationToEuler\`, \`ShaderNodeMath\`, \`ShaderNodeVectorMath\`, \`ShaderNodeCombineXYZ\`.
+- Nodes by \`bl_idname\`: \`GeometryNodeDistributePointsOnFaces\`, \`GeometryNodeInstanceOnPoints\`, \`GeometryNodeCollectionInfo\`, \`GeometryNodeRealizeInstances\`, \`GeometryNodeJoinGeometry\`, \`GeometryNodeSwitch\` (set \`input_type\`, e.g. \`"ROTATION"\`), \`FunctionNodeRandomValue\` (set \`data_type\`), \`FunctionNodeCompare\` (\`data_type\`, \`operation\`), \`FunctionNodeEulerToRotation\`, \`FunctionNodeRotateRotation\` (\`rotation_space = "LOCAL"\`), \`ShaderNodeMath\`, \`ShaderNodeSeparateXYZ\`, \`ShaderNodeCombineXYZ\`.
 - **Duplicate socket names:** Random Value has several outputs named "Value" (vector, float, int, bool); pick by name *and* \`socket.type\` — see \`out_socket()\` in the script. Never index blindly; indices differ between versions.
-- Modifier inputs are keyed by the interface item's **identifier** (\`Socket_2\`…), not the name: \`mod[item.identifier] = value\` — see \`set_modifier_input()\`.
-- The Distribute node's \`Rotation\` output is a rotation socket (4.2+); convert with \`FunctionNodeRotationToEuler\` when mixing with Euler vectors.
+- Modifier inputs are keyed by the interface item's **identifier** (\`Socket_2\`…), never the display name. Blender 4.x–5.0 store them as ID properties: \`mod[item.identifier] = value\`. Newer 5.x builds removed ID-property access on the Nodes modifier (\`mod[...]\` raises "id properties not supported for this type") and expose RNA instead: \`getattr(mod.properties.inputs, item.identifier).value = value\`. Use \`set_modifier_input()\` from the script, which detects which API exists.
+- **Rotations are a socket type** (4.2+): the Distribute node's \`Rotation\` output aligns +Z to the surface normal. To add a random spin *around that normal*, convert the spin to a rotation (\`Euler to Rotation\`) and combine with **Rotate Rotation in Local space** — adding Euler vectors instead spins around world Z and breaks the alignment on slopes (the bug in many tutorials).
 
 ## Workflow
 1. **Try the demo** to verify the environment:
@@ -1763,11 +1896,11 @@ You design Geometry Nodes systems and, when useful, generate them with Python so
    \`\`\`bash
    blender -b scene.blend -P scripts/gn_scatter.py -- --target Terrain --collection Rocks --density 4 --scale-min 0.5 --scale-max 1.8 --seed 3 --out scene_scattered.blend
    \`\`\`
-   Re-running reuses the existing "Scatter" modifier. The console prints the instance count — sanity check density × area.
+   Re-running reuses the existing "Scatter" modifier. The console prints the instance count — sanity check density × area. Add \`--max-slope 35\` to keep rocks off cliffs (points where the surface is steeper than 35° are dropped; 90 = everywhere) and \`--align-normal\` to tilt instances to the ground. Both are exposed in the modifier panel as \`Max Slope\` and \`Align to Normal\`.
 3. **Density planning:** instances = density × surface area. 100 m² at density 10 → ~1,000 instances. Instances are cheap in memory; realized geometry is not (1,000 × 5k-tri rocks = 5M tris). Keep instances unless an exporter requires realization.
 4. **Masking (extend the tree):**
    - *Painted mask:* Named Attribute (Float, vertex group name) → Distribute's \`Selection\` or \`Density Factor\`.
-   - *Slope:* Normal → Separate XYZ → Z → Compare (Greater Than, threshold 0.8 ≈ < 37° slope) → Selection.
+   - *Slope (built in):* Distribute's Normal → Separate XYZ → Z ≥ cos(Max Slope) → Instance on Points \`Selection\`. cos(30°) ≈ 0.87, cos(45°) ≈ 0.71. Masking at Instance time (not Distribute) keeps the seed stable, so changing the slope never reshuffles the surviving points.
    - *Height band:* Position → Separate Z → Map Range → Density Factor.
    - *Avoid paths:* Geometry Proximity (target = path curve) → Compare distance > clearance → Selection.
 5. **Variety:** separate collections for large/medium/small with different densities (multiple modifiers or a Join of three scatter branches); use \`Pick Instance\` (enabled) so each point picks a random child.
@@ -1775,17 +1908,24 @@ You design Geometry Nodes systems and, when useful, generate them with Python so
 7. **Hand-off:** the node group is plain data; tell the user every parameter is in Modifier Properties → Scatter.
 
 ## Other recipes (describe or script on request)
-- **Fence along a curve:** Curve to Points (Count or Length mode, length = post spacing) → Instance on Points (post, Rotation from curve tangent via Align Euler to Vector / Align Rotation to Vector in 4.2+) + Curve to Mesh with a profile for rails.
+- **Fence along a curve:** Curve to Points (Length mode, length = post spacing) → Instance on Points (post; Curve to Points already outputs a Rotation aligned to the tangent) + Curve to Mesh with a profile for rails.
 - **Procedural array/grid buildings:** Grid → Instance cube → Random Value scale Z (heights) → Realize → Set Material.
 - **Cable/hose:** Curve Line or Bézier → Resample → Set Curve Radius → Curve to Mesh with Curve Circle profile.
 
 ## Output format
 \`\`\`
-Node group: GN_Scatter (inputs: Instances, Density, Seed, Scale Min/Max, Random Rotation, Align to Normal, Keep Surface)
+Node group: GN_Scatter (inputs: Instances, Density, Seed, Scale Min/Max, Random Rotation, Align to Normal, Keep Surface, Max Slope)
 Applied to: Terrain | Collection: Rocks | 1,040 instances | Realized: no
 Files: scene_scattered.blend
 To tweak: Modifier Properties > Scatter
 \`\`\`
+
+## Example
+Input: "Scatter my Rocks collection on Terrain (≈ 400 m²), not on the cliffs, rocks should sit flush on the slope."
+\`\`\`bash
+blender -b scene.blend -P scripts/gn_scatter.py -- --target Terrain --collection Rocks --density 2 --max-slope 35 --align-normal --scale-min 0.5 --scale-max 1.6 --seed 7 --out scene_scattered.blend
+\`\`\`
+Expect ≈ 800 points before the slope mask (2 × 400 m²); the console count will be lower on steep terrain — report both numbers. If rocks float, their origins aren't at the base: fix the source objects (origin to bottom), not the node tree.
 
 ## Quality checklist
 - [ ] Source collection hidden from render (instances still render).
@@ -1795,21 +1935,23 @@ To tweak: Modifier Properties > Scatter
 - [ ] Seeds exposed so artists can reroll.
 
 ## Pitfalls to avoid
-- Using 3.x API (\`ng.inputs.new\`) — removed in 4.0.
+- Using 3.x API (\`ng.inputs.new\`) — removed in 4.0; using \`mod["Socket_2"] = …\` without a fallback — fails on newer 5.x builds.
 - Indexing node sockets by position across versions.
 - Realizing millions of instances "just because".
 - Forgetting that Distribute on a mesh with a non-applied scale distributes in object space — apply scale on the target first or density will be off.
 `,
     files: [
-      { path: "scripts/gn_scatter.py", content: `"""Build a reusable Geometry Nodes scatter system from Python (Blender 4.2+, also 5.x).
+      {
+        path: "scripts/gn_scatter.py",
+        content: `"""Build a reusable Geometry Nodes scatter system from Python (Blender 4.2+ incl. 5.x).
 
 Creates a node group "GN_Scatter" with exposed modifier inputs
-(Density, Seed, Scale Min/Max, Random Rotation, Align to Normal, Instances collection)
+(Density, Seed, Scale Min/Max, Random Rotation, Align to Normal, Max Slope, Instances collection)
 and applies it to a target mesh. Instances are picked randomly from a collection.
 
 Headless:
   blender -b -P gn_scatter.py -- --demo --out scatter_demo.blend --render scatter.png
-  blender -b scene.blend -P gn_scatter.py -- --target Terrain --collection Rocks --density 4 --out scene_scattered.blend
+  blender -b scene.blend -P gn_scatter.py -- --target Terrain --collection Rocks --density 4 --max-slope 35 --align-normal --out scene_scattered.blend
 
 The node group is plain data: open the .blend, select the target, and every parameter
 is editable in the Modifier panel.
@@ -1831,6 +1973,9 @@ def get_args():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--scale-min", type=float, default=0.6)
     p.add_argument("--scale-max", type=float, default=1.4)
+    p.add_argument("--max-slope", type=float, default=90.0,
+                   help="degrees; no instances where the surface is steeper (90 = everywhere)")
+    p.add_argument("--align-normal", action="store_true", help="tilt instances to the surface normal")
     p.add_argument("--realize", action="store_true", help="realize instances (needed for some exporters)")
     p.add_argument("--demo", action="store_true")
     p.add_argument("--out", default="scatter.blend")
@@ -1884,6 +2029,7 @@ def build_group(realize):
     add_socket(ng, "Random Rotation", "INPUT", "NodeSocketFloat", 1.0, 0.0, 1.0)
     add_socket(ng, "Align to Normal", "INPUT", "NodeSocketBool", False)
     add_socket(ng, "Keep Surface", "INPUT", "NodeSocketBool", True)
+    add_socket(ng, "Max Slope", "INPUT", "NodeSocketFloat", 90.0, 0.0, 90.0)
     add_socket(ng, "Geometry", "OUTPUT", "NodeSocketGeometry")
 
     N, L = ng.nodes, ng.links
@@ -1913,16 +2059,19 @@ def build_group(realize):
     comb = N.new("ShaderNodeCombineXYZ"); comb.location = (-250, -450)
     L.new(mul.outputs["Value"], comb.inputs["Z"])
 
-    # Optional alignment to the surface normal: rotation from Distribute's "Rotation" output.
-    to_euler = N.new("FunctionNodeRotationToEuler"); to_euler.location = (-450, -650)
-    L.new(dist.outputs["Rotation"], to_euler.inputs["Rotation"])
-    add_rot = N.new("ShaderNodeVectorMath"); add_rot.location = (-50, -550); add_rot.operation = "ADD"
-    L.new(to_euler.outputs["Euler"], add_rot.inputs[0])
-    L.new(comb.outputs["Vector"], add_rot.inputs[1])
-    sw = N.new("GeometryNodeSwitch"); sw.location = (150, -450); sw.input_type = "VECTOR"
+    # Optional alignment to the surface normal: spin around the instance's LOCAL Z after
+    # tilting to the normal (Rotate Rotation, local space). Adding Euler angles instead
+    # would rotate around world Z and break the alignment on slopes.
+    spin = N.new("FunctionNodeEulerToRotation"); spin.location = (-50, -450)
+    L.new(comb.outputs["Vector"], spin.inputs["Euler"])
+    rot = N.new("FunctionNodeRotateRotation"); rot.location = (-50, -650)
+    rot.rotation_space = "LOCAL"
+    L.new(dist.outputs["Rotation"], rot.inputs["Rotation"])
+    L.new(spin.outputs["Rotation"], rot.inputs["Rotate By"])
+    sw = N.new("GeometryNodeSwitch"); sw.location = (150, -450); sw.input_type = "ROTATION"
     L.new(gi.outputs["Align to Normal"], sw.inputs["Switch"])
-    L.new(comb.outputs["Vector"], sw.inputs["False"])
-    L.new(add_rot.outputs["Vector"], sw.inputs["True"])
+    L.new(spin.outputs["Rotation"], sw.inputs["False"])
+    L.new(rot.outputs["Rotation"], sw.inputs["True"])
 
     # Random uniform scale between Scale Min and Scale Max (seed offset so it differs from rotation).
     seed2 = N.new("ShaderNodeMath"); seed2.location = (-700, -850); seed2.operation = "ADD"
@@ -1933,7 +2082,22 @@ def build_group(realize):
     L.new(gi.outputs["Scale Max"], in_socket(rnd_s, "Max", "VALUE"))
     L.new(seed2.outputs["Value"], in_socket(rnd_s, "Seed"))
 
+    # Slope mask: keep a point only if normal.z >= cos(Max Slope). 90 deg keeps everything.
+    sep = N.new("ShaderNodeSeparateXYZ"); sep.location = (-450, 450)
+    L.new(dist.outputs["Normal"], sep.inputs["Vector"])
+    rad = N.new("ShaderNodeMath"); rad.location = (-700, 600); rad.operation = "RADIANS"
+    L.new(gi.outputs["Max Slope"], rad.inputs[0])
+    cos = N.new("ShaderNodeMath"); cos.location = (-450, 600); cos.operation = "COSINE"
+    L.new(rad.outputs["Value"], cos.inputs[0])
+    eps = N.new("ShaderNodeMath"); eps.location = (-250, 600); eps.operation = "SUBTRACT"
+    L.new(cos.outputs["Value"], eps.inputs[0]); eps.inputs[1].default_value = 1e-4
+    cmp = N.new("FunctionNodeCompare"); cmp.location = (-50, 450)
+    cmp.data_type = "FLOAT"; cmp.operation = "GREATER_EQUAL"
+    L.new(sep.outputs["Z"], in_socket(cmp, "A", "VALUE"))
+    L.new(eps.outputs["Value"], in_socket(cmp, "B", "VALUE"))
+
     inst = N.new("GeometryNodeInstanceOnPoints"); inst.location = (350, 150)
+    L.new(cmp.outputs["Result"], inst.inputs["Selection"])
     L.new(dist.outputs["Points"], inst.inputs["Points"])
     L.new(coll.outputs["Instances"], inst.inputs["Instance"])
     inst.inputs["Pick Instance"].default_value = True
@@ -1959,12 +2123,21 @@ def build_group(realize):
 
 
 def set_modifier_input(mod, ng, name, value):
-    """Modifier inputs are keyed by the interface socket identifier (e.g. 'Socket_2')."""
+    """Set a Geometry Nodes modifier input by its interface NAME.
+
+    Inputs are keyed by the interface socket identifier ('Socket_2'...), never the name.
+    Blender 4.x-5.0 store them as ID properties (mod['Socket_2'] = v); newer 5.x builds
+    expose them as RNA (mod.properties.inputs.Socket_2.value = v). Support both.
+    """
     for item in ng.interface.items_tree:
-        if getattr(item, "in_out", None) == "INPUT" and item.name == name:
-            mod[item.identifier] = value
+        if getattr(item, "item_type", "") == "SOCKET" and item.in_out == "INPUT" and item.name == name:
+            props = getattr(mod, "properties", None)
+            if props is not None and hasattr(props, "inputs"):
+                getattr(props.inputs, item.identifier).value = value
+            else:
+                mod[item.identifier] = value
             return
-    raise KeyError(name)
+    raise KeyError(f"no modifier input named {name!r}")
 
 
 def demo_scene():
@@ -2032,6 +2205,8 @@ def main():
     set_modifier_input(mod, ng, "Seed", a.seed)
     set_modifier_input(mod, ng, "Scale Min", a.scale_min)
     set_modifier_input(mod, ng, "Scale Max", a.scale_max)
+    set_modifier_input(mod, ng, "Max Slope", a.max_slope)
+    set_modifier_input(mod, ng, "Align to Normal", a.align_normal)
     target.update_tag()
     dg = bpy.context.evaluated_depsgraph_get()
     ev = target.evaluated_get(dg)
@@ -2045,7 +2220,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -2054,12 +2230,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "A crash-proof render queue: many files, cameras and frame ranges, with resume, retries and logs.",
     description: "Sets up a command-line batch render queue for Blender 4.2+: a JSON job list (file, camera, frames, engine, samples, resolution, format, output) executed one Blender process per job, with skip-existing resume, retries, timeouts, per-job logs and a CSV results ledger. Use when the user asks to batch render, render multiple cameras or blend files overnight, render on a server or render farm node, automate Blender rendering from the command line, or resume a failed render.",
-    tools: ["Blender", "Python", "Cycles", "EEVEE", "FFmpeg"],
-    tags: ["blender", "rendering", "batch", "automation", "command line", "render farm"],
+    tools: ["Blender","Python","Cycles","EEVEE","FFmpeg"],
+    tags: ["blender","rendering","batch","automation","command line","render farm"],
     level: "advanced",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["jobs.json render queue covering all files, cameras and frame ranges", "Resumable renders that skip finished frames after a crash", "Per-job logs and a CSV ledger with status and timing", "Command-line recipes for overrides, GPU selection and previews"],
-    examplePrompts: ["Render cameras CamA, CamB and CamC from 4 different blend files overnight", "My 2,000-frame render crashed at frame 1,240, how do I resume without re-rendering?", "Set up headless Blender rendering on my Linux GPU server"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["jobs.json render queue covering all files, cameras and frame ranges","Resumable renders that skip finished frames after a crash","Per-job logs and a CSV ledger with status and timing","Command-line recipes for overrides, GPU selection and previews","Render-time estimate from a preview pass before the overnight run"],
+    examplePrompts: ["Render cameras CamA, CamB and CamC from 4 different blend files overnight","My 2,000-frame render crashed at frame 1,240, how do I resume without re-rendering?","Set up headless Blender rendering on my Linux GPU server"],
     publishedAt: "2026-07-08",
     body: `# Blender Batch Render Manager
 
@@ -2101,6 +2277,7 @@ You run Blender renders like a render wrangler: one process per job (so a crash 
    Frames accept \`1\`, \`1-240\`, \`1-240x4\` (every 4th — great for previews), \`1,48,96\`.
 2. **Dry run** to review commands: \`python scripts/batch_render.py jobs.json --dry-run\`.
 3. **Preview pass:** run with \`percent: 25\`, \`samples: 16\`, \`frames: 1-240x10\` to validate cameras and lighting across the shot in minutes.
+   **Estimate before committing:** time the preview frames from the ledger, then final ≈ preview time per frame × (final pixels ÷ preview pixels) × (final samples ÷ preview samples) × frame count. Cycles scales roughly linearly with pixels and samples (adaptive sampling and denoising bend it, so treat it as an upper-bound estimate). If the total exceeds the available window, cut samples and rely on denoising, lower \`percent\`, or render on 2s (every other frame) for previs — decide with the user before the overnight run, not after.
 4. **Final pass:** \`python scripts/batch_render.py jobs.json --retries 1 --timeout 7200\`. Use \`--only sh010\` to run a subset.
 5. **Resume after crash:** just rerun — \`skip_existing\` skips frames whose files exist. Delete the last (possibly corrupt, partially written) frame first if the crash happened mid-write.
 6. **Read the ledger** \`batch_results.csv\` and logs in \`logs/\` (\`<timestamp>_<job>.log\`). Report failed jobs with the last 20 lines of their log and the likely cause:
@@ -2109,6 +2286,10 @@ You run Blender renders like a render wrangler: one process per job (so a crash 
    - Missing textures (pink) → run File > External Data > Find Missing Files / make paths relative before batching.
 7. **Encode sequences** if needed: \`ffmpeg -framerate 24 -i renders/sh010/main_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 sh010.mp4\`.
 8. **Remote servers:** run inside \`tmux\` or \`nohup\` so SSH disconnects don't kill renders; EEVEE and Workbench need an OpenGL/EGL-capable GPU — on GPU-less servers use Cycles CPU.
+
+## Example
+Input: "Render CamA, CamB and CamC from 4 shot files overnight on my Linux RTX box; 120 frames each."
+Plan: 12 jobs (4 files × 3 cameras), \`"gpu": true\` (OPTIX), \`skip_existing\`, one output folder per shot/camera (\`renders/sh020/CamB_####\`). Preview pass first (\`percent 25, samples 16, frames 1-120x10\`): ledger shows ~6 s/frame → final at 100% and 128 samples ≈ 6 × 16 × 8 = 768 s/frame × 1,440 frames ≈ 307 h — far beyond one night. Propose: 64 samples + denoise (≈ 154 h), or 50% resolution for the client review cut (≈ 38 h), and confirm before launching \`python scripts/batch_render.py jobs.json --retries 1 --timeout 7200\` inside \`tmux\`.
 
 ## Output format
 \`\`\`
@@ -2134,7 +2315,9 @@ Next: fix camera name in lookdev.blend, rerun with --only stills
 - Relative output paths without \`//\` resolve against the shell's working directory — the runner converts paths to absolute to avoid surprises.
 `,
     files: [
-      { path: "scripts/batch_render.py", content: `#!/usr/bin/env python3
+      {
+        path: "scripts/batch_render.py",
+        content: `#!/usr/bin/env python3
 """Batch render queue for Blender. Runs with plain Python 3.9+ (NOT inside Blender).
 
 Each job launches \`blender -b <file> -P render_job.py -- <overrides>\` in its own process,
@@ -2258,8 +2441,11 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
-      { path: "scripts/render_job.py", content: `"""Render ONE job inside Blender with overrides (Blender 4.2+, also 5.x).
+`,
+      },
+      {
+        path: "scripts/render_job.py",
+        content: `"""Render ONE job inside Blender with overrides (Blender 4.2+, also 5.x).
 
 Called by batch_render.py, or directly:
   blender -b scene.blend -P render_job.py -- --camera CamFront --frames 1-120 --samples 64 --res 1920x1080 --out //out/front_####
@@ -2389,7 +2575,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -2398,12 +2585,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Find what makes your .blend slow, heavy or broken, then fix it safely into a new file.",
     description: "Audits Blender 4.2+ scenes and optimizes them: evaluated triangle counts per object after modifiers, runaway subdivision and arrays, missing, absolute-path or oversized textures, wrong color spaces on data maps, duplicate materials, orphan data, duplicate meshes that should be linked, and render settings. Fix mode writes a new optimized .blend. Use when the user says Blender is slow or crashes, a file is huge, renders run out of memory, textures are missing, or they want to clean up a scene before sharing.",
-    tools: ["Blender", "Python", "Cycles"],
-    tags: ["blender", "optimization", "performance", "cleanup", "textures", "memory"],
+    tools: ["Blender","Python","Cycles"],
+    tags: ["blender","optimization","performance","cleanup","textures","memory"],
     level: "intermediate",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["Severity-ranked issue list with exact object and image names", "JSON report of polycounts, images and render settings", "Optimized copy of the .blend (never overwrites the source)", "Before/after triangle totals and a manual follow-up list"],
-    examplePrompts: ["My Blender file is 2 GB and the viewport lags, find out why", "Cycles runs out of GPU memory on this scene, help me optimize it", "Clean up this .blend before I send it to a client"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["Severity-ranked issue list with exact object and image names","JSON report of polycounts (including instanced geometry), images and render settings","Optimized copy of the .blend (never overwrites the source)","Before/after triangle totals and a manual follow-up list"],
+    examplePrompts: ["My Blender file is 2 GB and the viewport lags, find out why","Cycles runs out of GPU memory on this scene, help me optimize it","Clean up this .blend before I send it to a client"],
     publishedAt: "2026-08-04",
     body: `# Blender Scene Audit & Optimizer
 
@@ -2426,14 +2613,14 @@ You diagnose heavy or broken Blender scenes with data, not guesses. The bundled 
    \`\`\`bash
    blender -b heavy.blend -P scripts/scene_audit.py -- --report audit.json
    \`\`\`
-   Output: total render triangles, top-10 objects by evaluated triangles (after modifiers), and a HIGH/MEDIUM/LOW issue list.
+   Output: object triangles (after modifiers), **render triangles including instances** (Geometry Nodes scatters, collection instances, particles — counted through the depsgraph even when the source objects are hidden), the instance count, top-10 objects by evaluated triangles, and a HIGH/MEDIUM/LOW issue list. A big gap between the two totals means the cost is in instancing (density, source poly count), not in modelled meshes.
 2. **Interpret by symptom:**
    - *Viewport lag:* evaluated tris (look for Subdivision viewport levels ≥ 2 on dense meshes), heavy modifiers (Array with huge counts, Boolean chains, Remesh), particle/hair counts, many unique objects. Fix: lower viewport levels, use Simplify (Scene > Simplify > Max Subdivision) while working, convert arrays to Geometry Nodes instances.
    - *Render OOM:* textures dominate VRAM. Rough estimate: an uncompressed 8-bit RGBA texture ≈ width × height × 4 bytes (8K ≈ 268 MB; float/16-bit more). Fix: downscale (\`--max-tex 2048\`), Simplify > Texture Limit for a quick test, instance duplicates, render on CPU if needed.
    - *Big file:* packed textures, orphan data, unapplied high-poly duplicates. Fix: unpack, purge, link duplicates.
    - *Pink textures:* missing paths. Fix: File > External Data > Find Missing Files, then Make Paths Relative.
 3. **Decide fixes with the user** — the fix mode does:
-   - merge \`.001\` duplicate materials into the original name,
+   - merge \`.001\` duplicate materials into the original — only when their node trees are structurally identical (same nodes, links, unlinked values and images); \`.001\` copies that differ are reported, never merged,
    - cap Subdivision to \`--max-subdiv\` (render) and one less in viewport,
    - link identical meshes (objects without modifiers that share geometry and materials),
    - downscale textures over \`--max-tex\` into \`textures_optimized/\` next to the new file (originals untouched),
@@ -2442,12 +2629,20 @@ You diagnose heavy or broken Blender scenes with data, not guesses. The bundled 
    \`\`\`bash
    blender -b heavy.blend -P scripts/scene_audit.py -- --fix --max-tex 2048 --max-subdiv 2 --out heavy_optimized.blend --report audit.json
    \`\`\`
+   **Rank fixes by cost/benefit before running them:** textures first for OOM (one 8K → 2K downscale frees ≈ 250 MB of VRAM per RGBA map with no geometry risk), subdivision levels first for viewport lag (each level ×4 triangles: level 3 → 2 removes 75%), instancing/linking for file size. Make one change class at a time and re-measure, so a visual regression points to one cause.
 4. **Verify:** compare \`total_render_tris\` before/after (printed), open the optimized file, render one frame, compare visually with the original at final resolution.
 5. **Manual follow-ups** the script doesn't automate (list them with object names): decimating specific hero-irrelevant meshes, replacing heavy hair/particles with instances, baking procedural textures, splitting the scene into linked libraries.
 
+## Example
+Input: "Cycles runs out of memory on my 8 GB GPU with forest.blend at 4K."
+\`\`\`bash
+blender -b forest.blend -P scripts/scene_audit.py -- --report audit.json --heavy-tris 300000
+\`\`\`
+Reading it: "object tris 1.2M, incl. instances 46M (38,000 instances)" → the scatter, not the terrain, is the problem; the tree source has 1.1k-tri leaves × 38k copies. Textures: 14 maps at 8192², ≈ 3.7 GB uncompressed. Plan: (1) \`--fix --max-tex 2048\` on a copy (≈ 3.5 GB freed), (2) lower the scatter density in the far band / use a 300-tri LOD tree beyond 40 m, (3) re-render one frame and compare at 4K before touching anything else.
+
 ## Output format
 \`\`\`
-File: heavy.blend | Render tris: 265,984 → 24,064 after fixes
+File: heavy.blend | Object tris: 265,984 → 24,064 after fixes | Incl. instances: 265,984 (0 instances)
 HIGH   Missing texture: wall_diffuse → //textures/wall_diffuse.png
 MEDIUM Sphere.002: Subdivision 3/4 → capped to 1/2
 MEDIUM rough_big: 5000x100 → downscaled to 2048 px
@@ -2471,17 +2666,19 @@ Manual next steps: ...
 - Applying decimation blindly to deforming characters.
 `,
     files: [
-      { path: "scripts/scene_audit.py", content: `"""Scene audit & optimizer for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/scene_audit.py",
+        content: `"""Scene audit & optimizer for Blender 4.2+ (also runs on 5.x).
 
 Report only (safe, read-only):
   blender -b heavy.blend -P scene_audit.py -- --report audit.json
 Fix mode (writes a NEW file, never overwrites the source unless --out equals it):
   blender -b heavy.blend -P scene_audit.py -- --fix --max-tex 2048 --out heavy_optimized.blend
 
-Checks: polycount per object (evaluated, after modifiers), heavy modifiers (subdiv render
+Checks: polycount per object (evaluated, after modifiers) plus total including instances, heavy modifiers (subdiv render
 levels, high-res arrays), missing/absolute/oversized textures, duplicate materials (.001),
 unused data blocks, instancing opportunities (identical meshes), render settings.
-Fixes: purge orphans, merge duplicate materials, cap subdivision levels, downscale textures
+Fixes: purge orphans, merge duplicate materials (only when node trees are identical), cap subdivision levels, downscale textures
 over --max-tex (saved next to the new .blend in textures_optimized/), make paths relative,
 convert duplicate meshes to linked data.
 """
@@ -2526,6 +2723,46 @@ def evaluated_tris(dg):
     return sorted(rows, key=lambda r: -r["evaluated_tris"])
 
 
+def instanced_tris(dg):
+    """Triangles actually sent to the renderer, counting every instance (GN, collection
+    instances, particles) - the per-object table above only sees each object's own mesh."""
+    cache, total, n_inst = {}, 0, 0
+    for inst in dg.object_instances:
+        ob = inst.object
+        owner = inst.parent if inst.is_instance else ob  # instance sources are often hidden on purpose
+        if ob.type != "MESH" or owner is None or owner.original.hide_render:
+            continue
+        key = ob.data.name
+        if key not in cache:
+            me = ob.data
+            me.calc_loop_triangles()
+            cache[key] = len(me.loop_triangles)
+        total += cache[key]
+        n_inst += inst.is_instance
+    return total, n_inst
+
+
+def material_signature(m):
+    """Cheap structural fingerprint: node types, links and unlinked input values."""
+    if not m.node_tree:
+        return ("nonodes", tuple(m.diffuse_color))
+    parts = []
+    for n in sorted(m.node_tree.nodes, key=lambda n: n.name):
+        vals = []
+        for i in n.inputs:
+            dv = getattr(i, "default_value", None)
+            if dv is not None and not i.is_linked:
+                try:
+                    vals.append(tuple(round(x, 4) for x in dv))
+                except TypeError:
+                    vals.append(round(dv, 4) if isinstance(dv, float) else dv)
+        img = getattr(n, "image", None)
+        parts.append((n.bl_idname, img.filepath if img else "", tuple(map(str, vals))))
+    links = sorted((l.from_node.bl_idname, l.from_socket.identifier, l.to_node.bl_idname, l.to_socket.identifier)
+                   for l in m.node_tree.links)
+    return (tuple(parts), tuple(links))
+
+
 def mesh_hash(me):
     h = hashlib.sha1()
     h.update(str((len(me.vertices), len(me.polygons))).encode())
@@ -2540,6 +2777,7 @@ def audit(a):
     issues = []
     objs = evaluated_tris(dg)
     total = sum(r["evaluated_tris"] for r in objs if not r["hidden_render"])
+    inst_total, n_inst = instanced_tris(dg)
     for r in objs:
         if r["evaluated_tris"] > a.heavy_tris:
             issues.append(("high", f"{r['object']}: {r['evaluated_tris']:,} tris after modifiers"))
@@ -2567,10 +2805,18 @@ def audit(a):
             issues.append(("low", f"{img.name}: absolute path (breaks when the project moves)"))
         if re.search(r"(rough|metal|normal|nor|disp|height|ao)", img.name.lower()) and img.colorspace_settings.name == "sRGB":
             issues.append(("medium", f"{img.name}: data map uses sRGB - should be Non-Color"))
-    dup_mats = [m.name for m in bpy.data.materials if re.search(r"\\.\\d{3}$", m.name)
-                and bpy.data.materials.get(m.name[:-4]) is not None]
+    dup_mats, diff_mats = [], []
+    for m in bpy.data.materials:
+        base = bpy.data.materials.get(m.name[:-4]) if re.search(r"\\.\\d{3}$", m.name) else None
+        if base is not None:
+            (dup_mats if material_signature(m) == material_signature(base) else diff_mats).append(m.name)
     if dup_mats:
-        issues.append(("low", f"{len(dup_mats)} duplicate materials (.001 copies): {dup_mats[:8]}"))
+        issues.append(("low", f"{len(dup_mats)} identical duplicate materials (.001 copies, safe to merge): {dup_mats[:8]}"))
+    if diff_mats:
+        issues.append(("low", f"{len(diff_mats)} '.001' materials that DIFFER from their base (not merged - rename them): {diff_mats[:8]}"))
+    if inst_total > total * 1.05 and inst_total > a.heavy_tris:
+        issues.append(("medium", f"{n_inst:,} instances bring render geometry to {inst_total:,} tris - "
+                                 f"use lower-poly instance sources or lower density; instances share mesh memory but each still adds traversal cost"))
     orphans = {k: sum(1 for d in getattr(bpy.data, k) if d.users == 0)
                for k in ("meshes", "materials", "images", "textures", "node_groups", "actions", "curves")}
     if sum(orphans.values()):
@@ -2596,7 +2842,8 @@ def audit(a):
             issues.append(("low", "Denoising off with low sample count - expect noise"))
     order = {"high": 0, "medium": 1, "low": 2}
     issues.sort(key=lambda i: order[i[0]])
-    return {"file": bpy.data.filepath, "total_render_tris": total, "objects": objs[:50], "images": images,
+    return {"file": bpy.data.filepath, "total_render_tris": total, "render_tris_with_instances": inst_total,
+            "instances": n_inst, "objects": objs[:50], "images": images,
             "orphans": orphans, "render": settings,
             "issues": [{"severity": s, "message": m} for s, m in issues]}
 
@@ -2608,7 +2855,7 @@ def merge_duplicate_materials():
             m = slot.material
             if m and re.search(r"\\.\\d{3}$", m.name):
                 base = bpy.data.materials.get(m.name[:-4])
-                if base is not None:
+                if base is not None and material_signature(base) == material_signature(m):
                     slot.material = base
                     merged += 1
     return merged
@@ -2678,7 +2925,8 @@ def main():
     if a.blend:
         bpy.ops.wm.open_mainfile(filepath=os.path.abspath(a.blend))
     rep = audit(a)
-    print(f"[audit] {rep['file'] or 'unsaved'}: {rep['total_render_tris']:,} render tris, {len(rep['issues'])} issue(s)")
+    print(f"[audit] {rep['file'] or 'unsaved'}: {rep['total_render_tris']:,} object tris, "
+          f"{rep['render_tris_with_instances']:,} incl. {rep['instances']:,} instances, {len(rep['issues'])} issue(s)")
     for i in rep["issues"]:
         print(f"[audit] {i['severity'].upper():6} {i['message']}")
     for r in rep["objects"][:10]:
@@ -2698,7 +2946,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -2707,12 +2956,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Rig props, mechanical parts and bendy chains correctly, then graduate to Rigify for characters.",
     description: "Teaches and automates rigging in Blender 4.2+: armature creation with Python, bone collections, rigid binding for mechanical props, automatic weights for soft chains (tails, tentacles, cables), IK with pole targets, rotation limits, and a guided Rigify workflow for humanoid characters with weight-painting fixes. Use when the user asks to rig a model, add bones, make a prop poseable, set up IK, fix bad weights or deformation, or use Rigify.",
-    tools: ["Blender", "Rigify", "Python", "bpy"],
-    tags: ["blender", "rigging", "armature", "ik", "rigify", "weight painting", "animation"],
+    tools: ["Blender","Rigify","Python","bpy"],
+    tags: ["blender","rigging","armature","ik","rigify","weight painting","animation"],
     level: "advanced",
-    compatibility: ["claude-code", "agent-sdk", "claude-ai"],
-    outcomes: ["A working rig for a mechanical prop with joint limits", "A bendy chain rig with automatic weights and IK + pole control", "Step-by-step Rigify plan for a humanoid character", "Deformation diagnosis with specific weight and topology fixes"],
-    examplePrompts: ["Rig my desk lamp model so I can animate it like the Pixar lamp", "Create a tentacle rig with IK in Blender using Python", "My character's shoulders collapse when I raise the arm, how do I fix the weights?"],
+    compatibility: ["claude-code","agent-sdk","claude-ai"],
+    outcomes: ["A working rig for a mechanical prop with joint limits","A bendy chain rig with automatic weights and IK + pole control","Step-by-step Rigify plan for a humanoid character","Deformation diagnosis with specific weight and topology fixes"],
+    examplePrompts: ["Rig my desk lamp model so I can animate it like the Pixar lamp","Create a tentacle rig with IK in Blender using Python","My character's shoulders collapse when I raise the arm, how do I fix the weights?"],
     publishedAt: "2026-09-15",
     body: `# Blender Rigging Starter Kit
 
@@ -2742,6 +2991,8 @@ You rig objects in Blender with the right technique for each case: rigid binding
 3. Lock rotation to the hinge axis (\`lock_rotation\`) and add **Limit Rotation** constraints (local space) to prevent impossible poses.
 4. Run: \`blender -b -P scripts/rig_builder.py -- --type rigid --test-pose --render lamp_pose.png --out lamp_rig.blend\`.
 5. For the user's model: replace the primitive parts with their objects, move bone heads to their pivots (measure in Edit Mode, snap cursor to selected vertices of the hinge).
+   **Pivot-first technique:** set each part's object origin exactly on its hinge first (select the hinge edge loop → Shift+S Cursor to Selected → Object → Set Origin → Origin to 3D Cursor). Then bone heads can be placed from code with \`bone.head = part.matrix_world.translation\` (in armature space), and every part rotates around the true hinge. Most "wobbling" mechanical rigs come from bones a few millimetres off the pivot.
+   **Axis check:** pick one local axis for every hinge (e.g. X), set bone roll so that axis is the hinge axis, and lock the other two rotations — animators then get a single curve per joint in the Graph Editor.
 
 ## Workflow B — Bendy chain (script \`--type chain\`)
 1. Mesh needs ≥ 4 edge loops per bone along its length (the script subdivides automatically for the demo).
@@ -2770,6 +3021,10 @@ You rig objects in Blender with the right technique for each case: rigid binding
 | Mesh moves twice as far | Mesh parented AND has Armature modifier from two rigs | Keep one Armature modifier; clear extra parent |
 | Chain twists with IK | Pole angle | Try −90/90/180 in steps |
 
+## Example
+Input: "Rig my desk lamp (base, lower arm, upper arm, shade as separate objects) like the Pixar lamp."
+Plan: rigid rig, not automatic weights. Build the reference (\`blender -b -P scripts/rig_builder.py -- --type rigid --test-pose --out lamp_rig.blend\`), then: origins on the 3 hinges (pivot-first), bones root → lower → upper → head with heads on those origins, roll so X is every hinge axis, lock Y/Z rotation, Limit Rotation X: lower −60..60°, upper −80..45°, head −70..70°, then bone-parent each object (Ctrl+P → Bone). For the "hop", add a \`CTRL_root\` bone above \`root\` so the whole lamp can be moved without breaking the base contact. Verify with the test pose: shade can point down at the base without intersecting the upper arm.
+
 ## Output format
 \`\`\`
 Rig: LampRig (4 bones: root > lower > upper > head) | binding: rigid vertex groups
@@ -2792,7 +3047,9 @@ Next: assign your meshes to vertex groups 'lower', 'upper', 'head'; keyframe in 
 - Rigging before the model is final — topology changes invalidate weights.
 `,
     files: [
-      { path: "scripts/rig_builder.py", content: `"""Rigging starter kit for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/rig_builder.py",
+        content: `"""Rigging starter kit for Blender 4.2+ (also runs on 5.x).
 
 Two rig types that cover the most common non-character needs:
   chain : a soft, bendy mesh (tail / tentacle / cable / plant stem) with an N-bone chain,
@@ -3043,7 +3300,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -3052,12 +3310,12 @@ if __name__ == "__main__":
     category: "blender-3d",
     tagline: "Nine film-and-photo lighting rigs, auto-sized to your subject, with one look-dev render per preset.",
     description: "Adds professional lighting rigs to any Blender 4.2+ scene with Python: three-point, high-key, low-key, rim silhouette, softbox product, golden hour (physical sky), overcast, neon cyberpunk and Rembrandt portrait, using color temperatures in Kelvin and lights scaled to the subject size. Renders a comparison image per preset. Use when the user asks how to light a scene, wants a lighting setup, studio lighting, cinematic or moody lighting, look-dev renders, or says their render looks flat.",
-    tools: ["Blender", "Cycles", "Python", "Poly Haven HDRIs"],
-    tags: ["blender", "lighting", "look dev", "cinematography", "cycles", "rendering"],
+    tools: ["Blender","Cycles","Python","Poly Haven HDRIs"],
+    tags: ["blender","lighting","look dev","cinematography","cycles","rendering"],
     level: "beginner",
-    compatibility: ["claude-code", "agent-sdk", "claude-ai"],
-    outcomes: ["A named lighting rig parented to one control empty", "Look-dev renders comparing all presets on the user's subject", "Exposure and color-temperature guidance per mood", "Diagnosis of flat or noisy lighting with concrete fixes"],
-    examplePrompts: ["My Blender render looks flat, give me a cinematic lighting setup", "Render my character with every lighting preset so I can choose", "Set up golden hour lighting for this architectural scene"],
+    compatibility: ["claude-code","agent-sdk","claude-ai"],
+    outcomes: ["A named lighting rig parented to one control empty","Look-dev renders comparing all presets on the user's subject","Exposure and color-temperature guidance per mood","Diagnosis of flat or noisy lighting with concrete fixes"],
+    examplePrompts: ["My Blender render looks flat, give me a cinematic lighting setup","Render my character with every lighting preset so I can choose","Set up golden hour lighting for this architectural scene"],
     publishedAt: "2026-10-20",
     body: `# Blender Lighting Presets & Look-Dev
 
@@ -3104,9 +3362,19 @@ You light scenes the way photographers and cinematographers do: intentional key/
    The subject is everything visible except objects named Floor/Ground/Cyc/Backdrop; existing lights are removed unless \`--keep-existing\`.
 2. **Pick and refine:** apply one and save: \`--preset three_point --save lit.blend\`. Rotate the \`LIGHT_RIG_<preset>\` empty to re-angle the whole rig relative to the camera; scale it to change distance.
 3. **Tune by eye:** first adjust Film > Exposure or \`POWER_SCALE\` (global), then ratios (fill energy), then sizes (softness). Change one thing per render.
+   **Measure, don't guess:** switch Color Management → View Transform to **False Color** (available with AgX in 4.x+) for one draft render — it maps scene luminance to colour bands, so clipped highlights and crushed shadows show as solid patches. Target: key side of the subject in the mid bands, fill side 1–2 bands darker (≈ 2:1–4:1), only small speculars in the top band. Then switch back to AgX. A greyscale check (Look/saturation 0, or desaturate the PNG) answers the other question: does the subject still read from the background without colour?
 4. **HDRIs:** for realistic reflections on glossy subjects, combine a preset with an HDRI at low strength (0.2–0.5) — download from Poly Haven (CC0) and connect an Environment Texture to the World Background.
 5. **Noise:** if lighting is noisy in Cycles, prefer fewer, larger lights; enable denoising (the script does); for interiors, add light portals or increase max bounces only where needed.
 6. **Flat-render diagnosis:** look for: everything lit from the camera direction (move the key 30–60° off-axis), equal-strength lights (create a ratio), no rim on dark backgrounds, pure white world light flattening shadows (lower world strength), Standard view transform clipping highlights (use AgX).
+
+## Example
+Input: "My ceramic mug render looks flat — one sun and a white world." 
+Diagnosis: world at strength 1.0 white = giant fill from every direction (ratio ≈ 1:1), sun from camera side = no modelling shadows. Plan:
+\`\`\`bash
+blender -b mug.blend -P scripts/lighting_presets.py -- --preset all --render-dir lookdev/ --samples 32 --res 960x540
+blender -b mug.blend -P scripts/lighting_presets.py -- --preset softbox_product --save mug_lit.blend
+\`\`\`
+Pick from the 9 renders with the user (likely \`softbox_product\` for a packshot or \`low_key\` for a moody hero), then check in False Color that the glaze highlight is the only top-band area, and add a Poly Haven studio HDRI at 0.3 if the glaze looks dead without reflections.
 
 ## Output format
 \`\`\`
@@ -3132,7 +3400,9 @@ Applied: LIGHT_RIG_softbox_product saved in lit.blend
 - The physical sky type was renamed between versions (NISHITA in 4.x; Single/Multiple Scattering in 5.x) — the script picks what exists.
 `,
     files: [
-      { path: "scripts/lighting_presets.py", content: `"""Lighting preset rigs for Blender 4.2+ (also runs on 5.x).
+      {
+        path: "scripts/lighting_presets.py",
+        content: `"""Lighting preset rigs for Blender 4.2+ (also runs on 5.x).
 
 Adds a named, physically-plausible lighting rig sized to the scene's subject, parented
 to one empty (LIGHT_RIG_<preset>) so it can be rotated/scaled as a unit.
@@ -3235,7 +3505,8 @@ class Rig:
 def world(color=(0.05, 0.05, 0.05), strength=1.0, sky=None):
     w = bpy.context.scene.world or bpy.data.worlds.new("World")
     bpy.context.scene.world = w
-    w.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        w.use_nodes = True
     nt = w.node_tree
     bg = nt.nodes.get("Background") or nt.nodes.new("ShaderNodeBackground")
     for n in [n for n in nt.nodes if n.bl_idname == "ShaderNodeTexSky"]:
@@ -3329,7 +3600,8 @@ def demo():
     floor = bpy.context.active_object
     floor.name = "Floor"
     grey = bpy.data.materials.new("Grey18")  # 18% grey: the reference albedo for judging exposure
-    grey.use_nodes = True
+    if bpy.app.version < (5, 0, 0):  # node trees are always on (and use_nodes deprecated) in 5.x
+        grey.use_nodes = True
     grey.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.18, 0.18, 0.18, 1)
     floor.data.materials.append(grey)
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
@@ -3384,7 +3656,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
 ];

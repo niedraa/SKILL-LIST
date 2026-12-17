@@ -88,6 +88,25 @@ Design the contract first, agree on it, then implement. A good API is predictabl
 - Leaking internal database fields or enums that will change.
 - Unbounded list endpoints.
 - Versioning every minor change; or never versioning and breaking clients.
+
+## Example
+Input: "Invoicing API for our B2B SaaS: create invoices, send them, record payments. Partners will integrate."
+
+Start of output:
+> **State machine:** \`draft → open → paid | void\`; only \`draft\` is editable (PATCH on \`open\` → 409 with code \`invoice_not_editable\`).
+>
+> | Method | Path | Purpose | Scope | Idempotent | Errors |
+> |---|---|---|---|---|---|
+> | POST | /v1/invoices | Create draft | \`invoices:write\` | \`Idempotency-Key\` | 401, 403, 409, 422 |
+> | GET | /v1/invoices?status=open&limit=50&cursor=… | List (cursor) | \`invoices:read\` | yes | 400, 401 |
+> | POST | /v1/invoices/{invoiceId}/send | Action: email + move to \`open\` | \`invoices:write\` | \`Idempotency-Key\` | 404, 409, 422 |
+> | PATCH | /v1/invoices/{invoiceId} | Edit draft (Merge Patch, \`If-Match\`) | \`invoices:write\` | no | 404, 409, 412, 422 |
+>
+> Validation error body (\`application/problem+json\`):
+> \`\`\`json
+> { "type": "https://api.example.com/problems/validation", "title": "Invalid request", "status": 422,
+>   "code": "validation_failed", "errors": [{ "pointer": "/lineItems/0/amount", "detail": "Must be a positive integer in minor units" }] }
+> \`\`\`
 `,
     files: [
       {
@@ -467,6 +486,18 @@ Fix performance with evidence: read the plan, find where time and buffers go, an
 - Running \`EXPLAIN ANALYZE\` on destructive statements in production (wrap in a transaction and roll back, or use staging).
 - Indexing low-cardinality columns alone (boolean) — use partial indexes instead.
 - Ignoring that \`pg_stat_user_indexes\` resets on stats reset and differs per replica.
+
+## Example
+Input: top query by \`total_exec_time\` in \`pg_stat_statements\`:
+\`\`\`sql
+SELECT * FROM orders WHERE tenant_id = $1 AND status = 'pending' ORDER BY created_at DESC LIMIT 50;
+\`\`\`
+Plan excerpt: \`Index Scan using orders_tenant_id_idx ... Rows Removed by Filter: 184,220\` → \`Sort Method: top-N heapsort\` — the index finds the tenant, then filters and sorts most of its rows.
+
+Start of output:
+> **Root cause:** index matches only the first predicate; status filter and ordering happen after reading every row of the tenant.
+> **Fix:** \`CREATE INDEX CONCURRENTLY orders_tenant_pending_created_idx ON orders (tenant_id, created_at DESC) WHERE status = 'pending';\` — partial (pending is a small, hot subset), equality column first, sort column second, so the plan becomes an index scan that stops after 50 rows.
+> **Rollout:** run outside a transaction with \`SET lock_timeout = '5s'\`; verify with \`EXPLAIN (ANALYZE, BUFFERS)\` (expect no Sort node and a large drop in shared buffers read); then check \`pg_stat_user_indexes\` after a week to decide whether \`orders_tenant_id_idx\` is still used before dropping it concurrently.
 `,
     files: [
       {
@@ -664,6 +695,26 @@ Optimize for three things in order: **security** (minimal, non-root, pinned, no 
 - Deleting files in a later layer to save space (they still exist in earlier layers).
 - Using distroless without a plan for debugging (use ephemeral debug containers or a \`:debug\` variant).
 - Optimizing size while ignoring build time — developers rebuild far more often than they pull.
+
+## Example
+Input Dockerfile (Next.js):
+\`\`\`dockerfile
+FROM node:latest
+WORKDIR /app
+COPY . .
+RUN npm install && npm run build
+ENV NPM_TOKEN=abc123
+CMD npm start
+\`\`\`
+Start of output:
+> | Severity | Line | Issue | Fix |
+> |---|---|---|---|
+> | Critical | 5 | Token baked into the image (\`docker history\` shows it) | Remove; rotate the token; use \`RUN --mount=type=secret,id=npmrc\` |
+> | High | 1 | \`node:latest\`, full Debian image, runs as root | \`node:22-bookworm-slim\` pinned (digest via Renovate), \`USER node\` in the runtime stage |
+> | High | 3–4 | \`COPY . .\` before install busts the dependency cache on every code change; dev deps shipped | Multi-stage: copy \`package.json\` + lockfile → \`npm ci\` with cache mount → build → copy \`.next/standalone\` only |
+> | Medium | 6 | Shell-form \`CMD\` — \`SIGTERM\` goes to \`sh\`, not Node | \`CMD ["node", "server.js"]\` |
+>
+> Results table to fill from real runs: \`docker image ls\` size before/after, warm rebuild after a one-line code change, \`trivy image\` critical/high counts.
 `,
     files: [
       {
@@ -873,6 +924,27 @@ A good pipeline gives a trustworthy signal in minutes, deploys without humans co
 - \`pull_request_target\` + checkout of PR head + build = secret exfiltration risk.
 - Static \`AWS_ACCESS_KEY_ID\` secrets that never rotate.
 - Retrying flaky tests forever instead of fixing them.
+
+## Example
+Input workflow excerpt:
+\`\`\`yaml
+on: pull_request_target
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: \${{ github.event.pull_request.head.sha }} }
+      - run: echo "Thanks for \${{ github.event.pull_request.title }}" && npm ci && npm test
+\`\`\`
+Start of output:
+> | Severity | File:line | Issue | Fix |
+> |---|---|---|---|
+> | Critical | pr.yml:1–7 | \`pull_request_target\` runs with base-repo secrets and a write token, then checks out and executes fork code (\`npm ci\` runs install scripts) | Use \`pull_request\` for build/test; keep \`pull_request_target\` only for labeling/commenting without checking out PR code |
+> | High | pr.yml:8 | PR title interpolated into shell → script injection (a title like \`"; curl … | sh #\`) | \`env: { TITLE: \${{ github.event.pull_request.title }} }\` and \`echo "Thanks for $TITLE"\` |
+> | Medium | pr.yml | No \`permissions:\` block; default token scope applies | Top-level \`permissions: contents: read\` |
+>
+> Verify with \`actionlint\` and \`zizmor .github/workflows/\` — both should report zero findings after the fix.
 `,
     files: [
       {
@@ -1184,6 +1256,27 @@ Most Kubernetes incidents are configuration, not code: missing probes, no reques
 - Setting limits far below real usage to "save money" (OOM loops).
 - \`readOnlyRootFilesystem\` without writable \`emptyDir\` mounts for temp/cache paths.
 - Reviewing Helm templates instead of rendered output.
+
+## Example
+\`python scripts/k8s_review.py rendered.yaml\` on a two-Deployment chart (excerpt):
+\`\`\`
+CRITICAL default/ClusterRoleBinding/web-admin: Binding to cluster-admin
+HIGH     shop/Deployment/web [web]: image 'ghcr.io/acme/web:latest' is unpinned or uses :latest
+HIGH     shop/Deployment/web [web]: missing readinessProbe
+MEDIUM   shop/Deployment/web: replicas=1; user-facing workloads should run >= 2 (or use an HPA with minReplicas >= 2)
+\`\`\`
+Corrected container block for \`web\` (Node app, observed p95 ~180m CPU / 300Mi memory):
+\`\`\`yaml
+image: ghcr.io/acme/web:1.8.3
+resources:
+  requests: { cpu: 200m, memory: 320Mi }
+  limits: { memory: 384Mi }          # no CPU limit: latency-sensitive, cluster policy allows it
+readinessProbe: { httpGet: { path: /ready, port: 3000 }, periodSeconds: 5, failureThreshold: 3 }
+livenessProbe: { httpGet: { path: /live, port: 3000 }, periodSeconds: 10, failureThreshold: 6 }  # no DB check
+securityContext: { runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false,
+                   readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] }, seccompProfile: { type: RuntimeDefault } }
+\`\`\`
+Plus: \`replicas: 2\`, a PDB with \`maxUnavailable: 1\`, the ClusterRoleBinding replaced by a namespaced Role with the 3 verbs the app uses, and an \`emptyDir\` at \`/tmp\`.
 `,
     files: [
       {
@@ -1474,6 +1567,19 @@ await tracer.startActiveSpan("checkout.place_order", async (span) => {
 - Loading instrumentation after the libraries it patches (auto-instrumentation silently does nothing).
 - Sending directly from apps to a vendor with API keys in every service.
 - Instrumenting everything with manual spans; start with auto + 5–10 business spans.
+
+## Example
+Input: "Checkout API (Node) + payment worker (queue consumer). Grafana stack. Alerts fire on CPU and nobody trusts them."
+
+Start of output:
+> | Journey | SLI | Target | Window | Error budget |
+> |---|---|---|---|---|
+> | Place order | Share of \`POST /orders\` returning non-5xx | 99.9% | 28 days | 0.1% ≈ 40 min of full outage (0.001 × 28 × 24 × 60 = 40.3) |
+> | Place order latency | Share of \`POST /orders\` under 800 ms at the edge | 99% | 28 days | 1% of requests may be slower |
+>
+> **Alerts:** page when the 1-hour burn rate exceeds 14.4 (that rate spends 2% of a 30-day budget in an hour) *and* the 5-minute burn rate confirms it; ticket when the 6-hour burn rate exceeds 6 (5% in 6 hours). CPU > 80% becomes a dashboard panel, not a page.
+>
+> **Manual spans:** \`checkout.place_order\` (attrs: \`tenant.id\`, \`order.items_count\`, \`payment.provider\`), \`payment.authorize\` in the worker as a span **linked** to the producer's context extracted from the message headers.
 `,
     files: [
       {
@@ -1727,6 +1833,20 @@ Regression test:
 - Recommending client-side validation as a security control.
 - Rolling custom crypto or sanitizers when a vetted library exists.
 - Rating everything Critical.
+
+## Example
+Input: Express + Prisma invoicing API, multi-tenant ("users only see their organization's invoices").
+
+Start of output:
+> ### [HIGH] IDOR on invoice download — OWASP A01 / CWE-639
+> **Location:** \`src/routes/invoices.ts:88\`
+> \`\`\`ts
+> const invoice = await prisma.invoice.findUnique({ where: { id: req.params.id } });
+> \`\`\`
+> **Exploit scenario:** an authenticated user of org A requests \`GET /invoices/inv_7Q…/pdf\` with an ID from org B (IDs leak in emailed links) and receives org B's PDF.
+> **Impact:** cross-tenant disclosure of customer names, amounts and addresses.
+> **Fix:** scope every lookup by tenant — \`findFirst({ where: { id: req.params.id, orgId: req.user.orgId } })\` and return 404 (not 403) when absent; better, route all invoice reads through \`getInvoiceForOrg(orgId, id)\` in the data layer.
+> **Regression test:** user from org B requesting org A's invoice ID gets 404; same request from org A gets 200.
 `,
     files: [
       {
@@ -1832,7 +1952,7 @@ RULES = [
      r"""(fetch\\(\\s*(req|request|body|params|query|input|url)\\b|axios\\.(get|post)\\(\\s*(req|request|body|params|query|url)\\b|requests\\.(get|post)\\(\\s*(url|request)|urlopen\\()"""),
     ("path", "MEDIUM", "File path built from request data", r"""((readFile|createReadStream|sendFile|open)\\([^)]*(req\\.|request\\.|params|query))"""),
     ("authz", "MEDIUM", "Mass assignment candidate", r"""(\\.(create|update|updateMany|upsert)\\(\\s*\\{?\\s*(data:\\s*)?(req\\.body|request\\.json\\(\\)|body)\\s*\\}?\\s*\\)|\\*\\*request\\.(POST|data|json))"""),
-    ("jwt", "HIGH", "JWT decode without verification / none alg", r"""(jwt\\.decode\\(|algorithms\\s*=\\s*\\[\\s*["']none|verify_signature["']?\\s*:\\s*False|ignoreExpiration:\\s*true)"""),
+    ("jwt", "HIGH", "JWT decode without verification / none alg", r"""(jwt\\.decode\\(|algorithms["']?\\s*[:=]\\s*\\[\\s*["']none|verify_signature["']?\\s*:\\s*False|ignoreExpiration:\\s*true)"""),
     ("cookies", "LOW", "Cookie flags to verify", r"""(httpOnly:\\s*false|secure:\\s*false|sameSite:\\s*["']none["'])"""),
 ]
 COMPILED = [(cat, sev, desc, re.compile(rx)) for cat, sev, desc, rx in RULES]
@@ -1897,13 +2017,13 @@ if __name__ == "__main__":
     category: "backend-devops",
     tagline: "Turn chaotic incident notes into a blameless postmortem with a precise timeline, real root causes and actions that stick.",
     description: "Writes blameless incident postmortems from Slack threads, alerts, logs and notes: reconstructs a UTC timeline, quantifies customer impact, separates trigger, root causes and contributing factors with 5 Whys or causal analysis, evaluates detection and response, and produces owned, prioritized action items. Also drafts customer-facing incident summaries. Use when the user asks for a postmortem, incident report, RCA, post-incident review, or status page write-up after an outage.",
-    tools: ["Slack","PagerDuty","Statuspage","Datadog","Jira","Google Docs"],
+    tools: ["Slack","PagerDuty","Statuspage","Datadog","Jira","Google Docs","Python"],
     tags: ["incident response","postmortem","sre","rca","reliability","devops"],
     level: "intermediate",
     compatibility: ["claude-ai","claude-api","claude-code"],
     outcomes: [
       "Executive summary with impact numbers",
-      "Minute-level UTC timeline with detection and mitigation milestones",
+      "Minute-level UTC timeline with TTD/TTA/TTM/TTR computed by the bundled script",
       "Root cause and contributing factor analysis",
       "Prioritized action items with owners, due dates and type",
       "Customer-facing incident summary",
@@ -1937,7 +2057,7 @@ A postmortem exists to make the system safer, not to find who to blame. Reconstr
 - **Actionable, few, owned:** 3–7 action items that will actually be done beat 25 wishes.
 
 ## Workflow
-1. **Build the timeline.** Extract every event with UTC timestamp: change that triggered it, first symptom, first alert, acknowledgment, key hypotheses (including wrong ones and why they were reasonable), escalations, mitigations attempted, mitigation that worked, full recovery, all-clear. Mark the key milestones and compute durations:
+1. **Build the timeline.** Put raw events in a CSV (\`time,event,source,milestone\`) and run \`python scripts/timeline_metrics.py timeline.csv --md timeline.md\`. It normalizes every timestamp to UTC (rejecting times without an offset rather than guessing), sorts events, computes TTD/TTA/TTM/TTR from the \`impact_start\`, \`detected\`, \`acknowledged\`, \`mitigated\` and \`resolved\` milestones, and flags events without a source, milestones out of order and silent gaps over 30 minutes during impact. Extract every event with UTC timestamp: change that triggered it, first symptom, first alert, acknowledgment, key hypotheses (including wrong ones and why they were reasonable), escalations, mitigations attempted, mitigation that worked, full recovery, all-clear. Mark the key milestones and compute durations:
    - Time to detect (TTD): first impact → first alert or human detection.
    - Time to acknowledge: alert → human response.
    - Time to mitigate (TTM): first impact → customer impact stopped.
@@ -1982,8 +2102,136 @@ Status | Severity | Authors | Reviewers
 - Writing the postmortem weeks later from memory; draft within a few business days.
 - Hiding embarrassing details — they're usually the most instructive.
 - Mixing the internal postmortem with the public statement.
+
+## Example
+Input: Slack export of #inc-4411, PagerDuty log, deploy log. Timeline CSV built from them; \`timeline_metrics.py\` output (excerpt):
+\`\`\`
+| Metric | Duration |
+| TTD (impact → detected) | 17m |
+| TTA (detected → acknowledged) | 5m |
+| TTM (impact → mitigated) | 1h 05m |
+- gap of 38m between 14:31 and 15:09 UTC during impact — what happened?
+\`\`\`
+Start of the postmortem:
+> **Summary:** On 3 Nov 2026 from 14:04 to 15:09 UTC, checkout requests were slow or failing after deploy v2.31 reduced the database connection pool from 50 to 5 through a config typo. Customers could not complete orders for 65 minutes. Rolling back restored service. No data was lost.
+>
+> **Contributing factors:** (1) pool size is free text in config with no validation or bounds; (2) canary traffic was too low to saturate a pool of 5; (3) responders spent 38 minutes on a database-overload hypothesis because the dashboard shows DB CPU but not pool wait time.
+>
+> | Action | Type | Priority | Owner | Due |
+> |---|---|---|---|---|
+> | Schema-validate pool config (min 10) in CI | Prevent | P0 | Platform team | 2026-11-10 |
+> | Add pool wait-time panel + alert on checkout dashboard | Detect | P1 | Checkout team | 2026-11-24 |
 `,
     files: [
+      {
+        path: "scripts/timeline_metrics.py",
+        content: `#!/usr/bin/env python3
+"""Turn a raw incident timeline into a sorted UTC table plus TTD / TTA / TTM / TTR. Standard library only.
+
+Usage:
+    python timeline_metrics.py timeline.csv [--md timeline.md]
+
+CSV columns: time,event,source[,milestone]
+  time       ISO 8601 with offset or Z (e.g. 2026-11-03T14:07:00Z or 2026-11-03 15:07:00+01:00).
+             Times without an offset are rejected — guessing time zones corrupts the timeline.
+  milestone  optional, one of: impact_start, detected, acknowledged, mitigated, resolved, trigger
+             (the first row carrying each milestone is used).
+
+Durations reported:
+  TTD  impact_start -> detected       (time to detect)
+  TTA  detected     -> acknowledged   (time to acknowledge)
+  TTM  impact_start -> mitigated      (time to mitigate = customer impact duration)
+  TTR  impact_start -> resolved       (time to resolve)
+Also flags rows without a source, milestones out of order, and gaps over 30 minutes during the
+impact window (often a missing chunk of the story).
+"""
+import argparse
+import csv
+import datetime as dt
+import sys
+
+ORDER = ["trigger", "impact_start", "detected", "acknowledged", "mitigated", "resolved"]
+
+
+def parse(ts: str) -> dt.datetime:
+    t = dt.datetime.fromisoformat(ts.strip().replace("Z", "+00:00"))
+    if t.tzinfo is None:
+        raise ValueError(f"timestamp without UTC offset: {ts!r}")
+    return t.astimezone(dt.timezone.utc)
+
+
+def fmt(delta) -> str:
+    if delta is None:
+        return "unknown"
+    mins = int(delta.total_seconds() // 60)
+    return f"{mins // 60}h {mins % 60:02d}m" if mins >= 60 else f"{mins}m"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("csv")
+    ap.add_argument("--md", help="Write the Markdown timeline + metrics to this file")
+    a = ap.parse_args()
+    rows, problems = [], []
+    with open(a.csv, newline="", encoding="utf-8") as fh:
+        for i, r in enumerate(csv.DictReader(fh), 2):
+            try:
+                t = parse(r["time"])
+            except (ValueError, KeyError) as e:
+                problems.append(f"line {i}: {e}")
+                continue
+            ms = (r.get("milestone") or "").strip().lower()
+            if ms and ms not in ORDER:
+                problems.append(f"line {i}: unknown milestone {ms!r}")
+                ms = ""
+            if not (r.get("source") or "").strip():
+                problems.append(f"line {i}: no source for '{r.get('event', '')[:50]}' — cite a log, alert or message link")
+            rows.append({"t": t, "event": (r.get("event") or "").strip(), "source": (r.get("source") or "").strip(), "ms": ms})
+    if not rows:
+        print("No valid rows.", file=sys.stderr)
+        return 1
+    rows.sort(key=lambda r: r["t"])
+    first = {}
+    for r in rows:
+        if r["ms"] and r["ms"] not in first:
+            first[r["ms"]] = r["t"]
+    present = [m for m in ORDER if m in first]
+    for x, y in zip(present, present[1:]):
+        if first[y] < first[x]:
+            problems.append(f"milestone order: {y} ({first[y]:%H:%M}) is before {x} ({first[x]:%H:%M})")
+
+    def d(x, y):
+        return first[y] - first[x] if x in first and y in first else None
+
+    metrics = [("TTD (impact → detected)", d("impact_start", "detected")),
+               ("TTA (detected → acknowledged)", d("detected", "acknowledged")),
+               ("TTM (impact → mitigated)", d("impact_start", "mitigated")),
+               ("TTR (impact → resolved)", d("impact_start", "resolved"))]
+    start, end = first.get("impact_start"), first.get("mitigated") or first.get("resolved")
+    if start and end:
+        window = [r for r in rows if start <= r["t"] <= end]
+        for x, y in zip(window, window[1:]):
+            if (y["t"] - x["t"]).total_seconds() > 1800:
+                problems.append(f"gap of {fmt(y['t'] - x['t'])} between {x['t']:%H:%M} and {y['t']:%H:%M} UTC during impact — what happened?")
+
+    out = ["| Time (UTC) | Event | Source | Milestone |", "|---|---|---|---|"]
+    for r in rows:
+        out.append(f"| {r['t']:%Y-%m-%d %H:%M} | {r['event']} | {r['source'] or 'MISSING'} | {r['ms']} |")
+    out += ["", "| Metric | Duration |", "|---|---|"] + [f"| {k} | {fmt(v)} |" for k, v in metrics]
+    if problems:
+        out += ["", "**Checks to resolve before review:**"] + [f"- {p}" for p in problems]
+    text = "\\n".join(out)
+    print(text)
+    if a.md:
+        with open(a.md, "w", encoding="utf-8") as fh:
+            fh.write(text + "\\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`,
+      },
       {
         path: "templates/postmortem.md",
         content: `# Postmortem: [Short descriptive title] — [YYYY-MM-DD]
@@ -2106,7 +2354,7 @@ Cut cloud spend with data, in the order that maximizes savings per hour of engin
 All savings figures are estimates; validate with the provider's pricing calculator and recommendation tools before acting. Commitment purchases are financial decisions — have the finance owner approve.
 
 ## Workflow
-1. **Profile the bill.** Run \`python scripts/cost_breakdown.py export.csv\` (auto-detects common column names; or pass \`--date-col --cost-col --service-col --account-col --tag-col\`). It outputs: total by month, top services, top accounts, month-over-month deltas by service, daily anomalies (z-score), and untagged share. Ask for the export format if columns can't be detected.
+1. **Profile the bill.** Run \`python scripts/cost_breakdown.py export.csv\` (auto-detects common column names; or pass \`--date-col --cost-col --service-col --account-col --tag-col\`). It outputs: total by month with per-day run-rates, top services and accounts with cumulative share (your Pareto), service deltas normalized to 30 days (so a partial month is not mistaken for savings), daily anomalies (z-score vs trailing 14 days) with the service that drove each spike, and untagged share (tag column auto-detected from \`resource_tags_*\`, \`tag_*\`, \`labels.*\`). Ask for the export format if columns can't be detected.
 2. **Pareto.** Typically a handful of services make up most of the bill. Focus on the top 5 lines; ignore anything under ~1% of spend until later.
 3. **Waste (fast, low risk):**
    - Idle/unattached: unattached volumes (EBS), old snapshots, unused Elastic IPs/static IPs, idle load balancers, stopped instances with attached storage, orphaned NAT gateways.
@@ -2143,6 +2391,22 @@ All savings figures are estimates; validate with the provider's pricing calculat
 - Deleting snapshots/backups needed for compliance or recovery.
 - Chasing tiny line items while the top three services are untouched.
 - Optimizing once and never reviewing — costs drift back within months.
+
+## Example
+Input: 100 days of AWS daily cost by service and account (CSV). Script output (excerpt):
+\`\`\`
+| Day | Cost | Trailing mean | z | Top driver (excess vs trailing mean) |
+| 2026-10-10 | 333.05 | 220.53 | 18.3 | AWS NAT Gateway (+113.65) |
+Untagged spend: 14,907.67 (67.4% of total)
+\`\`\`
+Start of output:
+> | Opportunity | Evidence | Est. monthly savings | Effort | Risk | Owner |
+> |---|---|---|---|---|---|
+> | Gateway VPC endpoint for S3 so S3 traffic stops flowing through NAT | NAT is 11.8% of spend; 10 Oct spike driven by NAT data processing | depends on the S3 share of NAT bytes — measure with VPC Flow Logs before estimating | S | Low | Platform |
+> | Schedule dev instances off nights and weekends | \`dev\` account is 54% of spend and runs 24/7 | roughly two thirds of dev compute hours, if nothing must run overnight | S | Low | Each team |
+> | Tag policy for \`team\` + monthly report | 67% untagged — savings cannot be attributed | none directly; makes the rest stick | M | Low | FinOps owner |
+>
+> Commitments wait until after these two changes, sized on the new baseline.
 `,
     files: [
       {
@@ -2172,8 +2436,20 @@ CANDIDATES = {
     "service": ["line_item_product_code", "product/ProductName", "lineItem/ProductCode", "product_product_name",
                 "service.description", "Service", "service", "ServiceName", "MeterCategory", "ConsumedService"],
     "account": ["line_item_usage_account_id", "lineItem/UsageAccountId", "project.id", "project.name",
-                "LinkedAccount", "Linked account", "SubscriptionName", "SubscriptionId", "account", "ResourceGroup"],
+                "LinkedAccount", "Linked account", "linked_account", "usage_account_id", "account_id", "account_name",
+                "SubscriptionName", "SubscriptionId", "subscription", "project", "account", "ResourceGroup"],
 }
+TAG_PREFIXES = ("resource_tags_user_", "resource_tags_", "tag_", "tags.", "tags/", "labels.", "user:", "tag:")
+
+
+def detect_tag(df):
+    """Best-effort ownership tag column: prefer team/owner/cost-center style tags."""
+    tagged = [c for c in df.columns if c.lower().startswith(TAG_PREFIXES)]
+    for hint in ("team", "owner", "cost_center", "costcenter", "cost-center", "service", "env"):
+        for c in tagged:
+            if hint in c.lower():
+                return c
+    return tagged[0] if tagged else None
 
 
 def detect(df, key, override):
@@ -2212,6 +2488,7 @@ def main():
     cost_c = detect(df, "cost", a.cost_col)
     svc_c = detect(df, "service", a.service_col)
     acct_c = detect(df, "account", a.account_col)
+    tag_c = a.tag_col or detect_tag(df)
     if not date_c or not cost_c:
         sys.exit(f"Could not detect date/cost columns. Pass --date-col and --cost-col. Columns: {list(df.columns)[:40]}")
 
@@ -2225,7 +2502,7 @@ def main():
     p = out.append
     total = df[cost_c].sum()
     p(f"# Cloud cost report\\n\\nSource: \`{a.csv}\` | Rows: {len(df):,} | Period: {df['day'].min().date()} to {df['day'].max().date()} | Total: {money(total)}\\n")
-    p(f"Detected columns: date=\`{date_c}\`, cost=\`{cost_c}\`, service=\`{svc_c}\`, account=\`{acct_c}\`, tag=\`{a.tag_col}\`\\n")
+    p(f"Detected columns: date=\`{date_c}\`, cost=\`{cost_c}\`, service=\`{svc_c}\`, account=\`{acct_c}\`, tag=\`{tag_c}\`\\n")
 
     monthly = df.groupby("month")[cost_c].sum()
     days_per_month = df.groupby("month")["day"].nunique()
@@ -2255,12 +2532,19 @@ def main():
     if svc_c and monthly.size >= 2:
         last, before = monthly.index[-1], monthly.index[-2]
         pv = df.pivot_table(index=svc_c, columns="month", values=cost_c, aggfunc="sum", fill_value=0.0)
-        delta = (pv[last] - pv[before]).sort_values(ascending=False)
-        p(f"## Biggest service changes {before} → {last}\\n\\n| Service | {before} | {last} | Delta |\\n|---|---|---|---|")
+        # Compare per-day run-rates so a partial current month does not look like a drop.
+        rate_last = pv[last] / max(1, days_per_month[last])
+        rate_before = pv[before] / max(1, days_per_month[before])
+        delta = ((rate_last - rate_before) * 30).sort_values(ascending=False)
+        p(f"## Biggest service changes {before} → {last} (normalized to 30 days)\\n\\n"
+          f"| Service | {before} per day | {last} per day | Delta per 30 days |\\n|---|---|---|---|")
         keys = list(dict.fromkeys(list(delta.head(a.top // 2 + 1).index) + list(delta.tail(3).index)))
         for k in keys:
-            p(f"| {k} | {money(pv.loc[k, before])} | {money(pv.loc[k, last])} | {money(delta[k])} |")
-        p("\\n_Note: the last month may be partial; compare daily run-rates before concluding._\\n")
+            p(f"| {k} | {money(rate_before[k])} | {money(rate_last[k])} | {money(delta[k])} |")
+        if days_per_month[last] < 25:
+            p(f"\\n_{last} has only {days_per_month[last]} days of data; treat these deltas as early signals._\\n")
+        else:
+            p("")
 
     daily = df.groupby("day")[cost_c].sum()
     if len(daily) >= 14:
@@ -2272,21 +2556,31 @@ def main():
         if anomalies.empty:
             p("None detected.\\n")
         else:
-            p("| Day | Cost | Trailing mean | z |\\n|---|---|---|---|")
+            drivers = {}
+            if svc_c:
+                sd = df.pivot_table(index="day", columns=svc_c, values=cost_c, aggfunc="sum", fill_value=0.0)
+                excess = sd - sd.rolling(14, min_periods=7).mean().shift(1)
+                for d in anomalies.index:
+                    row = excess.loc[d].dropna()
+                    if not row.empty:
+                        drivers[d] = f"{row.idxmax()} (+{money(row.max())})"
+            p("| Day | Cost | Trailing mean | z | Top driver (excess vs trailing mean) |\\n|---|---|---|---|---|")
             for d, v in anomalies.items():
-                p(f"| {d.date()} | {money(v)} | {money(roll_mean[d])} | {z[d]:.1f} |")
+                p(f"| {d.date()} | {money(v)} | {money(roll_mean[d])} | {z[d]:.1f} | {drivers.get(d, 'n/a')} |")
             p("")
         last7 = daily.tail(7).mean()
         p(f"Current daily run-rate (last 7 days): {money(last7)} → ~{money(last7 * 30)} per 30 days\\n")
 
-    if a.tag_col:
-        if a.tag_col not in df.columns:
-            p(f"Tag column \`{a.tag_col}\` not found.\\n")
+    if tag_c:
+        if tag_c not in df.columns:
+            p(f"Tag column \`{tag_c}\` not found.\\n")
         else:
-            tagged = df[a.tag_col].notna() & (df[a.tag_col].astype(str).str.strip() != "")
+            tagged = df[tag_c].notna() & (df[tag_c].astype(str).str.strip() != "")
             untagged = df.loc[~tagged, cost_c].sum()
             p(f"## Tag coverage\\n\\nUntagged spend: {money(untagged)} ({untagged / total * 100:.1f}% of total)\\n")
-            top_table(a.tag_col, f"Spend by {a.tag_col}")
+            top_table(tag_c, f"Spend by {tag_c}")
+    else:
+        p("## Tag coverage\\n\\nNo tag/label column detected — pass --tag-col, or treat 100% of spend as unallocated.\\n")
 
     report = "\\n".join(out)
     print(report)
@@ -2408,6 +2702,24 @@ Rate limiting protects availability and fairness; caching protects latency and c
 - Caching errors or partial responses with long TTLs.
 - \`Cache-Control: public\` on responses that set cookies or contain user data.
 - Treating the cache as the source of truth.
+
+## Example
+Input: "Public REST API on 4 Node instances behind Cloudflare, Redis available. Scrapers hit \`/v1/products\` and someone is brute-forcing \`/v1/auth/login\`."
+
+Start of output:
+> | Scope | Key | Rate | Burst | Quota | Failure mode |
+> |---|---|---|---|---|---|
+> | Edge (Cloudflare rule) | client IP | 50 req/s | — | — | n/a |
+> | Authenticated API | API key | 10 req/s | 30 | 100k/day (free), 1M/day (pro) | fail open + alert |
+> | \`POST /v1/auth/login\` | account email **and** IP, separately | 5/min per account, 20/min per IP | 5 | — | fail closed |
+> | \`GET /v1/search\` | API key | 2 req/s | 5 | — | fail open |
+>
+> | Endpoint | Browser | CDN | App cache | Invalidation |
+> |---|---|---|---|---|
+> | \`GET /v1/products/{id}\` | \`max-age=0\` + \`ETag\` | \`s-maxage=60, stale-while-revalidate=300\` | Redis \`v2:product:{id}:{locale}\`, TTL 300 s ±15% | delete key + CDN tag purge on product update (after commit) |
+> | \`GET /v1/me\` | \`private, no-store\` | bypass | none | — |
+>
+> Verified the bundled token bucket against a local Redis: 15 concurrent requests on a bucket of 10 → exactly 10 allowed; after 1 s at 5 req/s → 5 more allowed.
 `,
     files: [
       {

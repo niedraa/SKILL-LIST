@@ -11,7 +11,7 @@ const skills: SkillDefinition[] = [
     tags: ["excel", "google sheets", "formulas", "xlookup", "dynamic arrays", "spreadsheets"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Working formula adapted to the user's exact ranges", "Step-by-step explanation of how it works", "Fallback version for older Excel or Google Sheets", "Error diagnosis with the fix", "Tips to make the sheet faster and safer"],
+    outcomes: ["Working formula adapted to the user's exact ranges", "Step-by-step explanation of how it works", "Fallback version for older Excel or Google Sheets", "Error diagnosis with the fix", "Formula verified against sample rows with the bundled LibreOffice checker"],
     examplePrompts: ["I need a formula to pull the price from sheet Products where SKU matches A2, and show 'Not found' otherwise.", "Why does my SUMIFS return 0?", "Sum sales by region and month into a summary table that updates automatically."],
     publishedAt: "2026-01-08",
     featured: true,
@@ -58,6 +58,14 @@ If missing, ask concisely (or state assumptions explicitly in the answer):
 
 See \`references/formula-cookbook.md\` for tested patterns.
 
+## Verify before answering (when you can run code)
+Recreate a few rows of the user's data as CSV, including the awkward cases (a missing key, a value with trailing spaces, a date at the month boundary), and recalculate the formula in LibreOffice:
+\`\`\`bash
+python scripts/check_formula.py --data Sales=sales.csv --set A2=North \\
+  --formula 'B2:B5=SUMIFS(Sales!$C$2:$C$100,Sales!$A$2:$A$100,A2,Sales!$B$2:$B$100,">="&DATE(2026,3,1))'
+\`\`\`
+A target like B2:B5 fills the formula down exactly as Excel would, so a missing $ shows up as a shifted range in the printed formulas. Errors come back with a diagnosis hint. LibreOffice older than 24.8 returns #NAME? for XLOOKUP, FILTER, UNIQUE, SORT and LET: test the INDEX/MATCH or SUMIFS fallback there and say the 365 version was not machine-checked.
+
 ## Output format
 \`\`\`
 **Formula** (Excel 365, comma separators) — put in [cell]:
@@ -77,12 +85,165 @@ See \`references/formula-cookbook.md\` for tested patterns.
 - [ ] Absolute/relative references correct for copying.
 - [ ] Not-found and empty cases handled deliberately.
 
+## Example
+Input: "Sum sales by region and month into a summary table that updates automatically. Data is in a Table called Sales with Date, Region, Amount. Excel 365 in English, but my list separator is a semicolon."
+
+Expected output:
+**Formula** (Excel 365, semicolon separators) — put in H2, it spills:
+=LET(r; UNIQUE(Sales[Region]); m; TRANSPOSE(SORT(UNIQUE(EOMONTH(Sales[Date]; -1) + 1))); VSTACK(HSTACK("Region"; m); HSTACK(r; SUMIFS(Sales[Amount]; Sales[Region]; r; Sales[Date]; ">="&m; Sales[Date]; "<"&EDATE(m; 1)))))
+**How it works**
+- r = list of regions; m = first day of each month present, sorted and laid out across columns.
+- SUMIFS receives r down and m across, so it returns the whole grid in one formula.
+- VSTACK/HSTACK add the header row and the region column.
+**If you have Excel 2019 or Google Sheets**
+Regions in H3 down (=UNIQUE in Sheets, or a PivotTable in 2019), months in I2 across, then in I3: =SUMIFS(Sales[Amount]; Sales[Region]; $H3; Sales[Date]; ">="&I$2; Sales[Date]; "<"&EDATE(I$2; 1)) and fill right and down. (If the Excel interface itself is in another language, typed function names must be the localised ones, e.g. SOMME.SI.ENS for SUMIFS in French; Excel translates existing formulas automatically when a file is opened.)
+**Watch out for**
+- Format the month header cells as "mmm yyyy"; they hold real dates.
+- If GROUPBY/PIVOTBY exist in the user's build, =PIVOTBY(Sales[Region]; TEXT(Sales[Date]; "yyyy-mm"); Sales[Amount]; SUM) is shorter.
+
+Technique: when a SUMIFS returns 0 and every criterion looks right, test the date column with =ISNUMBER(cell). Dates imported as text are the most frequent silent cause, and no error is shown.
+
 ## Pitfalls to avoid
 - Blanket IFERROR that hides wrong references.
 - VLOOKUP approximate match by accident (omitted 4th argument).
 - Recommending VBA or scripts when a formula or PivotTable suffices.
 - Inventing functions. If unsure a function exists in the user's version, give the compatible fallback.`,
     files: [
+      { path: "scripts/check_formula.py", content: `"""Test spreadsheet formulas against sample data by recalculating them in LibreOffice (headless).
+
+Builds a workbook from CSV files (one sheet per CSV, header in row 1), writes your formulas into
+a sheet named "Check", recalculates with LibreOffice and prints every result, with a hint for errors.
+
+Usage:
+    python check_formula.py --data Products=products.csv \\\\
+        --set A2=SKU-002 --set A3=SKU-999 \\\\
+        --formula 'B2:B3=IFERROR(INDEX(Products!$C$2:$C$500,MATCH(A2,Products!$A$2:$A$500,0)),"Not found")'
+A target like B2:B3 writes the formula in B2 and copies it down to B3, adjusting relative references
+exactly as Excel's fill-down would (a missing $ shows up immediately). Values that look like numbers
+become numbers and YYYY-MM-DD values become real dates; quote nothing else.
+Requires LibreOffice (soffice on PATH) and openpyxl. XLOOKUP, FILTER, UNIQUE, SORT and LET need
+LibreOffice 24.8 or later; older versions return #NAME? for them (the formula may still be fine in Excel).
+Dynamic-array results are checked in their top-left cell only. Use comma argument separators here.
+"""
+import argparse
+import csv
+import datetime
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.formula.translate import Translator
+
+# Functions that Excel stores with a prefix in .xlsx files
+PREFIX = {
+    "XLOOKUP": "_xlfn.XLOOKUP", "XMATCH": "_xlfn.XMATCH", "UNIQUE": "_xlfn.UNIQUE", "SEQUENCE": "_xlfn.SEQUENCE",
+    "SORTBY": "_xlfn.SORTBY", "SORT": "_xlfn._xlws.SORT", "FILTER": "_xlfn._xlws.FILTER", "LET": "_xlfn.LET",
+    "TEXTSPLIT": "_xlfn.TEXTSPLIT", "TEXTBEFORE": "_xlfn.TEXTBEFORE", "TEXTAFTER": "_xlfn.TEXTAFTER",
+    "VSTACK": "_xlfn.VSTACK", "HSTACK": "_xlfn.HSTACK", "TAKE": "_xlfn.TAKE", "DROP": "_xlfn.DROP",
+    "CHOOSECOLS": "_xlfn.CHOOSECOLS", "IFS": "_xlfn.IFS", "SWITCH": "_xlfn.SWITCH", "MAXIFS": "_xlfn.MAXIFS",
+    "MINIFS": "_xlfn.MINIFS", "CONCAT": "_xlfn.CONCAT", "TEXTJOIN": "_xlfn.TEXTJOIN",
+}
+HINTS = {
+    "#N/A": "value not found: check TRIM (spaces), numbers stored as text, match type, lookup column",
+    "#VALUE!": "wrong data type or mismatched array sizes",
+    "#REF!": "reference outside the data or to a deleted range",
+    "#NAME?": "unknown function: misspelled, missing quotes around text, or not supported by this LibreOffice version",
+    "#DIV/0!": "division by zero or empty range",
+    "Err:": "LibreOffice error code: usually a syntax problem (separators, parentheses)",
+}
+
+
+def add_prefixes(formula):
+    def sub(m):
+        name = m.group(1).upper()
+        return PREFIX.get(name, m.group(1)) + "("
+    return re.sub(r"(?<![\\w.])([A-Za-z][A-Za-z0-9.]*)\\(", sub, formula)
+
+
+def coerce(v):
+    if v is None or v == "":
+        return None
+    if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", v):
+        return datetime.datetime.strptime(v, "%Y-%m-%d")
+    for cast in (int, float):
+        try:
+            return cast(v)
+        except ValueError:
+            pass
+    return v
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", action="append", default=[], help="SheetName=file.csv (repeatable)")
+    ap.add_argument("--set", action="append", default=[], help="Check!cell=value for inputs, e.g. A2=SKU-002")
+    ap.add_argument("--formula", action="append", required=True,
+                    help="cell=formula or B2:B10=formula to fill down, e.g. 'B2=SUM(A1:A3)'")
+    ap.add_argument("--keep", help="save the recalculated workbook to this path")
+    a = ap.parse_args()
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        raise SystemExit("LibreOffice not found (soffice). Install it or test the formula in Excel/Sheets.")
+
+    wb = Workbook()
+    check = wb.active
+    check.title = "Check"
+    for spec in a.data:
+        name, _, path = spec.partition("=")
+        ws = wb.create_sheet(name)
+        with open(path, newline="", encoding="utf-8-sig") as fh:
+            for row in csv.reader(fh):
+                ws.append([coerce(v) for v in row])
+    for spec in a.set:
+        cell, _, value = spec.partition("=")
+        check[cell] = coerce(value)
+
+    written = []
+    for spec in a.formula:
+        target_spec, _, formula = spec.partition("=")
+        formula = "=" + formula.lstrip("=")
+        m = re.fullmatch(r"([A-Z]+)(\\d+)(?::([A-Z]+)(\\d+))?", target_spec.strip().upper())
+        if not m:
+            raise SystemExit(f"Bad target {target_spec!r}: use B2 or B2:B10")
+        col, row = m.group(1), int(m.group(2))
+        cell = f"{col}{row}"
+        last = int(m.group(4)) if m.group(4) else row
+        for r in range(row, last + 1):
+            target = f"{col}{r}"
+            f = formula if r == row else Translator(formula, origin=cell).translate_formula(target)
+            check[target] = add_prefixes(f)
+            written.append((target, f))
+
+    tmp = Path(tempfile.mkdtemp())
+    src = tmp / "check.xlsx"
+    wb.save(src)
+    out = tmp / "out"
+    subprocess.run([soffice, "--headless", "--calc", "--convert-to", "xlsx:Calc MS Excel 2007 XML",
+                    "--outdir", str(out), str(src)], check=True, capture_output=True, timeout=180)
+    res = load_workbook(out / "check.xlsx", data_only=True)["Check"]
+    errors = 0
+    print(f"{'cell':6} {'result':>22}  formula")
+    for target, f in written:
+        v = res[target].value
+        print(f"{target:6} {str(v):>22}  {f}")
+        if isinstance(v, str):
+            for code, hint in HINTS.items():
+                if v.startswith(code):
+                    errors += 1
+                    print(f"       -> {hint}")
+    if a.keep:
+        shutil.copy(out / "check.xlsx", a.keep)
+        print(f"Saved {a.keep}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"\\n{len(written)} cell(s) checked, {errors} error(s).")
+
+
+if __name__ == "__main__":
+    main()
+` },
       { path: "references/formula-cookbook.md", content: `# Formula Cookbook (Excel 365 syntax; fallbacks noted)
 
 ## Lookup with not-found message
@@ -198,6 +359,26 @@ If a formula (QUERY, IMPORTRANGE, FILTER) or a built-in feature (notification ru
 - [ ] Secrets in Script Properties.
 - [ ] Empty sheet and missing columns handled.
 - [ ] Email volume within quota for the account type.
+
+## Example
+Input: "Email each owner their overdue tasks from my Google Sheet every morning at 8. Columns: A Task, B Assignee (email), C Deadline, D Status. Statuses we use: To do, Doing, Done, Won't do. We're in Paris."
+
+Expected start of output:
+1. Plan: time-driven installable trigger, daily at 8 (hour in the script's time zone); simple onOpen menu for a manual test run; no onEdit needed.
+2. CONFIG adapted:
+\`\`\`javascript
+const CONFIG = {
+  tasksSheet: 'Tasks',
+  importSheet: 'Import',
+  col: { task: 1, owner: 2, due: 3, status: 4, updated: 5 },
+  doneStatuses: ['done', "won't do"],   // compared in lower case
+  digestHour: 8,
+};
+\`\`\`
+3. Setup: Project Settings > Time zone = Europe/Paris (the trigger hour uses it); Extensions > Apps Script > paste > Save > select installTriggers > Run > authorize. Then Automation > Send overdue digest now, and check the Executions log.
+4. Test plan: add one row with yesterday's deadline and your own email; expect one email with one row; mark it Done and rerun; expect no email.
+
+Technique: time-driven triggers fire at a random minute within the chosen hour, not at 8:00 exactly. Tell the user, and if exact timing matters, schedule the digest for the previous hour and accept the window. The bundled Code.gs was exercised with mocked SpreadsheetApp, MailApp, Utilities and ScriptApp objects: digest grouping, HTML escaping, done-status filtering, onEdit timestamps and idempotent trigger installation.
 
 ## Pitfalls to avoid
 - Sending email from a simple onEdit (fails silently for authorization reasons).
@@ -392,6 +573,32 @@ Templates: ...
 - [ ] Status options form a clear workflow.
 - [ ] Archive policy defined.
 
+## Example
+Input: "Design a Notion workspace for my 15-person agency: clients, projects, tasks, wiki. Today we have a task list per client and nobody finds anything."
+
+Expected start of output:
+\`\`\`
+Home (dashboard: My tasks, Active projects, This week's meetings)
+├── Clients (database)
+├── Projects (database)
+├── Tasks (database — one for the whole agency)
+├── Meetings (database)
+└── Wiki (page) → SOPs (database), Brand assets, Onboarding
+\`\`\`
+Projects database excerpt:
+| Property | Type | Options / formula | Purpose |
+|---|---|---|---|
+| Client | Relation → Clients | two-way | which client |
+| Tasks | Relation → Tasks | two-way | work items |
+| Progress | Rollup | Tasks → Status → Percent per group (Complete) | % done |
+| Hours budget | Number | | from the SOW |
+| Hours logged | Rollup | Tasks → Hours → Sum | burn |
+| Burn | Formula | if(prop("Hours budget") > 0, prop("Hours logged") / prop("Hours budget"), 0) | over-budget alert at 0.8 |
+
+Migration: export each per-client task list to CSV, add a Client column, import all into the single Tasks database, then delete the old lists only after a two-week overlap.
+
+Technique: before adding any relation, write the question it answers ("Which client projects are over 80% of budget?"). If no view or rollup will ever use it, drop the relation; unused relations are what make Notion feel heavy.
+
 ## Pitfalls to avoid
 - Building for edge cases first; start with the 80% workflow.
 - Too many properties (more than about 15 visible) — hide or remove.
@@ -464,7 +671,7 @@ The value of a meeting is the decisions and commitments it produces. Extract the
 1. **Read the whole transcript first.** Decisions often get revised later in the meeting; the final state wins. Note reversals explicitly if they matter.
 2. **Identify speakers.** Map speaker labels to names using the attendee list. If labels are generic (Speaker 1), infer only from strong evidence (self-introductions, being addressed by name); otherwise keep the label.
 3. **Extract decisions:** statements where the group agrees on a course of action ("Let's go with option B", "We'll launch on the 12th"). Record what was decided, who decided or approved, and any conditions.
-4. **Extract action items:** commitments to do something. Require a verb and a deliverable. For each: owner (person who committed or was assigned), due date (explicit or resolved relative date), and the supporting quote or timestamp. If owner or date is missing, write "UNASSIGNED" or "NO DATE" and list it under follow-ups. Do not convert vague intentions ("we should probably look at pricing") into actions; put them under open questions or ideas.
+4. **Extract action items:** commitments to do something. Require a verb and a deliverable. For each: owner (person who committed or was assigned), due date (explicit or resolved relative date), and the supporting quote or timestamp. If owner or date is missing, write "UNASSIGNED" or "NO DATE" and list it under follow-ups. Do not convert vague intentions ("we should probably look at pricing") into actions; put them under open questions or ideas. Rate commitment strength from the wording: "I will / I'll send" = firm; "I can look into" = soft (mark "to confirm"); "someone should" = unowned. Soft commitments go into the recap phrased as a question to that person, so they confirm or decline in writing.
 5. **Resolve relative dates** using the meeting date ("by Friday" → the next Friday's date). State the assumption when ambiguous ("end of month" → last calendar day).
 6. **Extract open questions, risks and blockers** separately.
 7. **Write the TL;DR:** 3 bullets: the outcome, the most important decision, the most urgent action.
@@ -630,6 +837,26 @@ Use \`templates/sop-template.md\`. Headings: Purpose, Scope, Roles (RACI), Prere
 - [ ] Owner and review date set.
 - [ ] Sensitive data handling stated if personal or financial data is involved.
 
+## Example
+Input: a Loom transcript: "...so I open Shopify, go to orders, find the order, hit refund, usually full refund unless they used the product, then I tick restock if it's unopened, and I send the template email..."
+
+Expected start of output:
+**SOP: Process a customer refund in Shopify** · Owner: [Ops lead] · v1.0
+- Trigger: refund request approved in the support inbox. End state: refund issued, stock corrected, customer emailed, ticket closed.
+- Prerequisites: Shopify staff account with "Refund orders" permission; access to the "Refund confirmation" email template.
+
+1. Open **Shopify Admin > Orders** and search the order number from the ticket.
+2. Check the order date. **If it is more than 30 days old, stop and go to Exceptions** (outside refund policy).
+3. Click **Refund**.
+4. Decide the amount: unopened or unused = full refund; used = [policy: partial amount, ask the owner — the transcript says "usually" and gives no rule].
+5. Tick **Restock items** only if the item is unopened. Expected result: inventory count increases by the refunded quantity.
+6. Refunds above [approval threshold — not in the transcript, ask the owner]: post the order link in [#finance] and wait for approval before clicking **Refund [amount]**.
+...
+
+Open questions for the owner (from gaps in the transcript): partial refund rule for used items; approval threshold and who approves when the manager is away; the 30-day limit in step 2 comes from the published refund policy — confirm it is still current.
+
+Technique: every "usually", "normally" or "depends" in a transcript is a hidden decision rule. Turn each into an explicit if/then step or an open question; never paper over it with "use your judgment".
+
 ## Pitfalls to avoid
 - Writing what should happen rather than what actually happens (interview the performer).
 - Mixing policy (why) with procedure (how) in long paragraphs; keep rationale brief, at the top or in notes.
@@ -759,6 +986,24 @@ Drafts:
 - [ ] Filter queries tested with a search before creating the filter.
 - [ ] Work retention policies respected.
 
+## Example
+Input: "I have 14,000 unread emails in Gmail, I'm a freelance designer, clients use their company domains, I use Todoist."
+
+Expected start of output:
+1. Rescue first, then archive (order matters): search \`is:unread from:(@clientA.com OR @clientB.com) newer_than:90d\` and star anything real; then \`in:inbox older_than:30d\` → select all → "Select all conversations that match this search" → Archive.
+2. Then \`in:inbox category:promotions\` and \`in:inbox category:social\` → Archive.
+3. Process the remaining (usually a few hundred) with the five decisions; actionable items go to Todoist via its Gmail add-on or forwarding address, then archive.
+4. Labels: Action, Waiting, Reference, Receipts, Newsletters, Notifications — nothing else.
+5. Filters table: condition → action, with the VIP filter (client domains: star, never skip inbox) created **first**.
+
+Batch triage format when emails are pasted:
+| # | From | Subject | Decision | Priority | Reason |
+|---|---|---|---|---|---|
+| 1 | Client A | Logo v3 feedback | Defer → task "Apply v3 feedback" due Thu | P1 | Blocks their print deadline |
+| 2 | Figma | Weekly digest | Archive + filter | P3 | Notification |
+
+Technique: before saving any filter that skips the inbox, run its query as a search and scan the last 50 matches. One client invoice caught by an "unsubscribe" filter costs more than all the noise the filter removes.
+
 ## Pitfalls to avoid
 - Too many labels; people stop filing.
 - Filters that skip inbox for a domain that also sends important mail (e.g. your own company domain).
@@ -881,6 +1126,8 @@ Delegated: vendor invoice reconciliation to finance assistant, due Wednesday.
 
 If estimates had totaled 28h, the next step would be to cut priority 3 or renegotiate its deadline before Monday, not to hope for a productive week.
 
+Technique: calibrate estimates with the user's own track record. In each review, compare last week's planned hours per finished task with what it actually took and keep the ratio (for example, tasks took 1.4x their estimate). Multiply this week's estimates by that ratio before the capacity check; it corrects optimism without arguing about any single task.
+
 ## Pitfalls to avoid
 - Treating the task list as the plan; tasks need time on the calendar.
 - Scheduling back-to-back blocks with no buffer.
@@ -990,6 +1237,23 @@ A knowledge system is valuable when notes get reused: linked, rediscovered and t
 - [ ] Dataview queries reference real property names from the templates.
 - [ ] Capture path works on mobile.
 - [ ] Backup defined.
+
+## Example
+Input: "Set up an Obsidian vault for a PhD student who reads 10 papers a week, uses Zotero, writes a thesis."
+
+Expected start of output:
+- Structure: note-type folders (00 Inbox, 10 Daily, 20 Literature, 30 Notes, 40 Projects (one per thesis chapter and paper), 50 MOCs, 90 Templates, 99 Archive). PARA rejected because the main output is knowledge, not tasks.
+- Literature pipeline: Zotero (with Better BibTeX citekeys) → literature note named @citekey via a Zotero integration plugin → summary in own words + "Ideas to develop" → each idea becomes a claim-titled note in 30 Notes linked to @citekey.
+- Weekly target that fits 10 papers: 10 literature notes, but only 3-5 new permanent notes; the rest stay as literature notes until an idea earns its own note.
+- Dashboard query for the thesis:
+\`\`\`dataview
+TABLE status, length(file.inlinks) AS "Used in"
+FROM "30 Notes"
+WHERE contains(file.outlinks, [[MOC Chapter 2]])
+SORT status ASC
+\`\`\`
+
+Technique: title permanent notes as claims ("Retrieval practice beats rereading for long-term retention") rather than topics ("Retrieval practice"). Claim titles can be linked inside sentences and reused as thesis paragraph starters; topic titles become folders in disguise.
 
 ## Pitfalls to avoid
 - Over-engineering before having 100 notes; start simple.
@@ -1107,7 +1371,7 @@ SORT file.ctime DESC
     tags: ["presentations", "slides", "storytelling", "public speaking", "outline"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["One-sentence key message and audience goal", "Storyline readable from slide titles alone", "Slide-by-slide content with visual suggestions", "Speaker notes with timing", "Q&A preparation list"],
+    outcomes: ["One-sentence key message and audience goal", "Storyline readable from slide titles alone", "Slide-by-slide content with visual suggestions", "Speaker notes with timing", "Q&A preparation list", "Reusable slide-outline template with timing budget and rehearsal log"],
     examplePrompts: ["Outline a 20-minute presentation to our leadership team proposing a 4-day work week pilot.", "Turn this 10-page report into a 12-slide deck outline.", "Help me structure a 30-minute conference talk on AI agents in customer support."],
     publishedAt: "2026-11-03",
     body: `# Presentation Outline Builder
@@ -1144,6 +1408,8 @@ Not for investor fundraising decks specifically (use a pitch-deck workflow) or f
 8. **Speaker notes:** what to say, transitions between slides, and timing checkpoints (e.g. "minute 10: should be on slide 7").
 9. **Q&A prep:** anticipate 5-8 tough questions with concise answers and which appendix slide supports each.
 10. **Rehearsal advice:** run once aloud with a timer; cut slides when over time instead of speaking faster.
+
+Use \`templates/slide-outline.md\` as the working document: it includes the timing budget, a titles-only storyline test, per-slide evidence and visual fields, an appendix map and a rehearsal log.
 
 ## Output format
 \`\`\`
@@ -1186,7 +1452,56 @@ Speaker notes (time):
 5. Our pilot design: 10 people, 12 weeks, clear success metrics.
 6. Customer impact is protected by staggered schedules and SLA tracking.
 7. Cost is neutral under our model; the main risk is coverage on Fridays.
-8. Decision needed today: approve pilot, name an executive sponsor.`,
+8. Decision needed today: approve pilot, name an executive sponsor.
+
+Slide 3 filled in, to show the expected density:
+- Title: Overtime and attrition in support are now our biggest delivery risk.
+- Evidence: [overtime hours per agent per month, last 12 months] and [support attrition vs company average] — placeholders until the user provides the data.
+- Visual: line chart, months on x, overtime hours on y, with a horizontal line for the contractual limit; callout on the latest month.
+- Speaker notes (1 min): "Overtime crossed the limit in [month] and has stayed above it... That is why we are asking for a pilot now rather than next year." Checkpoint: end of minute 4.
+
+Technique: write the storyline before opening any slide tool, then read only the titles aloud to someone outside the project. If they cannot repeat the ask afterwards, fix the titles, not the visuals.`,
+    files: [
+      { path: "templates/slide-outline.md", content: `# [Talk / deck title] — outline
+
+Key message (one sentence): [Audience] should [action] because [main reason].
+Audience goal: after this, they [decide / believe / do] ...
+Structure: [SCR | Pyramid | Problem-solution-benefits-plan | Story arc | Teach]
+Format: [presented live | pre-read | recorded] · Duration: [X] min · Core slides: [N] · Appendix: [M]
+Timing budget: [X] min × 0.9 = [Y] min of content (10% buffer for questions and transitions)
+
+## Storyline test (titles only — must read as a coherent argument)
+1. [Answer / hook]
+2.
+3.
+4.
+5.
+6. [The ask: decision, owner, date]
+
+## Slides
+### Slide 1 — [Action title: full-sentence takeaway]
+- Message (one): 
+- Evidence: [number / chart / example / quote + source]
+- Visual: [chart type, x-axis, y-axis, highlighted series, callout text]
+- On-slide words (max ~40 presented / denser for pre-read):
+- Speaker notes: [what to say, transition sentence into next slide]
+- Time checkpoint: [minute mark when this slide should end]
+
+(repeat)
+
+## Appendix (backup for Q&A)
+| Slide | Answers which question | Data source |
+|---|---|---|
+
+## Q&A prep
+| Likely question | 2-sentence answer | Appendix slide |
+|---|---|---|
+
+## Rehearsal log
+| Run | Total time | Slides over time | Cut / changed |
+|---|---|---|---|
+` },
+    ],
   },
   {
     slug: "professional-email-writer",
@@ -1250,6 +1565,8 @@ Short version: ...
 Before sending: [checks — attachments, names, dates, recipients]
 \`\`\`
 
+For the ten recurring situations (delay, refusal, follow-up, request, introduction, complaint, apology, price increase, cold outreach, negotiation), start from the move order in \`references/email-playbook.md\` and fill it with the user's facts.
+
 ## Phrase swaps
 | Instead of | Write |
 |---|---|
@@ -1280,14 +1597,95 @@ Subject: Updated delivery date for the Atlas dashboard: 28 May
 
 Hi Laura,
 
-The Atlas dashboard will be ready on Wednesday 28 May instead of 14 May. The data export from your CRM took longer to validate than we planned, and we would rather deliver accurate numbers than meet the original date with errors.
+The Atlas dashboard will be ready on Thursday 28 May instead of 14 May. The data export from your CRM took longer to validate than we planned, and we would rather deliver accurate numbers than meet the original date with errors.
 
-To limit the impact, we'll send you a working preview with last month's data on 16 May so your team can start training.
+To limit the impact, we'll send you a working preview with last month's data on Friday 15 May so your team can start training.
 
 Does the 28 May date work for your board meeting? If not, let's find 15 minutes this week to adjust scope.
 
 Best,
-Sam`,
+Sam
+
+Variant B (more direct): cut the second clause of paragraph one and end with "Please confirm by Wednesday 13 May whether 28 May works for the board meeting."
+Before sending: check every weekday-date pair against the calendar (28 May 2026 is a Thursday), and that the preview date has been agreed internally.
+
+Technique: write the subject line last, as the one-line version of the email ("Updated delivery date for the Atlas dashboard: 28 May"). If the subject cannot carry the point, the email has more than one purpose; split it.`,
+    files: [
+      { path: "references/email-playbook.md", content: `# Email playbook: skeletons by situation
+
+Each skeleton is an order of moves, not fixed wording. Fill with the user's facts; leave [brackets] where facts are missing.
+
+## 1. Delay / bad news
+1. The news in sentence one (new date or outcome).
+2. Reason in one sentence, owning your part; no blame chain.
+3. What you are doing to limit impact (concrete: preview, partial delivery, extra resource).
+4. What you need from them, or the decision they now face.
+5. Forward-looking close.
+Subject: "Updated [deliverable] date: [new date]"
+
+## 2. Saying no (scope, request, invitation)
+1. Thanks + restate the request in their words (shows you understood).
+2. Clear no in one sentence ("We won't be able to include X in this phase").
+3. Short reason if it helps them (capacity, policy), never three reasons.
+4. Alternative: later date, smaller version, paid change request, someone else.
+Subject: keep the thread subject.
+
+## 3. Follow-up (no reply)
+1. One line linking to the previous message (date + topic).
+2. Make it easier: a yes/no question, two options, or a default ("If I don't hear back by Thu, I'll proceed with option A").
+3. Optional new value: a new fact, a deadline that is real.
+Cadence suggestion: 3, 7 and 14 business days; third follow-up closes the loop politely ("I'll assume this isn't a priority now").
+
+## 4. Request / ask for help
+1. The ask in sentence one, sized (time needed, by when).
+2. Why them (specific).
+3. Everything they need to say yes without replying with questions (links, context, draft text).
+4. Easy out ("No worries if the timing doesn't work").
+
+## 5. Introduction (double opt-in)
+To the connector first: short forwardable blurb (who, why the intro helps the other person, one link). After opt-in: intro email naming both people, one line each on why they should talk, connector steps out ("moving myself to BCC").
+
+## 6. Complaint / escalation
+1. What happened (dated facts, reference numbers).
+2. Impact on you (money, time, customers).
+3. What you have already tried.
+4. The specific resolution requested and the date.
+5. Next step if unresolved (escalation path), stated neutrally.
+
+## 7. Apology (your mistake)
+1. Name the mistake specifically.
+2. Impact on them, acknowledged.
+3. Fix already done + prevention.
+4. No "if anyone was offended", no over-apology loops.
+
+## 8. Price increase
+1. What changes, how much, from when (give at least the contractual notice).
+2. Why (what improved, cost changes) in two sentences.
+3. What stays the same; options (annual lock-in at current price, downgrade path).
+4. Contact for questions.
+
+## 9. Cold outreach (B2B)
+1. Personal first line based on something real and recent about them.
+2. One-sentence problem/value for their role.
+3. Proof in one line (customer like them, result).
+4. Low-friction ask (reply, 15 minutes, a resource).
+Under ~100 words; no attachments; respect anti-spam and data protection rules in their country.
+
+## 10. Negotiation reply
+1. Acknowledge their position.
+2. Your anchor with the rationale.
+3. What you can give (and what you need in return): trade, never concede for free.
+4. Proposed next step.
+
+## Tone dials
+| Dial | Warmer | More direct |
+|---|---|---|
+| Opening | "Thanks for the quick turnaround on..." | Start with the point |
+| Ask | "Would you be able to..." | "Please confirm by..." |
+| Refusal | "Unfortunately we can't..." + alternative | "We can't..." + alternative |
+| Close | "Happy to talk it through." | "Next step: ..." |
+` },
+    ],
   },
 ];
 

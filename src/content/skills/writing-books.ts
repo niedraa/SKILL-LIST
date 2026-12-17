@@ -55,7 +55,7 @@ Ask only for what is missing, in one message:
 4. **Place beats with targets.** Run \`python scripts/beat_calculator.py --words 85000 --framework save-the-cat --chapter-words 2800\` (or compute by hand) to get beat percentages, target word positions and approximate chapter numbers. Standard anchor points: inciting incident 10–12%, end of Act 1 20–25%, midpoint 50%, all-is-lost 75%, climax 85–95%.
 5. **Build the chapter map.** Default chapter length 2,000–3,500 words (thrillers shorter, 1,500–2,500). For each chapter: number, POV, setting, purpose (one verb phrase), beat it serves, and the hook line it ends on.
 6. **Write scene cards.** Each scene needs: POV goal, opposition, outcome (usually "no, and..." or "yes, but..."), the value that shifts (safe→endangered, trust→suspicion), and the sequel beat (reaction, dilemma, decision). Reject any scene where the value does not change — merge or cut it.
-7. **Stress-test the middle.** Between 25% and 75% there must be: rising cost of failure, at least one reversal per 10% of book, a midpoint that changes the protagonist from reactive to proactive (or reveals a game-changing truth), and subplot B (often relationship) carrying the theme.
+7. **Stress-test the middle.** Apply the try/fail ladder: list the protagonist's attempts between 25% and 75% and label each *yes-but* or *no-and*; if two consecutive attempts fail for the same reason, the middle is repeating itself — change the tactic, the ally or the cost. Between 25% and 75% there must also be: rising cost of failure, at least one reversal per 10% of book, a midpoint that changes the protagonist from reactive to proactive (or reveals a game-changing truth), and subplot B (often relationship) carrying the theme.
 8. **Subplot braid.** List subplots (max 3 for under 90k). Each needs its own mini-arc of setup, complication, resolution, and must intersect the A-plot at least twice.
 9. **Setup/payoff ledger.** List every promise (Chekhov's gun, clue, skill, relationship) with the chapter where it is planted and paid off. Anything unpaid is cut or paid.
 10. **Deliver** in the output format below; ask whether to expand any act into full scene-level detail.
@@ -311,6 +311,20 @@ Design a non-fiction book around one transformation: the reader starts at point 
 - Story overload in prescriptive books, or zero stories in idea books.
 - Invented research. Use [SOURCE NEEDED] and let the author verify.
 - Generic subtitles without the reader or the outcome.
+
+## Example
+Input: "I'm a fractional CFO for seed-to-Series-A startups. I want a 45k-word book that brings me leads."
+
+Start of output:
+> **Promise:** This book helps first-time founders go from *spreadsheet chaos and surprise cash crunches* to *a board-ready finance function they run in 2 hours a week* using **the Runway Stack**, without hiring a full-time CFO.
+>
+> **Method (5 steps, one chapter each):** 1. Cash truth (13-week cash forecast) → 2. Unit economics that survive diligence → 3. The one-page model → 4. Board pack in a day → 5. Fundraise math (dilution and runway scenarios).
+>
+> **TOC (excerpt):** Intro — "You Don't Have a Revenue Problem, You Have a Visibility Problem" (3k) · Part 1 Why — Ch1 "Your Bank Balance Is Lying to You" (4k) · Part 2 How — Ch2 "Build the 13-Week Cash Forecast Before Anything Else" (5k) ...
+>
+> **Positioning gap (to verify on Amazon):** 3-star reviews of the comparable titles you list typically show whether readers wanted templates or fewer theory chapters — confirm by reading 20 reviews per title before committing the angle.
+>
+> **Business-goal note:** give the full method in the book; the offer at the end is implementation (a done-with-you forecast setup), not the missing steps.
 `,
     files: [
       {
@@ -443,6 +457,17 @@ Box 7: ...
 - Copying a competitor's description structure word for word.
 - Claiming "bestselling" without the status — Amazon may remove it and readers notice.
 - Picking ghost-town categories that rank the book but nobody browses.
+
+## Example
+Input: "Keto cookbook for beginners, title *Easy Keto*, subtitle undecided, amazon.com."
+
+Start of output:
+- Subtitle option: *A Keto Cookbook for Beginners with 100 Five-Ingredient Recipes and a 28-Day Meal Plan* (title + subtitle 93/200 chars). "Keto", "cookbook", "beginners" are now indexed — do not repeat them in the boxes.
+- Box 1 (48 chars): \`low carb diet recipes weight loss for women over 50\` — audience + outcome cluster.
+- Box 2 (45 chars): \`ketogenic meal prep quick dinners family meals\`
+- Box 3 (41 chars): \`sugar free desserts fat bombs air fryer\`
+- Validation: \`python scripts/kdp_metadata_check.py metadata.json\` → \`WARNING box 1: words already indexed via title/subtitle/series: ['keto']\` if a seed slipped in; fix, re-run until PASS.
+- Category note: confirm in the KDP picker that the 3 picks are browseable for paperback as well as ebook; they can differ per format.
 `,
     files: [
       {
@@ -599,14 +624,14 @@ if __name__ == "__main__":
     category: "writing-books",
     tagline: "Get a professional-grade editorial letter on structure, character, pacing and stakes — before you pay for a human edit.",
     description: "Performs a developmental (structural) edit of a full manuscript or partial draft: reverse-outlines it, diagnoses structure, pacing, character arcs, stakes, POV and theme, then writes an editorial letter with prioritized revision tasks and margin-style notes. Use when the user asks for a developmental edit, manuscript critique, beta-read, editorial letter, or wants to know why a draft is not working before line editing.",
-    tools: ["Microsoft Word","Google Docs","Scrivener"],
+    tools: ["Microsoft Word","Google Docs","Scrivener","Python"],
     tags: ["editing","developmental edit","manuscript critique","revision","fiction","editorial letter"],
     level: "advanced",
     compatibility: ["claude-ai","claude-api","claude-code"],
     outcomes: [
       "Reverse outline of the manuscript (chapter by chapter)",
       "Editorial letter ranked by impact",
-      "Pacing map with tension score per chapter",
+      "Pacing map: chapter lengths, structural anchors and dialogue share (script) plus tension scores",
       "Character arc and stakes diagnosis",
       "Revision plan in priority order with effort estimates",
     ],
@@ -635,8 +660,8 @@ Act as a seasoned developmental editor: diagnose the big picture (structure, cha
 
 ## Workflow
 1. **Read for experience first.** On the first pass, note only reader reactions with chapter references: where you were hooked, confused, bored, moved, or stopped believing. These are the most valuable data points; do not explain them away.
-2. **Reverse outline.** For each chapter record: POV, word count (approximate), what happens (2 lines), scene goal, what changes, open questions raised, tension score 1–5. Use \`templates/editorial-letter.md\` section "Reverse outline".
-3. **Structural diagnosis.** Check positions against genre expectations: inciting incident by ~10–12%, commitment to the main conflict by ~25%, a midpoint shift around 50%, a crisis around 75%, a climax driven by the protagonist's choice. Flag drift beyond ±7 percentage points only if it harms the read.
+2. **Reverse outline.** If the manuscript is available as a file, run \`python scripts/manuscript_map.py manuscript.txt --csv reverse_outline.csv\` first: it detects chapters, computes words, start/end % of the book, dialogue share and sentence length per chapter, names the chapter where each structural anchor (10/25/50/75/90%) falls, and flags 3+ consecutive low-dialogue chapters (a common sign of summary replacing scenes). The numbers tell you where to look; the read tells you what is wrong. Then, for each chapter, record: POV, word count (approximate), what happens (2 lines), scene goal, what changes, open questions raised, tension score 1–5. Use \`templates/editorial-letter.md\` section "Reverse outline".
+3. **Structural diagnosis.** Use the anchor chapters from the map — check what actually happens there, not where the author thinks it happens. Check positions against genre expectations: inciting incident by ~10–12%, commitment to the main conflict by ~25%, a midpoint shift around 50%, a crisis around 75%, a climax driven by the protagonist's choice. Flag drift beyond ±7 percentage points only if it harms the read.
 4. **Character.** For each major character: want, need, flaw, arc movement chapter by chapter. Flags: passive protagonist (things happen *to* them for 3+ consecutive chapters), unmotivated decisions, antagonist with no logic of their own, secondary characters who only serve the plot.
 5. **Stakes and tension.** Are stakes personal (what the protagonist loses), clear (the reader can state them), and escalating? Plot the tension scores; flat runs of 3+ chapters at 1–2 are pacing problems. Check for "sag" between 35% and 65%.
 6. **POV and voice consistency.** Head-hopping, POV characters who know things they cannot know, tense slips, voice that changes register without reason.
@@ -671,8 +696,147 @@ Follow \`templates/editorial-letter.md\`:
 - Burying the lead: if the protagonist has no goal for 40% of the book, say so first.
 - Twenty Tier 1 items. If everything is urgent, nothing is.
 - Pretending a partial read is a full edit — state exactly which chapters were reviewed.
+
+## Example
+Input: a 92k-word fantasy manuscript, querying agents, author worried "the middle is slow".
+
+\`manuscript_map.py\` shows chapters 14–19 (38–55%) all low-dialogue and the 25% anchor landing in chapter 9, where the protagonist is still deciding whether to leave the village.
+
+Start of the editorial letter:
+> **The book in one paragraph.** A heist fantasy with a genuinely fresh magic system (memory as currency) and a narrator whose voice carries the first act. The draft promises a heist; the heist plan does not start until 41%.
+>
+> **Tier 1 — Issue 1: Late commitment.** *Evidence:* the 25% mark falls in Ch 9, where Ilsa is still at home; she agrees to the job in Ch 13 (36%). *Why it matters:* readers in this genre expect the crew assembled and the target named by roughly a quarter of the book; agents often stop reading partials at this point. *Options:* A) merge Ch 4–8 into two chapters and move the offer to Ch 6; B) open with the failed first heist (currently backstory in Ch 11) as a prologue-free Ch 1; C) keep the slow build but make Ch 5–9 a test she fails, so the delay costs something. *Effort:* medium.
 `,
     files: [
+      {
+        path: "scripts/manuscript_map.py",
+        content: `#!/usr/bin/env python3
+"""Manuscript map for developmental editing: chapter stats, structural positions, pacing proxies.
+
+Usage:
+    python manuscript_map.py manuscript.txt [--csv reverse_outline.csv] [--heading-regex REGEX]
+
+Input: plain text or Markdown (export from Word/Scrivener/Google Docs as .txt or .md).
+Chapters are detected from lines like "Chapter 7", "CHAPTER SEVEN", "# Chapter 7: Title", "7." or
+"Prologue"/"Epilogue". Override with --heading-regex (matched against each stripped line).
+
+Reports per chapter: words, cumulative % of the book, dialogue share, mean sentence length,
+share of sentences ending in "?" — and which chapter each structural anchor (10%, 25%, 50%, 75%, 90%)
+falls in. Numbers are pacing PROXIES to guide the read, never a verdict on their own.
+Standard library only.
+"""
+import argparse
+import csv
+import re
+import statistics
+import sys
+
+NUM_WORDS = r"(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)([- ]\\w+)?"
+DEFAULT_HEADING = (r"^(#{1,3}\\s*)?((chapter|chap\\.?|part)\\s+(\\d+|[ivxlcdm]+|" + NUM_WORDS + r")\\b.*"
+                   r"|prologue\\b.*|epilogue\\b.*|interlude\\b.*|\\d{1,3}\\.?)$")
+ANCHORS = [(10, "Inciting incident zone (10-12%)"), (25, "End of Act 1 / commitment (~25%)"),
+           (50, "Midpoint (~50%)"), (75, "Crisis / all is lost (~75%)"), (90, "Climax zone (85-95%)")]
+DIALOGUE = re.compile(r"[\\"“«]([^\\"”»]{1,600})[\\"”»]")
+
+
+def split_chapters(text, heading_re):
+    chapters, title, buf = [], "Front matter", []
+    for line in text.splitlines():
+        s = line.strip()
+        if s and len(s) < 80 and heading_re.match(s):
+            if any(x.strip() for x in buf):
+                chapters.append((title, "\\n".join(buf)))
+            title, buf = s.lstrip("# ").strip(), []
+        else:
+            buf.append(line)
+    if any(x.strip() for x in buf):
+        chapters.append((title, "\\n".join(buf)))
+    return chapters
+
+
+def stats(body):
+    words = re.findall(r"[A-Za-z0-9’'-]+", body)
+    n = len(words)
+    dlg = sum(len(re.findall(r"[A-Za-z0-9’'-]+", m.group(1))) for m in DIALOGUE.finditer(body))
+    sents = [s for s in re.split(r"(?<=[.!?…])[\\"”’)]?\\s+", re.sub(r"\\s+", " ", body)) if s.strip()]
+    lens = [len(s.split()) for s in sents] or [0]
+    q = sum(s.rstrip("\\"”’) ").endswith("?") for s in sents)
+    return {"words": n, "dialogue_pct": round(dlg / n * 100, 1) if n else 0.0,
+            "mean_sentence": round(statistics.mean(lens), 1), "questions_pct": round(q / max(1, len(sents)) * 100, 1)}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--csv", help="Write a reverse-outline skeleton CSV with the stats pre-filled")
+    ap.add_argument("--heading-regex", help="Custom chapter heading regex (case-insensitive)")
+    a = ap.parse_args()
+    text = open(a.path, encoding="utf-8").read()
+    heading_re = re.compile(a.heading_regex or DEFAULT_HEADING, re.I)
+    chapters = split_chapters(text, heading_re)
+    if len(chapters) < 2:
+        print("Found fewer than 2 chapters. Check headings or pass --heading-regex.", file=sys.stderr)
+        return 1
+
+    rows, cum = [], 0
+    total = sum(stats(b)["words"] for _, b in chapters)
+    for i, (title, body) in enumerate(chapters, 1):
+        st = stats(body)
+        start_pct = cum / total * 100
+        cum += st["words"]
+        rows.append({"n": i, "chapter": title[:40], **st, "start_pct": round(start_pct, 1), "end_pct": round(cum / total * 100, 1)})
+
+    med = statistics.median(r["words"] for r in rows)
+    dl_med = statistics.median(r["dialogue_pct"] for r in rows)
+    print(f"Total words: {total:,} | Chapters: {len(rows)} | Median chapter: {med:,.0f} words\\n")
+    print(f"{'#':>3} {'Chapter':40} {'Words':>7} {'Start%':>7} {'End%':>6} {'Dlg%':>5} {'Sent':>5} {'?%':>5}  Flags")
+    for r in rows:
+        flags = []
+        if r["words"] > 1.6 * med:
+            flags.append("LONG (split or trim?)")
+        if r["words"] < 0.4 * med:
+            flags.append("SHORT")
+        if r["dialogue_pct"] < max(5.0, dl_med / 3):
+            flags.append("little dialogue (summary/exposition?)")
+        print(f"{r['n']:>3} {r['chapter']:40} {r['words']:>7,} {r['start_pct']:>7} {r['end_pct']:>6} "
+              f"{r['dialogue_pct']:>5.1f} {r['mean_sentence']:>5.1f} {r['questions_pct']:>5.1f}  {'; '.join(flags)}")
+
+    print("\\nStructural anchors — check what actually happens in these chapters:")
+    for pct, label in ANCHORS:
+        hit = next(r for r in rows if r["end_pct"] >= pct)
+        print(f"  {pct:>3}% -> ch {hit['n']} ({hit['chapter']}): {label}")
+
+    runs, run = [], []
+    for r in rows:
+        if r["dialogue_pct"] < max(5.0, dl_med / 3):
+            run.append(r["n"])
+        else:
+            if len(run) >= 3:
+                runs.append(run)
+            run = []
+    if len(run) >= 3:
+        runs.append(run)
+    for rr in runs:
+        names = [r["chapter"] for r in rows if r["n"] in rr]
+        print(f"\\nPossible sag: {names[0]} to {names[-1]} ({len(rr)} chapters in a row) are low-dialogue — check for summary instead of scenes.")
+
+    if a.csv:
+        with open(a.csv, "w", newline="", encoding="utf-8") as fh:
+            fields = ["n", "chapter", "words", "start_pct", "end_pct", "dialogue_pct", "mean_sentence", "questions_pct",
+                      "pov", "what_happens", "scene_goal", "what_changes", "tension_1_5"]
+            w = csv.DictWriter(fh, fieldnames=fields)
+            w.writeheader()
+            for r in rows:
+                w.writerow({**{k: r[k] for k in fields if k in r}, "pov": "", "what_happens": "", "scene_goal": "",
+                            "what_changes": "", "tension_1_5": ""})
+        print(f"\\nWrote reverse-outline skeleton: {a.csv}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`,
+      },
       {
         path: "templates/editorial-letter.md",
         content: `# Editorial Letter — [Title]
@@ -801,6 +965,21 @@ If the draft still has structural problems (missing goal, broken timeline), say 
 - Over-editing dialogue into grammatical correctness — people do not speak in complete sentences.
 - Replacing simple words with thesaurus words.
 - Silently fixing what could be intentional; query it instead.
+
+## Example
+Input: 2 pages of a thriller chapter, medium edit, UK spelling. Analyzer output: 5 sentences in a row open with "She", 6 filter words, "nodded her head", mean sentence 9 words (benchmark paragraph: 11, with frequent fragments).
+
+Start of output:
+> **Voice note:** short declaratives broken by one long cumulative sentence per paragraph; concrete nouns; dry humour in dialogue. Keep the fragments.
+>
+> | # | Original | Revised | Why |
+> |---|---|---|---|
+> | 1 | She heard the door slam downstairs. | Downstairs, the door slammed. | Filter word; deep POV |
+> | 2 | She nodded her head and stood up. | She stood. | Redundancy; nod adds nothing here |
+> | 3 | She walked slowly to the window. She looked out. She saw the car. | She drifted to the window. The car was back. | Three "She" openers; verb + adverb → precise verb |
+> | 4 | "You're late," he smirked. | "You're late." He didn't look up. | You can't smirk words; action beat shows attitude |
+>
+> *Grouped:* 7 × "that" removed; "realise" kept (UK).
 `,
     files: [
       {
@@ -924,14 +1103,14 @@ if __name__ == "__main__":
     category: "writing-books",
     tagline: "Write a 32-page picture book with read-aloud rhythm, page-turn surprises and an illustrator-ready dummy.",
     description: "Writes and structures children's picture books for ages 2–8: concept, age-appropriate vocabulary, 32-page spread plan with page-turn hooks, read-aloud text under typical word counts, art notes for the illustrator and AI-image prompt sheets with character consistency. Use when the user wants to write a children's book, bedtime story, rhyming picture book, board book, or plan illustrations and page layout for a kids' book.",
-    tools: ["Canva","Adobe InDesign","Midjourney","Amazon KDP"],
+    tools: ["Canva","Adobe InDesign","Midjourney","Amazon KDP","Python"],
     tags: ["children's books","picture book","kidlit","rhyme","illustration","storyboard"],
     level: "beginner",
     compatibility: ["claude-ai","claude-api","claude-code"],
     outcomes: [
       "Concept, age band and theme statement",
       "32-page spread map (thumbnail dummy) with page-turn hooks",
-      "Final read-aloud manuscript within age-band word count",
+      "Final read-aloud manuscript checked by script (word count, refrain, turn hooks)",
       "Art notes per spread for the illustrator",
       "Character sheet and consistent image prompts",
     ],
@@ -960,6 +1139,7 @@ A picture book is a performance: an adult reads it aloud, a child watches the pi
 ## Word-count guidance
 - Board books: 0–100 words.
 - Picture books: aim under 600 words; 300–500 is common for modern trade picture books; never exceed ~1,000.
+- Per spread: usually 0–60 words. A spread with no words at all (the picture carries the beat) is a powerful tool at the darkest moment or the reveal.
 - Early readers: 200–1,500 words with controlled vocabulary.
 
 ## Workflow
@@ -972,7 +1152,7 @@ A picture book is a performance: an adult reads it aloud, a child watches the pi
 7. **If rhyming:** pick a meter (anapestic tetrameter is the classic bouncing rhythm: da-da-DUM ×4). Mark stresses for each line; every line in a stanza must scan the same. Reject forced rhymes, inverted syntax ("to the store went she"), and filler words used only to fit meter.
 8. **Leave room for art.** Do not describe what the picture shows (no "She wore a red dress"). Art notes are separate, in brackets, and only when the image tells something the text does not (irony, hidden visual gag, a sub-character).
 9. **Illustrator brief / image prompts.** Produce a character sheet (proportions, colors with hex values, clothing, expressions) and per-spread composition notes. For AI tools, write prompts that repeat the same character descriptor block and style block on every spread; vary only action, setting and camera. Tell the user to keep a reference image and use the tool's reference/consistency features.
-10. **Polish.** Cut every word the picture can carry. Read the whole text aloud at a slow bedtime pace; aim for 4–7 minutes reading time.
+10. **Polish.** Cut every word the picture can carry. Mark page turns with \`///\` and art notes in [brackets], then run \`python scripts/readaloud_check.py manuscript.txt --band picture\` (add \`--rhyme\` for verse): it reports total words against the band, words per spread (heavy blocks flagged), spreads that end without a turn hook, repeated phrases (your refrain count) and estimated read-aloud time. Syllable counts are a heuristic — confirm meter by reading aloud, slowly, as a stranger would.
 
 ## Output format
 \`\`\`
@@ -999,8 +1179,134 @@ A picture book is a performance: an adult reads it aloud, a child watches the pi
 - Too many characters; 1–3 named characters max.
 - Scary content without a safe resolution for younger bands.
 - AI images with inconsistent characters across spreads; plan consistency from the start.
+
+## Example
+Input: "A hedgehog who is scared of the dark, ages 3–5, rhyming."
+
+Start of output:
+> **Concept (author only):** Hattie wants to stay brave after sunset but the dark keeps "swallowing" her garden, so she tries a candle, a firefly jar and a nightlight, until she leads her scared baby brother outside and discovers the stars only appear when it is dark. *Theme, never stated:* the dark has things in it worth seeing.
+>
+> **Refrain:** "Not dark, not dark, not tonight!" — 4 times; the last time becomes "Not dark... just night."
+>
+> | Pages | Text | Art note | Turn hook |
+> |---|---|---|---|
+> | 6–7 | Hattie the hedgehog was brave in the day. / But when the sun set, her brave ran away. | [Long shadow of Hattie stretching across the lawn] | "ran away" → what does she do? |
+> | 8–9 | "Not dark, not dark, not tonight!" she said, / and pulled her leaf blanket up over her head... | [Only her nose pokes out] | ellipsis |
+>
+> **Read-aloud check:** 412 words, refrain ×4, ~4 min at 100 wpm (run the script on the final text — numbers here are illustrative).
 `,
     files: [
+      {
+        path: "scripts/readaloud_check.py",
+        content: `#!/usr/bin/env python3
+"""Read-aloud check for picture-book manuscripts. Standard library only.
+
+Usage:
+    python readaloud_check.py manuscript.txt [--band picture] [--wpm 100] [--rhyme]
+
+Mark page turns with a line containing only "///" (one block = one spread or page).
+Lines starting with "[" are treated as art notes and excluded from counts.
+
+Reports: total words vs the age-band target, words per spread (flags heavy spreads),
+repeated phrases (refrain candidates), estimated read-aloud time, spreads ending without a
+turn hook (no "?", "...", "—" or "!"), and with --rhyme a syllable count per line with
+couplets whose counts differ by 2+ (heuristic — always confirm meter by reading aloud).
+"""
+import argparse
+import re
+import sys
+from collections import Counter
+
+BANDS = {"board": (0, 100), "picture": (300, 600), "early-reader": (200, 1500)}
+HARD_MAX = {"board": 150, "picture": 1000, "early-reader": 2500}
+
+
+def syllables(word: str) -> int:
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 0
+    if len(w) <= 3:
+        return 1
+    w = re.sub(r"(?:[^laeiouy]es|ed|[^laeiouy]e)$", "", w)
+    w = re.sub(r"^y", "", w)
+    return max(1, len(re.findall(r"[aeiouy]{1,2}", w)))
+
+
+def words(s: str):
+    return re.findall(r"[A-Za-z’']+", s)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--band", choices=sorted(BANDS), default="picture")
+    ap.add_argument("--wpm", type=int, default=100, help="Read-aloud pace in words per minute (slow bedtime pace ~ 90-110)")
+    ap.add_argument("--rhyme", action="store_true", help="Show syllables per line and flag uneven couplets")
+    a = ap.parse_args()
+
+    raw = open(a.path, encoding="utf-8").read()
+    blocks = [b.strip() for b in re.split(r"^\\s*///\\s*$", raw, flags=re.M)]
+    spreads = []
+    for b in blocks:
+        lines = [l.strip() for l in b.splitlines() if l.strip() and not l.strip().startswith("[")]
+        spreads.append(lines)
+    spreads = [s for s in spreads if s]
+    counts = [sum(len(words(l)) for l in s) for s in spreads]
+    total = sum(counts)
+    lo, hi = BANDS[a.band]
+
+    print(f"Spreads/pages with text: {len(spreads)} | Total words: {total} (target {lo}-{hi} for {a.band}, hard max ~{HARD_MAX[a.band]})")
+    if total > HARD_MAX[a.band]:
+        print("  !! Over the hard maximum — cut before anything else.")
+    elif total > hi:
+        print("  ! Above target — look for words the pictures can carry.")
+    mins = total / max(1, a.wpm)
+    print(f"Estimated read-aloud time at {a.wpm} wpm: {mins:.1f} min (plus page-turn pauses)")
+
+    avg = total / max(1, len(spreads))
+    print(f"\\nWords per spread (avg {avg:.0f}):")
+    for i, (s, c) in enumerate(zip(spreads, counts), 1):
+        end = s[-1].rstrip()
+        hook = end.endswith(("?", "...", "…", "—", "-", "!"))
+        flags = []
+        if c > max(60, 2 * avg):
+            flags.append("heavy text block")
+        if not hook and i < len(spreads):
+            flags.append("no turn hook")
+        print(f"  {i:>2}: {c:>3} words  {'#' * min(c // 5, 40)}  {', '.join(flags)}")
+
+    lw = [w.lower() for s in spreads for l in s for w in words(l)]
+    grams = Counter()
+    for n in (3, 4, 5):
+        grams.update(" ".join(lw[i:i + n]) for i in range(len(lw) - n + 1))
+    refrains = sorted(((g, c) for g, c in grams.items() if c >= 2), key=lambda gc: (-len(gc[0]), -gc[1]))
+    kept = []
+    for g, c in refrains:  # longest phrases first; drop fragments that never occur outside them
+        if not any(g in k and c <= kc for k, kc in kept):
+            kept.append((g, c))
+    kept.sort(key=lambda gc: (-gc[1], -len(gc[0])))
+    print("\\nRepeated phrases (refrain candidates; aim for one refrain used 3-5 times):")
+    for g, c in kept[:8]:
+        print(f"  x{c}  {g}")
+    if not kept:
+        print("  none — consider a refrain children can join in on")
+
+    if a.rhyme:
+        print("\\nSyllables per line (heuristic):")
+        for i, s in enumerate(spreads, 1):
+            sy = [sum(syllables(w) for w in words(l)) for l in s]
+            for l, n in zip(s, sy):
+                print(f"  [{i:>2}] {n:>2}  {l}")
+            for j in range(0, len(sy) - 1, 2):
+                if abs(sy[j] - sy[j + 1]) >= 2:
+                    print(f"       ^ couplet lines {j + 1}-{j + 2} differ by {abs(sy[j] - sy[j + 1])} syllables — check the meter")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`,
+      },
       {
         path: "templates/spread-map.md",
         content: `# Spread Map — [Title] (32 pages, self-ended)
@@ -1118,6 +1424,21 @@ The job of a ghostwriter is to disappear. Build an explicit, testable model of t
 - Using published articles as the only voice source — they reflect an editor.
 - Inventing quotes or anecdotes to fill gaps. Ask in the next interview instead.
 - Ignoring confidentiality: keep client material out of public tools and follow the NDA.
+
+## Example
+Input: 6 podcast transcripts (11,800 words) from a logistics CEO + a first-draft chapter on hiring.
+
+Drift report (start):
+> | Metric | Samples | Draft | Action |
+> |---|---|---|---|
+> | avg_sentence_len | 13.1 | 21.4 | Split long sentences; she talks in short bursts with one long "story" sentence per paragraph |
+> | contractions_per_100w | 4.9 | 0.8 | Restore contractions ("we'd", "that's") — the draft reads like a press release |
+> | first_person_per_100w | 6.2 | 2.1 | Put her back in the scenes: "I" decisions, not "leaders" in general |
+> | questions_pct | 9.0 | 0.0 | She asks the audience questions; add 1–2 per section |
+>
+> Signature words missing from the draft: *dock, honestly, crew, mess*. Draft-heavy words she never uses: *leverage, ecosystem, stakeholders* → cut.
+>
+> [CHECK] Ch 3 says the warehouse fire was in 2017; transcript 4 (00:42:10) says "the winter before we moved", which would be 2016.
 `,
     files: [
       {
@@ -1215,6 +1536,11 @@ def main():
     print("\\nSample signature words missing from draft:", ", ".join(sorted(sample_vocab - draft_vocab)) or "none")
     print("Draft-heavy words not in sample signature:", ", ".join(sorted(draft_vocab - sample_vocab)) or "none")
     print(f"\\n{flagged} metric(s) beyond ±{a.tolerance:.0f}% tolerance")
+    if min(prof["words"], draft["words"]) < 1000:
+        print("Note: under 1,000 words on one side — type/token ratio and lexical density are not comparable; "
+              "weight sentence length, contractions and first-person rate instead.")
+    if prof["words"] < 5000:
+        print(f"Note: samples total {prof['words']:,} words; below ~5,000 the profile is noisy — collect more.")
 
 
 if __name__ == "__main__":
@@ -1270,16 +1596,16 @@ Version: | Sources (words, type): | Last updated after review round:
     category: "writing-books",
     tagline: "Write the 150 words that sell your book: genre-true hooks, stakes, comps and taglines for every format.",
     description: "Writes high-converting book blurbs and back cover copy for fiction and non-fiction: tagline, hook, stakes-driven body, comp titles, author bio and format variants (back cover, Amazon, retailer short blurb, query letter pitch, ad headlines). Generates multiple angles and scores them. Use when the user asks for a book blurb, back cover copy, book description, tagline, elevator pitch for a book, or wants to improve a blurb that does not convert.",
-    tools: ["Amazon KDP","IngramSpark","Canva"],
+    tools: ["Amazon KDP","IngramSpark","Canva","Python"],
     tags: ["blurb","book description","copywriting","back cover","book marketing","tagline"],
     level: "beginner",
-    compatibility: ["claude-ai","claude-api"],
+    compatibility: ["claude-ai","claude-api","claude-code"],
     outcomes: [
       "5 tagline options",
       "3 blurb angles (character, stakes, mystery) at 120–200 words",
       "Back cover layout copy with bio and praise slots",
       "Short 40-word retailer blurb and 1-line ad hooks",
-      "Scored comparison with a recommended winner",
+      "Scored, script-linted comparison with a recommended winner",
     ],
     examplePrompts: [
       "Write the back cover blurb for my enemies-to-lovers hockey romance",
@@ -1323,11 +1649,13 @@ A blurb is not a summary; it is a promise of an experience. In 150 words, signal
    Angles: **character-led**, **stakes-led**, **mystery-led** (withhold more).
    Non-fiction structure: pain hook → why common advice fails → the method/promise → bullets ("In this book you'll discover how to...") → credibility → CTA.
 4. **Calibrate length.** Back cover: 150–200 words plus tagline and bio. Amazon: may run longer (up to 250–300), with HTML formatting handled separately. Short blurb: 35–50 words. Ad hooks: under 125 characters.
-5. **Cut proper nouns.** Max 3 names (people + places + invented terms) in a fiction blurb. Replace the rest with descriptors ("an exiled prince").
-6. **Kill clichés:** "In a world where...", "Nothing will ever be the same", "a journey of self-discovery", "a story of love and loss", "unputdownable" (unless a real quote).
-7. **Score each angle** 1–5 on: genre clarity, hook strength, emotional stakes, specificity, curiosity gap, voice match with the book. Recommend the winner and explain in 2 lines.
-8. **Comp line.** "For fans of X and Y" — only titles plausibly shelved together; for traditional queries, avoid megabestsellers as comps.
-9. **Author bio** (50–80 words, third person): credibility relevant to *this* book, one human detail, where they live. No list of every job.
+5. **Run the specificity swap.** For every abstract phrase, substitute the concrete thing from the book: "a dangerous secret" → "her husband's second passport"; "powerful enemies" → "the bishop who signed her death warrant". One concrete, odd detail per blurb does more than three adjectives.
+6. **Cut proper nouns.** Max 3 names (people + places + invented terms) in a fiction blurb. Replace the rest with descriptors ("an exiled prince").
+7. **Kill clichés:** "In a world where...", "Nothing will ever be the same", "a journey of self-discovery", "a story of love and loss", "unputdownable" (unless a real quote).
+8. **Lint before scoring.** If files can be run, put the drafts in one Markdown file with \`## Taglines\`, \`## Blurb A\`... \`## Short blurb\`, \`## Ad hooks\` sections and run \`python scripts/blurb_check.py blurbs.md --format back-cover\`. It flags word counts outside the format's range, more than 3 capitalized names/terms, more than one question, clichés, unverifiable claims ("bestselling", "award-winning"), taglines over 12 words and ad hooks over 125 characters. Fix every flag or justify it.
+9. **Score each angle** 1–5 on: genre clarity, hook strength, emotional stakes, specificity, curiosity gap, voice match with the book. Recommend the winner and explain in 2 lines.
+10. **Comp line.** "For fans of X and Y" — only titles plausibly shelved together; for traditional queries, avoid megabestsellers as comps.
+11. **Author bio** (50–80 words, third person): credibility relevant to *this* book, one human detail, where they live. No list of every job.
 
 ## Output format
 \`\`\`
@@ -1355,7 +1683,137 @@ A blurb is not a summary; it is a promise of an experience. In 150 words, signal
 - Vague stakes ("everything she loves").
 - Rhetorical question stacks ("Will she...? Can he...? What will...?") — one question, max.
 - Mismatched tone (a dark thriller blurb for a cozy mystery attracts the wrong readers and bad reviews).
+
+## Example
+Input: cozy mystery synopsis — burned-out London pastry chef inherits her aunt's Cornish bakery; the aunt was poisoned; the village suspects the newcomer.
+
+Start of output:
+> **Taglines:** "Her aunt left her a bakery. And a body." · "Fresh bread. Sea air. Murder."
+>
+> **Blurb B — stakes-led (draft, 162 words):** *Pastry chef Nell Trevick wanted a quiet life. She got a bakery, a cat with opinions, and a murder charge.* When Nell inherits her estranged aunt's seaside bakery, she expects flour and fresh starts — not the news that Aunt Edith was poisoned with one of her own saffron buns. Now the village has decided the newcomer from London did it... [continues with the recipe-book clue, the deadline before the harvest fair, and a closer]
+>
+> \`blurb_check.py\` on Blurb A flagged: "5 capitalized names/terms — keep to 3 or fewer" → replaced "Constable Pengelly" with "the local constable".
 `,
+    files: [
+      {
+        path: "scripts/blurb_check.py",
+        content: `#!/usr/bin/env python3
+"""Lint book blurbs, taglines and ad hooks. Standard library only.
+
+Usage:
+    python blurb_check.py blurbs.md [--format back-cover|amazon|short|query]
+
+Input: a text/Markdown file with one or more sections that start with "## " (e.g. "## Blurb A",
+"## Taglines", "## Ad hooks"). Sections whose title contains "tagline" or "hook" are checked line by
+line (bullets or numbered lines); every other section is checked as a blurb.
+
+Checks: word count vs the format's range, first-sentence length, distinct capitalized names
+(proper-noun load), question count, cliché list, banned unverifiable claims, and read-aloud time.
+Heuristics, not taste: a blurb can pass and still be dull — the human read decides.
+"""
+import argparse
+import re
+import sys
+
+RANGES = {"back-cover": (150, 200), "amazon": (150, 300), "short": (35, 50), "query": (150, 250)}
+CLICHES = ["in a world where", "nothing will ever be the same", "journey of self-discovery", "a story of love and loss",
+           "unputdownable", "edge of your seat", "must-read", "page-turner", "everything she knows", "everything he knows",
+           "everything they know", "little does she know", "little does he know", "will change everything",
+           "secrets that could", "a tale as old as time", "heart-pounding", "rollercoaster", "like no other"]
+CLAIMS = ["bestseller", "bestselling", "best-selling", "award-winning", "#1", "critically acclaimed"]
+COMMON_CAPS = {"I", "The", "A", "An", "But", "When", "And", "Now", "Then", "She", "He", "They", "It", "In", "On", "If",
+               "Her", "His", "Their", "What", "Who", "Why", "How", "One", "Only", "This", "That", "Can", "Will", "For",
+               "With", "As", "At", "To", "From", "Fans", "Perfect", "Book", "Inside", "You", "Your", "Our", "We"}
+
+
+def sentences(t):
+    return [s.strip() for s in re.split(r"(?<=[.!?])\\s+", t.strip()) if s.strip()]
+
+
+def check_blurb(title, text, fmt):
+    issues = []
+    words = re.findall(r"[A-Za-z0-9’'-]+", text)
+    n = len(words)
+    lo, hi = RANGES[fmt]
+    if n < lo or n > hi:
+        issues.append(f"{n} words (target {lo}-{hi} for {fmt})")
+    sents = sentences(text)
+    if sents and len(sents[0].split()) > 30:
+        issues.append(f"first sentence is {len(sents[0].split())} words — the hook should land in under ~25")
+    names = set()
+    for s in sents:
+        toks = re.findall(r"\\b[A-Z][a-zA-Z’'-]+\\b", s)
+        first = re.match(r"\\W*([A-Z][a-zA-Z’'-]+)", s)
+        for t in (re.sub(r"[’']s$", "", x) for x in toks):
+            if first and t == first.group(1) and t in COMMON_CAPS:
+                continue
+            if t not in COMMON_CAPS:
+                names.add(t)
+    if len(names) > 3:
+        issues.append(f"{len(names)} capitalized names/terms ({', '.join(sorted(names)[:8])}) — keep to 3 or fewer")
+    q = text.count("?")
+    if q > 1:
+        issues.append(f"{q} questions — use one at most")
+    low = text.lower()
+    for c in CLICHES:
+        if c in low:
+            issues.append(f"cliché: '{c}'")
+    for c in CLAIMS:
+        if c in low:
+            issues.append(f"claim '{c}' — keep only if verifiably true and attributed")
+    secs = n / 2.5  # ~150 words per minute aloud
+    print(f"\\n[{title}] {n} words, ~{secs:.0f}s aloud, {len(names)} names, {q} question(s)")
+    for i in issues:
+        print(f"  - {i}")
+    if not issues:
+        print("  OK")
+    return len(issues)
+
+
+def check_lines(title, text, limit_words=None, limit_chars=None):
+    lines = [re.sub(r"^\\s*([-*]|\\d+[.)])\\s*", "", l).strip() for l in text.splitlines()]
+    lines = [l for l in lines if l]
+    print(f"\\n[{title}] {len(lines)} line(s)")
+    bad = 0
+    for l in lines:
+        msg = []
+        if limit_words and len(l.split()) > limit_words:
+            msg.append(f"{len(l.split())} words > {limit_words}")
+        if limit_chars and len(l) > limit_chars:
+            msg.append(f"{len(l)} chars > {limit_chars}")
+        bad += bool(msg)
+        print(f"  {'!!' if msg else 'ok'} {l[:90]}{'…' if len(l) > 90 else ''} {'(' + '; '.join(msg) + ')' if msg else ''}")
+    return bad
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--format", choices=sorted(RANGES), default="back-cover")
+    a = ap.parse_args()
+    raw = open(a.path, encoding="utf-8").read()
+    parts = re.split(r"^##\\s+(.+)$", raw, flags=re.M)
+    sections = [("Blurb", parts[0])] if parts[0].strip() else []
+    sections += [(parts[i].strip(), parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
+    total = 0
+    for title, body in sections:
+        t = title.lower()
+        if "tagline" in t:
+            total += check_lines(title, body, limit_words=12)
+        elif "hook" in t:
+            total += check_lines(title, body, limit_chars=125)
+        elif body.strip():
+            fmt = "short" if "short" in t else a.format
+            total += check_blurb(title, body, fmt)
+    print(f"\\n{total} issue(s) found")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`,
+      },
+    ],
   },
   {
     slug: "chapter-drafting-workflow",
@@ -1372,7 +1830,7 @@ A blurb is not a summary; it is a promise of an experience. In 150 words, signal
       "Scene briefs generated from outline beats",
       "Drafted chapter in the author's voice",
       "Continuity log update after each chapter",
-      "Self-review report with fixes applied",
+      "Self-review report (length, AI-tells, voice drift, bible names) with fixes applied",
     ],
     examplePrompts: [
       "Draft chapter 7 from these beats — here's my story bible and chapter 6",
@@ -1408,7 +1866,7 @@ Long manuscripts fail in the seams: a character's eye color changes, a subplot v
    - Match the voice sample's sentence-length range, diction and figurative-language density. If the author writes sparse prose, do not decorate.
    - Avoid AI-tell patterns: triplet lists everywhere, "a testament to", "the weight of", "couldn't help but", tidy moral summaries at chapter ends, every scene ending in a reflective one-liner.
 4. **Length.** Hit the target ±15%. If the scene needs much more, flag it rather than padding or truncating.
-5. **Self-review against the brief.** After drafting, check: did each scene achieve its turn? Are all planned setups planted? Any continuity conflicts with the bible (names, ages, injuries, weather, days of the week, who knows what)? POV breaches? Fix, then report remaining questions to the author.
+5. **Self-review against the brief.** If files can be run, save the chapter and run \`python scripts/draft_check.py chapter.md --target 3000 --voice voice_sample.txt --bible story-bible.md\`: it checks length against target ±15%, counts AI-tell phrases per 1,000 words, flags habitual triplet lists and scenes that end on a reflective tidy line, compares sentence-length mean and spread with the voice sample, and lists capitalized names missing from the bible (new characters to log, or misspellings). Then, by reading: Did each scene achieve its turn? Are all planned setups planted? Any continuity conflicts with the bible (names, ages, injuries, weather, days of the week, who knows what)? POV breaches? Fix, then report remaining questions to the author.
 6. **Update the log.** Append to the continuity log: chapter summary (≤100 words), new facts established, changed character states (injured, moved, learned secret), new open threads, resolved threads. Update the bible's "current state" fields.
 7. **Hand-off note.** End with 3 lines: where the story stands, what the next chapter must do, any author decisions needed.
 
@@ -1437,8 +1895,137 @@ Long manuscripts fail in the seams: a character's eye color changes, a subplot v
 - Rushing plot beats in summary ("Over the next week, they trained..."). Dramatize turning points; summarize only transitions.
 - Smoothing out the author's quirks; quirks are voice.
 - Writing ahead of the author's decisions on major plot choices — ask.
+
+## Example
+Input: "Draft chapter 7 (target 3,000 words). Beats: Nell searches the cellar, finds the recipe book; Tom interrupts; at the inn she learns the vicar had a key." Bible and chapter 6 attached.
+
+Start of output:
+> | Scene | POV | Goal | Opposition | Turn | Value shift | Plant / pay off |
+> |---|---|---|---|---|---|---|
+> | 7.1 Cellar | Nell | Find Edith's recipe book before the police return | Locked tin, Tom arrives early | She hides the book from Tom | trust → suspicion | Plant: the cipher's margin notes |
+> | 7.2 Inn | Nell | Learn who else had bakery keys | Catherine changes the subject | "The vicar had a key." | ignorance → dread | Pay off: vicar's flour-dusted cuff (Ch 3) |
+>
+> **Self-review:** \`draft_check.py\` → 3,140 words (+5%); AI-tell phrases 2 → rewritten ("let out a breath" → she counted the tins again); scene 7.1 ended "And for the first time, she knew she was home" → cut; ends on her hiding the book. Unknown name: "Katherine" → bible spells it **Catherine**, fixed.
 `,
     files: [
+      {
+        path: "scripts/draft_check.py",
+        content: `#!/usr/bin/env python3
+"""Post-draft check for a chapter: length vs target, AI-tell phrases, tidy endings, rhythm vs voice sample.
+Standard library only.
+
+Usage:
+    python draft_check.py chapter.md --target 3000 [--voice voice_sample.txt] [--bible story-bible.md]
+
+- Length: flags drafts outside target ±15%.
+- AI-tell phrases: stock phrasing that makes prose read as machine-written; counts per 1,000 words.
+- Scene endings: last paragraph of each scene (split on "***", "* * *", "#" or "---") ending in a
+  reflective summary line ("And for the first time...", "Maybe, just maybe...").
+- Triplets: "X, Y, and Z" lists — fine occasionally, a tell when habitual (> 3 per 1,000 words).
+- Voice: mean/stdev sentence length vs the voice sample (flags > 25% drift).
+- Bible: with --bible, lists capitalized names in the draft that never appear in the bible
+  (new characters/places to log, or typos like "Katherine" vs "Catherine").
+"""
+import argparse
+import re
+import statistics
+import sys
+
+TELLS = ["a testament to", "the weight of", "couldn't help but", "could not help but", "a symphony of", "a tapestry of",
+         "palpable", "in that moment", "little did", "a dance of", "the air was thick with", "sent shivers down",
+         "a mix of", "a wave of", "barely above a whisper", "eyes widened", "let out a breath", "released a breath",
+         "she didn't know she'd been holding", "he didn't know he'd been holding", "for what felt like",
+         "something shifted", "the silence stretched", "every fiber of", "time seemed to", "it was as if",
+         "deep down", "unspoken", "a reminder that", "in the grand scheme"]
+TIDY_END = re.compile(r"^(and (for the first time|somehow|maybe)|maybe,? just maybe|for now,? that was enough|"
+                      r"(she|he|they|i) (knew|realized|realised|understood) (then )?that|and that was enough|"
+                      r"everything was (about to )?change)", re.I)
+TRIPLET = re.compile(r"\\b\\w+(?: \\w+)?, \\w+(?: \\w+)?,? and \\w+", re.I)
+
+
+def sents(t):
+    return [s for s in re.split(r"(?<=[.!?…])[\\"”’)]?\\s+", re.sub(r"\\s+", " ", t)) if s.strip()]
+
+
+def lens(t):
+    return [len(s.split()) for s in sents(t)] or [0]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--target", type=int, help="Target word count for the chapter")
+    ap.add_argument("--voice", help="Author voice sample to compare rhythm against")
+    ap.add_argument("--bible", help="Story bible file to check names against")
+    a = ap.parse_args()
+    text = open(a.path, encoding="utf-8").read()
+    body = "\\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    words = re.findall(r"[A-Za-z’'-]+", body)
+    n = max(1, len(words))
+    print(f"Words: {len(words):,}")
+    if a.target:
+        dev = (len(words) - a.target) / a.target * 100
+        flag = "  <- outside ±15%: flag it, don't pad or truncate" if abs(dev) > 15 else ""
+        print(f"Target: {a.target:,} ({dev:+.0f}%){flag}")
+
+    low = body.lower().replace("’", "'")
+    hits = {t: low.count(t) for t in TELLS if t in low}
+    total_tells = sum(hits.values())
+    print(f"\\nAI-tell phrases: {total_tells} ({total_tells / n * 1000:.1f} per 1,000 words; aim for ~0)")
+    for t, c in sorted(hits.items(), key=lambda kv: -kv[1]):
+        print(f"  {c}x  {t}")
+
+    trip = TRIPLET.findall(body)
+    rate = len(trip) / n * 1000
+    print(f"\\nTriplet lists: {len(trip)} ({rate:.1f} per 1,000 words){'  <- habitual' if rate > 3 else ''}")
+
+    scenes = [s for s in re.split(r"^\\s*(?:\\*\\s?\\*\\s?\\*|---|#)\\s*$", text, flags=re.M) if s.strip()]
+    print(f"\\nScenes: {len(scenes)}")
+    for i, sc in enumerate(scenes, 1):
+        paras = [p.strip() for p in re.split(r"\\n\\s*\\n", sc) if p.strip() and not p.strip().startswith("#")]
+        if not paras:
+            continue
+        last = sents(paras[-1])[-1] if sents(paras[-1]) else paras[-1]
+        tidy = TIDY_END.search(last.strip("\\"“”' "))
+        print(f"  Scene {i} ends: \\"{last[:100]}\\"{'  <- reflective tidy ending; end on action, line or turn' if tidy else ''}")
+
+    L = lens(body)
+    print(f"\\nSentence length: mean {statistics.mean(L):.1f}, stdev {statistics.pstdev(L):.1f}")
+    if a.voice:
+        V = lens(open(a.voice, encoding="utf-8").read())
+        for name, d, v in (("mean", statistics.mean(L), statistics.mean(V)), ("stdev", statistics.pstdev(L), statistics.pstdev(V))):
+            drift = abs(d - v) / v * 100 if v else 0
+            print(f"  voice {name}: sample {v:.1f} vs draft {d:.1f} ({drift:.0f}% drift){'  <- check rhythm' if drift > 25 else ''}")
+
+    if a.bible:
+        bible = open(a.bible, encoding="utf-8").read()
+        caps = names_in(body)
+        unknown = sorted(w for w in caps if w not in bible)
+        print(f"\\nCapitalized names not in the bible: {', '.join(unknown) if unknown else 'none'}")
+    return 0
+
+
+def names_in(body):
+    common = {"The", "A", "An", "And", "But", "She", "He", "They", "It", "I", "In", "On", "At", "Then", "When", "What",
+              "Her", "His", "We", "You", "No", "Yes", "Not", "If", "So", "There", "This", "That", "Maybe", "Just", "Oh",
+              "My", "Was", "For", "With", "As", "Now", "One", "Even", "Still", "Why", "How", "Who", "Where", "Its"}
+    found = set()
+    for s in sents(body):
+        toks = re.findall(r"\\b[A-Z][a-z’'-]{2,}\\b", s)
+        for j, t in enumerate(toks):
+            t = re.sub(r"[’']s$", "", t)
+            if t in common:
+                continue
+            if j == 0 and s.lstrip("\\"“'‘ ").startswith(t):
+                continue  # sentence-initial words are ambiguous
+            found.add(t)
+    return found
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`,
+      },
       {
         path: "templates/story-bible.md",
         content: `# Story Bible — [Title]
@@ -1583,6 +2170,20 @@ A launch is a 16-week project compressed into a few decisive days. Plan backward
 - One giant promo day followed by silence; rank decays quickly.
 - Spending more on ads than a single book can earn back — read-through to later books justifies higher spend, a standalone does not.
 - Counting on guaranteed results; present all expectations as ranges, never promises.
+
+## Example
+Input: "Cozy fantasy, book 1 of 3, release March 14 2027 on KDP, newsletter 180 subscribers, $300 ads budget, cover and edit done."
+
+Start of output:
+> **Strategy summary:** KDP Select for the first 90 days (cozy fantasy readers use Kindle Unlimited heavily — verify in your top 20 comps how many are in KU); ebook pre-order from Feb 14 (28 days); launch at 2.99 USD, list price 4.99 from T+8; book 2 targeted within 60–90 days, so the 30-day ads review judges read-through, not just book 1 profit.
+>
+> **Audience reality:** 180 subscribers will not carry rank alone → recruit 60–90 ARC readers (2–3× the 30 reviews you hope for) via BookSirens/Booksprout and two cozy-fantasy reader groups, starting T-60 (Jan 13).
+>
+> | Date | T-day | Workstream | Task |
+> |---|---|---|---|
+> | 2026-12-20 | T-84 | production | Lock final manuscript for proofread (already done → mark complete) |
+> | 2027-01-31 | T-42 | newsletter | Cover reveal email + social posts |
+> | 2027-03-04 | T-10 | production | Upload final ebook file well ahead of the KDP pre-order deadline |
 `,
     files: [
       {

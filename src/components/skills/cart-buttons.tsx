@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCart, useWishlist } from "@/lib/local-store";
+import { openCartDrawer } from "@/components/layout/cart-drawer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PRICE_LABEL } from "@/lib/config";
 
 export function AddToCartIcon({ slug, title, className }: { slug: string; title: string; className?: string }) {
   const cart = useCart();
-  const router = useRouter();
   const inCart = cart.has(slug);
   return (
     <button
@@ -18,7 +18,8 @@ export function AddToCartIcon({ slug, title, className }: { slug: string; title:
         e.preventDefault();
         e.stopPropagation();
         cart.toggle(slug);
-        if (!inCart) toast(`${title} — added to cart`, { action: { label: "View cart", onClick: () => router.push("/cart") } });
+        if (!inCart) openCartDrawer();
+        else toast(`${title} — removed from cart`);
       }}
       aria-pressed={inCart}
       aria-label={inCart ? `Remove ${title} from cart` : `Add ${title} to cart`}
@@ -76,7 +77,8 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
           variant="secondary"
           onClick={() => {
             cart.toggle(slug);
-            toast(inCart ? `${title} — removed from cart` : `${title} — added to cart`);
+            if (inCart) toast(`${title} — removed from cart`);
+            else openCartDrawer();
           }}
           aria-pressed={inCart}
           data-testid="add-to-cart"

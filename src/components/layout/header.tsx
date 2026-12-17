@@ -41,7 +41,8 @@ function HeaderInner({ pathname }: { pathname: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-fg bg-bg">
+    <header className="sticky top-0 z-50 w-full border-b border-fg bg-bg/90 backdrop-blur-md">
+      <span className="scroll-progress" aria-hidden />
       <div className="container-page flex h-12 items-center gap-4 text-[12.5px] md:gap-7">
         <Logo />
         <nav className="hidden items-center gap-5 md:flex" aria-label="Main">

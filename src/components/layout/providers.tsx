@@ -2,6 +2,7 @@
 
 import { Toaster } from "sonner";
 import { CommandPaletteProvider } from "./command-palette";
+import { CartDrawer } from "./cart-drawer";
 import { useIsDark } from "./theme";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -9,6 +10,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <CommandPaletteProvider>
       {children}
+      <CartDrawer />
       <Toaster
         theme={dark ? "dark" : "light"}
         position="bottom-right"

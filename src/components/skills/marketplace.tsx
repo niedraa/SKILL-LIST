@@ -75,7 +75,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
   const rest = pristine ? results.filter((s) => !featured.includes(s)) : results;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[13.5rem_1fr]">
+    <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
       {/* ── Sidebar index ── */}
       <aside className="hidden lg:block" aria-label="Filters">
         <div className="no-scrollbar sticky top-[4.25rem] max-h-[calc(100dvh-5rem)] space-y-7 overflow-y-auto pb-10">
@@ -189,7 +189,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-8">
           {results.length === 0 ? (
             <div className="border border-border bg-bg-elev px-6 py-20 text-center">
               <div className="meta">No match</div>
@@ -207,27 +207,27 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
           ) : (
             <>
               {featured.length > 0 && (
-                <section className="mb-8" aria-label="Editor’s selection">
-                  <div className="mb-2 flex items-baseline justify-between">
+                <section className="mb-12" aria-label="Editor’s selection">
+                  <div className="mb-3 flex items-baseline justify-between">
                     <h2 className="meta text-fg">Editor’s selection</h2>
                     <span className="meta">Vol. 01</span>
                   </div>
-                  <div className="grid gap-px border border-border bg-border xl:grid-cols-2">
+                  <div className="grid gap-5 xl:grid-cols-2">
                     {featured.map((s) => (
                       <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="feature" priority />
                     ))}
                   </div>
-                  <h2 className="meta mb-2 mt-8 text-fg">The catalogue</h2>
+                  <h2 className="meta mb-3 mt-12 text-fg">The catalogue</h2>
                 </section>
               )}
               {layout === "grid" ? (
                 <SkillGrid>
                   {rest.slice(0, limit).map((s, i) => (
-                    <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} priority={i < 8} />
+                    <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} priority={i < 8} index={i % 4} />
                   ))}
                 </SkillGrid>
               ) : (
-                <div className="grid gap-px border border-border bg-border">
+                <div className="grid gap-2.5">
                   {rest.slice(0, limit).map((s) => (
                     <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="list" />
                   ))}

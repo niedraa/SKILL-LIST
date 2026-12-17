@@ -7,12 +7,12 @@ const skills: SkillDefinition[] = [
     category: "figma-design",
     tagline: "Design a primitive-to-semantic token system in W3C DTCG JSON and ship it as CSS variables and Tailwind v4.",
     description: "Designs and generates a design token system in the W3C Design Tokens Community Group (DTCG) JSON format: primitive and semantic tiers, naming conventions, aliases, light and dark modes, composite tokens (typography, shadow, border, transition), then converts it to CSS custom properties, a Tailwind CSS v4 theme and flat JSON with a validating script. Use when the user asks for design tokens, a token architecture, tokens.json, Style Dictionary or Tokens Studio setup, theming, or syncing Figma variables with code.",
-    tools: ["Figma", "Tokens Studio", "Style Dictionary", "Tailwind CSS", "Python"],
-    tags: ["design tokens", "dtcg", "design system", "figma variables", "css variables", "tailwind", "theming"],
+    tools: ["Figma","Tokens Studio","Style Dictionary","Tailwind CSS","Python"],
+    tags: ["design tokens","dtcg","design system","figma variables","css variables","tailwind","theming"],
     level: "advanced",
-    compatibility: ["claude-code", "agent-sdk", "claude-ai", "claude-api"],
-    outcomes: ["tokens.json in DTCG format with primitive, semantic and component tiers", "Dark (or brand) mode override files", "Generated tokens.css, Tailwind v4 @theme file and flat JSON", "Naming convention guide and validation report (broken aliases, missing types, cycles)"],
-    examplePrompts: ["Create a complete DTCG tokens.json for our SaaS with light and dark mode", "Convert our brand colors and type scale into design tokens and Tailwind v4 config", "Audit our tokens file: naming is a mess and aliases are broken"],
+    compatibility: ["claude-code","agent-sdk","claude-ai","claude-api"],
+    outcomes: ["tokens.json in DTCG format with primitive, semantic and component tiers","Dark (or brand) mode override files","Generated tokens.css, a cycle-free Tailwind v4 @theme file and flat JSON","Naming convention guide and validation report (broken aliases, missing types, cycles)"],
+    examplePrompts: ["Create a complete DTCG tokens.json for our SaaS with light and dark mode","Convert our brand colors and type scale into design tokens and Tailwind v4 config","Audit our tokens file: naming is a mess and aliases are broken"],
     publishedAt: "2026-01-27",
     featured: true,
     body: `# Design Tokens Architect (W3C DTCG)
@@ -57,9 +57,17 @@ Naming rules: \`category.property.variant.state\` from general to specific, lowe
    python scripts/tokens_to_css.py tokens.json --check
    python scripts/tokens_to_css.py tokens.json --mode dark=dark.json --tailwind --prefix ds
    \`\`\`
-   Outputs \`tokens.css\` (\`:root\` + \`[data-theme="dark"]\`), \`tokens.tailwind.css\` (Tailwind v4 \`@theme inline\` mapping to the CSS variables, so utilities like \`bg-bg-default\` follow the theme) and \`tokens.flat.json\`. Aliases become \`var()\` references so modes cascade correctly. Fix every reported error (unknown alias, cycle, missing \`$type\`).
+   Outputs \`tokens.css\` (\`:root\` + \`[data-theme="dark"]\`), \`tokens.tailwind.css\` (Tailwind v4 \`@theme inline\` mapping theme variables to the token variables, so utilities like \`bg-bg-default\` follow the theme) and \`tokens.flat.json\`. Aliases become \`var()\` references so modes cascade correctly. Fix every reported error (unknown alias, cycle, missing \`$type\`).
+   **Why the prefix matters with Tailwind:** without one, the theme would declare \`--color-blue-500: var(--color-blue-500)\` — a custom property referencing itself is invalid at computed time and silently kills the colour. The script therefore requires a prefix with \`--tailwind\` and defaults to \`ds\` (\`--color-blue-500: var(--ds-color-blue-500)\`).
 7. **Figma sync:** create variable collections mirroring the tiers — \`Primitives\` (1 mode, scopes hidden), \`Semantic\` (Light/Dark modes, aliases to primitives). Set Web code syntax to the CSS variable names so Dev Mode shows \`var(--ds-color-text-default)\`. Tokens Studio can import DTCG JSON directly; native Figma variable import/export of DTCG JSON is available in recent Figma versions — verify on the user's plan.
 8. **Document** naming rules, how to add a token, deprecation process (\`$deprecated: true\` + replacement in \`$description\`, removal after one release).
+
+## Example
+Input: "Brand blue #2563EB, Inter, we need light + dark and Tailwind v4."
+1. Primitives: generate \`color.blue.50–950\` around #2563EB as step 600 (check 600 on white ≥ 4.5:1 so it can carry text), \`color.gray\` ramp, spacing 4-px scale, Inter + mono font families.
+2. Semantics (light → dark): \`color.text.default\` gray.900 → gray.50, \`color.action.primary\` blue.600 → blue.400, \`color.bg.default\` gray.0 → gray.950, …
+3. \`python scripts/tokens_to_css.py tokens.json --mode dark=dark.json --tailwind --out src/styles/tokens.css\` → \`92 tokens, 0 error(s)\`; components use \`bg-action-primary text-action-on-primary\`, and \`<html data-theme="dark">\` switches every semantic value.
+4. Deliver the contrast table for every semantic text/background pair in both modes (run the pairs through a contrast checker; fix by moving to another ramp step, never by adding one-off hexes).
 
 ## Output format
 - \`tokens.json\`, \`dark.json\` (code blocks or files)
@@ -83,7 +91,9 @@ Naming rules: \`category.property.variant.state\` from general to specific, lowe
 - Forgetting focus and disabled states.
 `,
     files: [
-      { path: "scripts/tokens_to_css.py", content: `#!/usr/bin/env python3
+      {
+        path: "scripts/tokens_to_css.py",
+        content: `#!/usr/bin/env python3
 """Convert W3C Design Tokens (DTCG format) JSON into CSS custom properties,
 an optional Tailwind CSS v4 @theme block, and a flat JSON for other tools.
 
@@ -91,6 +101,8 @@ Usage:
   python tokens_to_css.py tokens.json                          -> tokens.css
   python tokens_to_css.py base.json --mode dark=dark.json      -> :root + [data-theme="dark"]
   python tokens_to_css.py tokens.json --tailwind --prefix ds   -> also tokens.tailwind.css
+                                                                (theme vars point at --ds-*; a
+                                                                prefix is required and defaults to ds)
   python tokens_to_css.py tokens.json --check                  -> validate only (exit 1 on errors)
 
 Supports: nested groups, $type inheritance from groups, aliases "{group.token}",
@@ -288,6 +300,11 @@ def main():
     ap.add_argument("--tailwind", action="store_true")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    if a.tailwind and not a.prefix:
+        # Without a prefix the theme would declare --color-x: var(--color-x), a cyclic custom
+        # property that resolves to nothing. Namespace the source tokens instead.
+        a.prefix = "ds"
+        print("note: --tailwind needs distinct source variable names; using --prefix ds")
 
     base = flatten(json.loads(Path(a.tokens).read_text(encoding="utf-8")))
     css, errors = build(base, a.prefix)
@@ -317,6 +334,7 @@ def main():
     if a.check:
         sys.exit(1 if errors else 0)
     out = Path(a.out or Path(a.tokens).with_suffix(".css"))
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("/* Generated from design tokens - do not edit by hand */\\n" + "\\n".join(blocks) + "\\n", encoding="utf-8")
     print(f"wrote {out}")
     if a.tailwind:
@@ -330,8 +348,11 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
-      { path: "templates/tokens.json", content: `{
+`,
+      },
+      {
+        path: "templates/tokens.json",
+        content: `{
   "color": {
     "$type": "color",
     "blue": {
@@ -423,8 +444,11 @@ if __name__ == "__main__":
     "easing": { "$type": "cubicBezier", "standard": { "$value": [0.2, 0, 0, 1] }, "exit": { "$value": [0.4, 0, 1, 1] } }
   }
 }
-` },
-      { path: "templates/dark.json", content: `{
+`,
+      },
+      {
+        path: "templates/dark.json",
+        content: `{
   "color": {
     "$type": "color",
     "bg": {
@@ -459,7 +483,164 @@ if __name__ == "__main__":
     }
   }
 }
-` },
+`,
+      },
+      {
+        path: "templates/tokens.flat.json",
+        content: `{
+  "color-blue-50": "#EFF6FF",
+  "color-blue-100": "#DBEAFE",
+  "color-blue-200": "#BFDBFE",
+  "color-blue-300": "#93C5FD",
+  "color-blue-400": "#60A5FA",
+  "color-blue-500": "#3B82F6",
+  "color-blue-600": "#2563EB",
+  "color-blue-700": "#1D4ED8",
+  "color-blue-800": "#1E40AF",
+  "color-blue-900": "#1E3A8A",
+  "color-blue-950": "#172554",
+  "color-gray-0": "#FFFFFF",
+  "color-gray-50": "#F9FAFB",
+  "color-gray-100": "#F3F4F6",
+  "color-gray-200": "#E5E7EB",
+  "color-gray-300": "#D1D5DB",
+  "color-gray-400": "#9CA3AF",
+  "color-gray-500": "#6B7280",
+  "color-gray-600": "#4B5563",
+  "color-gray-700": "#374151",
+  "color-gray-800": "#1F2937",
+  "color-gray-900": "#111827",
+  "color-gray-950": "#030712",
+  "color-red-50": "#FEF2F2",
+  "color-red-400": "#F87171",
+  "color-red-600": "#DC2626",
+  "color-red-700": "#B91C1C",
+  "color-green-50": "#F0FDF4",
+  "color-green-400": "#4ADE80",
+  "color-green-700": "#15803D",
+  "color-amber-50": "#FFFBEB",
+  "color-amber-400": "#FBBF24",
+  "color-amber-800": "#92400E",
+  "color-alpha-black-50": {
+    "colorSpace": "srgb",
+    "components": [
+      0,
+      0,
+      0
+    ],
+    "alpha": 0.5
+  },
+  "color-bg-default": "#FFFFFF",
+  "color-bg-subtle": "#F9FAFB",
+  "color-bg-muted": "#F3F4F6",
+  "color-bg-inverse": "#111827",
+  "color-text-default": "#111827",
+  "color-text-muted": "#4B5563",
+  "color-text-inverse": "#FFFFFF",
+  "color-text-link": "#1D4ED8",
+  "color-border-default": "#E5E7EB",
+  "color-border-strong": "#6B7280",
+  "color-border-focus": "#2563EB",
+  "color-action-primary": "#2563EB",
+  "color-action-primary-hover": "#1D4ED8",
+  "color-action-on-primary": "#FFFFFF",
+  "color-feedback-danger": "#B91C1C",
+  "color-feedback-danger-bg": "#FEF2F2",
+  "color-feedback-success": "#15803D",
+  "color-feedback-success-bg": "#F0FDF4",
+  "color-feedback-warning": "#92400E",
+  "color-feedback-warning-bg": "#FFFBEB",
+  "spacing-0": "0px",
+  "spacing-1": "4px",
+  "spacing-2": "8px",
+  "spacing-3": "12px",
+  "spacing-4": "16px",
+  "spacing-5": "20px",
+  "spacing-6": "24px",
+  "spacing-8": "32px",
+  "spacing-10": "40px",
+  "spacing-12": "48px",
+  "spacing-16": "64px",
+  "radius-sm": "4px",
+  "radius-md": "8px",
+  "radius-lg": "12px",
+  "radius-full": "9999px",
+  "font-family-sans": [
+    "Inter",
+    "system-ui",
+    "sans-serif"
+  ],
+  "font-family-mono": [
+    "JetBrains Mono",
+    "ui-monospace",
+    "monospace"
+  ],
+  "font-weight-regular": 400,
+  "font-weight-medium": 500,
+  "font-weight-bold": 700,
+  "font-size-100": "12px",
+  "font-size-200": "14px",
+  "font-size-300": "16px",
+  "font-size-400": "18px",
+  "font-size-500": "20px",
+  "font-size-600": "24px",
+  "font-size-700": "30px",
+  "font-size-800": "36px",
+  "font-size-900": "48px",
+  "typography-body": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": "{font.size.300}",
+    "fontWeight": "{font.weight.regular}",
+    "lineHeight": 1.5,
+    "letterSpacing": "0px"
+  },
+  "typography-heading-lg": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": "{font.size.800}",
+    "fontWeight": "{font.weight.bold}",
+    "lineHeight": 1.15,
+    "letterSpacing": "-0.02em"
+  },
+  "shadow-sm": {
+    "color": "{color.alpha.black-50}",
+    "offsetX": "0px",
+    "offsetY": "1px",
+    "blur": "2px",
+    "spread": "0px"
+  },
+  "shadow-md": [
+    {
+      "color": "{color.alpha.black-50}",
+      "offsetX": "0px",
+      "offsetY": "4px",
+      "blur": "8px",
+      "spread": "-2px"
+    },
+    {
+      "color": "{color.alpha.black-50}",
+      "offsetX": "0px",
+      "offsetY": "2px",
+      "blur": "4px",
+      "spread": "-2px"
+    }
+  ],
+  "motion-duration-fast": "120ms",
+  "motion-duration-base": "200ms",
+  "motion-duration-slow": "320ms",
+  "motion-easing-standard": [
+    0.2,
+    0,
+    0,
+    1
+  ],
+  "motion-easing-exit": [
+    0.4,
+    0,
+    1,
+    1
+  ]
+}`,
+      },
     ],
   },
   {
@@ -468,12 +649,12 @@ if __name__ == "__main__":
     category: "figma-design",
     tagline: "A severity-rated expert review of any screen or flow, with fixes your team can ship this sprint.",
     description: "Runs a structured UX heuristic evaluation of screens, flows, Figma frames, screenshots or live URLs using Nielsen's 10 usability heuristics plus accessibility and content checks, rating each finding on a 0-4 severity scale with evidence, impact and a concrete fix, and producing a prioritized report. Use when the user asks for a UX audit, usability review, design critique, heuristic evaluation, why users drop off in a flow, or feedback on a Figma design or website.",
-    tools: ["Figma", "FigJam", "Maze", "Hotjar"],
-    tags: ["ux audit", "heuristic evaluation", "usability", "design critique", "accessibility", "conversion"],
+    tools: ["Figma","FigJam","Maze","Hotjar"],
+    tags: ["ux audit","heuristic evaluation","usability","design critique","accessibility","conversion"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Findings table: heuristic, location, severity 0-4, evidence, fix", "Top 5 quick wins vs larger redesign items", "Annotated walkthrough of the critical user flow", "Validation plan: what to test with real users"],
-    examplePrompts: ["Audit the UX of our signup flow, here are the 6 screens", "Do a heuristic evaluation of this checkout page screenshot", "Review my Figma dashboard design before handoff"],
+    compatibility: ["claude-ai","claude-api","claude-code","agent-sdk"],
+    outcomes: ["Findings table: heuristic, location, severity 0-4, evidence, fix","Top 5 quick wins vs larger redesign items","Annotated walkthrough of the critical user flow","Validation plan: what to test with real users"],
+    examplePrompts: ["Audit the UX of our signup flow, here are the 6 screens","Do a heuristic evaluation of this checkout page screenshot","Review my Figma dashboard design before handoff"],
     publishedAt: "2026-02-24",
     featured: true,
     body: `# UX Heuristic Audit
@@ -522,8 +703,21 @@ Rate using three factors: frequency (how many users hit it), impact (how hard to
 5. **Fix:** concrete and designable ("Change to primary button style; label 'Create account'; move above the fold on 375 px screens"). If several fixes are possible, give the recommended one and one alternative.
 6. **Rate severity** and estimate effort (S/M/L).
 7. **Prioritize:** sort by severity desc, then effort asc. Pull out quick wins (severity ≥ 2, effort S).
+   **Calibrate severity with anchors** so ratings stay consistent across a long audit: 4 = the user cannot complete the primary task or loses data/money (e.g. no way back from a wrong bank selection); 3 = most users are delayed or need a retry (unlabelled required field rejected on submit); 2 = some users hesitate but recover alone (ambiguous icon with a text label nearby); 1 = noticed, no effect on task (inconsistent corner radius). Re-read all 3s and 4s at the end against these anchors — audits drift upward over time.
+   **Map findings to the funnel:** if analytics are available, attach each sev 3–4 finding to the step where drop-off is highest; findings on low-drop steps go down a priority notch even if the heuristic violation looks bigger.
 8. **Positive findings:** list 3–5 things that work well, so they're preserved in redesigns.
 9. **Validation plan:** for each severity 3–4 item, the user test or metric that would confirm it (5-user moderated test task, A/B test, funnel metric).
+
+## Example
+Input: "6 mobile screenshots of our signup flow; analytics: 38% drop on the bank-connection step."
+\`\`\`
+Scope: Signup (6 screens, mobile 375 px) | Primary task: create account + connect bank
+Findings: 12 (sev 4: 1, sev 3: 4, sev 2: 5, sev 1: 2) | Quick wins: 4
+| 1 | S5 bank connect / spinner | H1 Visibility of status | 4 (impact + frequency) | Spinner with no text for the whole connection; no progress, no cancel | Step text ("Connecting to your bank… usually 10–20 s") + cancel; on timeout, explain and offer retry | S |
+| 2 | S2 password field | H5 Error prevention + C | 3 (frequency) | Rules shown only after a failed submit | Show rules under the field before typing; validate on blur | S |
+| 3 | S4 bank list / search | A (target size) | 2 | Bank rows 32 px tall | 44 px rows on touch | S |
+\`\`\`
+Validation: finding 1 → moderated test with 5 users on the bank step + watch the step's drop-off after the fix. (Durations in fix copy must come from real measurements.)
 
 ## Output format
 Use \`templates/audit-report.md\`. Summary first:
@@ -552,7 +746,9 @@ Then the findings table:
 - Ignoring the business goal — a fix that removes required legal consent is not a fix.
 `,
     files: [
-      { path: "templates/audit-report.md", content: `# UX Heuristic Audit — {Product / Flow}
+      {
+        path: "templates/audit-report.md",
+        content: `# UX Heuristic Audit — {Product / Flow}
 
 **Date:** {YYYY-MM-DD}  **Reviewer:** {name}  **Artifacts:** {links}
 **Primary task:** {one sentence}
@@ -595,7 +791,8 @@ H9 Error recovery · H10 Help · A Accessibility · C Content · T Trust
 | #1 | 5-user moderated test, task "connect your bank" | 4/5 complete without asking for help |
 
 *This is an expert review. It predicts likely usability issues; confirm high-severity items with user research or analytics.*
-` },
+`,
+      },
     ],
   },
   {
@@ -604,12 +801,12 @@ H9 Error recovery · H10 Help · A Accessibility · C Content · T Trust
     category: "figma-design",
     tagline: "Turn a product spec into a screen inventory, user flows and annotated low-fi wireframes ready for Figma.",
     description: "Converts a PRD, feature brief or user stories into UX deliverables: requirement-to-screen mapping, user flows with edge cases, screen inventory, content priority per screen, annotated low-fidelity wireframes (structured text and ASCII layouts) and a Figma page and frame structure with auto layout guidance. Use when the user asks to wireframe a feature, go from PRD to design, create user flows, plan screens for an MVP, or structure a Figma file for a new product.",
-    tools: ["Figma", "FigJam", "Notion", "Linear"],
-    tags: ["wireframes", "user flows", "prd", "information architecture", "mvp", "ux design"],
+    tools: ["Figma","FigJam","Notion","Linear"],
+    tags: ["wireframes","user flows","prd","information architecture","mvp","ux design"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Requirement-to-screen traceability matrix", "User flows including empty, loading, error and permission states", "Annotated low-fi wireframes for every screen (desktop and mobile)", "Figma page/frame naming structure and open questions list for the PM"],
-    examplePrompts: ["Here's our PRD for team invitations, wireframe all the screens", "Create user flows and wireframes for a habit tracker MVP", "Turn these 12 user stories into a screen list and Figma structure"],
+    compatibility: ["claude-ai","claude-api","claude-code","agent-sdk"],
+    outcomes: ["Requirement-to-screen traceability matrix","User flows including empty, loading, error and permission states","Annotated low-fi wireframes for every screen (desktop and mobile)","Figma page/frame naming structure and open questions list for the PM"],
+    examplePrompts: ["Here's our PRD for team invitations, wireframe all the screens","Create user flows and wireframes for a habit tracker MVP","Turn these 12 user stories into a screen list and Figma structure"],
     publishedAt: "2026-04-21",
     body: `# PRD to Wireframes
 
@@ -636,6 +833,7 @@ You translate product requirements into structure before style. Low-fidelity wir
    - Edge cases: long text, zero/one/many items, offline, expired links, duplicate actions, undo.
    Write flows as numbered steps or Mermaid (\`flowchart TD\`) for FigJam.
 4. **Screen inventory.** List every unique screen/state with an ID (\`S01-invite-modal\`, \`S01b-invite-error\`). Group into Figma pages.
+   **State matrix per data-driven screen:** rows = states (empty/first-use, loading, partial, ideal, error, no-permission, too-much — e.g. 1,000 rows), columns = what the user sees, what they can do, and the requirement covered. A screen with 4 designed states out of 7 is 4/7 done; report it that way for estimation.
 5. **Content priority per screen** before layout: list elements in order of importance (1 = must see first). This drives hierarchy.
 6. **Wireframe each screen** in structured text, desktop first or mobile first (mobile first if > 50% mobile traffic):
    \`\`\`
@@ -656,6 +854,24 @@ You translate product requirements into structure before style. Low-fidelity wir
 7. **Traceability check:** matrix of requirements × screens; every requirement maps to at least one screen; screens without requirements are scope creep — flag them.
 8. **Figma structure:** pages \`00 Cover\`, \`01 Flows\` (FigJam link or flow frames), \`02 Wireframes\`, \`03 Hi-fi\`, \`99 Archive\`. Frames named \`S03 Team members / Desktop\`, sized to breakpoints, built with auto layout (vertical stacks, 8-px spacing scale) so wireframes convert to hi-fi without rebuilding. Use a simple grey wireframe kit (boxes, text placeholders, real copy for headings and buttons).
 9. **Open questions** for the PM, each tied to a requirement.
+
+## Example
+Input: "PRD: team invitations — admins invite by email, invitees accept via link, links expire after 7 days, members see who's on the team."
+Extract: R1 invite by email (admin), R2 accept via link, R3 link expires after 7 days, R4 members see the team list. Gaps → questions: Q1 (R1) can admins invite several emails at once? Q2 (R2) what if the invitee already has an account under another email? Q3 (R3) can an expired invite be resent, and does it reset the 7 days? Q4 (R1/R4) can members see pending invites?
+Flow (Mermaid):
+\`\`\`
+flowchart TD
+  A[Team page] -->|admin| B[Invite modal]
+  B --> C{Valid email?}
+  C -- no --> B1[Inline error]
+  C -- yes --> D[Invite sent toast + pending row]
+  E[Email link] --> F{Link valid?}
+  F -- expired --> G[Expired screen + 'Ask admin to resend']
+  F -- yes --> H{Has account?}
+  H -- yes --> I[Join confirmation] --> J[Team page]
+  H -- no --> K[Sign-up prefilled] --> J
+\`\`\`
+Inventory: S01 Team list (empty/ideal/many), S02 Invite modal (+ error), S03 Expired link, S04 Join confirmation, S05 Sign-up prefilled — 5 screens, 9 states.
 
 ## Output format
 1. Requirements list (R#) with ambiguities flagged
@@ -683,7 +899,9 @@ Use \`templates/screen-spec.md\` per screen when the user wants handoff-ready sp
 - Wireframes so detailed they become hi-fi — keep greyscale and generic components.
 `,
     files: [
-      { path: "templates/screen-spec.md", content: `# {Screen ID} — {Screen name}
+      {
+        path: "templates/screen-spec.md",
+        content: `# {Screen ID} — {Screen name}
 
 **Flow:** {flow name, step n}   **Breakpoints:** 1440 / 768 / 390
 **Requirements covered:** R_, R_   **Actors:** {roles that can see it}
@@ -727,7 +945,8 @@ Use \`templates/screen-spec.md\` per screen when the user wants handoff-ready sp
 
 ## Open questions
 - [ ]
-` },
+`,
+      },
     ],
   },
   {
@@ -736,12 +955,12 @@ Use \`templates/screen-spec.md\` per screen when the user wants handoff-ready sp
     category: "figma-design",
     tagline: "Complete component specs: anatomy, variants, states, tokens, accessibility and usage rules.",
     description: "Writes complete design-system component specifications that designers and engineers build from: anatomy, Figma variant and property model, states, sizing and spacing with tokens, behavior and keyboard interaction (WAI-ARIA Authoring Practices), accessibility requirements, content guidelines, do and don't usage, and the matching code API. Use when the user asks to spec, document or design a component (button, input, select, modal, tabs, toast, table, date picker), define variants and properties, or audit a component library.",
-    tools: ["Figma", "Storybook", "Zeroheight", "Supernova"],
-    tags: ["design system", "components", "documentation", "accessibility", "figma variants", "storybook"],
+    tools: ["Figma","Storybook","Zeroheight","Supernova"],
+    tags: ["design system","components","documentation","accessibility","figma variants","storybook"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Full component spec in Markdown ready for Zeroheight, Notion or Storybook docs", "Figma component property model (variants, booleans, instance swaps, text)", "State matrix and token mapping table", "Keyboard and screen-reader behavior aligned with WAI-ARIA patterns", "Matching code props API (React/TypeScript)"],
-    examplePrompts: ["Write the full spec for our Button component", "Define variants and properties for a Select/Combobox in Figma and code", "Audit our Modal component documentation for missing states and a11y"],
+    compatibility: ["claude-ai","claude-api","claude-code","agent-sdk"],
+    outcomes: ["Full component spec in Markdown ready for Zeroheight, Notion or Storybook docs","Figma component property model (variants, booleans, instance swaps, text) with combination count and forbidden combinations","State matrix and token mapping table","Keyboard and screen-reader behavior aligned with WAI-ARIA patterns","Matching code props API (React/TypeScript)"],
+    examplePrompts: ["Write the full spec for our Button component","Define variants and properties for a Select/Combobox in Figma and code","Audit our Modal component documentation for missing states and a11y"],
     publishedAt: "2026-05-26",
     body: `# Design System Component Spec Writer
 
@@ -770,6 +989,8 @@ You write component specifications that eliminate guesswork between design and e
    - *Text properties* ↔ children/label.
    - State (hover, pressed, focus, disabled, loading) is a Figma variant for documentation, but in code most states come from interaction, not props — only \`disabled\`, \`loading\`, \`selected\`, \`invalid\` are props.
    Avoid variant explosion: if variants × sizes × states > ~100 combinations, move some to booleans/instance swaps.
+   **Combination math before building:** multiply the Figma variant axes (e.g. 4 variants × 3 sizes × 6 states × 2 icon positions = 144 components). Rules: icon presence → boolean + instance swap (not a variant axis); interaction states → keep only the ones with visual change; content (label text) → text property. Target ≤ 50 variant components per set; each axis you remove divides the count, not subtracts from it.
+   **Impossible combinations:** list them explicitly ("ghost + loading not allowed", "sm + trailing icon only") so Figma doesn't ship them and code can type-guard them (discriminated unions).
 4. **State matrix:** rows = states (default, hover, focus-visible, pressed, disabled, loading, selected, invalid, read-only as applicable), columns = visual changes (bg, border, text, icon, cursor). Focus must be visible on every interactive state (WCAG 2.2: 2.4.7 Focus Visible; also consider 2.4.11 Focus Not Obscured).
 5. **Tokens table:** each visual property → semantic token (\`button.primary.bg\` → \`color.action.primary\`). Sizes: height, padding-x, gap, radius, typography per size. Minimum target size 24×24 CSS px (WCAG 2.2 AA 2.5.8); recommend ≥ 44×44 for touch.
 6. **Behavior:** interactions, loading behavior (keep width stable; announce busy state), truncation and wrapping rules, overflow, responsive behavior, animation (duration/easing tokens, respects \`prefers-reduced-motion\`).
@@ -778,6 +999,23 @@ You write component specifications that eliminate guesswork between design and e
 9. **Do / Don't:** 4–6 pairs from real misuse.
 10. **Code API:** TypeScript interface matching the Figma properties, with defaults, plus a usage example.
 11. **Open decisions & changelog.**
+
+## Example
+Input: "Spec our Button: primary/secondary/ghost/danger, 3 sizes, optional icons, loading."
+Excerpt of the deliverable:
+\`\`\`
+Properties (Figma ↔ code)
+| Figma property | Type | Values | Code prop | Default |
+| Variant | variant | primary, secondary, ghost, danger | variant | primary |
+| Size | variant | sm, md, lg | size | md |
+| State | variant (docs only) | default, hover, focus, pressed, disabled, loading | — (interaction) / disabled, loading | — |
+| Leading icon | boolean + instance swap | on/off, any icon | leadingIcon?: ReactNode | — |
+| Label | text | "Button" | children | — |
+Combinations: 4 × 3 × 6 = 72 variant components (icons moved out of the variant axes: was 216)
+
+Keyboard (APG button): Tab focuses; Enter and Space activate; disabled = not focusable (native disabled) — if the reason must be discoverable, use aria-disabled="true" + tooltip instead.
+Loading: width locked to the idle width, label kept for screen readers, aria-busy="true", spinner replaces leading icon.
+\`\`\`
 
 ## Output format
 Use \`templates/component-spec.md\`. Keep tables for anatomy, properties, states, tokens, keyboard.
@@ -798,7 +1036,9 @@ Use \`templates/component-spec.md\`. Keep tables for anatomy, properties, states
 - Inventing ARIA roles/attributes — only use ones in the WAI-ARIA spec.
 `,
     files: [
-      { path: "templates/component-spec.md", content: `# {Component name}
+      {
+        path: "templates/component-spec.md",
+        content: `# {Component name}
 
 > {One-sentence definition.}
 
@@ -879,7 +1119,8 @@ interface {Name}Props {
 ## Changelog
 | Version | Date | Change |
 |---|---|---|
-` },
+`,
+      },
     ],
   },
   {
@@ -888,12 +1129,12 @@ interface {Name}Props {
     category: "figma-design",
     tagline: "Ship a working Figma plugin in TypeScript: manifest, sandbox code, UI messaging and async-safe API calls.",
     description: "Scaffolds and builds Figma plugins with the real Figma Plugin API and TypeScript: manifest.json with dynamic-page document access, main-thread code, iframe UI with postMessage messaging, @figma/plugin-typings, build scripts, and patterns for traversing nodes, reading fills and bound variables, notifications and selection. Ships a complete, type-checked Contrast and Token Linter plugin as a starting point. Use when the user asks to build a Figma plugin, automate Figma, write Figma Plugin API code, or fix plugin errors such as dynamic-page or font loading issues.",
-    tools: ["Figma", "TypeScript", "Figma Plugin API", "Node.js"],
-    tags: ["figma plugin", "figma api", "typescript", "automation", "design tools"],
+    tools: ["Figma","TypeScript","Figma Plugin API","Node.js"],
+    tags: ["figma plugin","figma api","typescript","automation","design tools"],
     level: "advanced",
-    compatibility: ["claude-code", "agent-sdk"],
-    outcomes: ["A buildable plugin project (manifest, package.json, tsconfig, code, UI)", "Working Contrast and Token Linter plugin as a reference implementation", "Patterns for selection, traversal, text editing with fonts, variables and messaging", "Debugging checklist for the most common Plugin API errors"],
-    examplePrompts: ["Build me a Figma plugin that renames layers based on their content", "Create a plugin that finds all text not using our text styles", "My plugin throws 'Cannot call with documentAccess: dynamic-page', how do I fix it?"],
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["A buildable plugin project (manifest, package.json, tsconfig, code, UI)","Working Contrast and Token Linter plugin as a reference implementation","Patterns for selection, traversal, text editing with fonts, variables and messaging","Debugging checklist for the most common Plugin API errors"],
+    examplePrompts: ["Build me a Figma plugin that renames layers based on their content","Create a plugin that finds all text not using our text styles","My plugin throws 'Cannot call with documentAccess: dynamic-page', how do I fix it?"],
     publishedAt: "2026-07-01",
     body: `# Figma Plugin Scaffolder
 
@@ -932,10 +1173,16 @@ You build Figma plugins that work on the first install. The bundled reference pl
    The tsconfig sets \`"types": ["plugin-typings"]\` with \`typeRoots\` pointing at \`node_modules/@figma\` — required for newer TypeScript versions where ambient types are no longer auto-included.
 3. **Load in Figma desktop:** Plugins → Development → Import plugin from manifest → select \`manifest.json\`. Run it; open the developer console (Plugins → Development → Show/Hide console) for logs and errors.
 4. **Implement the feature** in \`src/code.ts\`: keep pure functions (math, parsing) separate from Figma calls so they're testable with Node and a mock \`figma\` object.
+   **Traversal pattern for big files:** \`await figma.loadAllPagesAsync()\` only when the scope really is the whole file; otherwise iterate \`figma.root.children\`, \`await page.loadAsync()\` per page, use \`page.findAllWithCriteria({ types: [...] })\`, and post progress to the UI every ~200 nodes (\`figma.ui.postMessage({ type: "progress", done, total })\`) so users see it isn't frozen. Yield between pages (\`await new Promise(r => setTimeout(r, 0))\`) to keep Figma responsive.
+   **Writes:** collect changes first, apply them in one pass, then call \`figma.commitUndo()\` after each user-triggered batch, so one Cmd+Z reverts exactly one plugin action instead of a mix of several.
 5. **UI:** plain HTML/JS is enough for small tools (the reference UI is accessible: buttons, \`aria-live\` status, keyboard-selectable results). For larger UIs, bundle React/Svelte with Vite or esbuild into a single inline HTML file (Figma loads one HTML file; external scripts need network access).
 6. **Selection UX:** when acting on results, select and zoom: \`figma.currentPage.selection = [node]; figma.viewport.scrollAndZoomIntoView([node])\`.
 7. **Finish cleanly:** \`figma.closePlugin("Done: 12 layers renamed")\` for one-shot plugins; \`figma.notify()\` for transient feedback.
 8. **Publish:** add icon/cover/description in the Figma publish dialog; list network domains with a reason; test in FigJam/Dev Mode if declared in \`editorType\`.
+
+## Example
+Input: "Plugin that finds all text not using our text styles, on the current page, and lets me jump to each."
+Plan: no network, UI needed (results list). In \`code.ts\`: \`figma.currentPage.findAllWithCriteria({ types: ["TEXT"] })\` → keep nodes where \`textStyleId === ""\` or \`figma.mixed\` (mixed = partially styled — report separately), skip \`node.visible === false\` and instances' locked children if the user wants; send \`{ id, name, characters.slice(0, 40), fontSize }\` rows to the UI; on click, \`await figma.getNodeByIdAsync(id)\` → select + \`scrollAndZoomIntoView\`. Reuse the reference plugin's \`manifest.json\` (dynamic-page), message wrapper and accessible list markup; \`npm run build\`, import the manifest, test on: empty page, 2,000 text layers, mixed-style text, text inside a component instance.
 
 ## Output format
 - File tree and full contents of changed files.
@@ -958,7 +1205,9 @@ You build Figma plugins that work on the first install. The bundled reference pl
 - Traversing the entire document on every message.
 `,
     files: [
-      { path: "manifest.json", content: `{
+      {
+        path: "manifest.json",
+        content: `{
   "name": "Contrast & Token Linter",
   "id": "000000000000000000",
   "api": "1.0.0",
@@ -968,8 +1217,11 @@ You build Figma plugins that work on the first install. The bundled reference pl
   "documentAccess": "dynamic-page",
   "networkAccess": { "allowedDomains": ["none"] }
 }
-` },
-      { path: "package.json", content: `{
+`,
+      },
+      {
+        path: "package.json",
+        content: `{
   "name": "contrast-token-linter",
   "version": "1.0.0",
   "private": true,
@@ -982,8 +1234,11 @@ You build Figma plugins that work on the first install. The bundled reference pl
     "typescript": "^5.6.0"
   }
 }
-` },
-      { path: "tsconfig.json", content: `{
+`,
+      },
+      {
+        path: "tsconfig.json",
+        content: `{
   "compilerOptions": {
     "target": "es2017",
     "lib": ["es2017"],
@@ -995,8 +1250,11 @@ You build Figma plugins that work on the first install. The bundled reference pl
   },
   "include": ["src/**/*.ts"]
 }
-` },
-      { path: "src/code.ts", content: `// Contrast & Token Linter — Figma plugin main thread (runs in Figma's sandbox).
+`,
+      },
+      {
+        path: "src/code.ts",
+        content: `// Contrast & Token Linter — Figma plugin main thread (runs in Figma's sandbox).
 // Build: npm install && npm run build  ->  dist/code.js (referenced by manifest.json)
 // Checks: (1) WCAG 2.x text contrast against the nearest solid background,
 //         (2) solid fills/strokes not bound to a variable or style ("hard-coded colors").
@@ -1145,8 +1403,11 @@ figma.ui.onmessage = async (msg: { type: string; scope?: "selection" | "page"; i
     figma.closePlugin();
   }
 };
-` },
-      { path: "ui.html", content: `<!-- Plugin UI (iframe). Figma injects theme CSS variables when showUI is called with themeColors: true. -->
+`,
+      },
+      {
+        path: "ui.html",
+        content: `<!-- Plugin UI (iframe). Figma injects theme CSS variables when showUI is called with themeColors: true. -->
 <style>
   body { font: 12px/1.4 Inter, system-ui, sans-serif; margin: 0; padding: 12px; color: var(--figma-color-text, #111); background: var(--figma-color-bg, #fff); }
   .row { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -1205,7 +1466,8 @@ figma.ui.onmessage = async (msg: { type: string; scope?: "selection" | "page"; i
     render(last);
   };
 </script>
-` },
+`,
+      },
     ],
   },
   {
@@ -1214,12 +1476,12 @@ figma.ui.onmessage = async (msg: { type: string; scope?: "selection" | "page"; i
     category: "figma-design",
     tagline: "Check every color pair against WCAG 2.2 and get the nearest passing color, not just a red X.",
     description: "Audits color palettes, design tokens and UI screens for WCAG 2.2 contrast compliance: text (4.5:1 and 3:1 large), non-text UI components and focus indicators (3:1), plus color-only meaning, states and dark mode. A bundled script computes exact ratios for pairs or a full text-by-background matrix and suggests the minimally adjusted passing color. Use when the user asks to check contrast, make a palette accessible, audit a design for accessibility, fix failing colors, or prepare for an accessibility review.",
-    tools: ["Figma", "Python", "Stark", "WebAIM Contrast Checker"],
-    tags: ["accessibility", "wcag", "contrast", "color", "a11y", "design system"],
+    tools: ["Figma","Python","Stark","WebAIM Contrast Checker"],
+    tags: ["accessibility","wcag","contrast","color","a11y","design system"],
     level: "beginner",
-    compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Contrast report of every pair with AA/AAA status", "Nearest passing color suggestions that keep hue and saturation", "Text-on-background compatibility matrix for the palette", "Checklist of non-contrast color issues (color-only meaning, focus, states)"],
-    examplePrompts: ["Check our brand palette for WCAG AA and fix whatever fails", "Is grey #9CA3AF on white OK for body text?", "Audit the colors in these Figma screens for accessibility before launch"],
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Contrast report of every pair with AA/AAA status","Nearest passing foreground AND background suggestions (hue kept), with translucent colours composited first","Text-on-background compatibility matrix for the palette","Checklist of non-contrast color issues (color-only meaning, focus, states)"],
+    examplePrompts: ["Check our brand palette for WCAG AA and fix whatever fails","Is grey #9CA3AF on white OK for body text?","Audit the colors in these Figma screens for accessibility before launch"],
     publishedAt: "2026-08-25",
     body: `# Accessibility Color & Contrast Audit
 
@@ -1264,9 +1526,12 @@ You make color accessible without destroying the brand. You compute contrast exa
    python scripts/contrast_check.py --matrix palette.json --out matrix.md   # every text color × every background
    python scripts/contrast_check.py "#9CA3AF" "#FFFFFF"                      # quick check
    \`\`\`
+   The script composites 8-digit hex (\`#0000008A\`) before measuring — a translucent foreground over its background, a translucent background over \`--page\` (default white) — prints both an AA foreground fix and an AA background fix for every failure, and exits with code 1 when any pair fails AA (drop it into CI on the tokens' pair list).
    Without code execution, compute with the same formula: relative luminance L = 0.2126 R + 0.7152 G + 0.0722 B on linearized sRGB channels, ratio = (L1 + 0.05) / (L2 + 0.05).
 3. **Fix failures** with the least brand impact, in this order:
    - Adjust lightness of the foreground (script suggestion keeps hue and saturation).
+   - **Choose which side moves by role:** on filled buttons, badges and banners the fill is the brand surface used at large size — move the fill (the "AA fix: background" column) and keep white text; for text on page backgrounds move the text. Never move a page/surface background to fix one text colour — it changes every pair on that surface.
+   - **Fix at the ramp, not the instance:** map each suggested hex to the nearest step of the token ramp that passes (e.g. gray.500 → gray.600) rather than adding a one-off colour; re-run the pairs for every other usage of that token.
    - If the foreground is a brand color that can't move, adjust the background or use the brand color for large text/graphics only, with a darker variant for small text.
    - For white text on a mid-tone brand button that fails (common with blues/oranges/greens around 3–4:1), use a darker shade for the button background or switch to dark text.
    - Add a second cue (underline, icon, border) when color carries meaning.
@@ -1274,10 +1539,19 @@ You make color accessible without destroying the brand. You compute contrast exa
 5. **Dark mode:** re-run all pairs in dark mode — mid greys that pass on white often fail on near-black; saturated colors may vibrate (lighten and desaturate).
 6. **Report:** summary, table, suggested replacements as token changes, and a regression rule (run the script in CI on the tokens file).
 
+## Example
+Input: "Is grey #9CA3AF on white OK for body text? And our white-on-#3B82F6 button?"
+\`\`\`
+python scripts/contrast_check.py --pairs pairs.csv
+| body-muted | #9CA3AF | #FFFFFF | text | 2.54:1 | FAIL | fail | #6E7788 | #393939 |
+| btn-label  | #FFFFFF | #3B82F6 | text | 3.68:1 | FAIL | fail | #1E1E1E | #1D6FF5 |
+\`\`\`
+Answer: no — 2.54:1 against 4.5:1. Move the text, not the page: #6E7788 passes at 4.51:1 (or the next ramp step, e.g. gray.500 #6B7280 at 4.83:1). For the button, move the fill: #1D6FF5 keeps white text and the blue identity; if the brand blue is untouchable, use it only for large text/graphics (3.68:1 passes 3:1) and a darker variant for buttons.
+
 ## Output format
 \`\`\`
 Checked 42 pairs: 35 pass AA, 7 fail.
-| Name | FG | BG | Usage | Ratio | AA | AAA | Suggested AA foreground |
+| Name | FG | BG | Usage | Ratio | AA | AAA | AA fix: foreground | AA fix: background | Note |
 ...
 Token changes: color.text.muted #9CA3AF → #6E7788 (4.51:1 on white)
 Other issues: links rely on color only on /pricing; error state uses red text without icon.
@@ -1297,7 +1571,9 @@ Other issues: links rely on color only on /pricing; error state uses red text wi
 - Presenting the audit as legal certification — say a full accessibility conformance review needs manual and assistive-technology testing.
 `,
     files: [
-      { path: "scripts/contrast_check.py", content: `#!/usr/bin/env python3
+      {
+        path: "scripts/contrast_check.py",
+        content: `#!/usr/bin/env python3
 """WCAG 2.2 contrast checker with automatic fix suggestions.
 
 Usage:
@@ -1310,7 +1586,10 @@ palette.json: {"text": {"name": "#hex", ...}, "background": {"name": "#hex", ...
 
 Thresholds (WCAG 2.2): normal text 4.5:1 (AA) / 7:1 (AAA); large text (>= 24px, or >= 18.66px bold)
 3:1 (AA) / 4.5:1 (AAA); UI components & meaningful graphics 3:1 (SC 1.4.11). Decorative: none.
-Suggestions keep hue and saturation and move HSL lightness the minimum amount needed.
+Suggestions keep hue and saturation and move HSL lightness the minimum amount needed - for
+the foreground AND, separately, for the background. 8-digit hex (#RRGGBBAA) is composited:
+a translucent foreground over the background, a translucent background over --page (default white).
+Exit code 1 when any pair fails AA (usable in CI).
 Standard library only.
 """
 import argparse
@@ -1322,15 +1601,24 @@ import sys
 REQ = {"text": (4.5, 7.0), "large-text": (3.0, 4.5), "ui": (3.0, None), "decorative": (None, None)}
 
 
-def parse_hex(h):
+def parse_rgba(h):
+    """'#RGB', '#RGBA', '#RRGGBB' or '#RRGGBBAA' -> ((r, g, b), alpha), channels 0..1."""
     h = h.strip().lstrip("#")
-    if len(h) == 3:
+    if len(h) in (3, 4):
         h = "".join(c * 2 for c in h)
-    if len(h) == 8:  # ignore alpha; blend semi-transparent colors before checking
-        h = h[:6]
-    if len(h) != 6 or any(c not in "0123456789abcdefABCDEF" for c in h):
+    if len(h) not in (6, 8) or any(c not in "0123456789abcdefABCDEF" for c in h):
         raise ValueError(f"bad hex color: {h!r}")
-    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    alpha = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)), alpha
+
+
+def parse_hex(h):
+    return parse_rgba(h)[0]
+
+
+def over(fg, alpha, bg):
+    """Composite a semi-transparent colour over an opaque one (sRGB, like browsers do)."""
+    return tuple(f * alpha + b * (1 - alpha) for f, b in zip(fg, bg))
 
 
 def to_hex(rgb):
@@ -1376,21 +1664,34 @@ def suggest(fg, bg, target):
     return best[0] if best else None
 
 
-def check(name, fg_hex, bg_hex, usage="text"):
-    fg, bg = parse_hex(fg_hex), parse_hex(bg_hex)
+def check(name, fg_hex, bg_hex, usage="text", page="#FFFFFF"):
+    (fg, fa), (bg, ba) = parse_rgba(fg_hex), parse_rgba(bg_hex)
+    note = ""
+    if ba < 1:  # translucent surface: what users see depends on what is underneath
+        bg = over(bg, ba, parse_hex(page))
+        note = f"bg composited over {page.upper()}"
+    if fa < 1:
+        fg = over(fg, fa, bg)
+        note = (note + "; " if note else "") + f"fg alpha {fa:.2f} composited -> {to_hex(fg)}"
     r = ratio(fg, bg)
     aa, aaa = REQ.get(usage, REQ["text"])
     row = {"name": name, "fg": fg_hex.upper(), "bg": bg_hex.upper(), "usage": usage, "ratio": round(r, 2),
            "AA": "n/a" if aa is None else ("pass" if r >= aa else "FAIL"),
-           "AAA": "n/a" if aaa is None else ("pass" if r >= aaa else "fail"), "fix_AA": ""}
+           "AAA": "n/a" if aaa is None else ("pass" if r >= aaa else "fail"), "fix_AA": "", "fix_bg": "",
+           "note": note}
     if aa is not None and r < aa:
-        row["fix_AA"] = suggest(fg, bg, aa) or "no lightness fix - change background"
+        # The ratio is symmetric, so the same search can move either colour. Offer both:
+        # on filled buttons/badges the brand fill (background) is usually what should move.
+        row["fix_AA"] = suggest(fg, bg, aa) or "none - change background"
+        row["fix_bg"] = suggest(bg, fg, aa) or "none - change foreground"
     return row
 
 
 def table(rows):
-    head = "| Name | Foreground | Background | Usage | Ratio | AA | AAA | Suggested AA foreground |\\n|---|---|---|---|---|---|---|---|"
-    body = [f"| {r['name']} | {r['fg']} | {r['bg']} | {r['usage']} | {r['ratio']}:1 | {r['AA']} | {r['AAA']} | {r['fix_AA']} |" for r in rows]
+    head = ("| Name | Foreground | Background | Usage | Ratio | AA | AAA | AA fix: foreground | AA fix: background | Note |\\n"
+            "|---|---|---|---|---|---|---|---|---|---|")
+    body = [f"| {r['name']} | {r['fg']} | {r['bg']} | {r['usage']} | {r['ratio']}:1 | {r['AA']} | {r['AAA']} | "
+            f"{r['fix_AA']} | {r['fix_bg']} | {r['note']} |" for r in rows]
     fails = sum(r["AA"] == "FAIL" for r in rows)
     return f"{head}\\n" + "\\n".join(body) + f"\\n\\n**{len(rows)} pairs checked, {fails} fail WCAG 2.2 AA.**\\n"
 
@@ -1402,19 +1703,20 @@ def main():
     ap.add_argument("--pairs")
     ap.add_argument("--matrix")
     ap.add_argument("--out")
+    ap.add_argument("--page", default="#FFFFFF", help="opaque colour under translucent backgrounds")
     a = ap.parse_args()
     rows = []
     if a.pairs:
         with open(a.pairs, newline="", encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
-                rows.append(check(r["name"], r["foreground"], r["background"], (r.get("usage") or "text").strip()))
+                rows.append(check(r["name"], r["foreground"], r["background"], (r.get("usage") or "text").strip(), a.page))
     if a.matrix:
         pal = json.load(open(a.matrix, encoding="utf-8"))
         for tn, th in pal["text"].items():
             for bn, bh in pal["background"].items():
-                rows.append(check(f"{tn} on {bn}", th, bh, a.usage))
+                rows.append(check(f"{tn} on {bn}", th, bh, a.usage, a.page))
     if len(a.colors) == 2:
-        rows.append(check("pair", a.colors[0], a.colors[1], a.usage))
+        rows.append(check("pair", a.colors[0], a.colors[1], a.usage, a.page))
     if not rows:
         ap.error("give two colors, --pairs or --matrix")
     md = table(rows)
@@ -1426,7 +1728,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -1435,12 +1738,12 @@ if __name__ == "__main__":
     category: "figma-design",
     tagline: "Handoff specs developers don't have to guess at: tokens, layout rules, states, responsive behavior and assets.",
     description: "Prepares design handoff from Figma to engineering: file and frame hygiene, Dev Mode readiness, auto layout to flexbox and grid mapping, token usage, responsive rules per breakpoint, interaction states, motion specs, asset export settings, Code Connect hints and an acceptance checklist; or reviews an implementation against the design. Use when the user asks to prepare a handoff, write dev specs from a Figma design, translate Figma auto layout to CSS, check if a build matches the design, or reduce back-and-forth between design and engineering.",
-    tools: ["Figma", "Figma Dev Mode", "Code Connect", "Storybook", "Tailwind CSS"],
-    tags: ["design handoff", "dev mode", "auto layout", "css", "responsive design", "design qa"],
+    tools: ["Figma","Figma Dev Mode","Code Connect","Storybook","Tailwind CSS"],
+    tags: ["design handoff","dev mode","auto layout","css","responsive design","design qa"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Handoff spec per screen: layout, tokens, states, responsive rules, assets", "Auto layout to CSS flexbox and grid translation", "Pre-handoff Figma hygiene checklist", "Design QA report comparing implementation screenshots with the design"],
-    examplePrompts: ["Prepare the dev handoff for our new pricing page in Figma", "Translate this Figma auto layout card into Tailwind classes", "Compare this staging screenshot with the Figma design and list the differences"],
+    compatibility: ["claude-ai","claude-api","claude-code","agent-sdk"],
+    outcomes: ["Handoff spec per screen: layout, tokens, states, responsive rules, assets","Auto layout to CSS flexbox and grid translation","Pre-handoff Figma hygiene checklist","Design QA report comparing implementation screenshots with the design"],
+    examplePrompts: ["Prepare the dev handoff for our new pricing page in Figma","Translate this Figma auto layout card into Tailwind classes","Compare this staging screenshot with the Figma design and list the differences"],
     publishedAt: "2026-09-29",
     body: `# Design-to-Code Handoff Kit
 
@@ -1490,6 +1793,7 @@ You remove ambiguity between Figma and code. Developers can inspect pixels in De
 2. **Per screen, document:**
    - Layout structure as nested stacks (outer → inner), with token names for gaps/padding.
    - Responsive rules: what changes at each breakpoint (columns, stacking order, hidden elements, font sizes), and fluid behavior between breakpoints (max-width containers, clamp() type).
+     **Fluid type from two Figma frames:** given size A at viewport a and size B at viewport b, slope = (B − A) / (b − a), intercept = A − slope × a, CSS = \`clamp(A, intercept + slope×100vw, B)\` (sizes in rem = px / 16). Example: H1 36 px @ 390 → 56 px @ 1440: slope 0.019048, intercept 28.57 px → \`font-size: clamp(2.25rem, 1.7857rem + 1.9048vw, 3.5rem)\`. Keep a rem term in the middle value so browser zoom still scales text (WCAG 1.4.4).
    - States: hover, focus-visible, active, disabled, loading, empty, error, success; for data: 0/1/many, long text, missing images.
    - Interactions & motion: trigger, duration/easing tokens, what animates (prefer opacity/transform), reduced-motion fallback.
    - Content: source of each string (CMS, i18n keys), max lengths, truncation.
@@ -1497,6 +1801,20 @@ You remove ambiguity between Figma and code. Developers can inspect pixels in De
    - Accessibility notes: heading levels, landmarks, focus order, labels, live regions.
 3. **Write acceptance criteria** per screen (testable statements).
 4. **Design QA (when comparing):** check layout spacing against tokens (±0 px for tokens; flag any non-token values), typography (size/weight/line-height), colors, states, responsive at each breakpoint, and content edge cases. Classify differences: **Blocker** (wrong behavior, a11y failure, broken layout), **Major** (visible deviation), **Minor** (≤ 2 px misalignment, subtle color). Use \`templates/handoff-checklist.md\`.
+
+## Example
+Input: "Translate this Figma card to Tailwind: vertical auto layout, padding 24, gap 16, fill width, radius 12, image 16:9 on top, title 2 lines max, footer row with price left and button right."
+\`\`\`
+<article class="flex flex-col gap-4 p-6 w-full rounded-xl bg-bg-default border border-border-default">
+  <img class="aspect-video w-full rounded-lg object-cover" src="…" alt="…" width="640" height="360">
+  <h3 class="text-lg font-semibold line-clamp-2">…</h3>
+  <div class="flex items-center justify-between gap-4">
+    <span class="text-xl font-bold">€29</span>
+    <Button size="sm">Add to cart</Button>   <!-- existing component: reuse, don't rebuild -->
+  </div>
+</article>
+\`\`\`
+Mapping notes: padding 24 = \`p-6\` and gap 16 = \`gap-4\` only if the spacing tokens are 4-px based — otherwise map to the token utilities; "Fill container" → \`w-full\` (cross axis); radius 12 → \`rounded-xl\` only if the radius token says 12; width/height attributes on the image reserve space (no layout shift). Flag the price: not a text style in Figma → exception to confirm.
 
 ## Output format
 \`\`\`
@@ -1527,7 +1845,9 @@ Acceptance criteria:
 - Treating 1-2 px differences as blockers while missing a broken focus state.
 `,
     files: [
-      { path: "templates/handoff-checklist.md", content: `# Handoff & design QA checklist — {feature}
+      {
+        path: "templates/handoff-checklist.md",
+        content: `# Handoff & design QA checklist — {feature}
 
 ## Before handoff (designer)
 - [ ] Frames named \`{Screen} / {Breakpoint}\` and marked Ready for dev
@@ -1559,7 +1879,8 @@ Severity: Blocker = broken behavior, a11y failure, layout breaks · Major = visi
 - [ ] Zoom 200% and text-only zoom
 - [ ] Dark mode (if supported)
 - [ ] Long content and translations (+30% text length)
-` },
+`,
+      },
     ],
   },
   {
@@ -1568,12 +1889,12 @@ Severity: Blocker = broken behavior, a11y failure, layout breaks · Major = visi
     category: "figma-design",
     tagline: "Section-by-section landing page structure, copy hierarchy and Figma layout specs built on conversion principles.",
     description: "Designs landing page structure and layout for SaaS, apps, products and services: picks the right page archetype, orders sections by the visitor's questions, writes the copy hierarchy (headline, subhead, CTA, proof), and specifies the Figma layout (12-column grid, auto layout, spacing and type scale, responsive behavior) plus an A/B testing plan. Use when the user asks to design or restructure a landing page, a homepage hero, a pricing page layout, wants a wireframe for a launch page, or asks why their landing page doesn't convert.",
-    tools: ["Figma", "Framer", "Webflow", "Google Analytics", "Hotjar"],
-    tags: ["landing page", "conversion", "web design", "copywriting", "layout", "figma"],
+    tools: ["Figma","Framer","Webflow","Google Analytics","Hotjar","Python"],
+    tags: ["landing page","conversion","web design","copywriting","layout","figma"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Section map ordered by visitor questions with purpose per section", "Copy hierarchy: 3 headline options, subhead, CTAs, proof placement", "Figma layout spec: grid, spacing, type scale, auto layout structure, breakpoints", "Conversion review of an existing page and an A/B test backlog"],
-    examplePrompts: ["Design the landing page structure for our AI note-taking app launch", "Our SaaS homepage converts badly, here's a screenshot, restructure it", "Create the Figma layout spec for a one-page site for my design studio"],
+    compatibility: ["claude-ai","claude-api","claude-code","agent-sdk"],
+    outcomes: ["Section map ordered by visitor questions with purpose per section","Copy hierarchy: 3 headline options, subhead, CTAs, proof placement","Figma layout spec: grid, spacing, type scale, auto layout structure, breakpoints","Conversion review of an existing page and an A/B test backlog","A/B test duration table computed from baseline conversion and traffic"],
+    examplePrompts: ["Design the landing page structure for our AI note-taking app launch","Our SaaS homepage converts badly, here's a screenshot, restructure it","Create the Figma layout spec for a one-page site for my design studio"],
     publishedAt: "2026-10-27",
     body: `# High-Converting Landing Page Designer
 
@@ -1620,11 +1941,19 @@ Cut sections that don't answer a question your audience asks; warm traffic pages
 
 ## Workflow
 1. Clarify goal, audience awareness, and proof inventory.
-2. Produce the section map (purpose, key message, content, visual, CTA per section).
+2. Produce the section map (purpose, key message, content, visual, CTA per section) using \`templates/section-map.md\`. Match length to awareness: problem-unaware/cold traffic needs sections 1–8; product-aware/warm traffic (brand search, referrals, retargeting) usually needs hero, proof, pricing, FAQ, final CTA — every extra section is another chance to leave.
+   **Objection mining:** list the top 5 objections from sales calls, support tickets, reviews (yours and competitors') before writing; each must be answered in a named section next to proof. Copy written without this list answers questions nobody asked.
 3. Write copy hierarchy for hero and section headers (3 hero options).
 4. Produce the Figma layout spec + ASCII wireframe for desktop and mobile.
 5. For redesigns: audit current page against the section order and the checklist; list issues with severity.
-6. Propose an A/B test backlog: hypothesis, change, primary metric, and note the traffic needed (low-traffic sites should make bigger, bolder changes and use longer tests or qualitative testing instead).
+6. Propose an A/B test backlog: hypothesis, change, primary metric, and the traffic needed. Compute it, don't guess: \`python scripts/ab_sample_size.py --baseline 0.032 --mde 0.1,0.15,0.25,0.5 --weekly-visitors 6000\` prints visitors per arm and whole weeks needed for each detectable lift (two-proportion formula, alpha 0.05 two-sided, power 0.8, Bonferroni for >2 arms). If only lifts of 25%+ are detectable in ≤ 4 weeks, recommend bold changes (new hero angle, offer, page length) over button colours, or qualitative methods (5-second test, interviews, recordings). Prioritise with ICE but cap Confidence at 5/10 for any idea without user evidence.
+7. **5-second test before launch:** show the hero to 5+ people from the audience for 5 s; they should be able to say what it is, who it's for and what to click. Fix the hero until they can.
+
+## Example
+Input: "Landing page for our AI note-taking app launch; paid LinkedIn traffic to start; goal = free trial; ~6,000 visitors/week expected; current waitlist page converts 3.2%."
+- Traffic is cold → full 8-section argument; hero options: A) outcome "Meeting notes that write themselves — and assign the follow-ups", B) pain "Stop rewatching recordings to find what was decided", C) identity "The note-taker for teams that live in Zoom".
+- Objections mined from the waitlist survey: privacy of recordings → FAQ + security section near pricing; "another bot in my meetings" → how-it-works shows the no-bot mode (only if it exists).
+- Test math: \`ab_sample_size.py --baseline 0.032 --weekly-visitors 6000\` → a 25% lift needs ~8.5k visitors per arm (3 weeks); a 10% lift needs 17 weeks → first test is hero angle A vs B, not CTA colour.
 
 ## Output format
 \`\`\`
@@ -1633,8 +1962,9 @@ Goal: Start free trial | Traffic: cold paid social | Archetype: long-form SaaS
 Hero options: A) ... B) ... C) ...
 Figma spec: frames, grid, spacing, type, auto layout tree
 Wireframe (desktop + mobile)
-Test backlog: ...
+Test backlog: | hypothesis | change | metric | baseline | MDE | weeks needed |
 \`\`\`
+Use \`templates/section-map.md\` for the deliverable skeleton and \`scripts/ab_sample_size.py\` for every test-duration claim.
 
 ## Quality checklist
 - [ ] One primary conversion goal; one primary CTA label.
@@ -1651,6 +1981,121 @@ Test backlog: ...
 - Fake scarcity or countdown timers — manipulative and erodes trust; may breach consumer-protection rules.
 - Carousels for key messages (most visitors only see the first slide).
 `,
+    files: [
+      {
+        path: "scripts/ab_sample_size.py",
+        content: `#!/usr/bin/env python3
+"""How much traffic does a landing-page A/B test need? Two-proportion sample size + duration.
+
+Usage:
+  python ab_sample_size.py --baseline 0.032 --mde 0.15 --weekly-visitors 6000
+  python ab_sample_size.py --baseline 0.032 --mde 0.10,0.15,0.25,0.5 --weekly-visitors 6000 --variants 3
+
+--baseline         current conversion rate of the page (0.032 = 3.2%)
+--mde              minimum detectable effect, RELATIVE (0.15 = detect a lift from 3.2% to 3.68%);
+                   comma-separate several values to see the trade-off table
+--weekly-visitors  visitors entering the test per week (all variants combined)
+--variants         arms including control (default 2); each extra arm needs the same n
+--alpha / --power  defaults 0.05 two-sided and 0.80 (common conventions, not laws)
+
+Formula: n per arm = (z_{1-a/2} * sqrt(2 p_bar (1 - p_bar)) + z_{power} * sqrt(p1(1-p1) + p2(1-p2)))^2 / (p2 - p1)^2
+with a Bonferroni-adjusted alpha when comparing several variants to control.
+Duration is rounded UP to whole weeks so weekday/weekend cycles are balanced.
+Standard library only.
+"""
+import argparse
+import math
+from statistics import NormalDist
+
+
+def n_per_arm(p1, rel_mde, alpha, power, comparisons=1):
+    p2 = p1 * (1 + rel_mde)
+    if not 0 < p1 < 1 or not 0 < p2 < 1:
+        raise ValueError("baseline and baseline*(1+mde) must be between 0 and 1")
+    a = alpha / comparisons
+    z_a, z_b = NormalDist().inv_cdf(1 - a / 2), NormalDist().inv_cdf(power)
+    pbar = (p1 + p2) / 2
+    num = (z_a * math.sqrt(2 * pbar * (1 - pbar)) + z_b * math.sqrt(p1 * (1 - p1) + p2 * (1 - p2))) ** 2
+    return math.ceil(num / (p2 - p1) ** 2), p2
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--baseline", type=float, required=True)
+    ap.add_argument("--mde", default="0.1,0.2,0.3")
+    ap.add_argument("--weekly-visitors", type=float, default=0)
+    ap.add_argument("--variants", type=int, default=2)
+    ap.add_argument("--alpha", type=float, default=0.05)
+    ap.add_argument("--power", type=float, default=0.8)
+    a = ap.parse_args()
+    comps = max(1, a.variants - 1)
+    print(f"Baseline {a.baseline:.2%}, {a.variants} arms, alpha {a.alpha} two-sided"
+          f"{' (Bonferroni /' + str(comps) + ')' if comps > 1 else ''}, power {a.power}\\n")
+    print("| Relative MDE | Detects | Visitors per arm | Total visitors | Weeks |")
+    print("|---|---|---|---|---|")
+    verdicts = []
+    for m in [float(x) for x in a.mde.split(",") if x.strip()]:
+        n, p2 = n_per_arm(a.baseline, m, a.alpha, a.power, comps)
+        total = n * a.variants
+        weeks = math.ceil(total / a.weekly_visitors) if a.weekly_visitors else None
+        print(f"| {m:.0%} | {a.baseline:.2%} -> {p2:.2%} | {n:,} | {total:,} | {weeks if weeks else '-'} |")
+        verdicts.append((m, weeks))
+    if a.weekly_visitors:
+        ok = [m for m, w in verdicts if w and w <= 4]
+        print()
+        if ok:
+            print(f"Testable within 4 weeks: effects of {min(ok):.0%} relative or larger. Run full weeks; "
+                  "do not stop early when the dashboard first shows significance.")
+        else:
+            print("No listed effect is detectable within 4 weeks: make a bigger, bolder change, test a "
+                  "higher-traffic page or step (e.g. CTA click instead of purchase), or use qualitative "
+                  "methods (5-second tests, user interviews, session recordings) instead of an A/B test.")
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/section-map.md",
+        content: `# Landing page section map — [Product] / [Page]
+
+Goal (one): ______  · Primary CTA label (same everywhere): "______"
+Traffic: cold / warm / mixed — source: ______ · Awareness: problem-unaware / problem-aware / solution-aware / product-aware
+Proof inventory (real only): logos __ · named testimonials __ · numbers __ · reviews __ · badges actually held __
+
+## Section map
+| # | Section | Visitor question | Key message (1 line) | Content & proof | Visual | CTA | Keep for warm traffic? |
+|---|---|---|---|---|---|---|---|
+| 1 | Hero | What is it, is it for me? | | | | primary + secondary | yes |
+| 2 | Social proof | Who else uses it? | | | | — | yes |
+| 3 | Problem | Why do I need it? | | | | — | cold only |
+| 4 | How it works | How does it work? | | | | — | yes |
+| 5 | Use cases / testimonials | Will it work for me? | | | | soft | yes |
+| 6 | Pricing / risk reversal | What does it cost, what's the catch? | | | | primary | yes |
+| 7 | FAQ | What if…? | | | | — | yes |
+| 8 | Final CTA | OK, let's go | | | | primary | yes |
+
+## Hero copy options
+| | Angle | Headline | Subhead (≤ 25 words) | CTA | Friction reducer (only if true) |
+|---|---|---|---|---|---|
+| A | Outcome | | | | |
+| B | Pain | | | | |
+| C | Identity | | | | |
+
+## 5-second test (run before launch with 5+ people from the audience)
+Show the hero for 5 s, hide it, ask: 1) What does this product do? 2) Who is it for? 3) What would you click? — Pass = most answers match the key message.
+
+## Objection → answer placement
+| Objection (from sales calls, reviews, support) | Answer | Section | Proof attached |
+|---|---|---|---|
+
+## Test backlog
+| # | Hypothesis | Change | Primary metric | Baseline | MDE | Weeks needed (ab_sample_size.py) | Priority |
+|---|---|---|---|---|---|---|---|
+`,
+      },
+    ],
   },
   {
     slug: "icon-system-guidelines",
@@ -1658,12 +2103,12 @@ Test backlog: ...
     category: "figma-design",
     tagline: "Define a consistent icon family in Figma and lint every exported SVG before it ships.",
     description: "Creates icon system guidelines and enforces them: grid and keyline shapes, live area and padding, stroke width and caps, corner radius, optical sizing at 16, 20 and 24 px, metaphors and naming, Figma component setup, SVG export and SVGO optimization, plus a Python linter that checks viewBox, currentColor, stroke consistency, forbidden elements and editor cruft. Use when the user asks to design an icon set, create icon guidelines, prepare icons for developers, optimize SVG icons, or check an icon library for consistency.",
-    tools: ["Figma", "SVGO", "Python", "Lucide", "Material Symbols"],
-    tags: ["icons", "svg", "icon design", "design system", "svgo", "figma components"],
+    tools: ["Figma","SVGO","Python","Lucide","Material Symbols"],
+    tags: ["icons","svg","icon design","design system","svgo","figma components"],
     level: "intermediate",
-    compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Icon guidelines: grid, keylines, stroke, corners, metaphors, naming", "Figma component structure for the icon library", "SVGO config and export settings for production SVGs", "Lint report for every icon with errors and warnings"],
-    examplePrompts: ["Write icon guidelines for our product so all 200 icons look like one family", "Check these exported SVG icons before we publish the icon package", "We mix Material and custom icons, how do we make them consistent?"],
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Icon guidelines: grid, keylines, stroke, corners, metaphors, naming","Figma component structure for the icon library","SVGO v4 config that keeps viewBox and file-prefixes ids (no dangling clip-path references)","Lint report for every icon with errors and warnings"],
+    examplePrompts: ["Write icon guidelines for our product so all 200 icons look like one family","Check these exported SVG icons before we publish the icon package","We mix Material and custom icons, how do we make them consistent?"],
     publishedAt: "2026-11-17",
     body: `# Icon System Designer & SVG Linter
 
@@ -1703,14 +2148,22 @@ You make icon sets feel like one family and ship clean SVGs. Consistency comes f
 ## Workflow
 1. Write the guidelines (sections above) tailored to the style and base size.
 2. Audit the requested icon list: metaphors, naming, duplicates.
-3. After export, optimize with SVGO using \`templates/svgo.config.mjs\` (\`npx svgo -f icons/ --config svgo.config.mjs\`). The config keeps \`viewBox\`, strips width/height, converts colors to \`currentColor\`, removes ids/classes and editor metadata, and limits precision.
+3. After export, optimize with SVGO v4 using \`templates/svgo.config.mjs\` (\`npx svgo -f icons/ -o dist/icons/ --config svgo.config.mjs\`). The config keeps \`viewBox\`, strips width/height, converts colors to \`currentColor\`, removes classes, \`data-*\` and editor metadata, limits precision, and **prefixes ids with the file name** instead of deleting them. Deleting ids is a classic trap: Figma exports a frame \`<clipPath id="clip0_…">\` referenced by \`clip-path="url(#clip0_…)"\`; strip the id and the reference dangles (renderers may then drop the shape), keep generic ids and two inlined icons fight over \`#a\`. Better still, turn off "Clip content" on icon frames so no clipPath is exported.
 4. Lint (Claude Code):
    \`\`\`bash
    python scripts/svg_icon_lint.py icons/ --size 24 --stroke 2 --style outline --json lint.json
    \`\`\`
-   Errors: wrong viewBox/size, hard-coded colors, stroke width mismatch, forbidden elements (\`<text>\`, \`<image>\`, \`<style>\`, \`<script>\`), inline styles, non-kebab file names. Warnings: ids, classes, editor namespaces, > 2 decimals, missing round caps/joins, file > 2 KB.
+   Errors: wrong viewBox/size, hard-coded colors, stroke width mismatch (stroke is resolved through parent \`<g>\` elements), filled-style icons with strokes, forbidden elements (\`<text>\`, \`<image>\`, \`<style>\`, \`<script>\`), inline styles, non-kebab file names, **dangling \`url(#id)\`/\`href="#id"\` references**. Warnings: frame \`<clipPath>\` and \`transform\` artifacts from Figma, unused or non-prefixed ids, classes, editor namespaces, > 2 decimals, missing round caps/joins, file > 2 KB. Colours inside \`<clipPath>\` are ignored and black/white inside \`<mask>\` are allowed, so the linter does not cry wolf on legitimate masks. Exit code 1 on any error, so it can gate a CI job.
 5. Fix in Figma (source of truth), re-export, re-lint until 0 errors.
 6. Package: SVGR for React (\`npx @svgr/cli --icon --typescript -d src/icons icons/\`), or sprite. Each component should accept \`size\`, \`strokeWidth\` and \`aria-label\` props.
+
+## Example
+Input: "Check these 40 exported icons before we publish; our system is 24 px, 2 px stroke, outline."
+\`\`\`bash
+npx svgo -f exported/ -o dist/icons/ --config templates/svgo.config.mjs
+python scripts/svg_icon_lint.py dist/icons/ --size 24 --stroke 2 --style outline --json lint.json
+\`\`\`
+Typical findings and fixes: \`Bad_Icon.svg\` not kebab-case → rename \`bad-icon.svg\`; \`stroke="#1E1E1E"\` → SVGO's convertColors fixes it, but find out why the source had a hex (detached instance?); \`stroke-width 1.5\` → redraw in Figma at 2 px, don't patch the SVG; \`<clipPath> present\` → uncheck Clip content on the frame and re-export. Report: "40 icons, 3 errors in 2 files, 9 warnings — blocking: stroke width on \`filter.svg\`, dangling clip reference on \`map-pin.svg\`."
 
 ## Output format
 - Guidelines document (sections 1–9), with a spec table: base size, live area, stroke, caps/joins, corner radius, keylines.
@@ -1728,26 +2181,39 @@ You make icon sets feel like one family and ship clean SVGs. Consistency comes f
 - Mixing libraries with different stroke widths (1.5 vs 2) on the same screen.
 - Scaling 24 px icons down to 12 px for dense tables — blurry and too thin.
 - SVGO removing \`viewBox\` (older default) — icons stop scaling; the provided config guards against it.
+- \`removeAttrs: ["id"]\` in an SVGO config — leaves dangling \`url(#…)\` references from Figma clip paths.
 - Icons containing text or numerals that need translation.
 `,
     files: [
-      { path: "templates/svgo.config.mjs", content: `// SVGO config for UI icons. Usage: npx svgo -f icons/ -o dist/icons/ --config svgo.config.mjs
+      {
+        path: "templates/svgo.config.mjs",
+        content: `// SVGO config for single-colour UI icons.
+// Usage: npx svgo -f icons/ -o dist/icons/ --config svgo.config.mjs
 // Written for SVGO v4 (removeViewBox is no longer part of preset-default there).
 // On SVGO v3 add \`params: { overrides: { removeViewBox: false } }\` to preset-default,
 // otherwise SVGO v3 strips viewBox and icons stop scaling.
+//
+// Do NOT add "id" to removeAttrs: Figma exports reference ids (clip-path="url(#clip0)"),
+// and deleting the id leaves a dangling reference that some renderers treat as an error.
+// preset-default's cleanupIds minifies ids; prefixIds makes them unique per file so icons
+// inlined on the same page never collide.
 export default {
   multipass: true,
   floatPrecision: 2,
   plugins: [
     "preset-default",
     "removeDimensions", // drop width/height, keep viewBox so CSS controls size
-    { name: "convertColors", params: { currentColor: true } }, // every color -> currentColor (single-color icons only!)
-    { name: "removeAttrs", params: { attrs: ["id", "class", "data-name", "data-.*"] } },
+    { name: "convertColors", params: { currentColor: true } }, // every colour -> currentColor (single-colour icons only!)
+    { name: "removeAttrs", params: { attrs: ["class", "data-.*"] } },
+    "prefixIds", // prefix = file name, e.g. "arrow-left__a"
     "sortAttrs",
   ],
 };
-` },
-      { path: "scripts/svg_icon_lint.py", content: `#!/usr/bin/env python3
+`,
+      },
+      {
+        path: "scripts/svg_icon_lint.py",
+        content: `#!/usr/bin/env python3
 """Lint a folder of SVG icons against icon-system rules before publishing.
 
 Usage:
@@ -1763,6 +2229,10 @@ Checks per file:
   - forbidden elements: <image>, <text>, <foreignObject>, <style>, <script>; inline style="..." attributes
   - leftover editor cruft: ids, class names, data-*, sodipodi/inkscape/figma namespaces
   - coordinate precision > 2 decimals (bloat), file size > 2 KB (warn)
+  - Figma export artifacts: frame <clipPath>, transform attributes (warn)
+  - dangling url(#id) / href="#id" references (error)
+Colours inside <clipPath> are ignored; black/white inside <mask> are allowed. stroke is
+resolved through parent <g> elements.
 Exit code 1 if any error. Standard library only.
 """
 import argparse
@@ -1810,27 +2280,60 @@ def lint(path: Path, size: int, stroke: float, style: str):
         if v and v.replace("px", "") not in (str(size), "1em", "100%"):
             errors.append(f"{dim}='{v}' does not match {size}")
     strokes_seen = set()
+    parent = {c: p for p in root.iter() for c in p}
+
+    def inherited(el, attr, default="none"):
+        while el is not None:
+            if el.get(attr):
+                return el.get(attr)
+            el = parent.get(el)
+        return default
+
+    def inside(el, names):
+        el = parent.get(el)
+        while el is not None:
+            if local(el.tag) in names:
+                return True
+            el = parent.get(el)
+        return False
+
     for el in root.iter():
         name = local(el.tag)
+        if name == "clipPath":
+            warnings.append("<clipPath> present - usually a Figma frame-clip export artifact; remove it "
+                            "(uncheck 'Clip content' on the icon frame) unless the icon really needs it")
+        if el.get("transform") and name != "svg":
+            warnings.append(f"<{name}> transform='{el.get('transform')[:30]}' - flatten transforms into path data")
         if name in FORBIDDEN:
             errors.append(f"forbidden element <{name}>")
         if el.get("style"):
             errors.append(f"<{name}> has inline style='{el.get('style')[:40]}' - use attributes")
-        if el is not root and el.get("id"):
-            warnings.append(f"<{name}> id='{el.get('id')}' - ids collide when icons are inlined together")
         if el.get("class"):
             warnings.append(f"<{name}> class='{el.get('class')}' - editor leftovers")
         for attr in COLOR_ATTRS:
             val = el.get(attr)
+            if inside(el, {"clipPath"}) or (inside(el, {"mask"}) and val and val.lower() in ("white", "black", "#fff", "#000", "#ffffff", "#000000")):
+                continue  # clip geometry colour is ignored; black/white are meaningful inside masks
             if val and val.strip().lower() not in OK_COLORS and not val.startswith("url("):
                 errors.append(f"<{name}> {attr}='{val}' - use currentColor")
         sw = el.get("stroke-width")
         if sw:
             strokes_seen.add(sw)
         if name in {"path", "circle", "rect", "line", "polyline", "polygon", "ellipse"}:
-            has_stroke = (el.get("stroke") or root.get("stroke") or "none").lower() != "none"
+            if inside(el, {"clipPath", "mask", "defs"}):
+                continue
+            has_stroke = inherited(el, "stroke").lower() != "none"
             if style == "filled" and has_stroke:
                 errors.append(f"<{name}> has a stroke but style is 'filled'")
+    ids = {el.get("id") for el in root.iter() if el.get("id")}
+    refs = set(re.findall(r"url\\(#([^)]+)\\)", raw)) | set(re.findall(r'href="#([^"]+)"', raw))
+    for ref in sorted(refs - ids):
+        errors.append(f"dangling reference #{ref} - the element it points to was removed (check your SVGO config)")
+    for i in sorted(ids - refs):
+        warnings.append(f"unused id='{i}' - editor leftover")
+    for i in sorted(ids & refs):
+        if "__" not in i:
+            warnings.append(f"id='{i}' is not file-prefixed - collides when several icons are inlined (SVGO prefixIds)")
     if style == "outline":
         root_sw = root.get("stroke-width")
         widths = strokes_seen | ({root_sw} if root_sw else set())
@@ -1882,7 +2385,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-` },
+`,
+      },
     ],
   },
   {
@@ -1891,12 +2395,12 @@ if __name__ == "__main__":
     category: "figma-design",
     tagline: "Collections, modes, aliases and scopes set up right: light/dark, multi-brand and density themes in Figma.",
     description: "Architects Figma variables for theming: collection structure (primitives, semantic, component), modes for light and dark, brands or density, aliasing, scopes that keep pickers clean, code syntax for Dev Mode, migration from color styles, and plan limits. Includes an idempotent Plugin API script that creates a Primitives and Semantic (Light/Dark) variable system. Use when the user asks to set up Figma variables, build dark mode in Figma, create multi-brand themes, migrate styles to variables, or clean up a messy variables panel.",
-    tools: ["Figma", "Figma Variables", "Figma Plugin API", "TypeScript"],
-    tags: ["figma variables", "theming", "dark mode", "design system", "multi-brand", "design tokens"],
+    tools: ["Figma","Figma Variables","Figma Plugin API","TypeScript"],
+    tags: ["figma variables","theming","dark mode","design system","multi-brand","design tokens"],
     level: "advanced",
-    compatibility: ["claude-code", "claude-ai", "claude-api", "agent-sdk"],
-    outcomes: ["Variable collection and mode architecture with naming rules", "Scope and code-syntax settings so designers pick the right variables", "Idempotent plugin script that creates the variable system", "Migration plan from color/text styles to variables"],
-    examplePrompts: ["Set up Figma variables for light and dark mode for our design system", "We have 3 brands sharing components, how should our Figma variable collections work?", "Migrate our 140 color styles to variables without breaking files"],
+    compatibility: ["claude-code","claude-ai","claude-api","agent-sdk"],
+    outcomes: ["Variable collection and mode architecture with naming rules","Scope and code-syntax settings so designers pick the right variables","Idempotent plugin script that creates the variable system","Migration plan from color/text styles to variables"],
+    examplePrompts: ["Set up Figma variables for light and dark mode for our design system","We have 3 brands sharing components, how should our Figma variable collections work?","Migrate our 140 color styles to variables without breaking files"],
     publishedAt: "2026-12-08",
     body: `# Figma Variables & Theming Architect
 
@@ -1919,8 +2423,10 @@ You set up Figma variables so themes switch with one click, designers only see t
 2. **Semantic collection** — purpose names with modes per theme axis: \`bg/default\`, \`text/muted\`, \`border/focus\`, \`action/primary\`. Values are **aliases** to primitives. Scopes narrow each variable to where it belongs: \`bg/*\` → Frame fill + Shape fill; \`text/*\` → Text fill; \`border/*\` → Stroke; spacing → Gap + Width/Height; radius → Corner radius.
 3. **Multiple axes:** one collection per independent axis. Example: \`Brand\` (Acme, Globex) for brand primitives selection, \`Theme\` (Light, Dark) for semantic color. Modes in different collections combine (a frame can be Globex + Dark). Don't multiply axes into one collection (Acme-Light, Acme-Dark, Globex-Light…) — it explodes maintenance.
 4. **Component collection** (optional) — only for components needing independent theming (\`button/primary/bg\`), aliasing semantic variables.
-5. **Naming:** slash groups become folders (\`text/muted\`). Mirror code tokens: \`text/muted\` ↔ \`--text-muted\`. Set **code syntax** (Web/iOS/Android) on each variable so Dev Mode shows \`var(--text-muted)\`.
-6. **Number/string/boolean variables** for spacing, radii, type sizes, copy variants and visibility toggles (prototyping).
+5. **Naming:** slash groups become folders (\`text/muted\`). Mirror code tokens exactly: the bundled script sets Web code syntax to \`var(--color-text-muted)\` for semantic colours and \`var(--color-blue-600)\` / \`var(--space-4)\` for primitives — the same names the DTCG → CSS pipeline produces — so Dev Mode output can be pasted into code. Set iOS/Android syntax too if those platforms consume tokens.
+6. **Alias depth ≤ 2:** component → semantic → primitive, never longer. Deep chains make "where does this blue come from?" unanswerable in the Variables panel and break silently when a middle variable is deleted.
+7. **Mode names = code theme names:** call modes exactly what the code uses (\`Light\`/\`Dark\` ↔ \`data-theme="light|dark"\`), so an exported JSON maps 1:1 without a translation table.
+8. **Number/string/boolean variables** for spacing, radii, type sizes, copy variants and visibility toggles (prototyping).
 
 ## Workflow
 1. **Audit** existing styles/variables: list, cluster duplicates, map each to a primitive and (if used semantically) a semantic name.
@@ -1933,6 +2439,10 @@ You set up Figma variables so themes switch with one click, designers only see t
 6. **Migrate styles** safely: create variables first, then update styles to reference variables (styles can use variables), so existing instances keep working; later replace style usage with variables directly; deprecate old styles with a prefix (e.g. \`⚠ deprecated/\`) before deleting; publish library updates with notes.
 7. **Sync with code:** export variables (REST API on eligible plans, a plugin, or Tokens Studio) to DTCG JSON → build CSS variables. Pick one source of truth and document the direction.
 
+## Example
+Input: "3 brands (Acme, Globex, Initech) share one component library; each needs light and dark."
+Design: \`Primitives\` (1 mode, all brand ramps, scopes empty) → \`Brand\` collection (modes Acme / Globex / Initech; \`brand/primary/500\` etc. aliasing each brand's ramp) → \`Theme\` collection (modes Light / Dark; \`action/primary\` aliases \`brand/primary/600\` in Light and \`brand/primary/400\` in Dark). 3 + 2 = 5 modes to maintain instead of 6 combined modes, and adding a 4th brand is one new mode, not two. Check the plan allows 3 modes in one collection before committing. Script config: extend \`PRIMITIVES\`, add a \`Brand\` pass mirroring the Semantic loop, run as a development plugin, then set Brand + Theme modes on the top-level frame to preview each combination.
+
 ## Output format
 \`\`\`
 Collections
@@ -1942,7 +2452,7 @@ Collections
 
 Semantic variables
 | Variable | Light | Dark | Scope | Code syntax |
-| text/muted | gray/600 | gray/400 | Text fill | var(--text-muted) |
+| text/muted | gray/600 | gray/400 | Text fill | var(--color-text-muted) |
 
 Migration steps + script config
 \`\`\`
@@ -1963,7 +2473,9 @@ Migration steps + script config
 - Designing for modes the user's plan can't create.
 `,
     files: [
-      { path: "scripts/create-variables.ts", content: `// Create (or update) a two-tier Figma variable system: Primitives (1 mode) + Semantic (Light/Dark),
+      {
+        path: "scripts/create-variables.ts",
+        content: `// Create (or update) a two-tier Figma variable system: Primitives (1 mode) + Semantic (Light/Dark),
 // with aliases, scopes and Web code syntax. Run as a development plugin: set "main" in manifest.json
 // to the compiled file (dist/create-variables.js) and Plugins > Development > your plugin.
 // Idempotent: re-running updates values instead of duplicating variables.
@@ -2047,13 +2559,14 @@ async function main(): Promise<void> {
     v.setValueForMode(light, figma.variables.createVariableAlias(primVars[l]));
     v.setValueForMode(dark, figma.variables.createVariableAlias(primVars[d]));
     v.scopes = scopes;
-    v.setVariableCodeSyntax("WEB", cssName(name));
+    v.setVariableCodeSyntax("WEB", cssName(\`color/\${name}\`)); // var(--color-bg-default), same as the DTCG/CSS export
   }
   figma.closePlugin(\`Variables ready: \${Object.keys(PRIMITIVES).length + Object.keys(SPACING).length} primitives, \${Object.keys(SEMANTIC).length} semantic (Light/Dark)\`);
 }
 
 main().catch((err) => figma.closePlugin(\`Error: \${err instanceof Error ? err.message : String(err)}\`));
-` },
+`,
+      },
     ],
   },
 ];

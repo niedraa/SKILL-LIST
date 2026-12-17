@@ -10,7 +10,7 @@ import { useOwned } from "@/lib/client-data";
 import { startCheckout } from "@/app/actions/checkout";
 import type { SkillSummary } from "@/lib/skill-types";
 import { catNo } from "@/lib/format";
-import { SkillCover } from "@/components/skill-cover";
+import { SkillArt } from "@/components/skill-art";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { formatPrice, PRICE_CENTS, PRICE_LABEL } from "@/lib/config";
@@ -77,7 +77,7 @@ export function CartView() {
         <ul className="divide-y divide-border border-y border-fg" data-testid="cart-items">
           {items.map((s) => (
             <li key={s.slug} className="flex items-baseline gap-4 py-3">
-              <span className="w-16 shrink-0 self-center border border-border"><SkillCover slug={s.slug} category={s.category} /></span>
+              <span className="w-16 shrink-0 self-center border border-border"><SkillArt slug={s.slug} category={s.category} tools={s.tools} title={s.title} size="thumb" /></span>
               <span className="w-12 shrink-0 font-mono text-[10.5px] text-muted">{catNo(s.no)}</span>
               <div className="min-w-0 flex-1">
                 <Link href={`/skills/${s.slug}`} className="text-[15px] font-medium tracking-tight hover:underline hover:underline-offset-4">

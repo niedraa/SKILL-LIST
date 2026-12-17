@@ -3,7 +3,7 @@ import Link from "next/link";
 import { categories } from "@/content/categories";
 import { categoryCounts, getOfficialSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
-import { SkillCover } from "@/components/skill-cover";
+import { SkillArt } from "@/components/skill-art";
 import { categoryCode } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -18,14 +18,14 @@ export default async function CategoriesPage() {
   return (
     <div className="container-page">
       <PageHeader eyebrow="Index" title={<>18 crafts, one catalogue. <span className="text-muted">Pick a discipline.</span></>} description="Each craft has its own plate family — rings for search, wireframes for 3D, rules of text for writing. Every skill is written by a specialist and tested on real tasks." />
-      <div className="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c, i) => {
           const list = skills.filter((s) => s.category === c.slug);
           const lead = list.find((s) => s.featured) ?? list[0];
           return (
-            <Link key={c.slug} href={`/categories/${c.slug}`} className="group flex flex-col bg-bg-elev">
+            <Link key={c.slug} href={`/categories/${c.slug}`} className="group lift reveal flex flex-col border border-border bg-bg-elev" style={{ ["--i" as string]: i % 3 }}>
               <div className="relative overflow-hidden border-b border-border">
-                {lead && <SkillCover slug={lead.slug} category={c.slug} label={`${c.name} plate`} className="transition-transform duration-500 group-hover:scale-[1.03]" />}
+                {lead && <SkillArt slug={lead.slug} category={c.slug} className="transition-transform duration-500 group-hover:scale-[1.03]" tools={lead.tools} title={lead.title} />}
                 <span className="absolute left-2 top-2 bg-bg-elev px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em]">{categoryCode[c.slug]}</span>
               </div>
               <div className="flex flex-1 flex-col p-4">

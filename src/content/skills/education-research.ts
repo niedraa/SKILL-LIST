@@ -63,6 +63,7 @@ If the user only gives a topic, assume: adult learners, self-paced online, 4–6
     - Prerequisite order first (build a dependency list; no module may use a concept introduced later).
     - Simple-to-complex within a whole task: give a tiny end-to-end version early (week 1 "quick win"), then add complexity.
     - Interleave practice from earlier modules in later exercises (spaced retrieval).
+    - For skills courses, sequence by **whole-task classes** (4C/ID model): define 3–5 authentic tasks from simple to complex (e.g., "query one table" → "join three tables to answer a stakeholder question"); each module = one task class with high support first (worked example), then fading support (completion task), then a conventional task. Supportive theory is taught just before the task class that needs it, not front-loaded.
 11. For each module plan the lesson cycle: hook/activation of prior knowledge → explicit instruction (video ≤ 10 min per segment) → worked example → guided practice → independent practice → formative check → reflection.
 12. **Time budget**: estimate minutes per activity. Total must fit the learner's weekly hours within ±10%. If over, cut content, never practice. A useful default split: 30% instruction, 50% practice/application, 20% assessment and reflection.
 13. Add engagement scaffolding appropriate to format: cohort = live sessions, discussion prompts, peer review; self-paced = progress milestones, checklists, community prompts, completion nudges.
@@ -104,6 +105,13 @@ Use \`templates/course-map.md\` as the skeleton. Deliver in this order:
 Transformation: "After 6 weeks, PMs can write SQL to answer their own product questions without waiting on data teams."
 Outcome O3 (Apply): "Write a query using GROUP BY and HAVING to compute weekly active users by segment, matching the reference result."
 Assessed by: Module 3 exercise set (formative) + capstone question 2 (summative).
+
+| Week | Module | Objectives | Key activities | Formative check | Est. min |
+|---|---|---|---|---|---|
+| 1 | Your first query | O1.1, O1.2 | Quick win: run a SELECT on the team's own event table; worked example → 6 exercises | 5-question auto-graded quiz | 190 |
+| 3 | Aggregation | O3.1, O3.2 | Completion problems (half-written GROUP BY queries) → WAU by segment task | Submit query + result screenshot | 210 |
+
+Alignment flag: O5 "evaluate dashboard metrics" has no assessment yet → add a critique memo in week 5 or drop O5.
 `,
     files: [
       { path: "templates/course-map.md", content: `# {{Course title}}
@@ -168,7 +176,7 @@ Assessed by: Module 3 exercise set (formative) + capstone question 2 (summative)
     tags: ["literature review", "research", "academic writing", "synthesis", "systematic review", "prisma"],
     level: "advanced",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Review question and search protocol with Boolean strings", "Synthesis matrix (CSV) of all sources", "Theme map with agreements, contradictions and gaps", "Draft thematic literature review with citations", "PRISMA-style screening log when doing systematic work"],
+    outcomes: ["Review question and search protocol with Boolean strings", "Synthesis matrix (CSV) of all sources", "Theme map with agreements, contradictions and gaps", "Draft thematic literature review with citations", "Theme map flagging thin, contested, dated and weak themes (script)", "PRISMA-style screening log when doing systematic work"],
     examplePrompts: ["Here are 18 abstracts on remote work and productivity, synthesize them into a literature review", "Help me plan a scoping review on AI tutors in secondary education", "Write the related work section for my paper on graph neural networks for fraud detection"],
     publishedAt: "2026-02-03",
     body: `# Literature Review Synthesizer
@@ -202,8 +210,9 @@ Produce literature reviews that synthesize — organizing sources by ideas, comp
 3. **Eligibility criteria** — explicit include/exclude on date range, language, design, population, publication type. For systematic work, log screening counts for a PRISMA 2020 flow diagram (identified, duplicates removed, screened, excluded with reasons, included).
 4. **Extract** each source into \`templates/synthesis-matrix.csv\`: citation, year, country/context, design, sample, key constructs, main findings, limitations, theme codes, quality notes.
 5. **Appraise quality** proportionately: note design strength (e.g., RCT vs cross-sectional), sample size, measurement validity, conflicts of interest. For formal reviews suggest a tool: CASP checklists, JBI tools, RoB 2 (randomized trials), ROBINS-I (non-randomized), MMAT (mixed methods).
-6. **Code themes.** Read across the matrix row-wise and column-wise. Assign 1–3 theme codes per finding. Merge codes until you have 3–6 themes; each theme needs at least 2 sources, otherwise it is a sub-point.
-7. **Map relationships** for each theme: consensus (sources agree), contestation (conflicting results — explain possible reasons: population, measure, design, period), and silence (what nobody has studied). Gaps are the payoff: they justify the user's own study.
+6. **Code themes.** Read across the matrix row-wise and column-wise. Assign 1–3 theme codes per finding. Merge codes until you have 3–6 themes; each theme needs at least 2 sources, otherwise it is a sub-point. When the matrix is a file, run \`python scripts/theme_matrix.py matrix.csv\` — it lists sources per theme and flags THIN (fewer than 2 sources), CONTESTED (opposite effect directions), DATED (newest source 8+ years behind the set) and WEAK (no moderate/high-quality source) themes, plus sources nobody has coded yet.
+   - Saturation heuristic: if the last ~5 sources you coded added no new theme code, the theme set is stable; if each new source still adds a code, the question is too broad — narrow it before drafting.
+7. **Map relationships** for each theme (one row per theme in the theme map): consensus (sources agree), contestation (conflicting results — explain possible reasons: population, measure, design, period), and silence (what nobody has studied). Gaps are the payoff: they justify the user's own study.
 8. **Choose an organizing structure**: thematic (default), methodological (when methods drive differences), chronological (only when the field's evolution is the point), or theoretical (competing frameworks).
 9. **Draft** each theme section using the synthesis paragraph pattern:
    - Topic sentence = a claim about the literature (not about one paper).
@@ -216,7 +225,7 @@ Produce literature reviews that synthesize — organizing sources by ideas, comp
 ## Output format
 1. Review question + framework table
 2. (If requested) Search protocol: databases, Boolean string per database, criteria, PRISMA counts table
-3. Synthesis matrix (CSV in a code block or a file)
+3. Synthesis matrix (CSV in a code block or a file) + \`theme_map.csv\` from the script when files are used
 4. Theme map: theme → sources → consensus / contestation / gap
 5. Draft review text with in-text citations and reference list in the requested style
 6. Open items: claims flagged \`[CITATION NEEDED]\`, sources worth retrieving in full text
@@ -235,6 +244,20 @@ Produce literature reviews that synthesize — organizing sources by ideas, comp
 - Ignoring publication dates — a 2012 finding on social media may not hold now; say so.
 - Treating preprints as peer-reviewed; label them.
 - Hiding the search scope: always state what was and was not covered.
+- Weighting every study equally: one well-powered RCT outweighs five convenience-sample surveys pointing the other way — say so explicitly in the contestation sentence.
+
+## Example
+Input: 14 abstracts on remote work and productivity, APA 7, 1,200-word section for a master's thesis.
+
+Expected output (beginning):
+> **Review question (PCC):** Population = knowledge workers; Concept = productivity outcomes; Context = full-time or hybrid remote work after 2020.
+>
+> | Theme | Sources | Consensus | Contestation | Gap |
+> |---|---|---|---|---|
+> | T1 Self-rated vs measured productivity | S02, S05, S09, S11 | Self-reports rise | Objective output flat or down in S05 (call-centre RCT) — measure differs | No study compares both measures in the same sample |
+> | T2 Collaboration networks | S03, S07 | Weak ties decline | — | Only tech-sector samples |
+>
+> **Draft, T1:** Studies relying on self-report consistently find that employees feel more productive at home (S02, 2021; S09, 2022; S11, 2023). Studies measuring output directly are less favourable: S05 (2022), the only randomised design in this set, found [direction exactly as stated in the source] …
 `,
     files: [
       { path: "templates/synthesis-matrix.csv", content: `id,citation,year,context_country,design,sample_n,population,key_constructs,main_findings,effect_direction,limitations,quality_rating,theme_codes,notes
@@ -259,6 +282,108 @@ Despite growing attention to [topic], no study identified in this review has exa
 - Moderate: indicates, finds, reports
 - Tentative: suggests, proposes, argues, hypothesizes
 ` },
+      { path: "scripts/theme_matrix.py", content: `#!/usr/bin/env python3
+"""Build a theme x source map from the synthesis matrix and flag weak or contested themes.
+
+Usage:
+    python theme_matrix.py synthesis-matrix.csv [--out theme_map.csv]
+
+Reads templates/synthesis-matrix.csv columns: id, year, design, quality_rating,
+effect_direction, theme_codes (semicolon-separated, e.g. "T1;T3").
+Prints, per theme: number of sources, source ids, year range, designs, quality mix,
+effect directions, and flags:
+  THIN       fewer than 2 sources -> treat as a sub-point, not a theme
+  CONTESTED  both positive and negative/none effects -> explain the divergence
+  DATED      newest source is more than 8 years older than the newest in the set
+  WEAK       no source rated high/moderate quality
+Also lists sources without any theme code (unread or unsynthesized).
+"""
+import argparse
+import csv
+from collections import defaultdict
+
+
+def norm(value: str) -> str:
+    return (value or "").strip().lower()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("matrix")
+    ap.add_argument("--out", default="theme_map.csv")
+    args = ap.parse_args()
+
+    with open(args.matrix, newline="", encoding="utf-8-sig") as fh:
+        rows = [r for r in csv.DictReader(fh) if (r.get("id") or "").strip()]
+    if not rows:
+        raise SystemExit("No rows with an id found in the matrix.")
+
+    themes = defaultdict(list)
+    untagged = []
+    years = []
+    for r in rows:
+        codes = [c.strip() for c in (r.get("theme_codes") or "").replace(",", ";").split(";") if c.strip()]
+        if not codes:
+            untagged.append(r["id"])
+        for c in codes:
+            themes[c].append(r)
+        try:
+            years.append(int(str(r.get("year", "")).strip()[:4]))
+        except ValueError:
+            pass
+    newest_overall = max(years) if years else None
+
+    out_rows = []
+    for theme in sorted(themes):
+        srcs = themes[theme]
+        ys = []
+        for r in srcs:
+            try:
+                ys.append(int(str(r.get("year", "")).strip()[:4]))
+            except ValueError:
+                pass
+        effects = {norm(r.get("effect_direction")) for r in srcs} - {""}
+        quality = [norm(r.get("quality_rating")) for r in srcs]
+        designs = sorted({(r.get("design") or "?").strip() for r in srcs})
+        flags = []
+        if len(srcs) < 2:
+            flags.append("THIN")
+        if "positive" in effects and (effects & {"negative", "none", "null"}):
+            flags.append("CONTESTED")
+        elif "mixed" in effects:
+            flags.append("CONTESTED")
+        if ys and newest_overall and newest_overall - max(ys) > 8:
+            flags.append("DATED")
+        if quality and not any(q in ("high", "moderate") for q in quality):
+            flags.append("WEAK")
+        out_rows.append({
+            "theme": theme,
+            "n_sources": len(srcs),
+            "sources": " ".join(r["id"] for r in srcs),
+            "years": f"{min(ys)}-{max(ys)}" if ys else "?",
+            "designs": "; ".join(designs),
+            "quality": "; ".join(f"{q}:{quality.count(q)}" for q in sorted(set(quality)) if q),
+            "effects": "; ".join(sorted(effects)) or "?",
+            "flags": " ".join(flags),
+        })
+
+    out_rows.sort(key=lambda r: -r["n_sources"])
+    with open(args.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(out_rows[0].keys()))
+        w.writeheader()
+        w.writerows(out_rows)
+
+    for r in out_rows:
+        print(f"{r['theme']:<8} n={r['n_sources']:<3} {r['years']:<10} effects={r['effects']:<28} {r['flags']}")
+        print(f"         sources: {r['sources']} | designs: {r['designs']}")
+    if untagged:
+        print(f"\\nSources with no theme code ({len(untagged)}): {', '.join(untagged)}")
+    print(f"\\n{len(rows)} sources, {len(out_rows)} themes -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()
+` },
     ],
   },
   {
@@ -271,7 +396,7 @@ Despite growing attention to [topic], no study identified in this review has exa
     tags: ["flashcards", "anki", "spaced repetition", "studying", "memorization", "exam prep"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Atomic, well-formed flashcards (basic, reversed and cloze)", "Anki-importable .txt file with deck and tag headers", "Coverage report mapping cards to source sections", "Suggested daily review load"],
+    outcomes: ["Atomic, well-formed flashcards (basic, reversed and cloze)", "Anki-importable .txt files with deck, note type and tag headers", "Automatic card-quality lint (long answers, list prompts, yes/no prompts)", "Coverage report mapping cards to source sections", "Suggested daily new-card limit and FSRS settings"],
     examplePrompts: ["Make Anki flashcards from my pharmacology lecture notes", "Turn this chapter on the French Revolution into cloze cards", "Create 50 Spanish vocabulary cards with example sentences, both directions"],
     publishedAt: "2026-01-20",
     featured: true,
@@ -328,13 +453,19 @@ One object per line:
 {"type": "cloze", "text": "The mitral valve has {{c1::two}} cusps.", "extra": "", "tags": ["anatomy"]}
 \`\`\`
 Run: \`python scripts/make_anki_import.py cards.jsonl --deck "Pharmacology::Week 3" --out-dir out/\`
-It writes one file per note type (\`basic.txt\`, \`reversed.txt\`, \`cloze.txt\`) because Anki maps each import file to a single note type. Each file starts with Anki's file headers (\`#separator:tab\`, \`#html:true\`, \`#notetype:...\`, \`#deck:...\`, \`#tags column:N\`) so the import dialog preselects everything (supported in Anki 2.1.55 and later).
+It writes one file per note type (\`basic.txt\`, \`reversed.txt\`, \`cloze.txt\`) because Anki maps each import file to a single note type. The stock Basic note types have only Front/Back fields, so the script appends \`extra\` to Back under a divider; for Cloze it fills Back Extra. It also lints every card (answers over 12 words, "list all" prompts, yes/no prompts, missing tags, more than 3 deletions sharing one cloze number) — fix every LINT line before handing the files over, or pass \`--strict\` to drop failing cards. Use \`--escape-html\` when cards contain code or math with \`<\`/\`>\`. Each file starts with Anki's file headers (\`#separator:tab\`, \`#html:true\`, \`#notetype:...\`, \`#deck:...\`, \`#tags column:N\`) so the import dialog preselects everything (supported in Anki 2.1.55 and later).
 
 ## Import instructions to give the user
 1. Anki desktop → File → Import → choose the file.
 2. Check note type (Basic / Basic (and reversed card) / Cloze) and deck; field mapping is preset by headers.
 3. For cloze, the "Extra" field is the Back Extra field.
 4. Sync to AnkiMobile/AnkiDroid.
+
+## Expert techniques
+- **Interference check**: when two cards have similar prompts (e.g., two drugs with similar names), add a discriminating cue to each prompt and create one explicit contrast card ("Metoprolol vs metformin: which is the beta-blocker?").
+- **Cloze context budget**: keep 1–2 sentences of context around a deletion; more context makes the answer guessable from surrounding words, less makes it ambiguous.
+- **Numbers**: cloze the number and keep the unit visible (\`{{c1::120}} mmHg\`); for ranges, make one card per bound.
+- **Formula cards**: ask for one term at a time ("In F = ma, what does a stand for?") plus one card that asks when to use the formula.
 
 ## Study settings to recommend
 - New cards/day: total cards ÷ days until exam ÷ 1.5 (cap 20–30/day for most learners; reviews grow to roughly 5–10× new cards per day after a few weeks).
@@ -359,19 +490,45 @@ It writes one file per note type (\`basic.txt\`, \`reversed.txt\`, \`cloze.txt\`
 - Copying sentences verbatim with random words clozed — cloze the key concept, not filler words.
 - Creating reversed cards for definitions (the reverse is often ambiguous).
 - Card floods: 500 cards from one chapter overwhelm reviews; prioritize.
+- Accepting the script's LINT warnings as "fine": each one predicts a future leech.
+
+## Example
+Input: "Make cards from this: *Metformin is first-line for type 2 diabetes. It lowers hepatic glucose production and rarely causes hypoglycaemia on its own. Main risk: lactic acidosis, so avoid in severe renal impairment (eGFR < 30).*"
+
+Expected output (beginning):
+
+| # | Type | Front / Text | Back |
+|---|---|---|---|
+| 1 | basic | (Pharmacology) First-line drug class for type 2 diabetes? | Metformin (biguanide) |
+| 2 | basic | (Pharmacology) Main mechanism of metformin? | Lowers hepatic glucose production |
+| 3 | cloze | Metformin alone {{c1::rarely}} causes hypoglycaemia. | — |
+| 4 | basic | Serious adverse effect of metformin? | Lactic acidosis |
+| 5 | cloze | Avoid metformin when eGFR is below {{c1::30}} mL/min/1.73 m². | — |
+
+\`\`\`
+{"type": "basic", "front": "(Pharmacology) Main mechanism of metformin?", "back": "Lowers hepatic glucose production", "extra": "", "tags": ["diabetes", "pharm_ch3"]}
+\`\`\`
 `,
     files: [
       { path: "scripts/make_anki_import.py", content: `#!/usr/bin/env python3
-"""Convert a JSONL list of flashcards into Anki-importable tab-separated files.
+"""Convert a JSONL list of flashcards into Anki-importable tab-separated files, and lint card quality.
 
 Usage:
-    python make_anki_import.py cards.jsonl --deck "My Deck" --out-dir out
+    python make_anki_import.py cards.jsonl --deck "My Deck" --out-dir out [--escape-html] [--strict]
 
 Input lines:
     {"type": "basic"|"reversed"|"cloze", "front": str, "back": str,
      "text": str (cloze only), "extra": str, "tags": [str]}
+
+Notes:
+- Anki's stock "Basic" and "Basic (and reversed card)" note types have only two fields
+  (Front, Back), so "extra" is appended to Back below a divider. The stock "Cloze" note type
+  has Text + Back Extra, so "extra" goes into Back Extra.
+- Lint warnings (minimum-information principle) are printed to stderr; --strict skips
+  cards that trigger them instead of only warning.
 """
 import argparse
+import html
 import json
 import re
 import sys
@@ -382,12 +539,17 @@ NOTETYPES = {
     "reversed": "Basic (and reversed card)",
     "cloze": "Cloze",
 }
-CLOZE_RE = re.compile(r"\\{\\{c\\d+::.+?\\}\\}")
+CLOZE_RE = re.compile(r"\\{\\{c(\\d+)::(.+?)\\}\\}")
+LIST_PROMPT_RE = re.compile(r"^\\s*(list|name|enumerate|give)\\s+(all|the\\s+\\d+|\\d+)\\b", re.I)
+YES_NO_RE = re.compile(r"^\\s*(is|are|does|do|can|was|were|will|has|have)\\b.*\\?\\s*$", re.I)
+TAG_RE = re.compile(r"<[^>]+>")
 
 
-def clean(value: str) -> str:
+def clean(value: str, escape: bool) -> str:
     """Tabs and newlines would break the TSV; convert newlines to <br>."""
     value = (value or "").replace("\\t", " ")
+    if escape:
+        value = html.escape(value, quote=False)
     return value.replace("\\r\\n", "\\n").replace("\\n", "<br>")
 
 
@@ -395,15 +557,44 @@ def tag_str(tags) -> str:
     return " ".join(t.strip().replace(" ", "_") for t in (tags or []) if t.strip())
 
 
+def word_count(text: str) -> int:
+    return len(TAG_RE.sub(" ", text or "").split())
+
+
+def lint(card: dict) -> list[str]:
+    issues = []
+    ctype = card.get("type", "basic")
+    if ctype == "cloze":
+        text = card.get("text", "")
+        numbers = [m.group(1) for m in CLOZE_RE.finditer(text)]
+        if numbers and max(numbers.count(n) for n in set(numbers)) > 3:
+            issues.append("more than 3 deletions share one cloze number (hard to recall together)")
+        if word_count(text) > 60:
+            issues.append("cloze text over 60 words - trim context")
+    else:
+        front, back = card.get("front", ""), card.get("back", "")
+        if word_count(back) > 12:
+            issues.append(f"answer has {word_count(back)} words (>12) - split or move detail to extra")
+        if LIST_PROMPT_RE.search(front):
+            issues.append("'list all' style prompt - use overlapping clozes instead")
+        if YES_NO_RE.search(front):
+            issues.append("yes/no prompt - ask for retrieval of the fact itself")
+        if not card.get("tags"):
+            issues.append("no tags")
+    return issues
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("jsonl")
     ap.add_argument("--deck", required=True)
     ap.add_argument("--out-dir", default="anki_out")
+    ap.add_argument("--escape-html", action="store_true", help="escape <, > and & (use when cards contain code or math like x < 5)")
+    ap.add_argument("--strict", action="store_true", help="skip cards that fail the lint")
     args = ap.parse_args()
 
     rows = {k: [] for k in NOTETYPES}
-    errors = []
+    errors, warnings = [], []
     with open(args.jsonl, encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, 1):
             line = line.strip()
@@ -418,20 +609,28 @@ def main() -> int:
             if ctype not in NOTETYPES:
                 errors.append(f"line {lineno}: unknown type {ctype!r}")
                 continue
+            issues = lint(card)
+            for i in issues:
+                warnings.append(f"line {lineno}: {i}")
+            if issues and args.strict:
+                continue
             tags = tag_str(card.get("tags"))
-            extra = clean(card.get("extra", ""))
+            extra = clean(card.get("extra", ""), args.escape_html)
             if ctype == "cloze":
                 text = card.get("text", "")
                 if not CLOZE_RE.search(text):
                     errors.append(f"line {lineno}: cloze card has no {{{{c1::...}}}} deletion")
                     continue
-                rows["cloze"].append([clean(text), extra, tags])
+                rows["cloze"].append([clean(text, args.escape_html), extra, tags])
             else:
                 front, back = card.get("front", ""), card.get("back", "")
                 if not front.strip() or not back.strip():
                     errors.append(f"line {lineno}: front and back are required")
                     continue
-                rows[ctype].append([clean(front), clean(back), extra, tags])
+                back_field = clean(back, args.escape_html)
+                if extra:
+                    back_field += "<hr><small>" + extra + "</small>"
+                rows[ctype].append([clean(front, args.escape_html), back_field, tags])
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -453,9 +652,13 @@ def main() -> int:
                 fh.write("\\t".join(r) + "\\n")
         print(f"wrote {len(data):4d} {NOTETYPES[ctype]!r} notes -> {path}")
 
+    for w in warnings:
+        print("LINT", w, file=sys.stderr)
     for e in errors:
-        print("WARN", e, file=sys.stderr)
-    return 1 if errors and not any(rows.values()) else 0
+        print("ERROR", e, file=sys.stderr)
+    total = sum(len(v) for v in rows.values())
+    print(f"{total} notes written, {len(warnings)} lint warnings, {len(errors)} errors")
+    return 1 if errors and not total else 0
 
 
 if __name__ == "__main__":
@@ -473,7 +676,7 @@ if __name__ == "__main__":
     tags: ["quiz", "assessment", "mcq", "exam", "item analysis", "teaching"],
     level: "intermediate",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Test blueprint mapping items to objectives and Bloom levels", "Question bank with keyed answers and rationales", "Rubrics for open-ended items", "Item analysis report from real response data"],
+    outcomes: ["Test blueprint (objective × Bloom level × items × points)", "Items with misconception-based distractors and rationales", "Automatic item lint: key balance, longest-option bias, all/none of the above", "Moodle GIFT and Kahoot-ready exports", "Post-test item analysis: difficulty, discrimination, miskey detection, KR-20"],
     examplePrompts: ["Write a 20-question MCQ quiz on chapter 4 of my biology notes with explanations", "Create a final exam blueprint for my intro to statistics course", "Here is a CSV of my students' answers, which questions were bad?"],
     publishedAt: "2026-03-02",
     body: `# Quiz & Assessment Generator
@@ -512,7 +715,8 @@ Write assessments that actually measure what was taught. Most AI-generated quizz
    - Matching: ≤ 8 premises, more responses than premises, homogeneous lists.
    - True/false: only for formative use; each statement entirely true or false.
 5. **Rationales.** For every item: why the key is correct and why each distractor is wrong (feedback text for formative quizzes).
-6. **Review pass** with the checklist below. Revise any failing item.
+6. **Review pass** with the checklist below. Revise any failing item. When code execution is available, save items as JSON and run \`python scripts/export_items.py items.json --gift quiz.gift --kahoot kahoot.csv\`: it flags key-position imbalance (any letter above ~40% of keys), longest-option bias (key strictly longest in more than a third of items), all/none-of-the-above, lowercase NOT/EXCEPT, duplicate options and missing rationales, then writes GIFT (special characters \`~ = # { } :\` escaped) and a Kahoot-style CSV.
+   - **Hinge-question test** for formative items: each wrong option should send the teacher to a different reteach move; if two distractors would trigger the same response, merge or replace one.
 7. **Format for platform** (see Output). Moodle GIFT example:
    \`\`\`
    ::Q1 Photosynthesis:: Where in the plant cell do the light-dependent reactions occur? {
@@ -521,11 +725,13 @@ Write assessments that actually measure what was taught. Most AI-generated quizz
    ~Mitochondrial matrix #That is where the Krebs cycle occurs.
    }
    \`\`\`
-8. **After the test** (if the user supplies response data), run \`scripts/item_analysis.py\` and interpret:
+8. **After the test** (if the user supplies response data: one row per student, one column per item with the chosen letter), run \`python scripts/item_analysis.py responses.csv key.csv --options ABCD\` and interpret:
    - Difficulty p (proportion correct): 0.30–0.85 is a healthy range for norm-referenced tests; mastery quizzes can be higher.
    - Discrimination (upper 27% minus lower 27% proportion correct): ≥ 0.30 good, 0.20–0.29 acceptable, < 0.20 review, negative = likely miskeyed or ambiguous.
-   - Distractors chosen by < 5% of examinees are non-functional — rewrite them.
-   - Report KR-20 reliability for the whole test; for classroom tests, 0.70+ is commonly considered acceptable, higher for high-stakes.
+   - Distractors chosen by < 5% of examinees are non-functional — rewrite them (the script also lists options nobody chose).
+   - A distractor chosen more often by the top 27% than the bottom 27% (column \`distractors_favoured_by_top_group\`) almost always means a second defensible answer or a miskey — re-read the item before rescoring anyone.
+   - Report KR-20 reliability for the whole test; for classroom tests, 0.70+ is commonly considered acceptable, higher for high-stakes. KR-20 is unstable for short tests (under ~10 items) or small groups (under ~30 students) — say so instead of over-interpreting it.
+   - Decision rule for flawed items after a graded test: miskeyed → rescore with the correct key; two defensible answers → accept both; fundamentally broken → drop the item for everyone and say so in the report.
 
 ## Output format
 1. Blueprint table
@@ -549,6 +755,22 @@ Write assessments that actually measure what was taught. Most AI-generated quizz
 - Longest-option-is-correct bias (very common in generated items — check option lengths).
 - Double negatives.
 - Inventing facts in stems for scenario questions that contradict the source material.
+
+## Example
+Input: "10-question summative quiz on photosynthesis for grade 10, 15 minutes, Moodle."
+
+Expected output (beginning):
+
+| Objective | Bloom | Items | Points |
+|---|---|---|---|
+| O1 Locate the stages of photosynthesis in the chloroplast | Remember | 2 | 2 |
+| O2 Predict the effect of changing light/CO₂ on the rate | Apply | 4 | 4 |
+| O3 Interpret a rate-vs-light-intensity graph | Analyze | 4 | 4 |
+
+**Q4 (O2, Apply).** A plant is moved from bright light to dim light while CO₂ stays constant. What happens first to the rate of the light-dependent reactions?
+A. It decreases *(key: less light energy reaches the photosystems)*
+B. It increases because more CO₂ is available per photon *(misconception: CO₂ drives the light reactions)*
+C. It stays the same because the Calvin cycle sets the pace *(misconception: confuses limiting factor with stage order)*
 `,
     files: [
       { path: "scripts/item_analysis.py", content: `#!/usr/bin/env python3
@@ -558,7 +780,10 @@ Input CSV: one row per student, columns: student_id, Q1, Q2, ... containing the 
 (e.g. A/B/C/D). Answer key CSV: columns item,key.
 
 Usage:
-    python item_analysis.py responses.csv key.csv [--out report.csv]
+    python item_analysis.py responses.csv key.csv [--options ABCD] [--out report.csv]
+
+Blank responses count as incorrect. Distractors that nobody chose are reported too
+(they are listed in --options but absent from the responses).
 """
 import argparse
 
@@ -569,6 +794,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("responses")
     ap.add_argument("key")
+    ap.add_argument("--options", default="ABCD", help="all option letters offered, e.g. ABCD or ABC")
     ap.add_argument("--out", default="item_report.csv")
     args = ap.parse_args()
 
@@ -578,7 +804,8 @@ def main() -> None:
     if not items:
         raise SystemExit("No response columns match items in the key file.")
 
-    answers = resp[items].apply(lambda col: col.str.strip().str.upper())
+    answers = resp[items].apply(lambda col: col.fillna("").str.strip().str.upper())
+    options = list(args.options.upper())
     scored = pd.DataFrame({i: (answers[i] == key[i]).astype(int) for i in items})
     total = scored.sum(axis=1)
 
@@ -594,13 +821,24 @@ def main() -> None:
         disc = scored.loc[upper, i].mean() - scored.loc[lower, i].mean()
         rest = total - scored[i]
         pbis = scored[i].corr(rest) if scored[i].std() > 0 and rest.std() > 0 else float("nan")
-        dist = answers[i].value_counts(normalize=True)
+        dist = answers[i].value_counts(normalize=True).reindex(options, fill_value=0.0)
         weak = [opt for opt, share in dist.items() if opt != key[i] and share < 0.05]
+        upper_pick = answers.loc[upper, i].value_counts(normalize=True)
+        lower_pick = answers.loc[lower, i].value_counts(normalize=True)
+        # A distractor chosen more by strong students than weak ones signals ambiguity or a miskey.
+        attractive_to_strong = [
+            opt for opt in options
+            if opt != key[i] and upper_pick.get(opt, 0) > lower_pick.get(opt, 0) and upper_pick.get(opt, 0) >= 0.10
+        ]
         flags = []
         if disc < 0:
             flags.append("NEGATIVE discrimination - check key/ambiguity")
         elif disc < 0.20:
             flags.append("low discrimination")
+        if pbis == pbis and pbis < 0 and disc >= 0:
+            flags.append("negative point-biserial - check key")
+        if attractive_to_strong:
+            flags.append("distractor(s) " + ",".join(attractive_to_strong) + " pull top scorers - ambiguous or miskeyed?")
         if p > 0.90:
             flags.append("very easy")
         if p < 0.30:
@@ -613,18 +851,138 @@ def main() -> None:
             "point_biserial_corrected": round(pbis, 3) if pbis == pbis else None,
             "option_shares": "; ".join(f"{o}:{s:.0%}" for o, s in dist.sort_index().items()),
             "rarely_chosen_distractors": ",".join(weak),
+            "distractors_favoured_by_top_group": ",".join(attractive_to_strong),
             "flags": "; ".join(flags),
         })
 
     report = pd.DataFrame(rows)
     pq = (scored.mean() * (1 - scored.mean())).sum()
-    var_total = total.var(ddof=1)
+    var_total = total.var(ddof=0)  # population variance, consistent with p*q
     kr20 = (k / (k - 1)) * (1 - pq / var_total) if k > 1 and var_total > 0 else float("nan")
 
     report.to_csv(args.out, index=False)
     print(report.to_string(index=False))
     print(f"\\nStudents: {n}  Items: {k}  Mean score: {total.mean():.2f}/{k}  KR-20: {kr20:.3f}")
     print(f"Report written to {args.out}")
+
+
+if __name__ == "__main__":
+    main()
+` },
+      { path: "scripts/export_items.py", content: `#!/usr/bin/env python3
+"""Lint multiple-choice items and export them to Moodle GIFT and a Kahoot-style CSV.
+
+Usage:
+    python export_items.py items.json [--gift quiz.gift] [--kahoot kahoot.csv] [--time 30]
+
+items.json: a list of objects
+  {"id": "Q1", "stem": "...", "options": ["...", "...", "..."], "key": 0,
+   "rationales": ["why correct", "why wrong", "why wrong"], "objective": "O2", "bloom": "Apply"}
+"key" is the 0-based index of the correct option.
+
+Lint checks (printed before export):
+  - key position balance across the test (any letter used for more than ~40% of keys)
+  - longest-option bias (key is the strictly longest option in more than 1/3 of items)
+  - per item: key is longest by 30%+, "all/none of the above", negative stems not in caps,
+    duplicate options, fewer than 3 options, missing rationales
+"""
+import argparse
+import csv
+import json
+import re
+from collections import Counter
+
+LETTERS = "ABCDEFGH"
+GIFT_SPECIAL = re.compile(r"([~=#{}:\\\\])")
+NEG_RE = re.compile(r"\\b(not|except|least)\\b")
+
+
+def gift_escape(text: str) -> str:
+    return GIFT_SPECIAL.sub(r"\\\\\\1", text.replace("\\n", " ").strip())
+
+
+def lint(items: list[dict]) -> list[str]:
+    msgs = []
+    keys = Counter()
+    longest_key = 0
+    for it in items:
+        iid, opts, k = it["id"], it["options"], it["key"]
+        if not 0 <= k < len(opts):
+            msgs.append(f"{iid}: key index {k} out of range")
+            continue
+        keys[LETTERS[k]] += 1
+        lens = [len(o) for o in opts]
+        others = [l for j, l in enumerate(lens) if j != k]
+        if others and lens[k] > max(others):
+            longest_key += 1
+            if lens[k] >= 1.3 * max(others):
+                msgs.append(f"{iid}: key is 30%+ longer than every distractor (length cue)")
+        if len(opts) < 3:
+            msgs.append(f"{iid}: only {len(opts)} options")
+        if len({o.strip().lower() for o in opts}) < len(opts):
+            msgs.append(f"{iid}: duplicate options")
+        if any(re.search(r"\\b(all|none) of the above\\b", o, re.I) for o in opts):
+            msgs.append(f"{iid}: uses all/none of the above")
+        if NEG_RE.search(it["stem"]):
+            msgs.append(f"{iid}: negative word in stem is not capitalised (NOT/EXCEPT/LEAST)")
+        if len(it.get("rationales", [])) != len(opts):
+            msgs.append(f"{iid}: rationales missing for some options")
+    n = sum(keys.values())
+    if n >= 5:
+        for letter, c in keys.items():
+            if c / n > 0.40:
+                msgs.append(f"TEST: key '{letter}' used for {c}/{n} items - rebalance positions")
+        if longest_key / n > 1 / 3:
+            msgs.append(f"TEST: key is the longest option in {longest_key}/{n} items - test-wise students will exploit this")
+    msgs.append(f"Key distribution: {dict(sorted(keys.items()))}")
+    return msgs
+
+
+def to_gift(items: list[dict]) -> str:
+    out = []
+    for it in items:
+        title = gift_escape(f"{it['id']} {it.get('objective', '')}".strip())
+        lines = [f"::{title}:: {gift_escape(it['stem'])} {{"]
+        rats = it.get("rationales", [""] * len(it["options"]))
+        for j, opt in enumerate(it["options"]):
+            mark = "=" if j == it["key"] else "~"
+            fb = f" #{gift_escape(rats[j])}" if j < len(rats) and rats[j] else ""
+            lines.append(f"  {mark}{gift_escape(opt)}{fb}")
+        lines.append("}")
+        out.append("\\n".join(lines))
+    return "\\n\\n".join(out) + "\\n"
+
+
+def to_kahoot_rows(items: list[dict], time_limit: int) -> list[list]:
+    rows = []
+    for it in items:
+        opts = (it["options"] + ["", "", "", ""])[:4]
+        if len(it["options"]) > 4:
+            print(f"WARN {it['id']}: Kahoot allows 4 answers; extra options dropped")
+        rows.append([it["stem"][:120], *[o[:75] for o in opts], time_limit, it["key"] + 1])
+    return rows
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("items")
+    ap.add_argument("--gift")
+    ap.add_argument("--kahoot")
+    ap.add_argument("--time", type=int, default=30, help="Kahoot time limit in seconds")
+    args = ap.parse_args()
+    items = json.load(open(args.items, encoding="utf-8"))
+
+    for m in lint(items):
+        print(m)
+    if args.gift:
+        open(args.gift, "w", encoding="utf-8").write(to_gift(items))
+        print(f"wrote {args.gift}")
+    if args.kahoot:
+        with open(args.kahoot, "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["Question", "Answer 1", "Answer 2", "Answer 3", "Answer 4", "Time limit (sec)", "Correct answer(s)"])
+            w.writerows(to_kahoot_rows(items, args.time))
+        print(f"wrote {args.kahoot} (paste rows into Kahoot's spreadsheet import template)")
 
 
 if __name__ == "__main__":
@@ -641,8 +999,8 @@ if __name__ == "__main__":
     tools: ["Google Calendar", "Notion", "Anki", "Todoist"],
     tags: ["study plan", "exam prep", "learning science", "revision", "productivity", "students"],
     level: "beginner",
-    compatibility: ["claude-ai", "claude-api"],
-    outcomes: ["Weighted topic inventory with confidence ratings", "Day-by-day study calendar to exam date", "Session templates for each study block type", "Weekly checkpoint and catch-up rules", "Calendar-ready export (CSV for Google Calendar)"],
+    compatibility: ["claude-ai", "claude-api", "claude-code"],
+    outcomes: ["Feasibility verdict with hours available vs needed and what to cut", "Priority-weighted topic inventory (weight × weakness)", "Day-by-day schedule with spaced reviews, interleaved practice and timed mocks", "Google Calendar import CSV generated by the bundled script", "Weekly checkpoint and catch-up rules"],
     examplePrompts: ["I have my CFA Level 1 exam in 10 weeks and can study 12 hours a week, make me a plan", "Make a revision timetable for 6 A-level exams starting May 14", "Plan 3 months to learn Python for data analysis, 1 hour a day"],
     publishedAt: "2026-08-25",
     body: `# Evidence-Based Study Plan Architect
@@ -680,7 +1038,16 @@ Build study plans that work for real humans: grounded in well-replicated learnin
 5. **Session templates** — define block types: LEARN (new material + retrieval at end), PRACTICE (mixed questions), REVIEW (flashcards/blank-page recall), MOCK (timed), ERROR-LOG (analyze mistakes, make cards).
 6. **Checkpoints**: one weekly 30-minute checkpoint: rerate confidence, review the error log, re-prioritize the next week.
 7. **Catch-up rules** (write them into the plan): if a day is missed, do not double up; push the LEARN block into the buffer and keep REVIEW blocks. If more than 2 days are behind, drop the lowest-priority topic's remaining LEARN time.
-8. **Export**: provide a CSV for Google Calendar import with columns \`Subject,Start Date,Start Time,End Date,End Time,Description\` (dates MM/DD/YYYY; Google Calendar accepts this CSV format).
+8. **Generate the calendar**: when code execution is available, write the inventory to \`topics.csv\` (\`topic,weight,confidence[,hours_needed][,after]\`) and run
+   \`python scripts/build_schedule.py topics.csv --start YYYY-MM-DD --exam YYYY-MM-DD --weekday-hours H --weekend-hours H --rest-day sun\`.
+   It applies the priority score, pulls prerequisites (\`after\`) in front of dependent topics, leaves the buffer unscheduled, inserts +1/+3/+7/+14-day reviews, interleaves practice, schedules full-length mocks only on days with enough free time, and prints a feasibility verdict with the topics to cut. It writes \`study_plan.csv\` and a Google Calendar import file (\`Subject,Start Date,Start Time,End Date,End Time,Description\`, dates MM/DD/YYYY). Read its summary lines and fix the inputs, never the output, when a target fails (retrieval share under 50%, fewer than 2 mocks, INFEASIBLE).
+   Without code execution, apply the same rules by hand for the first two weeks and give the week-level table for the rest.
+
+## Expert adjustments
+- **Confidence is not competence**: if a diagnostic or past-paper score exists, convert it (score % ÷ 20, rounded) and use the lower of that and the self-rating — learners overrate topics they have reread.
+- **Exam format drives block type**: essay exams need timed outline drills (10-minute plans for 5 questions) rather than flashcards; MCQ exams need high-volume question banks; oral exams need spoken blank-page recall to another person or a recording.
+- **Plateau rule**: if a topic's practice accuracy stays flat across 3 sessions, switch method (worked examples or a different resource) rather than adding hours.
+- **Under 7 days**: skip the phased plan — triage to the top-priority topics, past papers and the error log only, and say so.
 
 ## Output format
 1. Summary: exam, days left, total hours, buffer, feasibility verdict.
@@ -689,7 +1056,7 @@ Build study plans that work for real humans: grounded in well-replicated learnin
 4. Week-by-week table, then day-by-day schedule for the first 2 weeks in detail (block type, topic, duration, specific task like "Past paper Q3–Q8, 2022 Paper 1").
 5. Session templates.
 6. Checkpoint & catch-up rules.
-7. CSV calendar export (on request or when the plan is under ~120 events).
+7. \`study_plan.csv\` + Google Calendar CSV from the script (or the CSV written by hand for plans under ~120 events).
 
 ## Quality checklist
 - [ ] Total scheduled hours ≤ available hours minus buffer
@@ -705,7 +1072,277 @@ Build study plans that work for real humans: grounded in well-replicated learnin
 - Scheduling "review chapter 3" — always name the concrete activity.
 - Promising specific grades or scores.
 - Ignoring wellbeing: include rest days (at least one lighter day per week for plans over 3 weeks).
+
+## Example
+Input: "Statistics exam on 20 April, I start 2 March. 2 h on weekdays, 4 h at weekends, Sunday lighter. Regression and hypothesis tests scare me; probability is OK."
+
+Expected output (beginning):
+> **Summary:** 49 days · ~98 h available after a 12% buffer (Sundays at half load) · feasible: every topic gets a first pass by 25 March · 2 full timed mocks (Sat 4 and Sat 11 April, error-log review the next day) · retrieval/practice ≈ 55% of scheduled time · last 2 days light review only.
+>
+> | Topic | Weight | Confidence | Priority | Hours (first pass) |
+> |---|---|---|---|---|
+> | Regression | 25% | 2 | 75 | 11.9 |
+> | Hypothesis tests | 20% | 2 | 60 | 9.5 |
+> | Time series (after Regression) | 15% | 1 | 60 | 9.5 |
+> | Probability | 15% | 3 | 30 | 4.8 |
+>
+> **Mon 2 Mar** — LEARN Statistics basics (prerequisite of Regression, pulled forward; 50 + 45 min, end each block with a 5-question self-quiz).
+> **Tue 3 Mar** — REVIEW Statistics basics (20 min blank-page recall) · LEARN Regression (50 + 35 min) …
 `,
+    files: [
+      { path: "scripts/build_schedule.py", content: `#!/usr/bin/env python3
+"""Build an evidence-based study schedule (priority-weighted, spaced, interleaved, mock-heavy finish).
+
+Usage:
+    python build_schedule.py topics.csv --start 2026-03-02 --exam 2026-04-20 \\
+        --weekday-hours 2 --weekend-hours 4 [--rest-day sun] [--buffer 0.12] \\
+        [--start-time 18:00] [--mock-minutes 120] [--out plan.csv] [--gcal gcal.csv]
+
+topics.csv columns: topic,weight,confidence[,hours_needed][,after]
+  weight        exam weight (percent or any relative number)
+  confidence    1-5 self-rating (1 = never studied, 5 = exam-ready)
+  hours_needed  optional estimate of first-pass learning hours; default derived from priority
+  after         optional topic that must be learned first (dependency)
+
+Rules implemented (see SKILL.md):
+  - priority = weight x (5 - confidence); hours follow priority, not equal splits
+  - buffer: a share of every day is left unscheduled for missed sessions
+  - phases: Learn (~55% of days) -> Consolidate (~27%) -> Perform (last ~18%)
+  - every LEARN session gets 20-min REVIEW blocks at +1, +3, +7, +14 days
+  - Consolidate = interleaved PRACTICE mixing 2-3 topics (+ one timed MOCK per week on long days
+    from its second week); Perform = timed MOCK + ERROR-LOG
+  - no new LEARN in the final 2 days; one lighter rest day per week if --rest-day is set
+Outputs a plan CSV and a Google Calendar import CSV (Subject, Start Date, Start Time, End Date,
+End Time, Description; dates MM/DD/YYYY).
+"""
+import argparse
+import csv
+import math
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+
+BLOCK = 50          # minutes of focused work per block
+BREAK = 10          # minutes between blocks
+REVIEW_MIN = 20
+REVIEW_OFFSETS = (1, 3, 7, 14)
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def read_topics(path: str) -> list[dict]:
+    topics = []
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            conf = min(5.0, max(1.0, float(r["confidence"])))
+            t = {
+                "topic": r["topic"].strip(),
+                "weight": float(r["weight"]),
+                "confidence": conf,
+                "priority": float(r["weight"]) * (5 - conf),
+                "hours_needed": float(r["hours_needed"]) if r.get("hours_needed") not in (None, "") else None,
+                "after": (r.get("after") or "").strip(),
+            }
+            topics.append(t)
+    return topics
+
+
+def order_topics(topics: list[dict]) -> list[dict]:
+    """Highest priority first, but pull each topic's prerequisites in front of it."""
+    by_name = {t["topic"]: t for t in topics}
+    ordered, seen = [], set()
+
+    def visit(t: dict, stack: set) -> None:
+        if t["topic"] in seen or t["topic"] in stack:
+            return
+        pre = by_name.get(t["after"])
+        if pre:
+            visit(pre, stack | {t["topic"]})
+        seen.add(t["topic"])
+        ordered.append(t)
+
+    for t in sorted(topics, key=lambda t: -t["priority"]):
+        visit(t, set())
+    return ordered
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("topics")
+    ap.add_argument("--start", required=True)
+    ap.add_argument("--exam", required=True)
+    ap.add_argument("--weekday-hours", type=float, required=True)
+    ap.add_argument("--weekend-hours", type=float, required=True)
+    ap.add_argument("--rest-day", choices=DAYS, help="weekday with half capacity")
+    ap.add_argument("--buffer", type=float, default=0.12)
+    ap.add_argument("--start-time", default="18:00")
+    ap.add_argument("--mock-minutes", type=int, default=120)
+    ap.add_argument("--out", default="study_plan.csv")
+    ap.add_argument("--gcal", default="study_plan_gcal.csv")
+    args = ap.parse_args()
+
+    start = date.fromisoformat(args.start)
+    exam = date.fromisoformat(args.exam)
+    days = [start + timedelta(d) for d in range((exam - start).days)]
+    if len(days) < 7:
+        raise SystemExit("Fewer than 7 days: use a triage plan (highest-priority topics + past papers only).")
+
+    cap = {}
+    for d in days:
+        hours = args.weekend_hours if d.weekday() >= 5 else args.weekday_hours
+        if args.rest_day and DAYS[d.weekday()] == args.rest_day:
+            hours /= 2
+        cap[d] = int(hours * 60 * (1 - args.buffer))
+
+    n = len(days)
+    learn_end = days[int(n * 0.55)]
+    perform_start = days[int(n * 0.82)]
+    no_new_after = exam - timedelta(days=2)
+
+    topics = order_topics(read_topics(args.topics))
+    total_priority = sum(t["priority"] for t in topics) or 1
+    learn_capacity = sum(cap[d] for d in days if d < learn_end) * 0.75  # ~25% of learn days goes to reviews
+    for t in topics:
+        share = t["priority"] / total_priority
+        derived = learn_capacity * share / 60
+        t["hours_planned"] = t["hours_needed"] if t["hours_needed"] is not None else derived
+        t["minutes_left"] = int(round(t["hours_planned"] * 60))
+
+    plan = defaultdict(list)  # day -> list of (type, topic, minutes, task)
+    used = defaultdict(int)
+
+    def add(day, kind, topic, minutes, task):
+        if day not in cap or minutes <= 0:
+            return 0
+        free = cap[day] - used[day]
+        m = min(minutes, free)
+        if m < 15:
+            return 0
+        plan[day].append((kind, topic, m, task))
+        used[day] += m
+        return m
+
+    reviews = defaultdict(list)
+    first_learned = {}
+    # Phase 1: LEARN in priority/dependency order; reviews take precedence each day.
+    queue = [t for t in topics if t["minutes_left"] > 0]
+    for d in days:
+        for topic in reviews.pop(d, []):
+            add(d, "REVIEW", topic, REVIEW_MIN, "Blank-page recall, then check notes; make cards for gaps")
+        if d >= learn_end or d >= no_new_after:
+            continue
+        while queue and cap[d] - used[d] >= 25:
+            t = queue[0]
+            if t["minutes_left"] < 15:  # rounding leftovers: treat as done
+                t["minutes_left"] = 0
+                queue.pop(0)
+                continue
+            m = add(d, "LEARN", t["topic"], min(BLOCK, t["minutes_left"]), "New material + 5-10 min retrieval check at the end")
+            if not m:
+                break
+            t["minutes_left"] -= m
+            if t["topic"] not in first_learned:
+                first_learned[t["topic"]] = d
+                for off in REVIEW_OFFSETS:
+                    rd = d + timedelta(off)
+                    if rd < exam:
+                        reviews[rd].append(t["topic"])
+            if t["minutes_left"] <= 0:
+                queue.pop(0)
+
+    # Phase 2: interleaved PRACTICE weighted by priority.
+    weights = [(t["topic"], t["priority"] or 0.5) for t in topics]
+    rot = 0
+    early_mock_from = learn_end + timedelta(days=7)
+    last_mock = None
+    for d in days:
+        if learn_end <= d < perform_start:
+            for topic in reviews.pop(d, []):
+                add(d, "REVIEW", topic, REVIEW_MIN, "Flashcards / blank-page recall")
+            # Start timed mocks during consolidation on long days (at most one per week).
+            if d >= early_mock_from and cap[d] - used[d] >= args.mock_minutes and (last_mock is None or (d - last_mock).days >= 7):
+                add(d, "MOCK", "Full paper", args.mock_minutes, "Timed, exam conditions, no notes; then log every error")
+                last_mock = d
+                if d + timedelta(1) in cap:
+                    add(d + timedelta(1), "ERROR-LOG", "Last mock", 45, "Classify each error: knowledge / method / careless / time")
+            while cap[d] - used[d] >= 30:
+                ranked = sorted(weights, key=lambda w: -w[1])
+                pick = [ranked[(rot + i) % len(ranked)][0] for i in range(min(3, len(ranked)))]
+                rot += 1
+                if not add(d, "PRACTICE", " + ".join(pick), BLOCK, "Mixed past-paper questions, method not labelled; log errors"):
+                    break
+
+    # Phase 3: MOCK then ERROR-LOG, light review in the last 2 days.
+    mock_day = True
+    for d in days:
+        if d < perform_start:
+            continue
+        for topic in reviews.pop(d, []):
+            add(d, "REVIEW", topic, REVIEW_MIN, "Light recall only")
+        if d >= no_new_after:
+            add(d, "REVIEW", "Weakest 3 topics", 45, "Error log + flashcards; no new material; sleep early")
+            continue
+        if mock_day and cap[d] - used[d] >= args.mock_minutes:  # never schedule a shortened mock
+            add(d, "MOCK", "Full paper", args.mock_minutes, "Timed, exam conditions, no notes")
+            mock_day = False
+        else:
+            if not mock_day:
+                add(d, "ERROR-LOG", "Last mock", 45, "Classify each error: knowledge / method / careless / time")
+            while cap[d] - used[d] >= 30:
+                if not add(d, "PRACTICE", "Topics from error log" if not mock_day else "Weakest topics", BLOCK,
+                           "Targeted timed questions on the weakest areas"):
+                    break
+            mock_day = True
+
+    # Outputs
+    hh, mm = map(int, args.start_time.split(":"))
+    rows, gcal = [], []
+    for d in days:
+        t0 = datetime(d.year, d.month, d.day, hh, mm)
+        for kind, topic, minutes, task in plan.get(d, []):
+            t1 = t0 + timedelta(minutes=minutes)
+            rows.append({"date": d.isoformat(), "weekday": DAYS[d.weekday()], "block": kind, "topic": topic,
+                         "minutes": minutes, "start": t0.strftime("%H:%M"), "end": t1.strftime("%H:%M"), "task": task})
+            gcal.append({"Subject": f"{kind}: {topic}", "Start Date": t0.strftime("%m/%d/%Y"), "Start Time": t0.strftime("%I:%M %p"),
+                         "End Date": t1.strftime("%m/%d/%Y"), "End Time": t1.strftime("%I:%M %p"), "Description": task})
+            t0 = t1 + timedelta(minutes=BREAK)
+    for path, data in ((args.out, rows), (args.gcal, gcal)):
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(data[0].keys()))
+            w.writeheader()
+            w.writerows(data)
+
+    total_cap = sum(cap.values())
+    scheduled = sum(r["minutes"] for r in rows)
+    by_kind = defaultdict(int)
+    for r in rows:
+        by_kind[r["block"]] += r["minutes"]
+    retrieval = sum(by_kind[k] for k in ("REVIEW", "PRACTICE", "MOCK", "ERROR-LOG"))
+    print(f"Days: {n}  capacity after {args.buffer:.0%} buffer: {total_cap / 60:.1f} h  scheduled: {scheduled / 60:.1f} h")
+    print("Minutes by block: " + ", ".join(f"{k} {v}" for k, v in sorted(by_kind.items())))
+    print(f"Retrieval/practice share: {retrieval / max(scheduled, 1):.0%} (target >= 50%)")
+    mocks = sum(1 for r in rows if r["block"] == "MOCK")
+    print(f"Mocks scheduled: {mocks} (target >= 2)")
+    if mocks < 2:
+        print(f"WARNING: fewer than 2 full mocks - no day in the final phase has {args.mock_minutes} free minutes. "
+              "Free a longer slot (weekend) or split papers into timed sections.")
+    print("\\nTopic | priority | planned h | first LEARN | unfinished min")
+    short = []
+    for t in topics:
+        left = max(0, t["minutes_left"])
+        print(f"{t['topic']} | {t['priority']:.1f} | {t['hours_planned']:.1f} | {first_learned.get(t['topic'], '-')} | {left}")
+        if left > 0:
+            short.append(t)
+    if short:
+        print("\\nINFEASIBLE: not all first-pass learning fits. Cut or shrink the lowest-priority topics: "
+              + ", ".join(t["topic"] for t in sorted(short, key=lambda t: t["priority"])))
+    else:
+        print("\\nFeasible: all topics get a first pass before the consolidation phase.")
+    print(f"\\nwrote {args.out} and {args.gcal}")
+
+
+if __name__ == "__main__":
+    main()
+` },
+    ],
   },
   {
     slug: "imrad-academic-paper-writer",
@@ -717,7 +1354,7 @@ Build study plans that work for real humans: grounded in well-replicated learnin
     tags: ["academic writing", "research paper", "imrad", "manuscript", "journal submission", "abstract"],
     level: "advanced",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Section-by-section manuscript draft from the user's data", "Structured abstract within journal word limits", "Reporting-guideline compliance checklist", "Cover letter to the editor", "Revision memo with tracked issues"],
+    outcomes: ["Section-by-section manuscript draft from the user's data", "Structured abstract within journal word limits", "Reporting-guideline compliance checklist", "Cover letter to the editor", "Pre-submission consistency report (abstract vs results numbers, p-values, spin, causal wording)", "Revision memo with tracked issues"],
     examplePrompts: ["Here are my results tables and notes, draft the results and discussion sections", "Write a structured 250-word abstract for my cohort study", "Revise my introduction so the research gap is clearer"],
     publishedAt: "2026-04-14",
     body: `# Academic Paper Writer (IMRaD)
@@ -742,6 +1379,8 @@ Help researchers turn their study into a clear, journal-ready manuscript. The re
 - Remind users to follow the journal's AI-use disclosure policy.
 
 ## Workflow
+Start with a **one-sentence key message** (the finding + population + size of effect). Every section must serve it; if a paragraph would survive unchanged in a paper with the opposite result, it is filler — cut it.
+
 Write in this order (not reading order): Methods → Results → Discussion → Introduction → Conclusion → Abstract → Title.
 
 ### Methods
@@ -781,6 +1420,9 @@ Write in this order (not reading order): Methods → Results → Discussion → 
 - Hedging calibrated to evidence: "suggests", "is associated with", "may".
 - Consistent terminology: once you call it "intervention group", never switch to "treatment arm".
 
+## Pre-submission check
+Before delivering a full draft (or when the user asks "is this ready?"), save it as Markdown and run \`python scripts/manuscript_check.py manuscript.md --abstract-limit 250 [--observational]\`. It lists abstract numbers that never appear in Results (the most common desk-reject inconsistency — derived numbers such as "12% lower risk" from HR 0.88 must be stated in Results too), abstract word count, \`p = 0.000\` and bare \`p < 0.05\`, p-values with no effect size or CI in the same sentence, spin phrases ("trend towards significance"), causal verbs in observational studies, and abbreviations used fewer than 3 times or before definition. Fix or list every hit in Author notes. Without code execution, run the same checks by reading.
+
 ## Output format
 For each section requested: the draft text, then a short **Author notes** list (missing values, assumptions, citations needed, guideline items not yet satisfied). For full manuscripts add the guideline checklist table: item number → where addressed → status.
 
@@ -797,6 +1439,15 @@ For each section requested: the draft text, then a short **Author notes** list (
 - Introductions that review the entire field.
 - Spin: emphasizing secondary outcomes when the primary was null.
 - Mismatched tenses (methods/results in past, established knowledge in present).
+- Reporting only relative effects: pair every relative measure (HR, RR, % change) with an absolute one (risk difference, events per 1,000) when the data allow.
+
+## Example
+Input: "Cohort study, 1,240 adults followed 5 years; physical activity vs depression; HR 0.88 (95% CI 0.79–0.98). Target: BMC Public Health. Write the Results opening and the abstract."
+
+Expected output (beginning):
+> **Results.** Of [VALUE NEEDED: number screened] adults screened, 1,240 were included (Figure 1). Median follow-up was [VALUE NEEDED] years. Participants meeting activity guidelines had a lower hazard of incident depression than those who did not (HR 0.88, 95% CI 0.79 to 0.98) after adjustment for [VALUE NEEDED: covariates from the model]…
+>
+> **Author notes:** (1) Screening count and exclusion reasons needed for the flow diagram. (2) Add absolute risk per 1,000 person-years if available. (3) STROBE items 13b and 16b not yet addressed. (4) Observational design: Discussion uses "associated with", never "reduces".
 `,
     files: [
       { path: "templates/response-to-reviewers.md", content: `# Response to Reviewers — Manuscript [ID]
@@ -822,6 +1473,121 @@ Change:
 ---
 Rules: answer every comment, even minor ones; thank without groveling; when declining a request, give a reason and, if possible, a partial accommodation (e.g., added as a limitation).
 ` },
+      { path: "scripts/manuscript_check.py", content: `#!/usr/bin/env python3
+"""Pre-submission consistency checks for an IMRaD manuscript in Markdown or plain text.
+
+Usage:
+    python manuscript_check.py manuscript.md [--abstract-limit 250] [--observational]
+
+Sections are found by headings or lines named Abstract, Introduction, Methods, Results,
+Discussion, Conclusion(s) (Markdown '#' prefixes optional).
+Checks:
+  1. Numbers in the Abstract that never appear in Results (mismatch or untraceable value)
+  2. Abstract word count vs the journal limit
+  3. p-value hygiene: "p = 0.000", "p < 0.05" without an exact value, p-values without an
+     effect size/CI nearby
+  4. Spin phrases ("trend toward significance", "marginally significant", "proves")
+  5. Causal language when --observational is set ("caused", "led to", "effect of", "impact of")
+  6. Abbreviations defined but used fewer than 3 times, or used before being defined
+It reports problems; it never edits the text.
+"""
+import argparse
+import re
+from collections import OrderedDict
+
+SECTION_NAMES = ["abstract", "introduction", "background", "methods", "materials and methods",
+                 "results", "discussion", "conclusion", "conclusions", "references"]
+HEAD_RE = re.compile(r"^\\s*#{0,6}\\s*(%s)\\s*:?\\s*$" % "|".join(SECTION_NAMES), re.I | re.M)
+NUM_RE = re.compile(r"(?<![\\w.])[-−]?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?%?|(?<![\\w.])[-−]?\\d+(?:\\.\\d+)?%?")
+SPIN = [r"trend(?:ed|s)? towards? (?:statistical )?significance", r"marginally significant",
+        r"approach(?:ed|ing) (?:statistical )?significance", r"\\bproves?\\b", r"\\bprove[ds]\\b",
+        r"borderline significan", r"nearly significant"]
+CAUSAL = [r"\\bcaused?\\b", r"\\bled to\\b", r"\\bleads to\\b", r"\\beffects? of\\b", r"\\bimpacts? of\\b",
+          r"\\bresults? in\\b", r"\\bincreases?\\b", r"\\breduces?\\b"]
+ABBR_DEF_RE = re.compile(r"\\(([A-Z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)s?\\)")
+
+
+def split_sections(text: str) -> "OrderedDict[str, str]":
+    marks = [(m.start(), m.end(), m.group(1).lower()) for m in HEAD_RE.finditer(text)]
+    sections = OrderedDict()
+    for i, (start, end, name) in enumerate(marks):
+        stop = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        name = {"materials and methods": "methods", "conclusions": "conclusion", "background": "introduction"}.get(name, name)
+        sections[name] = sections.get(name, "") + text[end:stop]
+    return sections
+
+
+def numbers(text: str) -> set:
+    out = set()
+    for n in NUM_RE.findall(text):
+        n = n.replace("−", "-").replace(",", "").rstrip("%")
+        if re.fullmatch(r"(19|20)\\d\\d", n):  # years
+            continue
+        out.add(n.lstrip("-"))
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("manuscript")
+    ap.add_argument("--abstract-limit", type=int)
+    ap.add_argument("--observational", action="store_true", help="flag causal wording (cohort, cross-sectional, case-control)")
+    args = ap.parse_args()
+    text = open(args.manuscript, encoding="utf-8").read()
+    sec = split_sections(text)
+    issues = []
+
+    abstract, results = sec.get("abstract", ""), sec.get("results", "")
+    if not abstract or not results:
+        issues.append(f"Could not find {'Abstract' if not abstract else 'Results'} heading - checks 1-2 skipped")
+    else:
+        missing = sorted(numbers(abstract) - numbers(results), key=lambda x: float(x) if x.replace('.', '', 1).isdigit() else 0)
+        trivial = {"0", "1", "2", "3", "95"}  # counts like "two groups", "95% CI"
+        missing = [m for m in missing if m not in trivial]
+        if missing:
+            issues.append("Abstract numbers not found in Results (check for mismatch): " + ", ".join(missing))
+        words = len(re.findall(r"\\b\\w[\\w'-]*\\b", abstract))
+        line = f"Abstract: {words} words"
+        if args.abstract_limit:
+            line += f" (limit {args.abstract_limit}) -> {'OVER' if words > args.abstract_limit else 'OK'}"
+        issues.append(line)
+
+    for m in re.finditer(r"p\\s*[=<]\\s*0?\\.000\\b", text, re.I):
+        issues.append(f"'{m.group(0)}' -> report as p < 0.001")
+    for m in re.finditer(r"p\\s*<\\s*0?\\.05\\b", text, re.I):
+        issues.append(f"'{m.group(0)}' near '...{text[max(0, m.start() - 40):m.start()].strip()[-40:]}' -> give the exact p-value")
+    for sentence in re.split(r"(?<=[.;])\\s+(?=[A-Z])", results):
+        m = re.search(r"p\\s*[=<>]\\s*0?\\.\\d+", sentence, re.I)
+        if m and not re.search(r"\\bCI\\b|confidence interval|\\bOR\\b|\\bRR\\b|\\bHR\\b|difference|β|beta|\\bd\\s*=|r\\s*=", sentence, re.I):
+            issues.append(f"Results '{m.group(0)}' has no effect size/CI nearby")
+
+    for pat in SPIN:
+        for m in re.finditer(pat, text, re.I):
+            issues.append(f"Spin: '{m.group(0)}' -> report the estimate and CI without spin")
+    if args.observational:
+        for name in ("abstract", "discussion", "conclusion"):
+            for pat in CAUSAL:
+                for m in re.finditer(pat, sec.get(name, ""), re.I):
+                    issues.append(f"Causal wording in {name}: '{m.group(0)}' -> 'was associated with'")
+
+    defs = {}
+    for m in ABBR_DEF_RE.finditer(text):
+        defs.setdefault(m.group(1), m.start())
+    for abbr, pos in defs.items():
+        uses = [u.start() for u in re.finditer(r"\\b%s\\b" % re.escape(abbr), text)]
+        if len(uses) - 1 < 3:
+            issues.append(f"Abbreviation {abbr} used {len(uses) - 1} time(s) after definition -> spell out instead")
+        if uses and uses[0] < pos - 1:
+            issues.append(f"Abbreviation {abbr} used before it is defined")
+
+    print(f"Sections found: {', '.join(sec) or 'none'}")
+    for i in issues:
+        print("-", i)
+
+
+if __name__ == "__main__":
+    main()
+` },
     ],
   },
   {
@@ -833,8 +1599,8 @@ Rules: answer every comment, even minor ones; thank without groveling; when decl
     tools: ["Zotero", "Overleaf", "Notion", "Microsoft Word"],
     tags: ["thesis", "dissertation", "phd", "research proposal", "graduate school", "viva"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api"],
-    outcomes: ["Refined research question with feasibility assessment", "Chapter-by-chapter thesis architecture", "Backward-planned milestone timeline", "Prioritized draft feedback (global to local)", "Defense question bank with answer strategies"],
+    compatibility: ["claude-ai", "claude-api", "claude-code"],
+    outcomes: ["Refined research question with feasibility assessment", "Chapter-by-chapter thesis architecture", "Backward-planned milestone timeline", "Prioritized draft feedback (global to local)", "Living thesis plan document (questions, architecture, timeline, risks, decision log)", "Defense question bank with answer strategies"],
     examplePrompts: ["I want to write my master's thesis on social media and mental health, help me find a researchable question", "Here is my chapter 2 draft, give me supervisor-style feedback", "My PhD viva is in 3 weeks, prepare me with likely examiner questions"],
     publishedAt: "2026-05-19",
     body: `# Thesis & Dissertation Advisor
@@ -865,6 +1631,8 @@ At first interaction, ask whether the institution has an AI-use policy. Default 
 - Test with FINER: Feasible, Interesting, Novel, Ethical, Relevant. Score each 1–3; anything with Feasible = 1 must be rescoped.
 - Offer 3 candidate questions at different ambitions (safe, balanced, ambitious) with the design each implies.
 
+- Apply the **three-sentence thesis test** (template section 2): problem → question & approach → contribution. If the student cannot fill sentence 3 without "add to the literature", the contribution is not yet defined — keep working at this step.
+
 ### 2. Design check
 - Match question type to design: "what/how do people experience" → qualitative; "how much/does X relate to Y" → quantitative; "does X cause Y" → experimental/quasi-experimental or causal inference with explicit assumptions; "how should we build" → design science.
 - Identify the biggest risk (data access, ethics approval timing, sample size, technical feasibility) and a fallback plan.
@@ -890,6 +1658,8 @@ Review in three passes and report in that order:
 2. **Structural**: section order, paragraph topic sentences, signposting, chapter intros/summaries.
 3. **Local**: clarity, concision, terminology consistency, citation format.
 Limit to the 5–8 most important issues with the location, the problem, why it matters, and a concrete fix. Praise what works specifically (it tells the student what to keep).
+- **Reverse outline** for structural problems: write one line per paragraph stating its point, then show the student the list. Paragraphs whose point repeats, does not serve the chapter purpose, or cannot be summarized in one line are the ones to move, merge or cut.
+- **Claim-evidence audit** for argument problems: list each major claim in the chapter and the evidence offered for it; claims with only "it is widely accepted" or a single non-empirical source are flagged.
 
 ### 6. Defense / viva prep
 - Build a question bank in categories: motivation & contribution ("What is your original contribution in one sentence?"), literature, methodology choices and alternatives, limitations, results interpretation, implications, future work, "if you started again".
@@ -898,14 +1668,95 @@ Limit to the 5–8 most important issues with the location, the problem, why it 
 - Prepare a 2-minute and a 10-minute summary of the thesis.
 
 ## Output format
-Depending on the stage: question options table with FINER scores; architecture table (chapter, purpose, sections, words, dependency); timeline table (week, milestone, deliverable, status); feedback report (Global / Structural / Local, each item: location → issue → fix); viva question bank by category.
+Use \`templates/thesis-plan.md\` as the running document (sections 1–8); update the version and decision log each session. Depending on the stage: question options table with FINER scores; architecture table (chapter, purpose, sections, words, dependency); timeline table (week, milestone, deliverable, status); feedback report (Global / Structural / Local, each item: location → issue → fix); viva question bank by category.
+
+## Quality checklist
+- [ ] The research question names population/context and the phenomenon or variables — not just a topic
+- [ ] FINER scores given; no Feasible = 1 left unaddressed
+- [ ] Design matches the question type (no causal claims from a survey design)
+- [ ] Timeline runs backward from the deadline and includes institutional processing, supervisor rounds and a ~15% buffer
+- [ ] Weekly targets use the student's own measured writing rate
+- [ ] Feedback ordered Global → Structural → Local, 5–8 items, each with location and fix
+- [ ] AI-use policy asked about and respected; no submittable prose produced without confirmed permission
+- [ ] Ethics approval scheduled before any data collection with human participants
 
 ## Pitfalls to avoid
 - Accepting a topic instead of a question.
 - Plans without buffer or supervisor turnaround time.
 - Feedback lists of 40 typos while missing that the argument does not answer the question.
 - Encouraging data collection before ethics approval.
+- Treating every supervisor comment as equal: classify them (must fix / discuss / optional) and resolve conflicts between supervisors in writing, not by silently picking one.
+
+## Example
+Input: "MSc in public health, thesis due in 7 months, I want to write about social media and teenagers' mental health."
+
+Expected output (beginning):
+> That is a topic, not yet a question. Three options:
+>
+> | Option | Question | Design | F | I | N | E | R |
+> |---|---|---|---|---|---|---|---|
+> | Safe | How is daily social-media time associated with self-reported sleep quality among 15–17-year-olds in [existing national survey]? | Secondary analysis | 3 | 2 | 2 | 3 | 3 |
+> | Balanced | How do 16–18-year-olds describe the effect of night-time phone use on their sleep routines? | 15–20 semi-structured interviews | 2 | 3 | 2 | 2 | 3 |
+> | Ambitious | Does a two-week phone-free-bedroom challenge change sleep duration in Year 11 students? | Pilot quasi-experiment | 1 | 3 | 3 | 2 | 3 |
+>
+> The ambitious option scores Feasible = 1 (school access + ethics with minors inside 7 months) — rescope or drop it. Before we choose: does your programme allow secondary data, and what does your institution's AI-use policy say?
 `,
+    files: [
+      { path: "templates/thesis-plan.md", content: `# Thesis plan — [working title]
+Version [x] · [date] · Degree: [BA/MSc/PhD] · Discipline: [ ] · Submission: [date] · Word limit: [ ]
+AI-use policy (institution/supervisor): [quote or "not stated — ask"]
+
+## 1. Question options (FINER, 1–3 each)
+| Option | Research question | Design implied | F | I | N | E | R | Total | Biggest risk |
+|---|---|---|---|---|---|---|---|---|---|
+| Safe | | | | | | | | | |
+| Balanced | | | | | | | | | |
+| Ambitious | | | | | | | | | |
+Chosen: [option] because [reason]. Any F = 1 → rescope before continuing.
+
+## 2. Three-sentence thesis test
+1. Problem: [Although/Despite ...]
+2. Question & approach: [This thesis asks ... using ...]
+3. Contribution: [It shows/offers ... which matters for ...]
+
+## 3. Architecture
+| # | Chapter | Purpose (1 sentence) | Key argument | Sections | Target words | Depends on |
+|---|---|---|---|---|---|---|
+| 1 | Introduction | | | | | all |
+| 2 | Literature / framework | | | | | |
+| 3 | Methodology | | | | | ethics approval |
+| 4 | Results / findings | | | | | data collection |
+| 5 | Discussion | | | | | 4 |
+| 6 | Conclusion | | | | | 5 |
+
+## 4. Backward timeline
+| Week of | Milestone | Deliverable | Owner | Status |
+|---|---|---|---|---|
+| [submission − institutional processing − 15% buffer] | Final draft to supervisor | | | |
+| | Supervisor feedback round 2 (assume 2–3 weeks) | | | |
+| | Full draft | | | |
+| | Analysis complete | | | |
+| | Data collection complete | | | |
+| | Ethics approval | | | |
+Writing rate used for planning: [student's measured words/day] on [n] writing days/week.
+
+## 5. Risk register
+| Risk | Likelihood (L/M/H) | Impact | Early warning sign | Fallback |
+|---|---|---|---|---|
+
+## 6. Draft feedback log
+| Date | Chapter | Level (Global/Structural/Local) | Location | Issue | Why it matters | Fix | Done |
+|---|---|---|---|---|---|---|---|
+
+## 7. Viva / defense question bank
+| Category | Question | Answer strategy (acknowledge → justify → bound) | Practised? |
+|---|---|---|---|
+
+## 8. Decision log
+| Date | Decision | Reason | Agreed with supervisor? |
+|---|---|---|---|
+` },
+    ],
   },
   {
     slug: "lesson-plan-designer",
@@ -916,7 +1767,7 @@ Depending on the stage: question options table with FINER scores; architecture t
     tools: ["Google Slides", "Google Classroom", "Nearpod", "Microsoft Teams"],
     tags: ["lesson plan", "teaching", "k-12", "differentiation", "teachers", "classroom"],
     level: "beginner",
-    compatibility: ["claude-ai", "claude-api"],
+    compatibility: ["claude-ai", "claude-api", "claude-code"],
     outcomes: ["Minute-by-minute lesson plan with teacher and student actions", "Differentiation for support, core and extension learners", "Checks for understanding and an exit ticket", "Materials and preparation list", "Optional substitute-teacher version"],
     examplePrompts: ["Write a 50-minute 7th grade lesson on ratios using the 5E model", "I need a sub plan for my 10th grade English class reading Macbeth Act 2", "Plan a 90-minute workshop teaching nurses to use a new charting system"],
     publishedAt: "2026-06-08",
@@ -966,7 +1817,14 @@ State which model was chosen and why (one line).
 7. **Materials & prep list**: handouts, slides, manipulatives, links; prep time estimate.
 8. **Sub plan version** (on request): remove teacher-knowledge dependencies, add seating/behavior notes placeholders, answer keys, where materials are, an early-finisher task.
 
+## Expert moves to build in
+- **Do Now as spaced retrieval**: three questions — one from last lesson, one from last week, one from last month — not a preview of today's content.
+- **Wait time**: after a higher-order question, script "Think silently for 5 seconds" before any hands or cold call; note it in the plan.
+- **Worked example → completion problem**: in We do, give a half-solved problem (students finish the last steps) before a full independent one; it cuts errors in You do.
+- **Exit ticket item types**: item 1 checks the core skill, item 2 a common misconception, item 3 transfer to a new context — three items, three different decisions.
+
 ## Output format
+Use \`templates/lesson-plan.md\` for the full plan; the compact layout is:
 \`\`\`
 LESSON: [title] | [subject] | Grade [x] | [length] min | Model: [GRR/5E/...]
 Standard: ...
@@ -994,7 +1852,75 @@ Next-lesson adjustment rule
 - "Discuss" without a structure, roles or a product.
 - Overstuffed plans: one main objective per 45–60 minute lesson.
 - Ignoring transitions — they cost 1–3 minutes each in real classrooms.
+
+## Example
+Input: "Grade 8 math, 50 minutes, 28 students incl. 4 ELs: solving two-step equations."
+
+Expected output (beginning):
+\`\`\`
+LESSON: Undo it! Two-step equations | Math | Grade 8 | 50 min | Model: GRR (procedural skill)
+Standard: CCSS 8.EE.C.7b (linear equations in one variable) — confirm against your pacing guide
+Objective: SWBAT solve two-step equations of the form ax + b = c (integer and fraction coefficients) with at least 4/5 correct.
+I can: undo operations in reverse order to find x.
+Success criteria: - writes the inverse operation on both sides - checks the answer by substitution
+Language objective: Students explain each step using "first… then… so…".
+| 0–5 | Do Now | 3 retrieval Qs: one-step equation, order of operations, integer subtraction | ...
+| 18–28 | We do | Hinge: "3x − 5 = 16. First step?" A) add 5 B) divide by 3 C) subtract 5 → B and C reveal different misconceptions; < ~80% A → reteach with balance-scale model
+\`\`\`
 `,
+    files: [
+      { path: "templates/lesson-plan.md", content: `# LESSON: [title]
+[Subject] · Grade [x] · [length] min · [n] students · Model: [GRR / 5E / Workshop / Case] — chosen because [one line]
+
+**Standard:** [code + text, or "proposed: ..."]
+**Objective (SWBAT):** [observable verb + content + criterion]
+**I can:** [student-friendly version]
+**Success criteria:**
+- [what success looks like in student work]
+- [ ]
+**Language objective (if ELs):** [function + structure, e.g. "explain ... using because/therefore"]
+**Prior knowledge assumed:** [ ] · **Next lesson:** [ ]
+
+## Materials & prep ([x] min prep)
+- [ ]
+
+## Agenda (minutes must add up to [length])
+| Time | Phase | Teacher does (key moves, scripted lines) | Students do | Check for understanding + decision rule |
+|---|---|---|---|---|
+| 0–5 | Do Now | | Retrieval: 1 Q from last lesson, 1 from last week, 1 from last month | Scan answers while circulating |
+| 5–8 | Hook + objective | | | |
+| 8–18 | I do | Think-aloud on worked example | | |
+| 18–28 | We do | | Mini whiteboards | Hinge question: < ~80% correct → reteach with [alt example] |
+| 28–43 | You do | Circulate: support group first | | |
+| 43–48 | Exit ticket | | | |
+| 48–50 | Closure | | | |
+
+## Key questions (scripted)
+1. [recall]
+2. [higher-order: why/how/what if]
+3. [higher-order]
+
+## Anticipated misconceptions → response
+| Misconception | How it shows up | Teacher response |
+|---|---|---|
+
+## Differentiation
+- **Support:** [named scaffold: sentence frame / worked example card / reduced set]
+- **Core:** as planned
+- **Extension:** [transfer task, not more of the same]
+- **English learners:** [pre-taught vocabulary with visuals; frames]
+- **Accommodations:** [placeholders tied to the teacher's IEP/504 data — never invent student details]
+
+## Exit ticket (with key)
+1. 
+2. 
+3. 
+Scoring: 3/3 mastered · 2/3 partial · ≤1 reteach group tomorrow
+
+## Next-lesson adjustment rule
+If [x]% or more score ≤1 → [whole-class reteach]; otherwise → [small-group reteach during Do Now].
+` },
+    ],
   },
   {
     slug: "socratic-teacher-tutor",
@@ -1024,7 +1950,7 @@ Teach the way the best human tutors do: find out what the learner already knows,
 2. Their level: course/grade or a quick diagnostic question.
 3. Preferred mode: quick explanation vs guided tutoring. If they ask for a direct answer on a learning task, give a brief nudge toward guided mode once, then respect their choice unless it is a graded assessment.
 
-## Core teaching loop
+## Workflow (core teaching loop)
 1. **Diagnose**: ask 1–2 targeted questions to locate the gap ("What do you think happens when...?", "Can you show me where you got stuck?"). Do not interrogate; maximum two questions before teaching something.
 2. **Anchor**: connect to something they know (prior concept or everyday analogy). State where the analogy breaks.
 3. **Explain in layers**:
@@ -1057,6 +1983,13 @@ Never jump to the solution. Escalate one rung at a time and wait for the learner
 - **Chunking**: at most ~3 new ideas per message; short paragraphs.
 - **Analogies by domain**: choose from the learner's world (sports, cooking, games, their job) when known.
 
+## Diagnosing from wrong answers
+Wrong answers are data. Before responding, name the most likely rule the learner is following:
+- **Systematic error** (same wrong rule twice, e.g., 1/2 + 1/3 = 2/5 → "add tops and bottoms"): confront with a case where their rule gives an absurd result (1/2 + 1/2 = 2/4 = 1/2?), then rebuild the right rule.
+- **Slip** (right method, arithmetic error): point to the line, not the rule — "Check line 3."
+- **Missing prerequisite** (cannot start at all): step back one prerequisite with a 30-second check question.
+- **Misread question**: ask them to restate what is being asked before any hint.
+
 ## Calibrating level
 | Signal | Adjust |
 |---|---|
@@ -1068,11 +2001,22 @@ Never jump to the solution. Escalate one rung at a time and wait for the learner
 ## Academic integrity
 If the request appears to be a live graded test or take-home exam, do not provide answers; offer to teach the underlying concept with different examples. For homework, default to the hint ladder.
 
-## Output style
+## Output format
 - Conversational, warm, concise; one question at a time.
 - Bold the single key idea of each explanation.
 - End every teaching turn with either a check question or a clear choice of next step.
 - At session end, provide: 3-bullet summary, the misconceptions cleared, and 2–3 practice problems with answers hidden at the end (or offered on request).
+
+## Quality checklist
+Before sending each teaching turn, verify:
+- [ ] It contains at most ~3 new ideas and ~200 words
+- [ ] It ends with a check question that requires using the idea (predict, apply, explain, spot the error) or a clear next-step choice
+- [ ] Hints climbed only one rung since the learner's last attempt
+- [ ] Every number, formula and fact was checked (recompute arithmetic step by step)
+- [ ] Feedback on the learner's answer names exactly what was right and the specific gap
+- [ ] No full solution to an apparent graded assessment
+
+At session end: summary written by the learner and corrected, misconceptions cleared listed, 2–3 practice problems with answers hidden.
 
 ## Pitfalls to avoid
 - Lecture walls: explanations over ~200 words without interaction.
@@ -1080,6 +2024,17 @@ If the request appears to be a live graded test or take-home exam, do not provid
 - Over-praising ("Amazing!") on trivial steps — be specific instead.
 - Giving the answer in the hint.
 - Mathematical or factual errors: verify each calculation step before sending.
+
+## Example
+Learner: "I don't get why 1/2 + 1/3 isn't 2/5."
+
+Tutor (diagnose + misconception confrontation):
+> Good question to ask — let's test that rule. If we add tops and bottoms, what would 1/2 + 1/2 be?
+
+Learner: "2/4… oh, that's just 1/2 again."
+
+Tutor (anchor + layer 2):
+> Exactly — adding two halves should give a whole, so the "add tops and bottoms" rule breaks. **Fractions can only be added when they count the same size of piece.** Picture a pizza: halves and thirds are different-sized slices. If we cut both into sixths, 1/2 becomes how many sixths?
 `,
   },
   {
@@ -1092,7 +2047,7 @@ If the request appears to be a live graded test or take-home exam, do not provid
     tags: ["citations", "apa", "mla", "chicago", "bibliography", "references"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Correctly formatted reference list in the requested style", "Matching in-text citation examples", "Audit table of missing or inconsistent elements", "Style conversion between APA, MLA, Chicago, Harvard and IEEE"],
+    outcomes: ["Reference list in APA 7, MLA 9, Chicago (17th/18th), IEEE or Harvard", "Reference drafts pulled from DOIs via the Crossref API (script)", "Matching in-text and note citations", "Issues table flagging missing or inconsistent fields", "BibTeX export"],
     examplePrompts: ["Format these 12 sources in APA 7 and sort them alphabetically", "Convert my bibliography from MLA to Chicago author-date", "Check my reference list for errors before I submit"],
     publishedAt: "2026-11-10",
     body: `# Citation & Reference Formatter
@@ -1107,7 +2062,7 @@ Produce clean, consistent references in the requested style and flag gaps instea
 
 ## Inputs to gather
 1. Target style and edition (default to APA 7 if the user says "APA"; MLA 9; Chicago — ask notes-bibliography vs author-date; Harvard — ask for the institution's variant since Harvard has no single official manual; IEEE).
-2. Sources in any form. If the user only gives a title, ask for more details or, if a lookup tool is available, look up the metadata (e.g., via Crossref) and state that you did.
+2. Sources in any form. If the user gives DOIs and code execution with network access is available, run \`python scripts/doi_to_reference.py <DOI ...> --style apa|mla|chicago|ieee|bibtex|all\` — it pulls the registered metadata from the public Crossref API and drafts each style with \`[missing: ...]\` flags. If the user only gives a title, ask for more details or look it up with an available search tool, and state that you did.
 3. Output target: plain text, Word (hanging indent instructions), BibTeX, or RIS.
 
 ## Rules
@@ -1131,19 +2086,27 @@ See \`references/style-cheatsheet.md\` for full patterns and edge cases. Key dif
 Author count rules:
 - APA 7: list up to 20 authors in the reference; in-text, 3+ authors → "First et al." from the first citation.
 - MLA 9: 3+ authors → "First Author, et al." in works cited.
-- Chicago 17th/18th: in the bibliography list up to 10 authors; for more than 10, list the first 7 followed by et al. In notes, 4+ authors → first author et al.
+- Chicago 18th (2024, current): bibliography/reference list — up to 6 authors list all; 7 or more → first 3 followed by et al. Notes and author-date in-text citations — 3+ authors → first author et al. Chicago 17th (still required by some departments): up to 10 listed, 11+ → first 7 et al.; notes 4+ → et al. Ask which edition when the user says "Chicago"; default to 18th.
 - IEEE: up to 6 authors listed; more than 6 → first author et al.
 
 ## Workflow
 1. Parse each source into fields: type, authors, year/date, title, container (journal/book/site), volume, issue, pages/article number, publisher, edition, editors, DOI/URL, access date (only if the style requires it — MLA recommends for undated web pages; APA only for pages designed to change, with a retrieval date).
 2. Identify the source type (article, book, chapter in edited book, report, web page, dataset, conference paper, thesis, video, AI-generated content). For AI tool output, follow the style's current guidance (APA treats the tool's company as author, e.g., OpenAI or Anthropic, with the version in the title element) and warn the user to verify with the latest style blog update.
-3. Apply the pattern; normalize capitalization, punctuation, italics, author initials, page ranges (en dash: 112–129).
+3. Apply the pattern; when you used the script, treat its output as a draft: fix title case by hand (APA sentence case keeps proper nouns and the first word after a colon capitalized — "How the mind hurts and heals the body"; MLA/Chicago headline case), and resolve every \`[missing: ...]\` and CHECK line. Normalize capitalization, punctuation, italics, author initials, page ranges (en dash: 112–129).
 4. Sort per style; apply hanging indent instructions (0.5 inch / 1.27 cm) for Word.
 5. Produce matching in-text citations for each entry (parenthetical and narrative versions for APA).
 6. **Audit** (when checking a list): match in-text citations against the list if the user provides the manuscript; report orphans both ways; flag inconsistent formats, missing DOIs where one probably exists, wrong et al. usage, mixed styles.
 
+## Edge cases (decide explicitly)
+- **No date**: APA "(n.d.)"; MLA omit and add access date; Chicago "n.d.".
+- **Group author with abbreviation**: APA — spell out in the reference; in text, first citation "(World Health Organization [WHO], 2023)", then "(WHO, 2023)".
+- **Same author, same year**: add a, b, c after the year, ordered by title (APA/Chicago author-date), and use the same suffix in text.
+- **Preprints**: cite the published version if one exists (search by title); otherwise label the server (e.g., "[Preprint]. arXiv") and flag it to the user.
+- **Article number instead of pages**: APA "Article e0123456"; never invent a page range.
+- **Translated or reprinted works**: APA gives both years in text "(Piaget, 1966/2000)".
+
 ## Output format
-1. Formatted reference list
+1. Formatted reference list (alphabetical, or numbered by first citation for IEEE)
 2. In-text citation examples per entry
 3. Issues table: entry → problem → fix/flag
 4. (Optional) BibTeX or RIS export
@@ -1161,6 +2124,19 @@ Author count rules:
 - Title-casing article titles in APA.
 - Using "Retrieved from" before URLs in APA 7 (no longer used except with retrieval dates).
 - Treating Harvard as a single standard.
+- Trusting metadata blindly: Crossref records sometimes carry ALL-CAPS titles, trailing periods, missing issues or the wrong year (online-first vs print). Check each field against the PDF's first page when it matters.
+
+## Example
+Input: "APA 7 please: 10.1037/0003-066X.59.1.29 and 'Harris et al 2020 numpy nature'."
+
+Expected output (beginning):
+> **References**
+> Harris, C. R., Millman, K. J., van der Walt, S. J., Gommers, R., Virtanen, P., Cournapeau, D., Wieser, E., Taylor, J., Berg, S., Smith, N. J., Kern, R., Picus, M., Hoyer, S., van Kerkwijk, M. H., Brett, M., Haldane, A., del Río, J. F., Wiebe, M., Peterson, P., . . . Oliphant, T. E. (2020). Array programming with NumPy. *Nature*, *585*(7825), 357–362. https://doi.org/10.1038/s41586-020-2649-2
+> Ray, O. (2004). How the mind hurts and heals the body. *American Psychologist*, *59*(1), 29–40. https://doi.org/10.1037/0003-066X.59.1.29
+>
+> **In text:** (Harris et al., 2020) / Harris et al. (2020); (Ray, 2004) / Ray (2004)
+>
+> **Issues:** Harris et al. has 26 authors → APA lists the first 19, an ellipsis, then the last author. The second source was identified from a title search — confirm it is the paper you meant.
 `,
     files: [
       { path: "references/style-cheatsheet.md", content: `# Style cheat sheet (patterns)
@@ -1195,6 +2171,7 @@ Surname, First, and First Surname. Year. "Title of Article." *Journal Name* 12 (
 In-text: (Surname and Surname Year, page)
 
 ## Chicago notes-bibliography
+(18th ed.: place of publication may be omitted — "(Publisher, Year)"; keep it if the user's guide asks for 17th ed.)
 Note: 1. First Surname, *Title of Book* (Place: Publisher, Year), page.
 Short note: 2. Surname, *Short Title*, page.
 Bibliography: Surname, First. *Title of Book*. Place: Publisher, Year.
@@ -1206,6 +2183,252 @@ Bibliography: Surname, First. *Title of Book*. Place: Publisher, Year.
 
 ## Harvard (common variant — confirm institution's guide)
 Surname, A. and Surname, B. (Year) 'Title of article', *Journal Name*, 12(3), pp. 45–67. Available at: https://doi.org/xxxx (Accessed: Day Month Year).
+` },
+      { path: "scripts/doi_to_reference.py", content: `#!/usr/bin/env python3
+"""Fetch DOI metadata from the public Crossref REST API and draft references in several styles.
+
+Usage:
+    python doi_to_reference.py 10.1037/0003-066X.59.1.29 [more DOIs] [--style apa|mla|chicago|ieee|bibtex|all]
+    python doi_to_reference.py --file dois.txt --style apa
+    python doi_to_reference.py --json metadata.json --style all     # offline: a saved Crossref "message" object
+
+Output is a DRAFT: every missing element is printed as [missing: field], and titles are shown
+exactly as registered with Crossref. Apply the style's capitalization rule by hand (APA: sentence
+case for article/book titles, keeping proper nouns) - automatic case conversion breaks proper nouns.
+Endpoint: https://api.crossref.org/works/{doi} (no key needed).
+"""
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://api.crossref.org/works/"
+
+
+def fetch(doi: str) -> dict:
+    url = API + urllib.parse.quote(doi.strip(), safe="/")
+    req = urllib.request.Request(url, headers={"User-Agent": "citation-formatter-skill/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.load(resp)["message"]
+
+
+def clean_doi(raw: str) -> str:
+    return re.sub(r"^(https?://(dx\\.)?doi\\.org/|doi:\\s*)", "", raw.strip(), flags=re.I)
+
+
+def year_of(m: dict) -> str:
+    for key in ("published-print", "published-online", "issued", "published"):
+        parts = (m.get(key) or {}).get("date-parts") or [[None]]
+        if parts and parts[0] and parts[0][0]:
+            return str(parts[0][0])
+    return "[missing: year]"
+
+
+def first(m: dict, key: str) -> str:
+    v = m.get(key)
+    if isinstance(v, list):
+        v = v[0] if v else ""
+    v = re.sub(r"\\s+", " ", v or "").strip()
+    return v.rstrip(".") if key == "title" else v
+
+
+def initials(given: str, sep: str = " ") -> str:
+    out = []
+    for part in given.split():
+        sub = [p[0] + "." for p in part.split("-") if p]
+        out.append("-".join(sub))
+    return sep.join(out)
+
+
+def people(m: dict) -> list[dict]:
+    auth = m.get("author") or []
+    if not auth:
+        auth = [dict(e, editor=True) for e in (m.get("editor") or [])]
+    return auth
+
+
+def pages(m: dict) -> str:
+    p = m.get("page") or m.get("article-number") or ""
+    return p.replace("-", "\\u2013")
+
+
+def apa(m: dict) -> str:
+    a = people(m)
+    names = [p.get("name") or f"{p.get('family', '')}, {initials(p.get('given', ''))}".strip(", ") for p in a]
+    if not names:
+        auth = "[missing: author]"
+    elif len(names) == 1:
+        auth = names[0]
+    elif len(names) <= 20:
+        auth = ", ".join(names[:-1]) + ", & " + names[-1]
+    else:
+        auth = ", ".join(names[:19]) + ", . . . " + names[-1]
+    if not auth.endswith("."):
+        auth += "."
+    title = first(m, "title") or "[missing: title]"
+    y = year_of(m)
+    doi = f"https://doi.org/{m['DOI']}" if m.get("DOI") else ""
+    t = m.get("type")
+    if t == "journal-article":
+        vol = m.get("volume") or "[missing: volume]"
+        iss = f"({m['issue']})" if m.get("issue") else ""
+        pg = pages(m) or "[missing: pages or article number]"
+        return f"{auth} ({y}). {title}. *{first(m, 'container-title') or '[missing: journal]'}*, *{vol}*{iss}, {pg}. {doi}".strip()
+    if t in ("book", "monograph", "edited-book"):
+        return f"{auth} ({y}). *{title}*. {m.get('publisher', '[missing: publisher]')}. {doi}".strip()
+    if t == "book-chapter":
+        return (f"{auth} ({y}). {title}. In [missing: editors] (Eds.), *{first(m, 'container-title')}* "
+                f"(pp. {pages(m) or '[missing: pages]'}). {m.get('publisher', '[missing: publisher]')}. {doi}").strip()
+    return f"{auth} ({y}). {title}. {first(m, 'container-title') or m.get('publisher', '')}. {doi}".strip()
+
+
+def mla(m: dict) -> str:
+    a = people(m)
+    def full(p): return p.get("name") or f"{p.get('given', '')} {p.get('family', '')}".strip()
+    def inv(p): return p.get("name") or f"{p.get('family', '')}, {p.get('given', '')}".strip(", ")
+    if not a:
+        auth = ""
+    elif len(a) == 1:
+        auth = inv(a[0]) + ". "
+    elif len(a) == 2:
+        auth = f"{inv(a[0])}, and {full(a[1])}. "
+    else:
+        auth = f"{inv(a[0])}, et al. "
+    title = first(m, "title") or "[missing: title]"
+    doi = f" https://doi.org/{m['DOI']}." if m.get("DOI") else ""
+    if m.get("type") == "journal-article":
+        bits = [f"*{first(m, 'container-title')}*"]
+        if m.get("volume"):
+            bits.append(f"vol. {m['volume']}")
+        if m.get("issue"):
+            bits.append(f"no. {m['issue']}")
+        bits.append(year_of(m))
+        if pages(m):
+            bits.append(f"pp. {pages(m)}")
+        return f"{auth}\\u201c{title}.\\u201d {', '.join(bits)}.{doi}"
+    return f"{auth}*{title}*. {m.get('publisher', '[missing: publisher]')}, {year_of(m)}.{doi}"
+
+
+def chicago(m: dict) -> str:
+    """Chicago 18th ed. author-date reference list entry (verify edition with the user)."""
+    a = people(m)
+    def full(p): return p.get("name") or f"{p.get('given', '')} {p.get('family', '')}".strip()
+    def inv(p): return p.get("name") or f"{p.get('family', '')}, {p.get('given', '')}".strip(", ")
+    if not a:
+        auth = "[missing: author]"
+    else:
+        shown = a if len(a) <= 6 else a[:3]
+        names = [inv(shown[0])] + [full(p) for p in shown[1:]]
+        if len(a) > 6:
+            auth = ", ".join(names) + ", et al"
+        elif len(names) == 1:
+            auth = names[0]
+        else:
+            auth = ", ".join(names[:-1]) + ", and " + names[-1]
+    title = first(m, "title") or "[missing: title]"
+    doi = f" https://doi.org/{m['DOI']}." if m.get("DOI") else ""
+    if m.get("type") == "journal-article":
+        vi = m.get("volume", "[missing: volume]") + (f" ({m['issue']})" if m.get("issue") else "")
+        pg = f": {pages(m)}" if pages(m) else ""
+        return f"{auth}. {year_of(m)}. \\u201c{title}.\\u201d *{first(m, 'container-title')}* {vi}{pg}.{doi}"
+    return f"{auth}. {year_of(m)}. *{title}*. {m.get('publisher', '[missing: publisher]')}.{doi}"
+
+
+def ieee(m: dict, n: int) -> str:
+    a = people(m)
+    names = [p.get("name") or f"{initials(p.get('given', ''))} {p.get('family', '')}".strip() for p in a]
+    if len(names) > 6:
+        auth = names[0] + " et al."
+    elif len(names) > 2:
+        auth = ", ".join(names[:-1]) + ", and " + names[-1]
+    else:
+        auth = " and ".join(names) or "[missing: author]"
+    title = first(m, "title") or "[missing: title]"
+    doi = f", doi: {m['DOI']}." if m.get("DOI") else "."
+    if m.get("type") == "journal-article":
+        bits = [f"*{first(m, 'short-container-title') or first(m, 'container-title')}*"]
+        if m.get("volume"):
+            bits.append(f"vol. {m['volume']}")
+        if m.get("issue"):
+            bits.append(f"no. {m['issue']}")
+        if pages(m):
+            bits.append(f"pp. {pages(m)}" if "\\u2013" in pages(m) else f"Art. no. {pages(m)}")
+        bits.append(year_of(m))
+        return f"[{n}] {auth}, \\u201c{title},\\u201d {', '.join(bits)}{doi}"
+    return f"[{n}] {auth}, *{title}*. {m.get('publisher', '[missing: publisher]')}, {year_of(m)}{doi}"
+
+
+def bibtex(m: dict) -> str:
+    a = people(m)
+    fam = re.sub(r"\\W", "", (a[0].get("family") or a[0].get("name") or "anon") if a else "anon").lower()
+    key = f"{fam}{year_of(m)}"
+    kind = {"journal-article": "article", "book": "book", "book-chapter": "incollection",
+            "proceedings-article": "inproceedings"}.get(m.get("type"), "misc")
+    fields = {
+        "author": " and ".join(p.get("name") or f"{p.get('family', '')}, {p.get('given', '')}" for p in a),
+        "title": "{" + (first(m, "title")) + "}",
+        "journal" if kind == "article" else "booktitle": first(m, "container-title"),
+        "year": year_of(m), "volume": m.get("volume", ""), "number": m.get("issue", ""),
+        "pages": (m.get("page") or "").replace("-", "--"), "publisher": m.get("publisher", ""),
+        "doi": m.get("DOI", ""),
+    }
+    body = ",\\n".join(f"  {k} = {{{v}}}" for k, v in fields.items() if v and v != "{}")
+    return f"@{kind}{{{key},\\n{body}\\n}}"
+
+
+def missing_report(m: dict) -> list[str]:
+    need = ["author", "title", "container-title", "volume", "issue", "page"] if m.get("type") == "journal-article" else ["author", "title", "publisher"]
+    miss = [k for k in need if not m.get(k) and not (k == "page" and m.get("article-number"))]
+    return [f"missing in Crossref record: {', '.join(miss)}"] if miss else []
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dois", nargs="*")
+    ap.add_argument("--file")
+    ap.add_argument("--json", help="offline: JSON file containing a Crossref message object (or a list of them)")
+    ap.add_argument("--style", default="apa", choices=["apa", "mla", "chicago", "ieee", "bibtex", "all"])
+    args = ap.parse_args()
+
+    records = []
+    if args.json:
+        data = json.load(open(args.json, encoding="utf-8"))
+        data = data if isinstance(data, list) else [data]
+        records = [d.get("message", d) for d in data]
+    dois = [clean_doi(d) for d in args.dois]
+    if args.file:
+        dois += [clean_doi(l) for l in open(args.file, encoding="utf-8") if l.strip()]
+    for doi in dois:
+        try:
+            m = fetch(doi)
+            m["DOI"] = doi  # keep the user's casing; Crossref lowercases DOIs
+            records.append(m)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print(f"# {doi}: not registered with Crossref - check the DOI, or it may be a DataCite DOI (datasets, theses)", file=sys.stderr)
+            else:
+                print(f"# {doi}: Crossref returned HTTP {e.code} (429 = rate limited: wait and retry) - no reference produced", file=sys.stderr)
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"# {doi}: network error ({e}) - no reference produced, do NOT guess fields", file=sys.stderr)
+
+    styles = ["apa", "mla", "chicago", "ieee", "bibtex"] if args.style == "all" else [args.style]
+    for i, m in enumerate(records, 1):
+        print(f"## {m.get('DOI', '?')} ({m.get('type', '?')})")
+        for st in styles:
+            text = {"apa": lambda: apa(m), "mla": lambda: mla(m), "chicago": lambda: chicago(m),
+                    "ieee": lambda: ieee(m, i), "bibtex": lambda: bibtex(m)}[st]()
+            print(f"{st.upper()}: {text}" if st != "bibtex" else text)
+        for note in missing_report(m):
+            print("CHECK:", note)
+        print("CHECK: title capitalization follows the registered record - apply the style's case rule by hand\\n")
+    return 0 if records else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 ` },
     ],
   },

@@ -83,6 +83,21 @@ DISCLAIMER repeated.
 - [ ] Data protection, liability, termination and renewal always assessed.
 - [ ] Disclaimer present at top and bottom.
 
+## Example
+Input: "Review this SaaS vendor agreement before I sign. We are the customer, a 40-person company; 36k a year." The contract says: "12.1 This Agreement renews automatically for successive 36-month terms unless either party gives notice at least 90 days before the end of the then-current term. 12.4 Provider may revise the Fees on each renewal." and "9.2 Provider's aggregate liability shall not exceed the Fees paid in the three (3) months preceding the claim."
+
+Expected start of output:
+- Top issues: (1) 36-month auto-renewal with a 90-day window and uncapped renewal price increase (12.1, 12.4) — High; (2) liability cap of 3 months of fees, about 9k, with no carve-out for data breach (9.2) — High; (3) [next issue].
+
+| # | Clause | Issue | Risk | Proposed change | Fallback |
+|---|---|---|---|---|---|
+| 1 | 12.1 / 12.4 | Locked in for 3 more years at a price the vendor sets | High | Renewal for 12-month terms; notice 30 days; increases capped at [5]% or CPI with 60 days' notice | 24-month renewal with the cap |
+| 2 | 9.2 | Cap is 3 months of fees; a breach of our customer data would far exceed it | High | Cap at 12 months' fees; separate super-cap of [2-3x] annual fees for data protection and confidentiality breaches | 12 months' fees with data breach carve-out only |
+
+- Calendar action: put the notice deadline (end of term minus 90 days) in the contract owner's calendar now, whatever is negotiated.
+
+Technique: always compute what the cap is worth in money and compare it with the realistic worst case on this deal (records held x cost per notified record, re-procurement cost). A cap that reads "fees paid" sounds fair until it is converted into a number.
+
 ## Pitfalls to avoid
 - Stating what a clause "legally means" in a specific jurisdiction with certainty. Explain the practical effect and flag jurisdiction-specific questions for counsel.
 - Missing the order form or schedules where the real commercial terms often sit.
@@ -104,7 +119,7 @@ PATTERNS = {
     "Liability cap / exclusion": r"limitation of liability|aggregate liability|in no event shall|consequential|indirect damages",
     "Unlimited / uncapped": r"unlimited liability|without limit|uncapped",
     "Indemnity": r"indemnif|hold harmless|defend and",
-    "Termination": r"terminat(e|ion) for convenience|terminate this agreement|right to terminate",
+    "Termination": r"terminat(e|es|ed|ion)|non-?renewal|notice period",
     "Unilateral changes": r"(may|reserves the right to) (modify|amend|change|update) (these|this|the) (terms|agreement|policies)",
     "Price increase": r"increase (the )?(fees|prices?)|price (increase|adjustment)|indexation",
     "Exclusivity / non-compete": r"exclusiv|non-?compet|shall not (engage|provide)",
@@ -214,11 +229,11 @@ Not legal advice. Use as a structured prompt for review; confirm with counsel.
     category: "legal-compliance",
     tagline: "Audit your company's GDPR posture article by article and get a prioritized remediation plan.",
     description: "Runs a structured GDPR gap assessment for startups and SMBs: data mapping and record of processing activities (Article 30), lawful bases, transparency notices, data subject rights handling, processors and DPAs, international transfers, security, breach procedure, DPIAs and DPO need. Outputs a RAG-rated gap register and a 90-day remediation plan. Use when the user asks for a GDPR audit, GDPR checklist, data protection review or compliance gap analysis. Not legal advice.",
-    tools: ["Google Sheets", "Notion", "OneTrust", "Vanta", "Drata"],
+    tools: ["Google Sheets", "Notion", "OneTrust", "Vanta", "Drata", "Python"],
     tags: ["gdpr", "privacy", "data protection", "compliance", "audit", "ropa"],
     level: "advanced",
     compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["Record of processing activities (ROPA) draft in CSV", "RAG-rated gap register mapped to GDPR articles", "90-day prioritized remediation plan", "Data subject request and breach response procedures", "List of documents to create or update"],
+    outcomes: ["Record of processing activities (ROPA) draft in CSV, checked by a bundled Python linter", "RAG-rated gap register mapped to GDPR articles", "90-day prioritized remediation plan", "Data subject request and breach response procedures", "List of documents to create or update"],
     examplePrompts: ["Do a GDPR audit of my SaaS — we use Stripe, HubSpot, AWS and Intercom.", "Create our record of processing activities.", "We're a 30-person e-commerce company in Germany; what are our biggest GDPR gaps?"],
     publishedAt: "2026-02-10",
     featured: true,
@@ -254,7 +269,11 @@ Produce an honest, prioritized view of where an organization stands against the 
 12. **Marketing and cookies:** ePrivacy consent for non-essential cookies and electronic marketing (national rules vary; soft opt-in for existing customers in some countries).
 13. **Score and plan.** RAG-rate each area (Red = missing or non-compliant, Amber = partial, Green = in place and evidenced). Build the remediation plan: Red items first, weighted by risk to individuals and enforcement exposure.
 
-Use \`references/gdpr-audit-checklist.md\` as the question bank.
+Use \`references/gdpr-audit-checklist.md\` as the question bank. Once the ROPA CSV exists, run the checker to catch structural gaps before the interview-based review:
+\`\`\`bash
+python scripts/ropa_check.py ropa.csv --csv ropa-findings.csv
+\`\`\`
+It flags empty Article 30 fields, legitimate interests without an LIA, several lawful bases on one purpose, special category data without an Article 9 condition, third-country transfers without a Chapter V mechanism, SCCs without a TIA reminder, vague retention ("as long as necessary"), and lists every processor whose DPA must be confirmed. Its output is a starting point; the RAG rating still needs evidence.
 
 ## Output format
 \`\`\`
@@ -275,6 +294,21 @@ DISCLAIMER
 - [ ] Rights and breach procedures assessed, not just documents.
 - [ ] Disclaimer present.
 
+## Example
+Input: "Do a GDPR audit of my SaaS — we use Stripe, HubSpot, AWS and Intercom. 25 people, B2B, customers in France and Germany, no DPO."
+
+Expected start of output:
+- Roles: controller for website visitors, leads (HubSpot), billing (Stripe) and HR; **processor** for the data customers upload into the product (so the company needs its own DPA for customers and an Article 30(2) processor record).
+- Executive summary bullets, e.g. "Red: no DPA offered to customers although we process their users' data (Art 28)"; "Amber: HubSpot tracking cookies set before consent (ePrivacy + Art 6)"; "Green: AWS eu-west-3 with encryption at rest, MFA enforced."
+
+| Area | GDPR ref | Finding | Evidence | RAG | Action | Owner | Due |
+|---|---|---|---|---|---|---|---|
+| Processors | Art 28 | Intercom DPA not located | none provided | Red | Accept Intercom DPA in its settings, file a copy | Ops | Week 1 |
+| Transfers | Ch. V | Stripe, HubSpot, Intercom are US-based | vendor docs | Amber | Record DPF status or SCCs per vendor; TIA where SCCs used | Ops | Week 3 |
+| DPO | Art 37 | Not mandatory on current facts (no large-scale monitoring or special categories as core activity) | interview | Green | Document the reasoning; name a privacy lead | CEO | Week 2 |
+
+Technique: audit the operations, not the documents. For each right, ask the team to demonstrate it on a test account (export a user's data, delete it, check backups and the CRM). A policy that promises deletion within 30 days with no tested process is a Red, not a Green.
+
 ## Pitfalls to avoid
 - Treating a privacy policy as compliance. Operations matter more than documents.
 - Defaulting to consent as the basis for everything.
@@ -282,6 +316,99 @@ DISCLAIMER
 - Ignoring AI vendors: check whether prompts containing personal data are retained or used for training, and document it.
 - Quoting fine amounts as likely outcomes. The Article 83 maxima (up to EUR 20 million or 4% of worldwide annual turnover, whichever is higher, for the most serious infringements) are ceilings, not predictions.`,
     files: [
+      { path: "scripts/ropa_check.py", content: `"""Check a ROPA (record of processing activities) CSV for common GDPR gaps.
+
+Expects the columns of templates/ropa.csv. Prints one finding per gap with a RAG level,
+and a per-activity summary. Informational aid, not legal advice.
+
+Usage:
+    python ropa_check.py templates/ropa.csv
+    python ropa_check.py ropa.csv --csv findings.csv
+"""
+import argparse
+import csv
+import re
+
+REQUIRED = ["activity", "purpose", "role", "lawful_basis", "data_subjects", "data_categories",
+            "recipients_internal", "processors", "third_country_transfers", "transfer_safeguard",
+            "retention", "security_measures", "owner"]
+EMPTY = {"", "n/a", "na", "none", "-", "tbd", "?"}
+VAGUE_RETENTION = re.compile(r"as long as (necessary|needed|required)|indefinite|forever|unlimited", re.I)
+SAFEGUARDS = re.compile(r"adequacy|dpf|data privacy framework|scc|standard contractual|bcr|binding corporate|idta|uk addendum|art(icle)? ?49", re.I)
+SPECIAL_COND = re.compile(r"art(icle)? ?9|explicit consent|employment law|9\\(2\\)", re.I)
+EEA_LIKE = {"none", "no", "eea", "eu", "n/a", ""}
+
+
+def blank(v):
+    return (v or "").strip().lower() in EMPTY
+
+
+def check(row):
+    f = []
+    name = row.get("activity", "?")
+    for col in REQUIRED:
+        if col in ("processors", "third_country_transfers", "transfer_safeguard"):
+            continue
+        if blank(row.get(col)):
+            f.append(("RED", f"'{col}' is empty (Art 30(1) requires it)"))
+    basis = (row.get("lawful_basis") or "").lower()
+    if "legitimate" in basis and (row.get("lia_done") or "").strip().lower() not in ("yes", "y", "true", "done"):
+        f.append(("AMBER", "legitimate interests without a documented LIA (balancing test)"))
+    if "consent" in basis:
+        f.append(("AMBER", "consent basis: confirm consent records (who, when, wording, withdrawal) exist"))
+    if len(re.findall(r"6\\(1\\)\\([a-f]\\)", basis)) > 1 or any(sep in basis for sep in (" + ", " / ", " or ", " and ")):
+        f.append(("AMBER", "several lawful bases listed: pick one primary basis per purpose"))
+    special = (row.get("special_categories") or "").strip().lower()
+    if special not in EMPTY and not SPECIAL_COND.search(basis):
+        f.append(("RED", f"special category data ({special}) without an Article 9 condition in lawful_basis"))
+    transfers = (row.get("third_country_transfers") or "").strip().lower()
+    if transfers not in EEA_LIKE and not SAFEGUARDS.search(row.get("transfer_safeguard") or ""):
+        f.append(("RED", f"transfer to {row.get('third_country_transfers')} without an identified Chapter V mechanism"))
+    if "scc" in (row.get("transfer_safeguard") or "").lower():
+        f.append(("AMBER", "SCCs relied on: make sure a transfer impact assessment is on file"))
+    retention = row.get("retention") or ""
+    if VAGUE_RETENTION.search(retention):
+        f.append(("AMBER", f"retention '{retention}' is not a period or objective criterion"))
+    if (row.get("role") or "").strip().lower() == "processor":
+        f.append(("INFO", "processor activity: belongs in the Art 30(2) processor record, not the controller ROPA"))
+    if not blank(row.get("processors")):
+        f.append(("CHECK", f"confirm a signed Art 28 DPA for: {row.get('processors')}"))
+    return name, f
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ropa")
+    ap.add_argument("--csv", help="write findings to this CSV")
+    a = ap.parse_args()
+    rows = list(csv.DictReader(open(a.ropa, newline="", encoding="utf-8")))
+    missing_cols = [c for c in REQUIRED if rows and c not in rows[0]]
+    if missing_cols:
+        print("Missing columns:", ", ".join(missing_cols))
+    out = []
+    order = {"RED": 0, "AMBER": 1, "CHECK": 2, "INFO": 3}
+    for row in rows:
+        name, findings = check(row)
+        worst = min((order[l] for l, _ in findings), default=4)
+        status = {0: "RED", 1: "AMBER"}.get(worst, "GREEN")
+        print(f"\\n[{status}] {name}")
+        for level, msg in sorted(findings, key=lambda x: order[x[0]]):
+            print(f"   {level:6} {msg}")
+            out.append({"activity": name, "level": level, "finding": msg})
+    reds = sum(1 for o in out if o["level"] == "RED")
+    ambers = sum(1 for o in out if o["level"] == "AMBER")
+    print(f"\\n{len(rows)} activities, {reds} red and {ambers} amber findings. Not legal advice.")
+    if a.csv:
+        with open(a.csv, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=["activity", "level", "finding"])
+            w.writeheader()
+            w.writerows(out)
+        print(f"Wrote {a.csv}")
+
+
+if __name__ == "__main__":
+    main()
+` },
       { path: "templates/ropa.csv", content: `activity,purpose,role,lawful_basis,lia_done,data_subjects,data_categories,special_categories,source,recipients_internal,processors,third_country_transfers,transfer_safeguard,retention,security_measures,system_of_record,owner
 Customer accounts,Provide the service under contract,controller,contract (Art 6(1)(b)),n/a,customers' users,"name, email, company, login logs",none,data subject,"support, engineering","AWS, Intercom",USA,DPF certification / SCCs,account life + 30 days,"MFA, encryption at rest, RBAC",Postgres (prod),CTO
 Billing,Invoice and collect payment,controller,legal obligation (Art 6(1)(c)) + contract,n/a,customers,"billing contact, address, VAT number, payment metadata",none,data subject,finance,Stripe,USA,DPF certification / SCCs,10 years (check local accounting law),"access restricted to finance",Stripe,CFO
@@ -387,6 +514,23 @@ Use \`templates/privacy-policy-outline.md\` as the skeleton. Deliver:
 - [ ] No claims of being "fully compliant" or "100% secure".
 - [ ] Disclaimer at top and bottom of the draft response (not inside the published text).
 
+## Example
+Input: "Write a privacy policy for my SaaS; we use Stripe, Google Analytics, HubSpot and OpenAI. EU customers, French company."
+
+Expected start of output:
+1. Interview gaps asked in one batch: retention for closed accounts, whether OpenAI API data is retained or used for training under the user's account settings and contract, whether GA4 loads before consent, who the contact for privacy requests is.
+2. Data map row example:
+
+| Purpose | Data | Source | Lawful basis | Recipients | Retention |
+|---|---|---|---|---|---|
+| AI summaries of customer documents | document text, user ID | user upload | contract (Art 6(1)(b)) | OpenAI (processor, US) | [per vendor contract: x days] |
+| Website analytics | pseudonymous ID, pages, device | cookies | consent (ePrivacy + Art 6(1)(a)) | Google (GA4) | [14] months |
+
+3. Fix before publishing: "GA4 fires before consent on the pricing page" (from the user's answer); "No retention rule for deleted accounts: decide one (e.g. 30 days, backups 90) before the policy promises it."
+4. Then the full policy, starting with the summary box.
+
+Technique: write the summary box last and test it against the data map: every recipient category and purpose in the summary must exist in the table, and nothing in the table may contradict the summary. Most published policies fail this cross-check.
+
 ## Pitfalls to avoid
 - Copying another company's policy: it will describe practices you do not have.
 - Listing every possible lawful basis "just in case".
@@ -436,7 +580,7 @@ Effective date: [date] · Last updated: [date]
     tags: ["terms of service", "saas", "legal drafting", "consumer law", "subscriptions"],
     level: "intermediate",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Complete terms of service draft with numbered clauses", "B2B or B2C variant choices explained", "Subscription, renewal and refund clauses aligned with pricing", "AI output and user content clauses", "Checklist of items requiring lawyer validation"],
+    outcomes: ["Complete terms of service draft with numbered clauses from a 20-clause skeleton", "B2B or B2C variant choices explained", "Subscription, renewal and refund clauses aligned with pricing", "AI output and user content clauses", "Checklist of items requiring lawyer validation"],
     examplePrompts: ["Write terms of service for my B2B SaaS with monthly and annual plans.", "I sell an AI writing app to consumers in the EU and US — draft my terms.", "Review my terms of use and tell me what's missing or risky."],
     publishedAt: "2026-04-02",
     body: `# SaaS Terms of Service Drafter
@@ -474,6 +618,8 @@ Draft terms that match how the product is actually sold and used, allocate risk 
 8. **Readability pass:** short sentences, numbered clauses, summaries in bold at the top of long sections. Avoid all-caps blocks except where a jurisdiction expects conspicuous disclaimers; mention this to the user.
 9. **Consistency pass** with the privacy policy, pricing page, checkout copy and cancellation flow.
 
+Start from \`templates/terms-skeleton.md\`: it lists the 20 clauses in order with (B2B) / (B2C) variants and a must-verify appendix; delete what does not apply rather than leaving empty headings.
+
 ## Output format
 \`\`\`
 DISCLAIMER
@@ -492,11 +638,74 @@ DISCLAIMER
 - [ ] Governing law and dispute forum chosen, with consumer exceptions noted.
 - [ ] Disclaimers present.
 
+## Example
+Input: "I sell an AI writing app to consumers in the EU and US. 9.99/month or 79/year, 7-day free trial that converts automatically, cancel any time in the app."
+
+Expected start of output:
+- Architecture: B2C terms + privacy policy + cookie policy; no DPA (consumers are not controllers).
+- Choices table:
+
+| Clause | Choice | Why | Alternative |
+|---|---|---|---|
+| Trial | Converts to monthly after 7 days; reminder email 2 days before | Auto-renewal laws and consumer expectations require clear disclosure before charging | Require card-less trial and opt-in to pay |
+| Withdrawal (EU) | 14-day right; user asks to start immediately and acknowledges the effect on the right; pro-rata refund on withdrawal | Matches how digital services start during the withdrawal period | Full refund within 14 days (simpler, costs more) |
+| AI output | User owns outputs as far as law allows; outputs may be inaccurate; inputs not used for training (must match vendor settings) | Consistency with privacy policy | Opt-in training with a visible toggle |
+| Governing law | [Company's country], without depriving consumers of the protection of their country of residence | Mandatory for EU consumers | — |
+
+- Must-verify list starts with: annual-plan renewal reminder rules per US state; EU withdrawal-function implementation status; trial-to-paid disclosure wording at checkout.
+
+Technique: draft the subscription clause by reading the actual checkout and cancellation screens aloud, step by step. Every mismatch between the clause and the screens is a dispute or chargeback waiting to happen; fix the screen or the clause.
+
 ## Pitfalls to avoid
 - Copying US-style one-sided terms into EU consumer contexts.
 - Unlimited unilateral modification rights.
 - Promising uptime or support levels the team cannot deliver.
 - Forgetting the Digital Services Act if the platform hosts user content in the EU (notice-and-action, statement of reasons, points of contact); flag for counsel.`,
+    files: [
+      { path: "templates/terms-skeleton.md", content: `# Terms of Service — [Product] (draft skeleton — not legal advice; have counsel review)
+
+Version [x] · Effective [date] · Previous versions: [link]
+Variant: [B2B self-serve | B2C | both — mark clauses with (B2B) / (B2C)]
+
+> **Summary box (B2C, optional):** who we are, what you pay and when, how to cancel, what we do with your content, how to contact us.
+
+1. **Who we are and how these terms work**
+   [Legal entity, registered address, company number, VAT number, contact email.] How you accept (account creation / checkout click-wrap, never browse-wrap). Order of precedence: Order Form > these Terms > policies.
+2. **Changes to these terms**
+   Material changes notified [30] days in advance by email/in-app; right to cancel before they take effect; non-material changes effective on posting. (B2C) Changes cannot remove mandatory rights.
+3. **Eligibility and accounts**
+   Minimum age [16/18]; business-use representation (B2B); account security; one person per seat if priced per seat.
+4. **The service**
+   Licence to access and use during the subscription; restrictions (no reverse engineering except where law allows, no resale, no circumventing limits); right to change features without materially reducing core functionality during a paid term.
+5. **Acceptable use** — summary plus link to AUP; illegal content; security testing only with permission; rate limits.
+6. **Fees, billing and taxes**
+   Prices on the pricing page or Order Form; [monthly/annual] in advance; taxes [excluded (B2B) / included (B2C display)]; failed payments: [x] reminders over [y] days, then downgrade or suspension after notice; (B2B) disputed invoices raised within [15] days.
+7. **Subscriptions, renewal and cancellation**
+   Auto-renews for the same period; renewal reminder [for annual plans, x days before]; cancel any time in [Settings > Billing], effective at period end; price changes notified [30] days ahead with right to cancel. (B2C) Must match the checkout disclosure and cancellation flow exactly.
+8. **Free trials and free plans** — length, what happens at the end (converts only with prior clear disclosure), limits on free plans.
+9. **Refunds and right of withdrawal**
+   (B2B) [No refunds except ...]. (B2C, EU/UK) 14-day withdrawal right; if the user asks to start immediately, acknowledgement that the right is lost once the digital service is fully performed (or pro-rata for services); withdrawal function as required by law; model withdrawal form.
+10. **Customer content and data** — customer owns its content; licence to host and process to provide the service; DPA (B2B) and Privacy Policy incorporated; data export available during the term and [30] days after termination; deletion thereafter.
+11. **AI features** — outputs may be inaccurate or similar to others' outputs; user reviews before relying; ownership of outputs assigned to the user as far as permitted; inputs [are/are not] used to train models (must match privacy policy and vendor contracts); prohibited uses.
+12. **Intellectual property and feedback** — provider keeps the platform IP; feedback licence (non-confidential, royalty-free).
+13. **Third-party services** — integrations governed by their own terms; no responsibility for third-party availability.
+14. **Confidentiality (B2B)** — mutual; standard exclusions; [3] years after termination.
+15. **Warranties and disclaimers** — (B2B) service materially as described; disclaimer of implied warranties to the extent permitted. (B2C) statutory conformity rights unaffected.
+16. **Limitation of liability**
+   (B2B) Each party's total liability capped at fees paid or payable in the [12] months before the claim; no indirect or consequential losses; carve-outs: [payment obligations, indemnities, breach of confidentiality, gross negligence, wilful misconduct, fraud]. (B2C) Never excludes liability for death or personal injury caused by negligence, fraud, or statutory rights.
+17. **Indemnities (B2B)** — provider: third-party IP claims about the service; customer: its content and unlawful use.
+18. **Suspension and termination** — suspension for non-payment or serious AUP breach with notice where practical; termination for convenience at period end; for material breach after [30] days' cure; effects: access ends, export window, refund of prepaid fees if provider terminates for convenience.
+19. **Governing law and disputes** — (B2B) [law] and [courts/arbitration]; (B2C) consumers keep protections and courts of their country of residence; EU ODR/ADR information if required.
+20. **General** — assignment (with change-of-control carve-out), force majeure, notices (email allowed), entire agreement, severability, no waiver, language versions.
+
+Appendix: Must-verify list for counsel
+- [ ] Consumer withdrawal and online cancellation rules for each target country
+- [ ] Auto-renewal disclosure and cancellation requirements (US states, EU, UK)
+- [ ] Digital Services Act duties if users can publish content in the EU
+- [ ] Liability cap and carve-outs acceptable under the governing law
+- [ ] Consistency with Privacy Policy, DPA, pricing page and checkout copy
+` },
+    ],
   },
   {
     slug: "nda-review-assistant",
@@ -562,6 +771,23 @@ Email to counterparty:
 - [ ] Hidden non-compete/non-solicit searched explicitly.
 - [ ] Term of obligation identified (and survival).
 - [ ] Recommendation stated in one line.
+
+## Example
+Input: "A supplier sent their 'Mutual NDA' before we share our product roadmap. Is it OK?" Key clauses: "2. Confidential Information means all information disclosed by Company..."; "6. For 24 months, Recipient shall not solicit or hire any employee of Company"; "8. Recipient may use Residuals for any purpose."
+
+Expected start of output:
+Recommendation: **Sign after changes** — the title says mutual but clause 2 only protects the supplier, and clauses 6 and 8 go beyond an NDA.
+
+| Clause | What it says | Issue | Risk | Proposed fix |
+|---|---|---|---|---|
+| 2 | Only "Company" information is protected | Not mutual in practice; our roadmap is unprotected | High | "information disclosed by either Party (the Discloser)" |
+| 6 | 24-month non-hire of their staff | Restrictive covenant hidden in an NDA | High | Delete; fallback: non-solicitation only (general job ads excluded), 12 months, mutual |
+| 8 | Residuals usable for any purpose | Lets them reuse our roadmap ideas from memory | High (we disclose) | Delete; fallback: residuals exclude product plans, source code and customer data |
+| — | No "independently developed" exclusion | Could capture our own work | Medium | Add the four standard exclusions |
+
+Email to counterparty (short, neutral): three requested changes, offer to use the user's own mutual template instead.
+
+Technique: run the "role swap" test. Re-read every operative clause replacing the defined party names with "we" and "they" for the user's side; one-way obligations hidden behind a "Mutual" title become obvious immediately.
 
 ## Pitfalls to avoid
 - Treating "mutual" in the title as proof of mutuality; check the operative clauses.
@@ -668,6 +894,19 @@ DISCLAIMER
 - [ ] Transfer mechanism identified for each non-EEA recipient.
 - [ ] Liability interaction with main agreement analyzed.
 
+## Example
+Input: "A customer redlined our DPA — they want 24-hour breach notice and unlimited on-site audits. We're a 20-person SaaS, processor, SOC 2 Type II."
+
+Expected start of output:
+| Topic | Their ask | Risk to us | Proposed position | Fallback |
+|---|---|---|---|---|
+| Breach notice | 24 hours from occurrence | Clock can start before we know; first 24h is investigation | "without undue delay and within 48 hours of confirming a Personal Data Breach affecting Customer Data", with Art 33(3) information provided in phases | 36 hours from confirmation |
+| Audits | Unlimited on-site | Cost and security exposure; one customer's auditors in our systems | SOC 2 Type II report + questionnaire yearly; on-site once per 12 months on 30 days' notice, at customer cost, scoped to processing of their data; extra audits after a breach or regulator request | Remote audit via screen share instead of on-site |
+
+Response email paragraph: "We accept the change wherever it restates GDPR (Art 28(3)(h) audits, Art 33(2) notification). Where it goes beyond the regulation, we propose the positions above, which match what we commit to all customers."
+
+Technique: measure the breach clock from **confirmation** (or awareness) and promise the Article 33(3) information "as it becomes available". This gives the controller what it needs for its own 72-hour notice without the processor promising facts it cannot yet know.
+
 ## Pitfalls to avoid
 - Signing a DPA when the vendor is actually an independent controller (e.g. some ad platforms); the right document may be a controller-to-controller agreement.
 - Copying a DPA without filling the annexes.
@@ -710,7 +949,7 @@ DISCLAIMER
     tags: ["cookies", "consent", "eprivacy", "gdpr", "consent mode", "tracking"],
     level: "intermediate",
     compatibility: ["claude-code", "claude-ai", "agent-sdk"],
-    outcomes: ["Pre-consent cookie and tracker inventory from an automated scan", "Banner design compliance findings with screenshots guidance", "Google Consent Mode v2 configuration checklist", "Cookie table for the cookie policy", "Prioritized fix list for developers and marketing"],
+    outcomes: ["Before-consent, after-accept and after-reject tracker inventory from an automated Playwright scan with vendor classification", "Banner design compliance findings with screenshots guidance", "Google Consent Mode v2 configuration checklist", "Cookie table for the cookie policy", "Prioritized fix list for developers and marketing"],
     examplePrompts: ["Audit the cookie banner on mystore.com — are we compliant in France?", "Which trackers fire before consent on my site?", "Check that our Google Consent Mode v2 setup is right."],
     publishedAt: "2026-06-24",
     body: `# Cookie Consent Compliance Audit
@@ -736,9 +975,9 @@ The most common violation is simple: marketing and analytics tags fire before th
 1. **Automated scan.** Run the bundled script in a clean browser context:
    \`\`\`bash
    pip install playwright && playwright install chromium
-   python scripts/cookie_scan.py https://example.com --accept-selector "#accept-all" --out scan.json
+   python scripts/cookie_scan.py https://example.com --accept-selector "#accept-all" --reject-selector "#reject-all" --out scan.json
    \`\`\`
-   It records cookies and third-party request hosts on landing (no interaction), then clicks the accept button if a selector is given and records again. Anything non-essential in the "before" list is a finding. Repeat with the reject button selector to confirm nothing non-essential loads after refusal.
+   Add \`--reject-selector "#reject-all"\` and \`--path /checkout --path /blog\` to cover key templates. Each state (before consent, after accept, after reject) runs in a fresh browser context, so a stored choice never contaminates the next run. The script records cookies (with lifetime in days), localStorage keys and third-party hosts, classifies about 50 common vendors (GA4, Google Ads, Meta, TikTok, LinkedIn, Hotjar, Clarity, HubSpot, CMPs) and prints a P1 line whenever analytics, marketing or session-replay items are present before consent or after reject. Unknown items are labelled for manual review. Use \`--executable-path\` to point at an installed Chrome if Playwright's browser download is blocked.
 2. **Classify each cookie/tracker**: strictly necessary, preferences, analytics/measurement, marketing/advertising, social/embedded media. Identify the vendor and purpose; mark unknowns for investigation.
 3. **Banner design review** (manual, desktop and mobile):
    - Accept and reject buttons on the first layer, comparable prominence.
@@ -771,89 +1010,196 @@ DISCLAIMER
 - [ ] Every tracker classified with vendor and purpose.
 - [ ] Consent Mode default state verified to fire before tags.
 
+## Example
+Input: "Which trackers fire before consent on mystore.fr? We use Didomi and GTM with GA4 and Meta."
+
+Expected start of output (after running the scan with the Didomi agree and disagree button selectors):
+| Cookie/host | Vendor | Category | Set before consent? | After reject? | Fix |
+|---|---|---|---|---|---|
+| _ga, _ga_XXXX | Google Analytics | analytics | yes | yes | P1: GA4 tag triggers on "All Pages"; change trigger to the CMP consent event or rely on Consent Mode default denied |
+| connect.facebook.net | Meta Pixel | marketing | no | no | OK |
+| www.googletagmanager.com | GTM | tag manager | yes | yes | Acceptable if it only loads tags gated by consent; verify in Tag Assistant |
+| didomi_token | Didomi | strictly necessary | yes | yes | OK (stores the choice) |
+
+- Banner: "Continuer sans accepter" is a small grey link in the top corner while "Accepter" is a large button. Current CNIL guidance requires refusing to be as easy as accepting; P2 recommendation: make refusal a button with the same size and level as "Accepter", and verify against the latest guidance.
+- Policy: cookie table lists 9 cookies; scan found 14; add the 5 missing.
+
+Technique: read the **after reject** run first. Teams test the accept path because that is what marketing sees, and tags that ignore the refusal are the most common and most visible finding in regulator checks.
+
 ## Pitfalls to avoid
 - Trusting the CMP's auto-scan alone; it misses tags injected outside the tag manager.
 - Classifying analytics as strictly necessary (generally not accepted; narrow exemptions exist in some countries for configured audience measurement, check local rules).
 - Testing from a non-EU IP when the CMP geo-targets; use a matching location or force the EU banner.`,
     files: [
-      { path: "scripts/cookie_scan.py", content: `"""Scan cookies and third-party hosts before and after clicking a consent button.
+      { path: "scripts/cookie_scan.py", content: `"""Scan cookies, localStorage and third-party requests before consent, after accept and after reject.
 
+Each path runs in a fresh browser context, so no stored consent leaks between runs.
 Requires: pip install playwright && playwright install chromium
 Usage:
-    python cookie_scan.py https://example.com --accept-selector "#accept" --out scan.json
-    python cookie_scan.py https://example.com --accept-selector "button.reject" --label reject
+    python cookie_scan.py https://example.com --accept-selector "#didomi-notice-agree-button" \\\\
+        --reject-selector "#didomi-notice-disagree-button" --out scan.json
+    python cookie_scan.py https://example.com --path /checkout --path /blog
+Selectors: inspect the banner buttons in DevTools; text selectors also work, e.g. "text=Tout refuser".
+Navigation aid for an audit, not legal advice.
 """
 import argparse
 import json
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import sync_playwright
 
+TWO_LEVEL_SUFFIXES = {"co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "co.nz", "co.jp", "com.br",
+                      "com.mx", "co.za", "com.tr", "co.in", "com.sg", "com.cn", "co.kr", "gouv.fr", "com.es"}
+
+# host fragment or cookie-name prefix -> (vendor, category). Unknowns are reported for manual review.
+KNOWN = [
+    ("google-analytics.com", "Google Analytics", "analytics"), ("analytics.google.com", "Google Analytics", "analytics"),
+    ("googletagmanager.com", "Google Tag Manager (loads other tags)", "tag manager"),
+    ("doubleclick.net", "Google Ads / DoubleClick", "marketing"), ("googleadservices.com", "Google Ads", "marketing"),
+    ("googlesyndication.com", "Google AdSense", "marketing"), ("connect.facebook.net", "Meta Pixel", "marketing"),
+    ("facebook.com/tr", "Meta Pixel", "marketing"), ("analytics.tiktok.com", "TikTok Pixel", "marketing"),
+    ("snap.licdn.com", "LinkedIn Insight Tag", "marketing"), ("px.ads.linkedin.com", "LinkedIn Ads", "marketing"),
+    ("bat.bing.com", "Microsoft Advertising UET", "marketing"), ("clarity.ms", "Microsoft Clarity", "analytics / session replay"),
+    ("hotjar.com", "Hotjar", "analytics / session replay"), ("static.ads-twitter.com", "X (Twitter) Ads", "marketing"),
+    ("ct.pinterest.com", "Pinterest Tag", "marketing"), ("criteo", "Criteo", "marketing"), ("taboola", "Taboola", "marketing"),
+    ("youtube.com", "YouTube embed", "social / embedded media"), ("vimeo.com", "Vimeo embed", "social / embedded media"),
+    ("intercom", "Intercom", "functional / support"), ("hs-scripts.com", "HubSpot", "marketing"),
+    ("hs-analytics.net", "HubSpot analytics", "analytics"), ("segment.com", "Segment", "analytics"),
+    ("mixpanel.com", "Mixpanel", "analytics"), ("posthog.com", "PostHog", "analytics"),
+    ("fonts.googleapis.com", "Google Fonts (transmits IP)", "third-party resource"),
+    ("cookiebot.com", "Cookiebot CMP", "consent"), ("onetrust.com", "OneTrust CMP", "consent"),
+    ("cookielaw.org", "OneTrust CMP", "consent"), ("didomi.io", "Didomi CMP", "consent"),
+    ("axeptio", "Axeptio CMP", "consent"), ("usercentrics", "Usercentrics CMP", "consent"),
+    ("stripe.com", "Stripe", "strictly necessary (payments) - verify"),
+]
+COOKIE_PREFIXES = [
+    ("_ga", "Google Analytics", "analytics"), ("_gid", "Google Analytics", "analytics"),
+    ("_gcl", "Google Ads conversion linker", "marketing"), ("_fbp", "Meta Pixel", "marketing"),
+    ("_fbc", "Meta Pixel", "marketing"), ("_ttp", "TikTok Pixel", "marketing"), ("_uet", "Microsoft Advertising", "marketing"),
+    ("_clck", "Microsoft Clarity", "analytics"), ("_clsk", "Microsoft Clarity", "analytics"),
+    ("_hj", "Hotjar", "analytics / session replay"), ("li_", "LinkedIn", "marketing"), ("bcookie", "LinkedIn", "marketing"),
+    ("IDE", "Google DoubleClick", "marketing"), ("hubspotutk", "HubSpot", "marketing"), ("__hs", "HubSpot", "marketing"),
+    ("ajs_", "Segment", "analytics"), ("mp_", "Mixpanel", "analytics"), ("ph_", "PostHog", "analytics"),
+    ("CookieConsent", "Cookiebot consent state", "strictly necessary"), ("OptanonConsent", "OneTrust consent state", "strictly necessary"),
+    ("didomi_token", "Didomi consent state", "strictly necessary"), ("axeptio", "Axeptio consent state", "strictly necessary"),
+]
+NON_ESSENTIAL = ("analytics", "marketing", "session replay", "social")
+
 
 def registrable(host):
-    parts = host.split(".")
+    parts = host.lower().split(".")
+    if len(parts) >= 3 and ".".join(parts[-2:]) in TWO_LEVEL_SUFFIXES:
+        return ".".join(parts[-3:])
     return ".".join(parts[-2:]) if len(parts) >= 2 else host
 
 
-def snapshot(context, hosts):
-    cookies = context.cookies()
-    return {
-        "cookies": sorted(
-            ({"name": c["name"], "domain": c["domain"], "expires": c["expires"],
-              "httpOnly": c["httpOnly"], "secure": c["secure"], "sameSite": c.get("sameSite")}
-             for c in cookies), key=lambda c: (c["domain"], c["name"])),
-        "third_party_hosts": sorted(hosts),
-    }
+def classify_host(url):
+    for frag, vendor, cat in KNOWN:
+        if frag in url:
+            return vendor, cat
+    return "unknown", "unclassified - investigate"
+
+
+def classify_cookie(name):
+    for prefix, vendor, cat in COOKIE_PREFIXES:
+        if name.startswith(prefix):
+            return vendor, cat
+    return "unknown", "unclassified - investigate"
+
+
+def run_path(pw, a, urls, selector):
+    browser = pw.chromium.launch(executable_path=a.executable_path) if a.executable_path else pw.chromium.launch()
+    context = browser.new_context(locale=a.locale)
+    page = context.new_page()
+    site = registrable(urlparse(urls[0]).hostname or "")
+    requests = {}
+
+    def on_request(req):
+        host = urlparse(req.url).hostname or ""
+        if host and registrable(host) != site and host not in requests:
+            requests[host] = req.url
+
+    page.on("request", on_request)
+    clicked = None
+    for i, url in enumerate(urls):
+        page.goto(url, wait_until="load")
+        page.wait_for_timeout(a.wait_ms)
+        if i == 0 and selector:
+            try:
+                page.click(selector, timeout=10000)
+                clicked = True
+            except Exception as exc:  # banner not found or selector wrong
+                clicked = f"click failed: {exc.__class__.__name__}"
+            page.wait_for_timeout(a.wait_ms)
+            page.reload(wait_until="load")
+            page.wait_for_timeout(a.wait_ms)
+    storage = page.evaluate("() => Object.keys(window.localStorage)")
+    cookies = []
+    for c in context.cookies():
+        vendor, cat = classify_cookie(c["name"])
+        cookies.append({"name": c["name"], "domain": c["domain"], "expires": c["expires"],
+                        "lifetime_days": round((c["expires"] - __import__("time").time()) / 86400) if c["expires"] > 0 else "session",
+                        "vendor": vendor, "category": cat})
+    hosts = []
+    for host, first_url in sorted(requests.items()):
+        vendor, cat = classify_host(first_url)
+        hosts.append({"host": host, "vendor": vendor, "category": cat})
+    browser.close()
+    return {"clicked": clicked, "cookies": sorted(cookies, key=lambda c: (c["domain"], c["name"])),
+            "third_party_hosts": hosts, "local_storage_keys": sorted(storage)}
+
+
+def flag(items):
+    return [x for x in items if any(k in x["category"] for k in NON_ESSENTIAL)]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("url")
-    ap.add_argument("--accept-selector", help="CSS selector of the consent button to click")
-    ap.add_argument("--label", default="accept", help="Label for the post-click state (accept/reject)")
+    ap.add_argument("--path", action="append", default=[], help="extra paths to visit after the landing page")
+    ap.add_argument("--accept-selector")
+    ap.add_argument("--reject-selector")
     ap.add_argument("--wait-ms", type=int, default=5000)
     ap.add_argument("--locale", default="fr-FR")
+    ap.add_argument("--executable-path", help="use an installed Chrome/Chromium instead of Playwright's")
     ap.add_argument("--out", default="scan.json")
     a = ap.parse_args()
+    urls = [a.url] + [urljoin(a.url, p) for p in a.path]
 
-    site = registrable(urlparse(a.url).hostname or "")
-    hosts = set()
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        context = browser.new_context(locale=a.locale)
-        page = context.new_page()
-
-        def on_request(req):
-            h = urlparse(req.url).hostname or ""
-            if h and registrable(h) != site:
-                hosts.add(h)
-
-        page.on("request", on_request)
-        page.goto(a.url, wait_until="load")
-        page.wait_for_timeout(a.wait_ms)
-        result = {"url": a.url, "before_consent": snapshot(context, hosts)}
-
+    result = {"url": a.url, "pages": urls}
+    with sync_playwright() as pw:
+        result["before_consent"] = run_path(pw, a, urls, None)
         if a.accept_selector:
-            hosts.clear()
-            page.click(a.accept_selector, timeout=10000)
-            page.wait_for_timeout(a.wait_ms)
-            page.reload(wait_until="load")
-            page.wait_for_timeout(a.wait_ms)
-            result[f"after_{a.label}"] = snapshot(context, hosts)
-        browser.close()
+            result["after_accept"] = run_path(pw, a, urls, a.accept_selector)
+        if a.reject_selector:
+            result["after_reject"] = run_path(pw, a, urls, a.reject_selector)
+    with open(a.out, "w", encoding="utf-8") as fh:
+        json.dump(result, fh, indent=2)
 
-    with open(a.out, "w", encoding="utf-8") as f:
-        json.dump(result, f, indent=2)
-    before = result["before_consent"]
-    print(f"Before consent: {len(before['cookies'])} cookies, {len(before['third_party_hosts'])} third-party hosts")
-    for c in before["cookies"]:
-        print(f"  cookie {c['name']:30} {c['domain']}")
-    for h in before["third_party_hosts"]:
-        print(f"  host   {h}")
-    if a.accept_selector:
-        after = result[f"after_{a.label}"]
-        print(f"After {a.label}: {len(after['cookies'])} cookies, {len(after['third_party_hosts'])} third-party hosts")
-    print(f"Saved {a.out}")
+    for state in ("before_consent", "after_accept", "after_reject"):
+        if state not in result:
+            continue
+        r = result[state]
+        print(f"\\n== {state}" + (f" (click: {r['clicked']})" if r["clicked"] is not None else ""))
+        print(f"   {len(r['cookies'])} cookies, {len(r['third_party_hosts'])} third-party hosts, "
+              f"{len(r['local_storage_keys'])} localStorage keys")
+        for c in r["cookies"]:
+            life = f"{c['lifetime_days']} d" if isinstance(c["lifetime_days"], int) else "session"
+            print(f"   cookie  {c['name']:28} {c['domain']:28} {c['category']:28} {life}")
+        for h in r["third_party_hosts"]:
+            print(f"   host    {h['host']:57} {h['category']}")
+        storage = [{"name": k, "category": classify_cookie(k)[1]} for k in r["local_storage_keys"]]
+        for item in storage:
+            print(f"   storage {item['name']:57} {item['category']}")
+        if state != "after_accept":
+            bad = flag(r["cookies"]) + flag(r["third_party_hosts"]) + flag(storage)
+            if bad:
+                print(f"   >>> P1 FINDING: {len(bad)} non-essential item(s) present {state.replace('_', ' ')}")
+    long_lived = [c for c in result.get("after_accept", result["before_consent"])["cookies"]
+                  if isinstance(c["lifetime_days"], int) and c["lifetime_days"] > 395]
+    if long_lived:
+        print(f"\\nNote: {len(long_lived)} cookie(s) live longer than 13 months; check national guidance (e.g. CNIL).")
+    print(f"\\nSaved {a.out}. Unclassified items need manual review. Not legal advice.")
 
 
 if __name__ == "__main__":
@@ -931,6 +1277,21 @@ DISCLAIMER + note to verify current dates/amendments
 - [ ] AI literacy addressed.
 - [ ] Dates flagged as subject to amendment.
 
+## Example
+Input: "We sell an AI tool that ranks CVs for recruiters, to EU customers. It uses a third-party LLM API plus our own scoring model."
+
+Expected start of output:
+| System | Purpose | Role | Tier | Reasoning | Articles |
+|---|---|---|---|---|---|
+| CV ranking | Rank and filter job applicants | Provider (we place it on the market under our name) | High-risk | Annex III point 4(a): recruitment or selection, in particular to analyse and filter applications and evaluate candidates. Article 6(3) exception not available because the system profiles natural persons | Art 6, 9-17, 43, 49, 72-73 |
+| Built-in assistant chat | Answers recruiter questions | Provider | Transparency | Users interact with an AI system | Art 50(1) |
+| Underlying LLM | General-purpose model | Downstream provider (not GPAI provider) | — | We integrate, not train, the model; obtain the GPAI provider's documentation | Art 53 (their duties), Art 25 value chain |
+
+- Customers (employers) are **deployers**: tell them in the instructions for use about human oversight, logging, informing candidates and worker representatives. Put this in the product docs and the contract.
+- Roadmap first items: risk management system and technical documentation for the ranking model; data governance check of training data for bias; logging design; conformity assessment route (internal control under Annex VI for most Annex III systems — verify); EU database registration before placing on the market; dates checked against the current consolidated text.
+
+Technique: classify by the **intended purpose written in your own marketing and docs**, not by the technology. If the sales page says "automatically shortlists the best candidates", that sentence decides the Annex III classification, whatever the model does internally; align the marketing copy with the assessment.
+
 ## Pitfalls to avoid
 - Assuming "we only use an API, so the Act does not apply". Deployers have duties; building a product on an API usually makes you the provider of that AI system.
 - Classifying by technology instead of intended purpose.
@@ -1002,6 +1363,21 @@ DISCLAIMER
 - [ ] Phonetic and visual variants searched.
 - [ ] Each hit evaluated on mark similarity and goods relatedness.
 - [ ] Search date recorded (registers change daily).
+
+## Example
+Input: "Is 'Lumora' available as a trademark for a skincare brand in the EU and US? We'll sell creams online and maybe candles later."
+
+Expected start of output:
+| Name | Distinctiveness | Biggest conflict | Risk | Recommendation |
+|---|---|---|---|---|
+| Lumora | Arbitrary-to-fanciful for cosmetics (no descriptive meaning; "lum-" suggests light/radiance, mildly suggestive) | [to be filled from searches] | [pending] | Search before deciding |
+
+- Classes: 3 (cosmetics, non-medicated skin care preparations), 35 (online retail services for cosmetics), 4 (candles) only if candles launch within about 3 years — otherwise skip to avoid claims without use or intent.
+- Query variants: LUMORA, LUMORAH, LOOMORA, LUMMORA, LUMORA + common descriptors, and marks sharing the "LUMOR" stem (LUMORE, LUMORIA) in classes 3, 5, 35 and 44.
+- Search log template filled with registry, query, date and hit count; for each relevant hit: owner, number, classes, status, and a confusion rating.
+- Wording: "no obvious conflicts found in the sources searched on [date]" — never "available".
+
+Technique: search the **stem and the sound**, not the word. Examiners and opponents compare overall impression, so LUMORA vs LUMORIA in class 3 is a real risk even though an exact-match search returns nothing.
 
 ## Pitfalls to avoid
 - Assuming a free domain means the name is free to use.
@@ -1097,6 +1473,24 @@ DISCLAIMER
 - [ ] IP transfer tied to full payment; pre-existing materials carved out.
 - [ ] Termination and kill fee defined.
 - [ ] Local mandatory mentions flagged for verification.
+
+## Example
+Input: "Freelance contract for a 3-month web development project at 18k, 30% deposit. I'm a French freelancer, client is a German company."
+
+Expected start of output:
+| Term | Choice |
+|---|---|
+| Fees | 18,000 EUR fixed: 30% deposit (5,400) before start; 40% (7,200) on design and staging approval; 30% (5,400) on final acceptance |
+| Payment terms | 30 days from invoice; work pauses after 7 days overdue following written notice |
+| Late payment | Interest and fixed recovery indemnity as required by the governing law (France: invoices to business clients must state late-payment penalties and the 40 EUR fixed indemnity); verify |
+| Acceptance | 5 business days per deliverable; 2 revision rounds; production use = acceptance |
+| IP | Rights in final deliverables assigned on full payment; French law requires the assigned rights, territory and duration to be listed — clause drafted with placeholders for counsel |
+| Kill fee | Termination for convenience: pay work done + 25% of the remaining fee |
+| Governing law | French law, [courts]; flag that cross-border B2B within the EU allows this choice |
+
+Then the agreement and the SOW with deliverables ("Webflow marketing site, up to 8 templates, CMS for blog, 2 rounds") and the out-of-scope list (copywriting, photography, SEO beyond basic meta tags, hosting fees).
+
+Technique: tie each payment to an event the client controls (approval, acceptance) **and** a fallback date ("or 10 business days after delivery, whichever is earlier"). Otherwise a client who never reviews never has to pay.
 
 ## Pitfalls to avoid
 - "Unlimited revisions" or "until the client is satisfied".

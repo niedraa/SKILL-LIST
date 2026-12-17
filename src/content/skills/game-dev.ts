@@ -11,7 +11,7 @@ const skills: SkillDefinition[] = [
     tags: ["game design", "gdd", "core loop", "indie games", "pitch", "pre-production"],
     level: "intermediate",
     compatibility: ["claude-ai", "claude-api", "claude-code", "agent-sdk"],
-    outcomes: ["One-page concept and elevator pitch", "Design pillars and core/meta loop diagrams in text", "Mechanics specs with tunable parameters", "Scoped feature list with MoSCoW cut lines", "Vertical-slice milestone plan"],
+    outcomes: ["One-page concept and elevator pitch", "Design pillars and core/meta loop diagrams in text", "Mechanics specs with tunable parameters", "Scoped feature list with MoSCoW cut lines", "Vertical-slice milestone plan", "Scope reality check with cut order"],
     examplePrompts: ["Turn my idea of a cozy fishing roguelite into a GDD", "Write a one-page pitch for a 2D co-op heist game for publishers", "Help me define the core loop and pillars for my survival crafting game"],
     publishedAt: "2026-01-08",
     featured: true,
@@ -58,6 +58,13 @@ If missing, propose defaults suited to a small indie team and list them as assum
     - Risks: top 5 with mitigation (e.g., "online multiplayer for a solo dev" → cut to local co-op).
 11. **Open questions & decision log**: keep a dated log of design decisions and the reason.
 
+## Scope reality check (run it on every draft)
+1. List every content type (levels, enemies, bosses, items, NPCs, dialogue lines, music tracks, VFX) with a count.
+2. Ask the team for its own production time per unit from the prototype (e.g., "one enemy: 3 days design+code, 4 days art, 1 day audio"); if unknown, time the next one built — never invent rates.
+3. Multiply, add ~30% for integration and bug fixing, and compare with the team-days available before the content-complete milestone.
+4. If the total exceeds capacity, cut in this order: Won't-have features → content count (fewer, more reusable pieces: enemy variants by palette/behavior tweak) → Could-haves → only then Should-haves. Never cut the core loop's polish time.
+Also apply the **verb test**: list the player verbs (jump, parry, plant, trade). Each new verb multiplies level, tutorial, animation and UI work; most successful small-team games ship with few verbs used in many combinations.
+
 ## Output format
 Use \`templates/gdd-template.md\`. Deliver the one-pager first and ask whether to expand all sections or focus on specific ones. Mechanics parameters always in tables.
 
@@ -75,6 +82,20 @@ Use \`templates/gdd-template.md\`. Deliver the one-pager first and ask whether t
 - "MMO with procedural everything" for a solo developer — always reality-check scope.
 - Vague verbs ("combat is fun and deep"); specify inputs, rules and feedback.
 - Treating the GDD as final: mark it a living doc with version and date.
+
+## Example
+Input: "Solo dev, Godot, 12 months evenings and weekends: a roguelite where you're a lighthouse keeper defending the light from sea monsters at night and repairing by day."
+
+Expected output (beginning):
+> **One-pager**
+> - **Pitch:** Keep the light burning through ever-darker nights — repair by day, defend by night, and decide what the light is worth.
+> - **Player fantasy:** the lonely, resourceful keeper who holds the line.
+> - **Pillars:** (1) *Every night is a siege* — threats escalate within a run; (2) *Scarcity creates choices* — every repair competes with every defense; (3) *Readable at a glance* — monsters telegraph clearly in darkness.
+> - **Core loop (night, ~60 s cycles):** aim beam → reveal and stun monster → shoot / repair breach → earn salvage → next wave.
+> - **Scope statement:** 1 lighthouse map with 3 layout variants, 8 monster types, 15 upgrades, 10 nights per run.
+> - **Assumptions:** PC first (Steam), mouse+keyboard, premium €12–15.
+>
+> **Scope check:** 8 monsters × [your measured days per monster] + 15 upgrades × [days per upgrade] … fill with the prototype timings before committing to these counts; with evening/weekend capacity, start from 5 monsters and 10 upgrades as the Must line.
 `,
     files: [
       { path: "templates/gdd-template.md", content: `# {{Game title}} — Game Design Document
@@ -140,7 +161,7 @@ Acceptance criteria:
     tags: ["unity", "csharp", "gameplay programming", "architecture", "scriptableobjects", "object pooling"],
     level: "advanced",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Compilable C# scripts with Inspector-friendly fields", "Decoupled architecture using events and ScriptableObjects", "Object pooling and allocation-free hot paths", "Setup steps for scenes and prefabs", "Edit Mode / Play Mode test suggestions"],
+    outcomes: ["Compilable C# scripts with Inspector-friendly fields", "Decoupled architecture using events and ScriptableObjects", "Object pooling and allocation-free hot paths", "Setup steps for scenes and prefabs", "Edit Mode / Play Mode test suggestions", "Compile-checked component scripts (health, event channels, pooling, FSM)"],
     examplePrompts: ["Write a health and damage system in Unity with events for UI and death", "Refactor my 900-line PlayerController into a state machine", "Implement object pooling for bullets in Unity 6"],
     publishedAt: "2026-02-24",
     featured: true,
@@ -180,11 +201,18 @@ Write Unity C# code a senior gameplay programmer would approve: small single-res
 5. Provide **test steps**: what to do in Play Mode to verify, and an Edit Mode test for pure logic when relevant.
 6. Note performance considerations and extension points.
 
-## Bundled scripts (Unity 2021.3+; tested patterns)
-- \`Scripts/Health.cs\` — \`IDamageable\` health component with events, invulnerability window, death handling.
-- \`Scripts/EventChannels.cs\` — ScriptableObject event channels (void and int) for decoupled UI/audio.
-- \`Scripts/ProjectileSpawner.cs\` + \`Scripts/Projectile.cs\` — pooled projectiles with \`ObjectPool<T>\`.
+## Bundled scripts (Unity 2021.3+; compile-checked with C# 9)
+- \`Scripts/Health.cs\` — \`IDamageable\` health component with events, invulnerability window, death handling, optional broadcast to an \`IntEventChannel\`.
+- \`Scripts/VoidEventChannel.cs\`, \`Scripts/IntEventChannel.cs\` — ScriptableObject event channels (one class per file: Unity can only serialize a ScriptableObject/MonoBehaviour whose class name matches its file name).
+- \`Scripts/HealthBarListener.cs\` — UI listener showing the subscribe-in-OnEnable / unsubscribe-in-OnDisable pattern.
+- \`Scripts/ProjectileSpawner.cs\` + \`Scripts/Projectile.cs\` — pooled projectiles with \`ObjectPool<T>\`, nearest-hit selection (NonAlloc query results are unsorted), shooter/children ignored, damage receiver found on the collider's parents.
 - \`Scripts/StateMachine.cs\` — minimal reusable state machine with example states.
+
+## Expert defaults
+- **Frame-rate independence**: anything smoothed with \`Lerp\` per frame must use \`1 - Mathf.Exp(-sharpness * Time.deltaTime)\` as the factor, not a constant like 0.1 — constant factors converge faster at higher frame rates.
+- **Interface lookups on hierarchies**: colliders usually live on child objects; use \`GetComponentInParent<IDamageable>()\` and test the result as a \`UnityEngine.Object\` (\`target is Object o && o != null\`), because interface references skip Unity's destroyed-object check.
+- **Domain reload disabled** (Enter Play Mode Options): static fields and static events keep values between plays — reset them in a \`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]\` method.
+- **Pooling**: reset every piece of per-use state in the method that launches/activates the object (as \`Projectile.Launch\` does), never in \`OnEnable\` alone — \`OnEnable\` runs before the spawner sets position and owner.
 
 ## Output format
 1. Overview: components, data, events (short list)
@@ -206,9 +234,22 @@ Write Unity C# code a senior gameplay programmer would approve: small single-res
 - \`Destroy\`/\`Instantiate\` for frequent spawns.
 - Comparing Unity objects with \`?.\` or \`??\` (Unity's overloaded null check is bypassed — use explicit \`!= null\` checks for UnityEngine.Object).
 - Coroutines started on disabled objects (they won't run) and never stopped.
+
+## Example
+Input: "Unity 6, 3D, new Input System. I need an interactable system: player looks at doors/chests/levers within 2.5 m, prompt appears, press E to interact."
+
+Expected output (beginning):
+> **Overview**
+> - \`IInteractable\` — \`string Prompt { get; }\`, \`bool CanInteract(GameObject who)\`, \`void Interact(GameObject who)\`
+> - \`Interactor\` (on player camera) — non-allocating \`Physics.Raycast\` each frame from the camera, range 2.5 m, \`interactableMask\`; raises \`FocusChanged(IInteractable)\` only when the focus changes (no per-frame UI updates)
+> - \`PromptUI\` — listens to a \`StringEventChannel\` asset; no reference to the player
+> - \`Door\`, \`Chest\`, \`Lever\` — implement \`IInteractable\`; tunables in an \`InteractableData\` ScriptableObject
+>
+> **Setup:** create layer \`Interactable\` → assign it to door/chest colliders → set \`Interactor.interactableMask\` → add an \`Interact\` action (Button, \`<Keyboard>/e\`, \`<Gamepad>/buttonWest\`) to the Input Actions asset …
 `,
     files: [
       { path: "Scripts/Health.cs", content: `using System;
+using Game.Events;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -226,6 +267,8 @@ namespace Game.Combat
         [SerializeField, Tooltip("Seconds of invulnerability after taking damage. 0 = none.")]
         [Min(0f)] private float invulnerabilityDuration = 0.25f;
         [SerializeField] private bool destroyOnDeath;
+        [SerializeField, Tooltip("Optional: broadcast current health to UI/audio without them referencing this object.")]
+        private IntEventChannel healthChangedChannel;
 
         [Header("Events")]
         public UnityEvent<int, int> onHealthChanged = new UnityEvent<int, int>(); // current, max
@@ -257,7 +300,7 @@ namespace Game.Combat
             Current = Mathf.Max(0, Current - amount);
             _invulnerableUntil = Time.time + invulnerabilityDuration;
             Damaged?.Invoke(amount, source);
-            onHealthChanged.Invoke(Current, maxHealth);
+            NotifyChanged();
 
             if (Current == 0) Die();
         }
@@ -266,14 +309,20 @@ namespace Game.Combat
         {
             if (IsDead || amount <= 0) return;
             Current = Mathf.Min(maxHealth, Current + amount);
-            onHealthChanged.Invoke(Current, maxHealth);
+            NotifyChanged();
         }
 
         public void ResetHealth()
         {
             Current = maxHealth;
             _invulnerableUntil = 0f;
+            NotifyChanged();
+        }
+
+        private void NotifyChanged()
+        {
             onHealthChanged.Invoke(Current, maxHealth);
+            if (healthChangedChannel != null) healthChangedChannel.Raise(Current);
         }
 
         private void Die()
@@ -281,34 +330,6 @@ namespace Game.Combat
             onDeath.Invoke();
             if (destroyOnDeath) Destroy(gameObject);
         }
-    }
-}
-` },
-      { path: "Scripts/EventChannels.cs", content: `using System;
-using UnityEngine;
-
-namespace Game.Events
-{
-    // NOTE: Unity requires each ScriptableObject class to live in a file with the same name
-    // to be creatable as an asset. Split these two classes into VoidEventChannel.cs and
-    // IntEventChannel.cs when adding them to your project.
-
-    /// <summary>Asset-based event with no payload (e.g. "GamePaused").</summary>
-    [CreateAssetMenu(menuName = "Events/Void Event Channel")]
-    public class VoidEventChannel : ScriptableObject
-    {
-        public event Action Raised;
-
-        public void Raise() => Raised?.Invoke();
-    }
-
-    /// <summary>Asset-based event carrying an int (e.g. "ScoreChanged").</summary>
-    [CreateAssetMenu(menuName = "Events/Int Event Channel")]
-    public class IntEventChannel : ScriptableObject
-    {
-        public event Action<int> Raised;
-
-        public void Raise(int value) => Raised?.Invoke(value);
     }
 }
 ` },
@@ -347,12 +368,23 @@ namespace Game.Weapons
         {
             float step = speed * Time.deltaTime;
             int count = Physics.SphereCastNonAlloc(transform.position, hitRadius, transform.forward, _hits, step, hitMask, QueryTriggerInteraction.Ignore);
+
+            // NonAlloc results are NOT sorted by distance: pick the nearest valid hit ourselves.
+            int nearest = -1;
             for (int i = 0; i < count; i++)
             {
-                var hitObject = _hits[i].collider.gameObject;
-                if (hitObject == _owner) continue;
-                if (_hits[i].collider.TryGetComponent<IDamageable>(out var target))
-                    target.TakeDamage(damage, _owner);
+                Transform hitTransform = _hits[i].collider.transform;
+                if (_owner != null && hitTransform.IsChildOf(_owner.transform)) continue; // ignore shooter and its children
+                if (nearest < 0 || _hits[i].distance < _hits[nearest].distance) nearest = i;
+            }
+
+            if (nearest >= 0)
+            {
+                // Damage receivers often sit on a parent (e.g. collider on a child bone).
+                var target = _hits[nearest].collider.GetComponentInParent<IDamageable>();
+                // Interface references bypass Unity's overloaded null check, so test the UnityEngine.Object.
+                bool alive = target is Object unityObject ? unityObject != null : target != null;
+                if (alive) target.TakeDamage(damage, _owner);
                 Release();
                 return;
             }
@@ -509,6 +541,77 @@ namespace Game.AI
     */
 }
 ` },
+      { path: "Scripts/HealthBarListener.cs", content: `using Game.Events;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.UI
+{
+    /// <summary>Example listener: updates a UI Slider from an IntEventChannel without referencing the player.
+    /// Assign the same IntEventChannel asset (e.g. "PlayerHealthChanged") to Health.healthChangedChannel
+    /// and to this component; the UI scene then needs no reference to the player prefab.</summary>
+    public class HealthBarListener : MonoBehaviour
+    {
+        [SerializeField] private IntEventChannel healthChanged;
+        [SerializeField] private Slider slider;
+        [SerializeField, Min(1)] private int maxValue = 100;
+
+        private void Awake()
+        {
+            if (healthChanged == null || slider == null)
+            {
+                Debug.LogError($"{name}: assign healthChanged and slider.", this);
+                enabled = false;
+                return;
+            }
+            slider.maxValue = maxValue;
+        }
+
+        private void OnEnable()
+        {
+            if (healthChanged != null) healthChanged.Raised += OnHealthChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (healthChanged != null) healthChanged.Raised -= OnHealthChanged;
+        }
+
+        private void OnHealthChanged(int value) => slider.value = value;
+    }
+}
+` },
+      { path: "Scripts/IntEventChannel.cs", content: `using System;
+using UnityEngine;
+
+namespace Game.Events
+{
+    /// <summary>Asset-based event carrying an int (e.g. "ScoreChanged", "HealthChanged").</summary>
+    [CreateAssetMenu(menuName = "Events/Int Event Channel")]
+    public class IntEventChannel : ScriptableObject
+    {
+        public event Action<int> Raised;
+
+        public void Raise(int value) => Raised?.Invoke(value);
+    }
+}
+` },
+      { path: "Scripts/VoidEventChannel.cs", content: `using System;
+using UnityEngine;
+
+namespace Game.Events
+{
+    /// <summary>Asset-based event with no payload (e.g. "GamePaused"). Raise from anywhere; listeners
+    /// subscribe in OnEnable and unsubscribe in OnDisable.</summary>
+    [CreateAssetMenu(menuName = "Events/Void Event Channel")]
+    public class VoidEventChannel : ScriptableObject
+    {
+        public event Action Raised;
+
+        public void Raise() => Raised?.Invoke();
+    }
+}
+` },
     ],
   },
   {
@@ -521,7 +624,7 @@ namespace Game.AI
     tags: ["godot", "gdscript", "gameplay programming", "platformer", "state machine", "indie dev"],
     level: "intermediate",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Typed GDScript files that run in Godot 4.x", "Scene tree layouts for each feature", "Signals-based decoupled architecture", "Input Map and project settings instructions", "Godot 3 to 4 migration fixes"],
+    outcomes: ["Typed GDScript files that run in Godot 4.x", "Scene tree layouts for each feature", "Signals-based decoupled architecture", "Input Map and project settings instructions", "Godot 3 to 4 migration fixes", "Jump physics derived from jump height and time to apex"],
     examplePrompts: ["Write a Godot 4 platformer controller with coyote time, jump buffer and variable jump height", "Make a hitbox/hurtbox damage system in Godot 4", "Convert my Godot 3 KinematicBody2D script to Godot 4"],
     publishedAt: "2026-03-23",
     body: `# Godot 4 GDScript Gameplay Programmer
@@ -576,6 +679,10 @@ Write Godot 4.x code the Godot way: small scenes composed into bigger ones, node
 | fall gravity multiplier | 1.6 | snappier falls |
 | max fall speed | 900 px/s | |
 
+### Design jumps in tiles and seconds, then derive physics
+Designers specify *jump height* h (px) and *time to apex* t; derive the physics instead of guessing:
+\`gravity = 2h / t²\`, \`jump_velocity = −2h / t\`. Example: h = 72 px (4.5 tiles of 16 px), t = 0.36 s → gravity ≈ 1111 px/s², velocity ≈ −400 px/s. Horizontal reach at full speed ≈ \`max_speed × (t + fall time)\`; with a fall gravity multiplier m, fall time = \`t / √m\`. The bundled controller does this when \`derive_from_height\` is on. At 60 Hz physics the apex overshoots by about \`|v| × Δt / 2\` (≈ 3 px here) — measure in-engine before locking level metrics.
+
 ## Workflow
 1. Describe the scene tree for the feature (node types, names, collision layers).
 2. Write the scripts with types, \`@export\` tunables grouped with \`@export_group\`, signals declared at the top.
@@ -584,9 +691,10 @@ Write Godot 4.x code the Godot way: small scenes composed into bigger ones, node
 5. For migrations, convert syntax per the table, then fix API renames (e.g., \`rand_range\` → \`randf_range\`, \`PoolStringArray\` → \`PackedStringArray\`, \`deg2rad\` → \`deg_to_rad\`).
 
 ## Bundled scripts
-- \`scripts/player_platformer.gd\` — CharacterBody2D controller with acceleration, coyote time, jump buffering, variable jump height and fall gravity.
+- \`scripts/player_platformer.gd\` — CharacterBody2D controller with acceleration, coyote time, jump buffering, variable jump height, fall gravity, and optional derivation of gravity/jump velocity from jump height and time to apex.
 - \`scripts/state_machine.gd\` + \`scripts/state.gd\` — node-based FSM.
-- \`scripts/hurtbox.gd\`, \`scripts/hitbox.gd\`, \`scripts/health_component.gd\` — Area2D-based combat with signals.
+- \`scripts/hurtbox.gd\`, \`scripts/hitbox.gd\`, \`scripts/health_component.gd\` — Area2D-based combat with signals (\`hurt\`, \`knocked_back(impulse)\`, \`health_changed\`, \`died\`).
+All scripts pass \`godot --headless --check-only\` on Godot 4.3; verify the same way after edits (\`godot --headless --path . --check-only -s res://scripts/player_platformer.gd\`, one file at a time).
 
 ## Output format
 1. Scene tree (indented list with node types)
@@ -606,6 +714,22 @@ Write Godot 4.x code the Godot way: small scenes composed into bigger ones, node
 - Mutating shared Resources at runtime without \`duplicate()\`.
 - Using \`_process\` for physics movement.
 - Overusing autoloads as global variable dumps.
+- Connecting signals in code every time a node enters the tree without disconnecting (pooled/reparented nodes) — connect once in \`_ready()\` or use \`CONNECT_ONE_SHOT\` for one-off waits.
+
+## Example
+Input: "Godot 4.3, 2D. Add a wall slide and wall jump to my platformer player, Celeste-like."
+
+Expected output (beginning):
+> **Scene tree** (unchanged) — \`Player (CharacterBody2D)\` › \`CollisionShape2D\`, \`Sprite2D\`, add \`WallJumpTimer (Timer, one_shot)\`.
+>
+> **New tunables** (\`@export_group("Wall")\`): \`wall_slide_speed: float = 90.0\` (max fall speed while pressing into a wall), \`wall_jump_velocity: Vector2 = Vector2(260, -380)\`, \`wall_jump_lock_time: float = 0.15\` (seconds horizontal input is ignored after a wall jump so the player cannot climb one wall).
+>
+> \`\`\`gdscript
+> func _apply_wall_slide(direction: float) -> void:
+> 	if is_on_wall_only() and direction != 0.0 and signf(direction) == -signf(get_wall_normal().x):
+> 		velocity.y = minf(velocity.y, wall_slide_speed)
+> \`\`\`
+> **Input Map:** no new actions (reuses \`move_left\`, \`move_right\`, \`jump\`).
 `,
     files: [
       { path: "scripts/player_platformer.gd", content: `class_name PlayerPlatformer
@@ -622,6 +746,11 @@ signal landed
 @export var friction: float = 2200.0
 
 @export_group("Jump")
+## When on, jump_velocity and gravity are derived from jump_height and time_to_apex
+## (designers think in tiles and seconds, not px/s and px/s^2).
+@export var derive_from_height: bool = false
+@export var jump_height: float = 72.0
+@export var time_to_apex: float = 0.36
 @export var jump_velocity: float = -420.0
 @export_range(0.0, 1.0) var jump_cut_multiplier: float = 0.5
 @export var coyote_time: float = 0.1
@@ -633,6 +762,13 @@ var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _was_on_floor: bool = false
+
+
+func _ready() -> void:
+	if derive_from_height and time_to_apex > 0.0:
+		# Constant-gravity kinematics: h = v^2 / (2g), t_apex = v / g
+		_gravity = 2.0 * jump_height / (time_to_apex * time_to_apex)
+		jump_velocity = -2.0 * jump_height / time_to_apex
 
 
 func _physics_process(delta: float) -> void:
@@ -806,6 +942,8 @@ extends Area2D
 ## Receives damage from Hitbox areas. Set its collision mask to the attacker's hitbox layer.
 
 signal hurt(hitbox: Hitbox)
+## Emitted with a knockback impulse the owner can add to its velocity (direction from hitbox to hurtbox).
+signal knocked_back(impulse: Vector2)
 
 @export var health: HealthComponent
 @export var invulnerability_time: float = 0.5
@@ -824,6 +962,9 @@ func _on_area_entered(area: Area2D) -> void:
 	if health:
 		health.apply_damage(hitbox.damage)
 	hurt.emit(hitbox)
+	if hitbox.knockback_force > 0.0:
+		var direction := (global_position - hitbox.global_position).normalized()
+		knocked_back.emit(direction * hitbox.knockback_force)
 	_start_invulnerability()
 
 
@@ -845,8 +986,8 @@ func _start_invulnerability() -> void:
     tools: ["Unity ProBuilder", "Unreal Engine", "Godot", "Tiled", "Miro"],
     tags: ["level design", "blockout", "pacing", "game design", "encounters", "gray box"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api"],
-    outcomes: ["Level intent sheet (goal, mechanic taught, emotions)", "Beat chart with intensity curve", "Text flow map with critical path and optional routes", "Player metrics sheet for the blockout", "Encounter specs and playtest questions"],
+    compatibility: ["claude-ai", "claude-api", "claude-code"],
+    outcomes: ["Level intent sheet (goal, mechanic taught, emotions)", "Beat chart with intensity curve", "Text flow map with critical path and optional routes", "Player metrics sheet for the blockout", "Encounter specs and playtest questions", "Jump reach and 3D metrics tables computed from player stats (script)"],
     examplePrompts: ["Design the first 3 levels of my 2D platformer so they teach wall jumping", "Create a beat chart for a 20-minute horror level in an abandoned hospital", "Give me metrics and a blockout plan for a third-person shooter arena"],
     publishedAt: "2026-05-11",
     body: `# Level Design & Blockout Planner
@@ -872,7 +1013,7 @@ Plan levels with intent before building geometry. Good levels have a clear purpo
    2. Develop: use it with slightly more demand.
    3. Twist: combine with another mechanic or change the context.
    4. Conclude/test: a challenge that requires mastery, followed by reward.
-3. **Beat chart**: list beats in order with type (exploration, combat, puzzle, traversal, narrative, rest, reward), duration estimate, intensity 1–10, and purpose. Shape intensity as rising waves with rests after peaks; the biggest peak near the end; never more than ~2–3 minutes of high intensity without a breather in action games (adjust to genre).
+3. **Beat chart** (fill \`templates/beat-chart.csv\` — one row per beat, sortable, importable into Sheets): list beats in order with type (exploration, combat, puzzle, traversal, narrative, rest, reward), duration estimate, intensity 1–10, and purpose. Shape intensity as rising waves with rests after peaks; the biggest peak near the end; never more than ~2–3 minutes of high intensity without a breather in action games (adjust to genre).
 4. **Flow map (text or Miro)**: nodes (spaces) and edges (connections) — critical path, optional branches, loops back to hubs, one-way drops, gates/locks and their keys. Check: no dead ends without reward; backtracking shortened by shortcuts.
 5. **Navigation & readability**:
    - Landmarks visible from multiple spaces (weenies) to orient players.
@@ -884,6 +1025,8 @@ Plan levels with intent before building geometry. Good levels have a clear purpo
    - 3D action: corridor width at least 2–3× character width for single, wider for combat; door height ≥ 1.25× character height; cover heights: low cover below crouch eye height, high cover above standing head.
    - Shooters: engagement distances matching weapon effective ranges; sightline lengths; flanking routes.
    - Document grid unit (e.g., Unity 1 unit = 1 m; ProBuilder snapping 0.5 m).
+   - Compute, don't guess: \`python scripts/jump_metrics.py platformer --speed 220 --jump-height 72 --time-to-apex 0.36 --fall-mult 1.6 --tile 16\` prints apex height, air time and a reach table per platform height difference (analytic and simulated at 60 Hz the way engines integrate) with NORMAL (80%) and CHALLENGE (95%) limits in tiles; \`python scripts/jump_metrics.py 3d --height 1.8 --width 0.6 --speed 5.5\` gives starting corridor, door, cover and step sizes snapped to your grid. Values assume full run speed at take-off — if the run-up is shorter than the acceleration distance, measure in engine.
+   - Readability of a jump also depends on the camera: a gap the player cannot see the landing of in the default framing counts as a leap of faith — reveal it (camera zone, lower foreground) or shorten it.
 7. **Encounter design** (per combat/challenge beat): enemy composition and roles, arena shape, cover, entrances/exits, player approach options, fail state and checkpoint placement (just before the challenge, not before a long walk).
 8. **Blockout plan**: gray box with simple primitives, solid color coding (e.g., walkable gray, climbable yellow, hazard red, interactable blue), playable at correct scale with placeholder enemies; no art until the flow and timing are validated.
 9. **Playtest questions**: where should the player get lost? How long did each beat take vs estimate? Where did they die and why? Did they notice the landmark?
@@ -891,7 +1034,7 @@ Plan levels with intent before building geometry. Good levels have a clear purpo
 ## Output format
 1. Level intent sheet
 2. Mechanic introduction sequence
-3. Beat chart table: #, beat, type, location, duration, intensity, purpose (+ a simple ASCII intensity graph)
+3. Beat chart (\`templates/beat-chart.csv\` columns) + a simple ASCII intensity graph
 4. Flow map as an indented list or adjacency table, with critical path marked
 5. Metrics sheet table
 6. Encounter specs
@@ -911,7 +1054,159 @@ Plan levels with intent before building geometry. Good levels have a clear purpo
 - Teaching through text pop-ups instead of level geometry.
 - Symmetrical corridors that make orientation impossible.
 - Difficulty spikes from new mechanic + new enemy + new hazard simultaneously.
+
+## Example
+Input: "2D metroidvania, 16 px tiles, run 220 px/s, jump 72 px high reaching apex in 0.36 s, fall multiplier 1.6. Level 3 introduces the wall jump. ~15 minutes."
+
+Expected output (beginning):
+> **Intent:** teach the wall jump until players chain it without thinking; hero moment = escaping the rising flood up a shaft they could not climb at the start.
+>
+> **Metrics (from \`jump_metrics.py\`):** apex 4.5 tiles · flat gap max 8.9 tiles → NORMAL ≤ 6.8, CHALLENGE ≤ 8.1 · one tile up: NORMAL ≤ 6.4 · ledges above 4.5 tiles are unreachable without the wall jump (use exactly this to gate the shaft).
+>
+> | # | Beat | Type | Duration | Intensity | Purpose |
+> |---|---|---|---|---|---|
+> | 1 | Flooded entrance | narrative | 1 min | 2 | Show the 8-tile shaft the player cannot climb yet |
+> | 2 | Narrow chimney | traversal | 2 min | 3 | Introduce: walls 3 tiles apart, no hazard, no fall damage |
+> | 3 | Spike chimney | traversal | 3 min | 5 | Develop: same move, failure costs 10 s |
 `,
+    files: [
+      { path: "scripts/jump_metrics.py", content: `#!/usr/bin/env python3
+"""Derive level metrics from player movement numbers so gaps and ledges are built from data, not guesses.
+
+2D platformer (units: px or m, seconds; y up is positive here):
+    python jump_metrics.py platformer --speed 220 --jump-height 72 --time-to-apex 0.36 \\
+        [--fall-mult 1.6] [--tile 16] [--hz 60] [--csv reach.csv]
+    (or give --jump-velocity 420 --gravity 1111 instead of height/time)
+
+3D character (units: m):
+    python jump_metrics.py 3d --height 1.8 --width 0.6 [--crouch 1.1] [--speed 5.5] [--grid 0.5]
+
+Platformer output: apex height and air time, then a reach table for platforms from 4 tiles below to
+the apex height above: maximum horizontal gap (analytic and simulated at --hz with semi-implicit Euler,
+as Godot/Unity integrate), plus the design limits: NORMAL = 80% and CHALLENGE = 95% of the max.
+3D output: corridor, door, cover and step heights derived from the character's body size.
+"""
+import argparse
+import csv
+import math
+
+
+def simulate_reach(v: float, g: float, fall_mult: float, speed: float, dy: float, hz: int) -> float:
+    """Horizontal distance travelled when the body comes back down to height dy (discrete steps)."""
+    dt = 1.0 / hz
+    y, vy, x = 0.0, v, 0.0
+    best = 0.0
+    for _ in range(hz * 10):
+        gg = g if vy > 0 else g * fall_mult
+        vy -= gg * dt          # velocity first, then position (semi-implicit Euler)
+        y += vy * dt
+        x += speed * dt
+        if vy <= 0 and y <= dy:
+            return best
+        best = x
+    return best
+
+
+def platformer(a) -> None:
+    if a.jump_height and a.time_to_apex:
+        g = 2 * a.jump_height / a.time_to_apex ** 2
+        v = 2 * a.jump_height / a.time_to_apex
+    elif a.jump_velocity and a.gravity:
+        v, g = abs(a.jump_velocity), abs(a.gravity)
+    else:
+        raise SystemExit("give --jump-height and --time-to-apex, or --jump-velocity and --gravity")
+    h = v * v / (2 * g)
+    t_up = v / g
+    gm = g * a.fall_mult
+    t_down0 = math.sqrt(2 * h / gm)
+    print(f"gravity {g:.1f}/s²  jump velocity {v:.1f}/s  fall gravity {gm:.1f}/s²")
+    print(f"apex height {h:.1f} ({h / a.tile:.2f} tiles)  time to apex {t_up:.3f}s  air time (flat) {t_up + t_down0:.3f}s")
+    print(f"max flat gap at full speed: {a.speed * (t_up + t_down0):.1f} ({a.speed * (t_up + t_down0) / a.tile:.2f} tiles)\\n")
+    rows = []
+    print(f"{'platform dy':>12} {'max gap':>9} {'sim@%dHz' % a.hz:>9} {'NORMAL 80%':>11} {'CHALLENGE 95%':>14}  (tiles)")
+    dy_tiles = [t for t in range(-4, int(h // a.tile) + 1)]
+    for t in dy_tiles:
+        dy = t * a.tile
+        if dy > h:
+            continue
+        t_down = math.sqrt(2 * (h - dy) / gm)
+        reach = a.speed * (t_up + t_down)
+        sim = simulate_reach(v, g, a.fall_mult, a.speed, dy, a.hz)
+        lim = min(reach, sim)
+        row = {"dy_tiles": t, "max_gap": round(reach, 1), "sim_gap": round(sim, 1),
+               "normal_80": round(0.8 * lim / a.tile, 2), "challenge_95": round(0.95 * lim / a.tile, 2)}
+        rows.append(row)
+        print(f"{t:>+12} {reach / a.tile:>9.2f} {sim / a.tile:>9.2f} {row['normal_80']:>11.2f} {row['challenge_95']:>14.2f}")
+    print("\\nRules: normal jumps <= NORMAL; skill-check jumps <= CHALLENGE and only after the move was taught; "
+          f"never build a required jump to the full max. A ledge higher than {h / a.tile:.2f} tiles is unreachable.")
+    if a.csv:
+        with open(a.csv, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
+        print(f"wrote {a.csv}")
+
+
+def three_d(a) -> None:
+    H, W = a.height, a.width
+    crouch = a.crouch or H * 0.6
+    snap = lambda x: math.ceil(x / a.grid) * a.grid
+    items = [
+        ("Corridor width, traversal only", snap(max(2 * W, 1.2))),
+        ("Corridor width, combat / two characters pass", snap(max(4 * W, 2.5))),
+        ("Door height", snap(H * 1.25)),
+        ("Door width", snap(max(2 * W, 1.0))),
+        ("Ceiling height, interiors (camera room for 3rd person)", snap(H * 1.7)),
+        ("Low cover (hidden when crouched, shoot over when standing)", round(crouch * 0.9, 2)),
+        ("High cover (fully hides standing character)", round(H * 1.1, 2)),
+        ("Max walkable step (no jump)", round(H * 0.2, 2)),
+        ("Vault / mantle height (if mechanic exists)", round(H * 0.6, 2)),
+    ]
+    print(f"Character {H} m tall, {W} m wide, crouch {crouch:.2f} m; grid {a.grid} m")
+    for name, val in items:
+        print(f"  {name:<58} {val:>5} m")
+    if a.speed:
+        print(f"  {'Sprint 10 s covers':<58} {a.speed * 10:>5.1f} m  (use to size arenas and sightlines)")
+    print("Validate on a metrics test map before blockout: walk every corridor, door and cover piece in engine.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="mode", required=True)
+    p = sub.add_parser("platformer")
+    p.add_argument("--speed", type=float, required=True)
+    p.add_argument("--jump-height", type=float)
+    p.add_argument("--time-to-apex", type=float)
+    p.add_argument("--jump-velocity", type=float)
+    p.add_argument("--gravity", type=float)
+    p.add_argument("--fall-mult", type=float, default=1.0)
+    p.add_argument("--tile", type=float, default=16.0)
+    p.add_argument("--hz", type=int, default=60)
+    p.add_argument("--csv")
+    q = sub.add_parser("3d")
+    q.add_argument("--height", type=float, required=True)
+    q.add_argument("--width", type=float, required=True)
+    q.add_argument("--crouch", type=float)
+    q.add_argument("--speed", type=float)
+    q.add_argument("--grid", type=float, default=0.5)
+    a = ap.parse_args()
+    platformer(a) if a.mode == "platformer" else three_d(a)
+
+
+if __name__ == "__main__":
+    main()
+` },
+      { path: "templates/beat-chart.csv", content: `beat,name,type,location,mechanic_step,duration_min,intensity_1_10,purpose,emotion,checkpoint_before,notes
+1,Arrival vista,narrative,Cliff edge,,1,2,Reveal the goal (tower) and set tone,awe,no,Landmark visible from here and from beats 4 and 7
+2,Safe introduction,traversal,Broken bridge,introduce,2,3,Teach the grapple with no fail state,curiosity,yes,Fall = respawn 2 s back
+3,Develop,traversal,Ravine,develop,3,5,Grapple with timing pressure,focus,no,
+4,First fight,combat,Ruined courtyard,,4,7,Test basic combat; 3 melee + 1 ranged,tension,yes,Two flanking routes
+5,Breather,rest,Shrine,,1,2,Recover; optional lore; resupply,relief,no,Shortcut back to beat 2 unlocks here
+6,Twist,puzzle,Flooded hall,twist,4,5,Grapple onto moving platforms,surprise,yes,
+7,Conclusion test,combat+traversal,Tower base,conclude,5,9,Mastery check combining grapple + combat,triumph,yes,Biggest peak near the end
+8,Reward,reward,Tower top,,1,3,New ability + vista of the next region,satisfaction,no,
+` },
+    ],
   },
   {
     slug: "game-balancing-spreadsheet",
@@ -923,7 +1218,7 @@ Plan levels with intent before building geometry. Good levels have a clear purpo
     tags: ["game balance", "xp curve", "dps", "loot tables", "spreadsheet", "game math"],
     level: "advanced",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Level/XP curve table with time-to-level", "DPS and time-to-kill matrix (weapons x enemies)", "Damage formula comparison (subtractive vs multiplicative armor)", "Loot table with expected attempts and probabilities", "CSV sheets ready for Google Sheets"],
+    outcomes: ["Level/XP curve table with time-to-level", "DPS and time-to-kill matrix (weapons x enemies)", "Damage formula comparison (subtractive vs multiplicative armor)", "Loot table with expected attempts and probabilities", "CSV sheets ready for Google Sheets", "Sensitivity ranking of every parameter (±10%)"],
     examplePrompts: ["Design an XP curve for 50 levels where max level takes about 40 hours", "Build a TTK table for my 6 weapons against 4 enemy types", "What is the chance to get a legendary in 50 pulls at 0.6% with pity at 90?"],
     publishedAt: "2026-07-07",
     body: `# Game Balancing Spreadsheet Builder
@@ -960,8 +1255,9 @@ Turn balance into an explicit model: define formulas, expose parameters, compute
    - Expected attempts = \`1 ÷ p\` (geometric distribution); median attempts ≈ \`ln(0.5) ÷ ln(1 − p)\`.
    - With hard pity at N: expected attempts = \`Σ_{k=0}^{N−1} (1−p)^k\` (sum of survival probabilities); compute exactly.
    - Loot table weights: probability = weight ÷ total weight; show expected drops per hour = kills/hour × probability.
-7. **Run** \`scripts/balance_model.py\` to generate CSVs (XP curve, TTK matrix, loot table) from a JSON config, then import to Google Sheets (File → Import → Upload).
-8. **Sanity checks & sensitivity**: change each key parameter ±10% and note which outputs move most — those need the most playtesting.
+7. **Run** \`python scripts/balance_model.py config.json --out-dir balance_out\` to generate CSVs (XP curve, TTK matrix, loot table) from a JSON config, then import to Google Sheets (File → Import → Upload).
+8. **Sanity checks & sensitivity**: run \`python scripts/balance_model.py config.json --sensitivity 0.1\` — it perturbs every numeric parameter ±10% and ranks them by how much hours-to-max-level, mean TTK and expected loot attempts move. Exponents (\`p\`, \`r\`) typically dominate: a +10% change in a polynomial exponent can move total play time far more than +10%, so lock exponents early and tune with linear coefficients afterwards. Parameters at the top of the list need the most playtesting.
+   - Variance check for TTK: with crit chance c and multiplier k, report hits-to-kill both without crits and with all crits; if that range spans more than ~2 hits at the target TTK, fights will feel random — lower k or raise c's floor (e.g., a pseudo-random distribution).
 9. **Hand-off**: document every formula and parameter in a "Readme" sheet; keep parameters in one sheet, derived tables in others; never hardcode numbers into derived cells.
 
 ## Output format
@@ -983,13 +1279,33 @@ Turn balance into an explicit model: define formulas, expose parameters, compute
 - Exponential curves without matching reward scaling (grind walls).
 - Balancing averages while ignoring variance (crit-heavy builds, low drop rates feel unfair).
 - Assuming players play optimally — include accuracy and downtime factors.
+
+## Example
+Input: "Looter-shooter. Players should hit level 10 in ~2 h and max level 50 in ~40 h. Grunts should die in ~2–3 s, tanks in 10–15 s. Here are my 3 weapons and 2 enemies."
+
+Expected output (beginning):
+> | Target | Value | Model result | Status |
+> |---|---|---|---|
+> | Level 10 | ~2 h | 4.3 h | ❌ too slow early |
+> | Level 50 | ~40 h | 149 h | ❌ wall — \`p = 1.8\` too steep for XP/min growth of 4%/level |
+> | Grunt TTK | 2–3 s | 2.4–3.1 s | OK |
+> | Tank TTK | 10–15 s | 19–26 s | ❌ armor 80 cuts damage to 56% under \`100/(100+armor)\` |
+>
+> **Flags:** Shotgun and SMG are never the fastest killer → give each a niche (shotgun bonus vs armor, SMG accuracy at range) or they are traps.
+> **Fix proposal (rerun):** \`p = 1.4\` → level 10 at 2.1 h, level 50 at 39 h. Tank armor 80 → 50 brings tanks to 16–21 s — still above target, so also lower tank HP 300 → 220.
+> **Sensitivity:** \`xp.p\` +10% → +84% total hours. Tune it once, then leave it.
 `,
     files: [
       { path: "scripts/balance_model.py", content: `#!/usr/bin/env python3
 """Generate balance tables (XP curve, TTK matrix, loot odds) as CSV from a JSON config.
 
 Usage:
-    python balance_model.py config.json --out-dir balance_out
+    python balance_model.py config.json --out-dir balance_out [--sensitivity 0.1]
+    python balance_model.py config.json --sensitivity 0.1   # also rank parameters by influence
+
+--sensitivity perturbs every numeric parameter by +/- the given fraction and reports how much the
+headline outputs move (hours to max level, mean TTK, expected loot attempts) - the most sensitive
+parameters are the ones to playtest first and to lock last.
 
 Example config.json:
 {
@@ -1003,6 +1319,7 @@ Example config.json:
 import argparse
 import csv
 import json
+import copy
 import math
 from pathlib import Path
 
@@ -1083,10 +1400,68 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     print(f"wrote {path} ({len(rows)} rows)")
 
 
+def headline(cfg: dict) -> dict:
+    out = {}
+    if "xp" in cfg:
+        out["hours_to_max"] = xp_table(cfg["xp"])[-1]["cumulative_hours"]
+    if cfg.get("weapons") and cfg.get("enemies"):
+        rows = ttk_table(cfg["weapons"], cfg["enemies"], cfg.get("armor_model", "multiplicative"))
+        out["mean_ttk_s"] = sum(r["ttk_seconds"] for r in rows) / len(rows)
+    if "loot" in cfg:
+        p, pity = cfg["loot"]["p"], cfg["loot"].get("pity")
+        out["expected_attempts"] = 1 / p if not pity else sum((1 - p) ** k for k in range(pity))
+    return out
+
+
+def numeric_paths(cfg: dict):
+    """Yield (label, getter-path) for every tunable number in the config."""
+    for k, v in cfg.get("xp", {}).items():
+        if isinstance(v, (int, float)) and k != "levels":
+            yield f"xp.{k}", ("xp", k)
+    for group in ("weapons", "enemies"):
+        for i, item in enumerate(cfg.get(group, [])):
+            for k, v in item.items():
+                if isinstance(v, (int, float)):
+                    yield f"{group}[{item.get('name', i)}].{k}", (group, i, k)
+    if "loot" in cfg and isinstance(cfg["loot"].get("p"), (int, float)):
+        yield "loot.p", ("loot", "p")
+
+
+def set_path(cfg: dict, path: tuple, factor: float) -> dict:
+    c = copy.deepcopy(cfg)
+    node = c
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = node[path[-1]] * factor
+    return c
+
+
+def sensitivity(cfg: dict, delta: float) -> None:
+    base = headline(cfg)
+    print(f"\\nSensitivity (+/-{delta:.0%} per parameter); baseline: " + ", ".join(f"{k}={v:.2f}" for k, v in base.items()))
+    results = []
+    for label, path in numeric_paths(cfg):
+        for f in (1 - delta, 1 + delta):
+            try:
+                out = headline(set_path(cfg, path, f))
+            except (ValueError, ZeroDivisionError):
+                continue
+            for k, v in out.items():
+                if base.get(k):
+                    results.append((abs(v / base[k] - 1), label, f, k, v / base[k] - 1))
+    seen = set()
+    for mag, label, f, k, change in sorted(results, reverse=True):
+        if (label, k) in seen or mag < 0.005:
+            continue
+        seen.add((label, k))
+        print(f"  {label:<36} x{f:.2f} -> {k} {change:+.1%}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--out-dir", default="balance_out")
+    ap.add_argument("--sensitivity", type=float, help="e.g. 0.1 for +/-10%")
     args = ap.parse_args()
     cfg = json.load(open(args.config, encoding="utf-8"))
     out = Path(args.out_dir)
@@ -1108,6 +1483,8 @@ def main() -> None:
             print(f"  FLAG: {w} is never the fastest killer (dominated?)")
     if "loot" in cfg:
         write_csv(out / "loot_odds.csv", loot_table(cfg["loot"]))
+    if args.sensitivity:
+        sensitivity(cfg, args.sensitivity)
 
 
 if __name__ == "__main__":
@@ -1125,7 +1502,7 @@ if __name__ == "__main__":
     tags: ["shaders", "hlsl", "shader graph", "urp", "vfx", "technical art"],
     level: "advanced",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Working URP HLSL shader files", "Node-by-node Shader Graph recipes", "Godot shader equivalents", "Material property setup and tuning ranges", "Performance notes per target platform"],
+    outcomes: ["Working URP HLSL shader files", "Node-by-node Shader Graph recipes", "Godot shader equivalents", "Material property setup and tuning ranges", "Performance notes per target platform", "Debug and artifact-fixing techniques for dissolve, rim and hologram effects"],
     examplePrompts: ["Write a URP dissolve shader with a glowing edge", "Explain step by step how to make a fresnel hologram in Shader Graph", "Port this Unity toon shader to Godot 4"],
     publishedAt: "2026-08-12",
     body: `# Shader Graph & HLSL Shader Crafter
@@ -1151,6 +1528,13 @@ Help developers build and understand shaders: explain the math in plain words, g
 - **Toon ramp**: quantize \`N·L\` with \`floor\`/\`step\` or sample a 1D ramp texture.
 - **UV scrolling**: \`uv + _Time.y * speed\`.
 - **Vertex displacement**: offset position along normal by \`sin(_Time.y * freq + position.y * k) * amp\` in the vertex stage.
+
+## Expert techniques
+- **Remap before you threshold**: \`saturate((noise - _Dissolve) / _Softness)\` gives a soft, resolution-independent edge; \`step\` gives a hard edge that aliases at a distance. For alpha-clipped edges, keep \`step\` for the clip and use the remapped value only for the glow band.
+- **Avoid the 0/1 artifacts**: \`clip(x)\` keeps pixels where x = 0, so at \`_Dissolve = 1\` texels with noise exactly 1 survive — drive the threshold with \`_Dissolve * 1.01\` (or \`_Dissolve * (1 + _EdgeWidth)\`) when a clean full dissolve matters. Guard the glow band with \`step(0.001, _Dissolve)\` (the bundled shader does) so no glow appears at 0.
+- **Directional dissolve**: add a world-space gradient to the noise (\`noise + dot(positionWS, _Dir) * _GradientScale\`) so the effect sweeps across the object instead of popping everywhere at once.
+- **Fresnel on flat geometry**: fresnel needs varying normals; on cubes and low-poly cards it reads as a flat tint — use an edge mask from UVs or vertex color instead.
+- **Debug view convention**: add a temporary \`_DebugMode\` int property and return each intermediate (\`noise\`, \`edge\`, \`rim\`) as grayscale — most "nothing happens" bugs (wrong UV channel, sRGB noise texture, flipped normal) are visible in one look.
 
 ## Workflow
 1. Clarify the effect into layers (base color, alpha/clip, emission, vertex motion).
@@ -1185,6 +1569,22 @@ Help developers build and understand shaders: explain the math in plain words, g
 - Forgetting \`_ST\` for tiling/offset when using \`TRANSFORM_TEX\`.
 - Transparent + depth write confusion: transparent objects usually \`ZWrite Off\` and sorted back-to-front.
 - Overusing \`pow\` and multiple noise samples on mobile.
+
+## Example
+Input: "URP, Unity 6: hologram effect for a character — scanlines moving up, fresnel glow, flicker. Mobile."
+
+Expected output (beginning):
+> **Layers:** (1) unlit cyan base at 25% alpha, (2) world-space horizontal scanlines scrolling up, (3) fresnel rim adding to alpha and emission, (4) global flicker multiplier, (5) transparent blend, \`ZWrite Off\`.
+>
+> | Property | Type | Default | Range |
+> |---|---|---|---|
+> | \`_BaseColor\` | Color (HDR) | (0.2, 0.9, 1.4, 0.25) | — |
+> | \`_LineDensity\` | Float | 120 | 20–400 lines per world unit |
+> | \`_ScrollSpeed\` | Float | 0.6 | 0–3 |
+> | \`_RimPower\` | Range | 2.5 | 0.5–8 |
+>
+> Shader Graph: \`Position (World).y\` → Multiply (\`_LineDensity\`) → Add (\`Time.y * _ScrollSpeed\`) → Fraction → Step (0.5) → Lerp (0.6, 1) → Multiply with Fresnel Effect (\`_RimPower\`) …
+> Mobile note: one transparent pass, no texture samples, \`half\` everywhere; on mid-range phones, test overdraw where several holograms overlap.
 `,
     files: [
       { path: "Shaders/URP_DissolveRim.shader", content: `Shader "Custom/URP/DissolveRim"
@@ -1329,7 +1729,7 @@ void fragment() {
     tags: ["game economy", "free to play", "monetization", "sinks and faucets", "virtual currency", "live ops"],
     level: "advanced",
     compatibility: ["claude-code", "claude-ai", "claude-api"],
-    outcomes: ["Currency architecture and flow diagram (text)", "Sources and sinks ledger with rates per hour", "Price lists for items and upgrades tied to earn rates", "Inflation simulation over days of play", "Monetization guardrails and live-ops levers"],
+    outcomes: ["Currency architecture and flow diagram (text)", "Sources and sinks ledger with rates per hour", "Price lists for items and upgrades tied to earn rates", "Inflation simulation over days of play", "Monetization guardrails and live-ops levers", "Segment simulation with days-to-buy for key items and wealth-gap flags"],
     examplePrompts: ["Design the economy for my mobile idle game with soft and hard currency", "Players in my survival MMO have millions of gold and nothing to buy, help", "Simulate my coin economy for 30 days with these earn and spend rates"],
     publishedAt: "2026-09-16",
     body: `# Game Economy Designer
@@ -1361,10 +1761,17 @@ Design economies as systems of flows: resources enter through sources (faucets),
    - Transaction sinks (auction house fees, listing fees) for player-driven markets
    - Gambling-like sinks (rerolls) — use cautiously and transparently
    Rule for long-lived games: aggregate sinks must scale with player wealth (percentage fees, prestige systems), or late-game inflation is inevitable.
-5. **Simulate**: run \`scripts/economy_sim.py\` with sources/sinks per day by player segment (casual, core, whale or by days since install). Inspect average balance over time, days to afford key items, and the sink/source ratio. Targets: balances grow early (feeling rich), then plateau; sink/source ratio approaching ~0.8–1.0 mid-to-late game for persistent worlds (tune per design).
+5. **Simulate**: run \`python scripts/economy_sim.py config.json --csv balances.csv\` with sources/sinks per day by player segment (casual, core, whale or by days since install). Mark the key items as \`"buy": true\` milestones so the simulation actually spends on them and reports the day each segment gets them; it also prints a share-weighted balance and flags when one segment ends with more than 5× another's balance (one price list cannot serve both — add segment-scaled sinks or separate progression tracks). Inspect average balance over time, days to afford key items, and the sink/source ratio. Targets: balances grow early (feeling rich), then plateau; sink/source ratio approaching ~0.8–1.0 mid-to-late game for persistent worlds (tune per design).
 6. **Multiplayer specifics**: prevent duplication exploits (server-authoritative transactions, logging); bots and RMT pressure on tradeable currencies; bind-on-pickup for top-tier items; market price indices as KPIs.
 7. **Monetization guardrails**: no pay-to-win in competitive modes unless the design explicitly accepts it; transparent prices (show real-money equivalents where possible); avoid currency pack amounts that always leave leftovers to push extra purchases; spending limits and age-appropriate protections; publish odds for any paid randomized rewards; avoid predatory dark patterns (fake timers, confusing multi-currency conversions).
 8. **Live-ops levers**: events with temporary sinks/sources, seasonal resets of event currencies, new sinks before new sources, telemetry dashboards (currency balance percentiles, earn/spend per day, conversion, item purchase frequency).
+
+## Expert heuristics
+- **Price ladder**: each next tier of a key purchase should cost roughly 1.5–3× the previous one *in hours of play at that stage*, not in currency — compute hours = price ÷ hourly earn rate for the stage and keep the ladder smooth.
+- **First purchase fast**: the first meaningful spend should be possible in the first session; players learn the economy by spending, not by reading.
+- **Sink before source** in live updates: ship the new sink one update before (or together with) the new reward source, never after.
+- **Caps beat taxes**: a soft cap (diminishing earn above a balance) or a storage cap is felt less than a percentage tax on transactions and stops hoarding just as well.
+- **Read telemetry by cohort**: compare median balance at day 7/30/90 since install across cohorts; an average across all players is dominated by veterans and hides new-player starvation.
 
 ## Output format
 1. Currency table: name, role, sources, sinks, tradeable?, cap?
@@ -1387,6 +1794,19 @@ Design economies as systems of flows: resources enter through sources (faucets),
 - Too many currencies (players stop understanding value).
 - Mandatory maintenance sinks that punish casual players.
 - Treating whales' behaviour as typical when tuning progression for everyone.
+
+## Example
+Input: "Mobile idle-RPG, F2P. Coins (soft) and gems (premium). Casual players play 2×10 min/day, core 4×20 min. Hero upgrades cost coins, gems buy skips and cosmetics. Players complain they are swimming in coins by week 3."
+
+Expected output (beginning):
+
+| Currency | Role | Sources | Sinks | Tradeable | Cap |
+|---|---|---|---|---|---|
+| Coins | Soft | Idle income, quests, daily login | Hero upgrades (flat cost curve) | No | None ← problem |
+| Gems | Premium | Purchase, achievements, weekly event | Skips, cosmetics, extra hero slots | No | — |
+
+**Diagnosis:** idle income grows ~2% per day while upgrade costs are a flat curve, so the sink/source ratio falls after week 2; with no percentage-based or prestige sink, balances compound. Simulation with your numbers: day on which core players have bought every hero upgrade = [from economy_sim.py], balance after that = [from the CSV]; casual players reach the same point on day [from the run].
+**Fixes, in order:** (1) re-curve upgrade costs to the income curve (hours-to-next-upgrade flat at ~1.5 h of core play); (2) add a prestige reset that converts coins into a permanent multiplier — a sink that scales with wealth; (3) storage cap on idle income at 8 h of offline earnings.
 `,
     files: [
       { path: "scripts/economy_sim.py", content: `#!/usr/bin/env python3
@@ -1405,8 +1825,12 @@ config.json:
     {"name": "upgrades", "type": "share_of_balance", "share": 0.35},
     {"name": "consumables", "type": "per_minute", "rate": 4}
   ],
-  "milestones": [{"name": "Epic sword", "price": 15000}]
+  "milestones": [{"name": "Epic sword", "price": 15000, "buy": true}]
 }
+Milestones with "buy": true are purchased (and their price removed) on the first day the balance
+covers them, in list order - use them for the key items whose "days to afford" you are designing.
+Milestones without "buy" are only checked ("could the player afford it yet?").
+Segment "share" values are used for a share-weighted blended summary.
 Usage:
   python economy_sim.py config.json [--csv out.csv]
 """
@@ -1431,6 +1855,14 @@ def simulate(cfg: dict) -> tuple[list[dict], dict]:
             balance += earned
 
             spent = 0.0
+            for m in cfg.get("milestones", []):
+                key = (seg_name, m["name"])
+                if m.get("buy") and key not in first_afford and balance >= m["price"]:
+                    first_afford[key] = day
+                    balance -= m["price"]
+                    spent += m["price"]
+                    break  # at most one big purchase per day, in list order
+
             for sink in cfg.get("sinks", []):
                 if sink["type"] == "per_minute":
                     amount = min(balance, sink["rate"] * minutes)
@@ -1447,7 +1879,7 @@ def simulate(cfg: dict) -> tuple[list[dict], dict]:
             spent_total += spent
             for m in cfg.get("milestones", []):
                 key = (seg_name, m["name"])
-                if key not in first_afford and balance >= m["price"]:
+                if not m.get("buy") and key not in first_afford and balance >= m["price"]:
                     first_afford[key] = day
             rows.append({
                 "segment": seg_name,
@@ -1475,11 +1907,25 @@ def main() -> None:
         for r in checkpoints:
             print(f"day {r['day']:>3}: earned {r['earned']:>8}  spent {r['spent']:>8}  balance {r['balance']:>9}  cum sink/source {r['sink_source_ratio_cum']}")
         last_week = seg_rows[-7:]
-        if len(last_week) == 7 and last_week[-1]["balance"] > 2 * max(1, last_week[0]["balance"]):
+        bought_recently = any(
+            m.get("buy") and afford.get((seg, m["name"]), 0) > cfg["days"] - 7 for m in cfg.get("milestones", [])
+        )
+        if len(last_week) == 7 and not bought_recently and last_week[-1]["balance"] > 2 * max(1, last_week[0]["balance"]):
             print("  FLAG: balance more than doubled in the final week -> inflation risk, add scaling sinks")
         for m in cfg.get("milestones", []):
             day = afford.get((seg, m["name"]))
             print(f"  {m['name']} ({m['price']}): {'day ' + str(day) if day else 'not affordable in window'}")
+
+    shares = {k: v.get("share", 0) for k, v in cfg["segments"].items()}
+    if sum(shares.values()) > 0:
+        total = sum(shares.values())
+        last = {r["segment"]: r for r in rows if r["day"] == cfg["days"]}
+        blended = sum(last[k]["balance"] * w for k, w in shares.items()) / total
+        print(f"\\nShare-weighted average balance on day {cfg['days']}: {blended:,.0f}")
+        lo, hi = min(last.values(), key=lambda r: r["balance"]), max(last.values(), key=lambda r: r["balance"])
+        if lo["balance"] > 0 and hi["balance"] / lo["balance"] > 5:
+            print(f"  FLAG: {hi['segment']} holds {hi['balance'] / lo['balance']:.1f}x the balance of {lo['segment']} - "
+                  "prices tuned for one segment will be trivial or unreachable for the other")
 
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as fh:
@@ -1504,7 +1950,7 @@ if __name__ == "__main__":
     tags: ["playtesting", "user research", "game ux", "feedback", "beta testing", "qa"],
     level: "beginner",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Playtest plan with research questions and success criteria", "Moderator script and observation sheet", "Post-play survey with validated question formats", "Issue log with severity and frequency", "Prioritized fix list and retest plan"],
+    outcomes: ["Playtest plan with research questions and success criteria", "Moderator script and observation sheet", "Post-play survey with validated question formats", "Issue log with severity and frequency", "Prioritized fix list and retest plan", "Issue log scored by testers affected and severity, from coded observations (script)"],
     examplePrompts: ["Plan a playtest for my roguelike demo before Steam Next Fest", "Write a post-playtest survey for my puzzle game", "Here are notes from 12 playtesters, tell me what to fix first"],
     publishedAt: "2026-10-20",
     body: `# Playtesting Plan & Feedback Analyzer
@@ -1545,18 +1991,24 @@ Playtests fail when they ask "Did you like it?" and get polite noise. This skill
    - One "magic wand" question: "If you could change one thing, what would it be?" (treat answers as symptoms)
    - Demographics last. Keep scales consistent; avoid double-barreled and leading questions.
 7. **Analysis**:
-   - Code every observation into issues; merge duplicates; count frequency (how many testers).
+   - Code every observation into issues: fill the \`issue\` column of \`templates/observation-sheet.csv\` with a short label per underlying problem (same label = same problem; \`positive:<what>\` for things that worked). Then run \`python scripts/issue_log.py observations.csv --testers 8 --survey survey.csv\` — it counts testers affected (not mentions), takes the worst severity, scores priority, puts S1 blockers first, attaches quotes/clips as evidence, and prints Likert answers as counts per value.
    - Severity: S1 blocker (can't progress/crash), S2 major (big frustration, misunderstanding of core mechanic), S3 minor (annoyance), S4 polish/suggestion.
    - Priority = severity × frequency × relevance to research questions; positives also logged (protect what works).
    - Separate problems from proposed solutions: translate "add a map" into the underlying problem ("players lose orientation in level 2").
    - Quantitative survey results: report counts/distributions, not just averages; with small samples (< 10) avoid percentages that imply precision.
 8. **Report & retest plan**: top issues with evidence (quotes, clips timestamps), proposed fixes, owner, and what to verify next round.
 
+## Expert techniques
+- **First-hour funnel**: instrument (or time by hand) each onboarding step — start, first kill, first upgrade, first death, first checkpoint — and report how many testers reached each step and the median time to it. The first step where testers drop or stall is your top retest target.
+- **Expectation probes**: before a new mechanic is used for the first time, ask "What do you think this will do?" and log the answer; mismatches between expectation and outcome predict confusion better than post-hoc ratings.
+- **Kill your darlings test**: if fewer than half the testers notice a feature the team considers central (without prompting), treat it as a discoverability issue, not a content issue.
+- **Retest the fix, not the build**: each new round must include the specific situations where the top issues occurred, with fresh testers.
+
 ## Output format
 1. Test plan: goals, research questions, method, participants, schedule, materials
 2. Screener and consent/NDA checklist
 3. Moderator script
-4. Observation sheet template (table)
+4. Observation sheet (\`templates/observation-sheet.csv\`) and survey (\`templates/survey.md\`)
 5. Survey questions
 6. After the test: issue log (issue, evidence, testers affected n/N, severity, priority, proposed fix), positives, retest plan
 
@@ -1572,10 +2024,21 @@ Playtests fail when they ask "Did you like it?" and get polite noise. This skill
 - Explaining controls verbally (masks onboarding problems).
 - Testing with the same people every round (they learn the game).
 - Over-reacting to one loud tester.
+
+## Example
+Input: "Vertical slice of our soulslike, 6 testers next week, in person. Main worry: do players learn parry without text? Also where do they quit in the first 20 minutes?"
+
+Expected output (beginning):
+> | Research question | Method | Success criterion |
+> |---|---|---|
+> | RQ1 Do players discover and use parry without text prompts? | Moderated think-aloud, observation + expectation probe at the first shielded enemy | ≥ 4/6 testers perform a deliberate parry before the first boss |
+> | RQ2 Where do players stall or quit in the first 20 minutes? | Timestamped observation of first-hour steps + death log | Report median time per step; any step where 3+/6 stall > 3 min is a finding |
+>
+> **Moderator script (excerpt):** "We are testing the game, not you. Please think aloud… I won't be able to help much." At the first shielded enemy: "What do you think will happen if you press the block button just as he swings?" (log the answer, do not confirm).
 `,
     files: [
-      { path: "templates/observation-sheet.csv", content: `tester_id,timestamp,level_or_area,research_question,behaviour_observed,quote,emotion,severity_guess,clip_link
-T01,00:04:12,Tutorial cave,RQ1 parry understanding,Pressed block instead of parry 4 times,"""why does he keep hitting me""",frustrated,S2,
+      { path: "templates/observation-sheet.csv", content: `tester_id,timestamp,level_or_area,research_question,behaviour_observed,quote,emotion,severity_guess,issue,clip_link
+T01,00:04:12,Tutorial cave,RQ1 parry understanding,Pressed block instead of parry 4 times,"""why does he keep hitting me""",frustrated,S2,parry-vs-block-confusion,
 ` },
       { path: "templates/survey.md", content: `# Post-play survey
 
@@ -1591,6 +2054,108 @@ T01,00:04:12,Tutorial cave,RQ1 parry understanding,Pressed block instead of parr
 6. Which games does this remind you of? (open)
 7. Genres you play most / hours per week / platform (demographics)
 ` },
+      { path: "scripts/issue_log.py", content: `#!/usr/bin/env python3
+"""Turn coded playtest observations into a prioritized issue log (and summarize Likert survey items).
+
+Usage:
+    python issue_log.py observations.csv [--testers 8] [--out issue_log.csv] [--survey survey.csv]
+
+observations.csv: templates/observation-sheet.csv, with the \`issue\` column filled by the analyst
+(one short kebab-case label per observation; the same label for the same underlying problem).
+Use the label "positive:<what>" for things that worked, so they are protected in the next build.
+
+Priority = severity weight (S1=8, S2=4, S3=2, S4=1, worst severity observed) x share of testers affected
+           x 1.5 if the issue touches a research question.
+S1 blockers are always listed first regardless of score.
+Issues are counted by TESTERS affected, not by number of observations (one loud tester cannot dominate).
+
+survey.csv (optional): one row per tester, Likert columns named like "Q1 I understood how to parry"
+with values 1-5. Prints counts per answer instead of only means (small samples).
+"""
+import argparse
+import csv
+from collections import defaultdict
+
+SEV = {"S1": 8, "S2": 4, "S3": 2, "S4": 1}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("observations")
+    ap.add_argument("--testers", type=int, help="number of testers in the round (default: distinct tester_ids)")
+    ap.add_argument("--out", default="issue_log.csv")
+    ap.add_argument("--survey")
+    args = ap.parse_args()
+
+    rows = list(csv.DictReader(open(args.observations, newline="", encoding="utf-8-sig")))
+    uncoded = [r for r in rows if not (r.get("issue") or "").strip()]
+    testers_all = {r["tester_id"] for r in rows if r.get("tester_id")}
+    n_testers = args.testers or len(testers_all) or 1
+
+    issues = defaultdict(lambda: {"testers": set(), "sev": [], "rq": set(), "quotes": [], "where": set(), "clips": []})
+    for r in rows:
+        label = (r.get("issue") or "").strip()
+        if not label:
+            continue
+        it = issues[label]
+        it["testers"].add(r.get("tester_id", "?"))
+        if r.get("severity_guess", "").strip().upper() in SEV:
+            it["sev"].append(r["severity_guess"].strip().upper())
+        if r.get("research_question", "").strip():
+            it["rq"].add(r["research_question"].strip())
+        if r.get("quote", "").strip():
+            it["quotes"].append(f'{r.get("tester_id")}: {r["quote"].strip()}')
+        if r.get("level_or_area", "").strip():
+            it["where"].add(r["level_or_area"].strip())
+        if r.get("clip_link", "").strip():
+            it["clips"].append(r["clip_link"].strip())
+
+    out = []
+    for label, it in issues.items():
+        positive = label.lower().startswith("positive")
+        worst = min(it["sev"], key=lambda s: int(s[1])) if it["sev"] else "S3"
+        share = len(it["testers"]) / n_testers
+        prio = 0.0 if positive else SEV[worst] * share * (1.5 if it["rq"] else 1.0)
+        out.append({
+            "issue": label,
+            "testers_affected": f"{len(it['testers'])}/{n_testers}",
+            "worst_severity": "-" if positive else worst,
+            "priority": round(prio, 2),
+            "research_questions": "; ".join(sorted(it["rq"])),
+            "where": "; ".join(sorted(it["where"])),
+            "evidence_quotes": " | ".join(it["quotes"][:3]),
+            "clips": " ".join(it["clips"][:3]),
+        })
+    # S1 blockers (crash, cannot progress) always go first, whatever their frequency.
+    out.sort(key=lambda r: (r["worst_severity"] != "S1", -r["priority"], r["issue"]))
+    with open(args.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(out[0].keys()) if out else ["issue"])
+        w.writeheader()
+        w.writerows(out)
+
+    print(f"{len(rows)} observations, {n_testers} testers, {len(issues)} issues ({len(uncoded)} observations not coded yet)")
+    for r in out:
+        tag = "KEEP" if r["worst_severity"] == "-" else r["worst_severity"]
+        print(f"  [{tag:>4}] p={r['priority']:<5} {r['testers_affected']:>5}  {r['issue']}  ({r['where']})")
+    if n_testers < 10:
+        print("Small sample: report counts (3/6 testers), not percentages.")
+    print(f"-> {args.out}")
+
+    if args.survey:
+        srows = list(csv.DictReader(open(args.survey, newline="", encoding="utf-8-sig")))
+        print("\\nSurvey (count of each answer 1..5):")
+        for col in srows[0].keys():
+            vals = [v.strip() for v in (r[col] for r in srows) if v and v.strip() in {"1", "2", "3", "4", "5"}]
+            if not vals:
+                continue
+            counts = [vals.count(str(k)) for k in range(1, 6)]
+            agree = counts[3] + counts[4]
+            print(f"  {col[:60]:<60} {counts}  agree(4-5): {agree}/{len(vals)}")
+
+
+if __name__ == "__main__":
+    main()
+` },
     ],
   },
   {
@@ -1602,8 +2167,8 @@ T01,00:04:12,Tutorial cave,RQ1 parry understanding,Pressed block instead of parr
     tools: ["Steamworks", "Steam Next Fest", "OBS Studio", "Photoshop", "SteamDB"],
     tags: ["steam", "game marketing", "wishlists", "indie games", "store page", "launch"],
     level: "intermediate",
-    compatibility: ["claude-ai", "claude-api"],
-    outcomes: ["Rewritten short and long descriptions", "Capsule art brief with exact asset sizes", "Tag strategy (20 tags ranked)", "Trailer storyboard (first 5 seconds focused)", "Launch timeline with Next Fest and demo plan"],
+    compatibility: ["claude-ai", "claude-api", "claude-code"],
+    outcomes: ["Rewritten short and long descriptions", "Capsule art brief with exact asset sizes", "Tag strategy (20 tags ranked)", "Trailer storyboard (first 5 seconds focused)", "Launch timeline with Next Fest and demo plan", "Store-page audit worksheet with funnel diagnosis and five-second test"],
     examplePrompts: ["Review my Steam page and rewrite the short description for my farming roguelike", "Which Steam tags should I use for a cozy deckbuilder about cats?", "Plan my Steam launch: Coming Soon page, demo, Next Fest, release"],
     publishedAt: "2026-11-03",
     body: `# Steam Store Page & Wishlist Optimizer
@@ -1637,8 +2202,14 @@ On Steam, the store page is the funnel: capsule image earns the click, the first
 10. **Launch timeline**: announce + page live → trailer/updates every few weeks → creator outreach → festivals (Next Fest, themed fests) → launch with launch discount (if any) and release-day trailer → post-launch updates and seasonal sales eligibility (check Steam discounting rules on cooldowns).
 11. **Metrics**: track page visit → wishlist conversion and capsule CTR (impressions → visits) in Steamworks. Low CTR → capsule/genre clarity problem. Good CTR but low wishlist conversion → trailer/screenshots/description problem.
 
+## Diagnosis rules
+- **CTR low (impressions → visits)**: the capsule, title and tags are failing on the shelf. Fix in this order: genre readability of the small capsule, logo legibility at 462×174, tag accuracy (wrong tags send impressions to people who will never click).
+- **Visit → wishlist low**: the page fails after the click. Check the first 5 seconds of the trailer, the first 4 screenshots and the short description against the five-second test (\`templates/store-page-audit.md\`, section 2).
+- **Both fine, few impressions**: a visibility problem, not a page problem — the plan needs events (Next Fest, themed fests), creator coverage, updates and external traffic (tracked with Steamworks UTM links).
+- **Wishlists without conversion at launch**: often a price/expectation mismatch or a long gap since the last contact; plan launch-week communication to wishlisters (release emails are sent by Steam to wishlisters automatically when you launch or discount).
+
 ## Output format
-1. Diagnosis (CTR vs conversion analysis if data available)
+1. Diagnosis (CTR vs conversion analysis if data available), working from \`templates/store-page-audit.md\`
 2. Hook line + short description (with character count) + 2 alternatives
 3. Long description draft with section headings and suggested visuals
 4. Capsule art brief per asset size
@@ -1660,7 +2231,80 @@ On Steam, the store page is the funnel: capsule image earns the click, the first
 - Generic fantasy/pixel-art capsules that don't signal genre.
 - Launching with a tiny wishlist count and no visibility plan.
 - Using Next Fest before the demo is polished.
+
+## Example
+Input: "Cozy farming + monster-taming game, Coming Soon page live 3 months, 1,900 wishlists. Last 28 days: 410k impressions, 3,100 visits, 260 wishlist adds. Next Fest in October."
+
+Expected output (beginning):
+> **Diagnosis:** impression → visit CTR is 0.76% (3,100 ÷ 410,000) and visit → wishlist is 8.4% (260 ÷ 3,100). Compare both with your own earlier months; the CTR is the weaker link here — shoppers see the capsule but don't click. Current small capsule shows only a monster battle scene with no crops or farm in frame — run the five-second test (template section 2); if people answer "monster battler", the capsule is selling the wrong half of the game.
+>
+> **Hook:** "Grow a farm with the monsters you befriend — they plant, water and harvest beside you."
+> **Short description (≤ 300 chars, count shown):** …
+>
+> | # | Tag | Why |
+> |---|---|---|
+> | 1 | Farming Sim | Primary genre — most specific accurate tag |
+> | 2 | Creature Collector | The twist |
+> | 3 | Cozy | Mood, used by most comparable titles |
 `,
+    files: [
+      { path: "templates/store-page-audit.md", content: `# Steam store page audit — [Game] · [date]
+Asset sizes and rules to re-check in current Steamworks documentation before export.
+
+## 1. Funnel (Steamworks → Marketing & Visibility / UTM analytics, last 28 days)
+| Metric | Value | Read |
+|---|---|---|
+| Impressions | | |
+| Page visits | | |
+| Impression → visit CTR | | Low → capsule / genre clarity / tags |
+| Wishlist adds | | |
+| Visit → wishlist rate | | Low with good CTR → trailer, screenshots, description |
+| Top traffic sources | | |
+Compare against your own previous periods; avoid quoting "industry averages" as facts.
+
+## 2. Five-second test (ask 3 people who don't know the game)
+Show the small capsule + first screenshot for 5 seconds. Ask: genre? what do you do? mood? price guess?
+| Person | Genre guess | Verb guess | Mood | Matches intent? |
+|---|---|---|---|---|
+
+## 3. Hook and short description
+- Hook line (genre + twist + fantasy):
+- Short description (≤ 300 chars) — count: ___
+- Alternatives (2):
+
+## 4. Capsules
+| Asset | Size | Logo legible at small size? | Genre readable? | Text-free (except logo)? | Status |
+|---|---|---|---|---|---|
+| Header capsule | 920×430 | | | | |
+| Small capsule | 462×174 | | | | |
+| Main capsule | 1232×706 | | | | |
+| Vertical capsule | 748×896 | | | | |
+| Library capsule | 600×900 | | | | |
+| Library hero | 3840×1240 | — | | | |
+| Library logo | transparent PNG | | — | — | |
+
+## 5. Tags (ordered: most specific accurate genre first)
+| # | Tag | Type (subgenre / mechanic / mood / theme) | Used by comparable titles? |
+|---|---|---|---|
+
+## 6. Screenshots (first 4 matter most)
+| # | Shows | Gameplay? | UI visible? | Distinct from others? |
+|---|---|---|---|---|
+
+## 7. Trailer storyboard (60–90 s, works muted)
+| Time | Shot | Purpose | Text overlay |
+|---|---|---|---|
+| 0:00–0:05 | Strongest gameplay moment | Hook | none |
+| | Core loop | | |
+| | Variety / progression | | |
+| | Unique feature | | |
+| last 5 s | Logo + "Wishlist now" + release window | CTA | |
+
+## 8. Launch timeline
+| Week | Action | Owner | Done |
+|---|---|---|---|
+` },
+    ],
   },
   {
     slug: "branching-dialogue-narrative-designer",
@@ -1672,7 +2316,7 @@ On Steam, the store page is the funnel: capsule image earns the click, the first
     tags: ["narrative design", "dialogue", "branching story", "ink", "yarn spinner", "quest design"],
     level: "intermediate",
     compatibility: ["claude-ai", "claude-api", "claude-code"],
-    outcomes: ["Narrative structure map with branch and bottleneck points", "Character voice sheets", "Dialogue scripts in Ink or Yarn Spinner syntax", "Variable and flag tracking table", "Branch count and word count scope estimate"],
+    outcomes: ["Narrative structure map with branch and bottleneck points", "Character voice sheets", "Dialogue scripts in Ink or Yarn Spinner syntax", "Variable and flag tracking table", "Branch count and word count scope estimate", "Lint report for Ink/Yarn scripts: broken diverts, undeclared variables, unreachable nodes (script)"],
     examplePrompts: ["Write an Ink dialogue for a tavern keeper who knows a secret, with trust tracking", "Design a branching quest about a stolen relic with 3 endings", "Convert this dialogue into Yarn Spinner for my Unity game"],
     publishedAt: "2026-12-08",
     body: `# Branching Dialogue & Narrative Designer
@@ -1712,7 +2356,14 @@ Write interactive dialogue that gives players real agency without exploding scop
    - **Ink**: knots (\`=== knot ===\`), stitches (\`= stitch\`), choices (\`*\` once-only, \`+\` sticky), diverts (\`->\`), variables (\`VAR trust = 0\`, \`~ trust += 1\`), conditionals (\`{trust >= 2: ...}\`), tags for metadata (\`# speaker: Mara\`). See \`templates/tavern_secret.ink\`.
    - **Yarn Spinner 2**: nodes with \`title:\` header and \`---\` / \`===\` delimiters; lines as \`Mara: text\`; options with \`->\`; commands \`<<set $trust to $trust + 1>>\`, \`<<if $trust >= 2>>\`, \`<<jump NodeName>>\`. See \`templates/tavern_secret.yarn\`.
 8. **Localization-friendly**: no string concatenation of sentence fragments; keep variables in full sentences; avoid puns that cannot translate without notes; add context comments for translators; Yarn Spinner can generate line IDs (\`#line:\` tags) for string tables.
-9. **QA**: walk every path; check every variable is set before read; no dead ends (every branch reaches \`-> END\` or \`-> DONE\` in Ink, or a jump/end in Yarn); read aloud for voice consistency.
+9. **QA**: run \`python scripts/dialogue_lint.py scene.ink\` (or \`.yarn\`) first — it flags diverts/jumps to unknown targets, variables used but never declared (usually typos such as \`trsut\`), declared-but-unused variables, unreachable knots/nodes, knots that run out of content, unbalanced \`<<if>>\` blocks, and prints words per knot/node for the scope estimate. Then compile in Inky/inklecate or the Yarn Spinner compiler (the lint is a pre-check, not a compiler), walk every path, and read aloud for voice consistency. The bundled templates lint clean, and \`tavern_secret.ink\` compiles with the official ink compiler with all 8 paths reaching END.
+
+## Expert techniques
+- **Scope math before writing**: unique lines ≈ Σ over branch points of (options × lines per branch) + bottleneck lines. With branch-and-bottleneck, every extra option at a branch point costs one branch of lines, while nesting a second branch inside each option multiplies it — keep nesting to one level and carry differences as state.
+- **Callback budget**: plan at least one later callback for every choice the player will remember (a line that reads the variable two scenes later). Choices with no later echo feel fake even when they change state.
+- **Read-count conditions instead of flags** (Ink): \`{probe > 1: "Back again?"}\` (knot \`probe\` visited more than once) reacts to revisits without new variables.
+- **Option text as intent + tone tag**: write options as short intents ("Lie about the priest") and let the spoken line be longer; label tone consistently (e.g., [Empathize] / [Pressure] / [Deceive]) if the UI shows it.
+- **Barks**: track last-played time per line and per pool; a pool of 4 variants with a 30-second cooldown repeats far less noticeably than a pool of 8 without one.
 
 ## Output format
 1. Scene/quest overview: purpose, characters, choices and consequences summary
@@ -1734,6 +2385,27 @@ Write interactive dialogue that gives players real agency without exploding scop
 - Choices that all lead to the same line immediately (players notice).
 - Combinatorial explosion from nesting branches without bottlenecks.
 - Hardcoding the player's gender/name into fragments that break localization.
+
+## Example
+Input: "Ink, unvoiced RPG. The player confronts a smuggler who stole medicine; outcomes: fight, buy it back, or convince him to share it with the village. Track trust with the village elder."
+
+Expected output (beginning):
+> **Structure:** branch and bottleneck — 3 approaches converge on \`=== resolution ===\`, consequences carried in \`medicine_owner\` (string) and \`elder_trust\` (int).
+>
+> | Variable | Type | Default | Set in | Read in |
+> |---|---|---|---|---|
+> | \`elder_trust\` | int | 0 | confrontation, resolution | village_return |
+> | \`medicine_owner\` | string | "smuggler" | resolution | village_return, ending |
+> | \`paid_smuggler\` | bool | false | buy_back | ending (callback) |
+>
+> \`\`\`
+> === confrontation ===
+> # speaker: Varn
+> "You walked a long way to stare at a crate."
+> * [Demand the medicine back] -> pressure
+> * [Offer coin] -> buy_back
+> * {elder_trust >= 2} [Tell him whose children are sick] -> appeal
+> \`\`\`
 `,
     files: [
       { path: "templates/tavern_secret.ink", content: `// Tavern keeper Mara knows where the stolen relic went.
@@ -1833,6 +2505,8 @@ title: Probe
     Mara: The guard drinks free here, friend.
     <<set $trust to $trust - 2>>
     <<jump Leave>>
+-> Leave
+    <<jump Leave>>
 ===
 
 title: Reveal
@@ -1857,6 +2531,185 @@ title: Leave
     You leave with nothing but the smell of spilled ale.
 <<endif>>
 ===
+` },
+      { path: "scripts/dialogue_lint.py", content: `#!/usr/bin/env python3
+"""Structural lint for Ink (.ink) and Yarn Spinner 2 (.yarn) dialogue files, plus a word count per node.
+
+Usage:
+    python dialogue_lint.py scene.ink [more files...]
+    python dialogue_lint.py scene.yarn
+
+This is a fast pre-check, not a compiler: always confirm in Inky / inklecate or the Yarn Spinner
+editor/compiler. It catches the problems that most often break branching scripts:
+  Ink : diverts to unknown knots/stitches/labels, variables used but never declared (VAR/CONST/temp),
+        declared variables never used, knots nothing diverts to (unreachable), knots with no divert,
+        END or DONE (content would run out), no -> END / -> DONE anywhere
+  Yarn: <<jump>> targets that are not node titles, duplicate titles, $variables set/read without
+        <<declare>>, declared but unused variables, nodes nobody jumps to (other than the first),
+        unclosed <<if>> blocks, nodes without === terminator
+Word counts help estimate voice-over and localization cost.
+"""
+import re
+import sys
+from collections import Counter, defaultdict
+
+INK_KNOT = re.compile(r"^\\s*={2,}\\s*(?:function\\s+)?(\\w+)(?:\\s*\\([^)]*\\))?\\s*=*\\s*$")
+INK_STITCH = re.compile(r"^\\s*=\\s*(\\w+)\\s*$")
+INK_DIVERT = re.compile(r"->\\s*([\\w.]+)")
+INK_LABEL = re.compile(r"^\\s*[*+\\-]+\\s*\\((\\w+)\\)")
+INK_DECL = re.compile(r"^\\s*(?:VAR|CONST)\\s+(\\w+)\\s*=")
+INK_TEMP = re.compile(r"~\\s*temp\\s+(\\w+)\\s*=")
+INK_IDENT = re.compile(r"\\b([A-Za-z_]\\w*)\\b")
+INK_KEYWORDS = {"true", "false", "not", "and", "or", "mod", "temp", "return", "else", "END", "DONE",
+                "VAR", "CONST", "LIST", "INCLUDE", "EXTERNAL", "function", "RANDOM", "CHOICE_COUNT",
+                "TURNS", "TURNS_SINCE", "SEED_RANDOM", "INT", "FLOOR", "FLOAT", "POW", "LIST_COUNT",
+                "LIST_MIN", "LIST_MAX", "LIST_ALL", "LIST_RANDOM", "LIST_VALUE", "LIST_RANGE", "LIST_INVERT",
+                "has", "hasnt", "READ_COUNT"}
+
+
+def words_of(line: str) -> int:
+    line = re.sub(r"\\{[^}]*\\}|#.*$|->\\s*[\\w.]+|\\[|\\]|<<[^>]*>>", " ", line)
+    return len(re.findall(r"[A-Za-z']+", line))
+
+
+def lint_ink(path: str, text: str) -> list[str]:
+    msgs, knots, stitches, labels = [], [], defaultdict(set), set()
+    declared, used = set(), set()
+    diverts = []  # (line_no, target, current_knot)
+    knot_has_exit = defaultdict(bool)
+    knot_words = Counter()
+    current = "(top)"
+    functions = set()
+    for no, raw in enumerate(text.splitlines(), 1):
+        line = re.sub(r"//.*$", "", raw)
+        m = INK_KNOT.match(line)
+        if m:
+            current = m.group(1)
+            knots.append(current)
+            if "function" in line:
+                functions.add(current)
+            continue
+        m = INK_STITCH.match(line)
+        if m and not line.strip().startswith("=="):
+            stitches[current].add(m.group(1))
+            continue
+        for m in INK_LABEL.finditer(line):
+            labels.add(m.group(1))
+        m = INK_DECL.match(line)
+        if m:
+            declared.add(m.group(1))
+            continue
+        for m in INK_TEMP.finditer(line):
+            declared.add(m.group(1))
+        for m in INK_DIVERT.finditer(line):
+            diverts.append((no, m.group(1), current))
+            knot_has_exit[current] = True
+        logic = []
+        if line.strip().startswith("~"):
+            logic.append(line.strip()[1:])
+        logic += re.findall(r"\\{([^{}]*?):", line)          # conditions {cond: ...}
+        logic += re.findall(r"^\\s*-\\s*([^:]+):\\s*$", line)   # multiline condition branches
+        logic += re.findall(r"\\{(\\w+)\\}", line)              # printed variables {x}
+        for expr in logic:
+            expr = re.sub(r'"[^"]*"', " ", expr)
+            for ident in INK_IDENT.findall(expr):
+                if ident not in INK_KEYWORDS and not ident.isdigit():
+                    used.add(ident)
+        knot_words[current] += words_of(line)
+    names = set(knots) | {s for v in stitches.values() for s in v} | labels
+    for no, target, knot in diverts:
+        if target in ("END", "DONE"):
+            continue
+        parts = target.split(".")
+        ok = (parts[0] in knots and (len(parts) == 1 or parts[1] in stitches[parts[0]] or parts[1] in labels)) \\
+            or (len(parts) == 1 and (target in stitches[knot] or target in labels))
+        if not ok:
+            msgs.append(f"{path}:{no}: divert to unknown target '{target}'")
+    for v in sorted(used - declared - names - functions):
+        msgs.append(f"{path}: '{v}' used in logic but never declared (VAR/CONST/temp) - typo or missing declaration?")
+    for v in sorted(declared - used):
+        msgs.append(f"{path}: variable '{v}' declared but never read or changed")
+    targets = {t.split(".")[0] for _, t, _ in diverts}
+    for k in knots[1:] if knots and "(top)" not in knot_has_exit else knots:
+        if k not in targets and k not in functions:
+            msgs.append(f"{path}: knot '{k}' is never diverted to (unreachable)")
+    for k in knots:
+        if k not in functions and not knot_has_exit[k]:
+            msgs.append(f"{path}: knot '{k}' has no divert, END or DONE - story will run out of content there")
+    if not re.search(r"->\\s*(END|DONE)\\b", text):
+        msgs.append(f"{path}: no '-> END' or '-> DONE' anywhere")
+    msgs.append(f"{path}: words per knot " + ", ".join(f"{k}={n}" for k, n in knot_words.items() if n) + f"; total {sum(knot_words.values())}")
+    return msgs
+
+
+def lint_yarn(path: str, text: str) -> list[str]:
+    msgs = []
+    blocks = re.split(r"^===\\s*$", text, flags=re.M)
+    if blocks and blocks[-1].strip():
+        msgs.append(f"{path}: last node is missing its '===' terminator")
+    titles, jumps, declared, used, words = [], [], set(), set(), Counter()
+    for block in blocks:
+        if not block.strip():
+            continue
+        m = re.search(r"^title:\\s*(\\S+)", block, re.M)
+        if not m:
+            msgs.append(f"{path}: node without title: {block.strip()[:40]!r}")
+            continue
+        title = m.group(1)
+        titles.append(title)
+        body = block.split("---", 1)[1] if "---" in block else ""
+        depth = 0
+        for line in body.splitlines():
+            s = line.strip()
+            for j in re.findall(r"<<jump\\s+(\\w+)\\s*>>", s):
+                jumps.append((title, j))
+            for d in re.findall(r"<<declare\\s+\\$(\\w+)", s):
+                declared.add(d)
+            for v in re.findall(r"\\$(\\w+)", re.sub(r"<<declare\\s+\\$\\w+", "", s)):
+                used.add(v)
+            if re.match(r"<<if\\b", s):
+                depth += 1
+            if re.match(r"<<endif>>", s):
+                depth -= 1
+            if not s.startswith("<<"):
+                words[title] += words_of(re.sub(r"^[\\w ]+:\\s", "", s.lstrip("-> ")))
+        if depth != 0:
+            msgs.append(f"{path}: node '{title}' has unbalanced <<if>>/<<endif>>")
+    for t, n in Counter(titles).items():
+        if n > 1:
+            msgs.append(f"{path}: duplicate node title '{t}'")
+    for src, j in jumps:
+        if j not in titles:
+            msgs.append(f"{path}: node '{src}' jumps to unknown node '{j}'")
+    targets = {j for _, j in jumps}
+    for t in titles[1:]:
+        if t not in targets:
+            msgs.append(f"{path}: node '{t}' is never jumped to (unreachable unless started from code)")
+    for v in sorted(used - declared):
+        msgs.append(f"{path}: \${v} used without <<declare>> (type is then inferred - declare it with a default)")
+    for v in sorted(declared - used):
+        msgs.append(f"{path}: \${v} declared but never used")
+    msgs.append(f"{path}: words per node " + ", ".join(f"{k}={n}" for k, n in words.items()) + f"; total {sum(words.values())}")
+    return msgs
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    problems = 0
+    for path in sys.argv[1:]:
+        text = open(path, encoding="utf-8").read()
+        msgs = lint_ink(path, text) if path.endswith(".ink") else lint_yarn(path, text)
+        for m in msgs:
+            print(m)
+            problems += "words per" not in m
+    print(f"\\n{problems} issue(s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 ` },
     ],
   },

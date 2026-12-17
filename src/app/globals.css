@@ -267,3 +267,158 @@
   letter-spacing: -0.02em;
   font-weight: 600;
 }
+
+/* ───────────── Motion system (CSS only, scroll-driven where supported) ───────────── */
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes float-y {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* Elements fade up as they enter the viewport. */
+.reveal {
+  animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 18%;
+    animation-delay: 0s;
+  }
+}
+
+/* Thin progress rule under the header, driven by page scroll. */
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--fg);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* Printed-offset hover used by cards and badges. */
+.lift {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s;
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 0 var(--fg);
+  border-color: var(--fg);
+}
+
+.arrow-nudge:hover .arrow,
+.group:hover .arrow {
+  animation: nudge 0.6s ease-in-out infinite;
+}
+.caret::after {
+  content: "▍";
+  margin-left: 2px;
+  animation: blink 1s steps(1) infinite;
+}
+.float-y {
+  animation: float-y 5s ease-in-out infinite;
+}
+.marquee-track {
+  animation: marquee 60s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+/* Scene inside a plate drifts slightly on hover. */
+.group:hover .art-scene {
+  transform: translateY(-4px);
+}
+.art-scene {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .scroll-progress,
+  .marquee-track,
+  .float-y,
+  .caret::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Numbered prose sections (docs, legal pages) */
+.prose-numbered { counter-reset: sec; }
+.prose-numbered > h2 {
+  counter-increment: sec;
+  display: flex; align-items: baseline; gap: 0.9rem;
+  border-top: 1px solid var(--fg); padding-top: 1rem;
+  animation: fade-in 0.6s both;
+}
+.prose-numbered > h2::before {
+  content: "§ " counter(sec, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.7rem; letter-spacing: 0.12em; color: var(--muted); font-weight: 400;
+}
+.prose-numbered > pre { box-shadow: 6px 6px 0 0 var(--fg); border: 1px solid var(--fg); }
+@supports (animation-timeline: view()) {
+  .prose-numbered > h2 { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .prose-numbered > h2 { animation: none; } }
+
+/* Smooth FAQ disclosure */
+.faq-item { interpolate-size: allow-keywords; }
+.faq-item::details-content { block-size: 0; overflow: clip; transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete; }
+.faq-item[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { .faq-item::details-content { transition: none; } }

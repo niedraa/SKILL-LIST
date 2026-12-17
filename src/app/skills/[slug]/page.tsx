@@ -14,7 +14,7 @@ import { toSummary } from "@/lib/skill-types";
 import { PRICE_CENTS, PRICE_LABEL, site } from "@/lib/config";
 import { compatLabel, formatDate, levelLabel } from "@/lib/utils";
 import { catNo, categoryCode, figNo } from "@/lib/format";
-import { SkillCover } from "@/components/skill-cover";
+import { SkillArt } from "@/components/skill-art";
 
 export async function generateStaticParams() {
   return getOfficialSkills().map((s) => ({ slug: s.slug }));
@@ -92,10 +92,10 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       </nav>
 
       {/* ── Specimen sheet ── */}
-      <div className="grid gap-10 pt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
-        <figure>
+      <div className="grid gap-10 pt-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        <figure className="reveal">
           <div className="crop border border-border">
-            <SkillCover slug={skill.slug} category={skill.category} label={`${skill.title} — generated plate`} />
+            <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="hero" />
           </div>
           <figcaption className="mt-3 flex justify-between gap-4 font-mono text-[10.5px] text-muted">
             <span>
@@ -117,7 +117,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
           <h1 className="mt-4 text-[clamp(1.9rem,3.3vw,3rem)] font-medium leading-[1.02] tracking-[-0.04em]">{skill.title}</h1>
           <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted">{skill.tagline}</p>
 
-          <div className="mt-6 border border-fg bg-bg-elev p-4">
+          <div className="mt-7 border border-fg bg-bg-elev p-5 shadow-[6px_6px_0_0_var(--fg)]">
             <div className="mb-3 flex items-baseline justify-between">
               <span className="font-display text-2xl">{PRICE_LABEL}</span>
               <span className="meta">One-time · VAT incl. · lifetime updates</span>
@@ -156,11 +156,11 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       </div>
 
       {/* ── Sections ── */}
-      <div className="mt-14 border-t border-fg">
+      <div className="mt-16 border-t border-fg">
         <Section n="01" title="What you get">
-          <ol className="grid gap-px border border-border bg-border sm:grid-cols-2">
+          <ol className="grid gap-3 sm:grid-cols-2">
             {skill.outcomes.map((o, i) => (
-              <li key={o} className="bg-bg-elev p-3.5 text-[13.5px] leading-snug">
+              <li key={o} className="lift reveal border border-border bg-bg-elev p-4 text-[14px] leading-snug" style={{ ["--i" as string]: i }}>
                 <span className="font-display mb-2 block text-[13px] text-muted">{String(i + 1).padStart(2, "0")}</span>
                 {o}
               </li>
@@ -173,7 +173,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             {skill.examplePrompts.map((p) => (
               <li key={p} className="group flex items-center gap-4 py-2.5 text-[14px]">
                 <span className="font-mono text-[11px] text-muted">&gt;</span>
-                <span className="flex-1">{p}</span>
+                <span className={`flex-1 ${p === skill.examplePrompts[0] ? "caret" : ""}`}>{p}</span>
                 <CopyButton value={p} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" />
               </li>
             ))}
@@ -228,8 +228,8 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       </div>
 
       {related.length > 0 && (
-        <section className="mt-16">
-          <div className="mb-3 flex items-baseline justify-between border-b border-fg pb-2">
+        <section className="mt-20">
+          <div className="mb-5 flex items-baseline justify-between border-b border-fg pb-2">
             <h2 className="meta text-fg">Pairs well with</h2>
             <Link href={`/categories/${cat.slug}`} className="meta underline underline-offset-4 hover:text-fg">
               All {cat.name}
@@ -248,7 +248,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
 
 function Section({ n, title, aside, id, children }: { n: string; title: string; aside?: string; id?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="grid gap-3 border-b border-border py-8 md:grid-cols-[13.5rem_1fr] md:gap-8">
+    <section id={id} className="reveal grid gap-4 border-b border-border py-12 md:grid-cols-[14rem_1fr] md:gap-10">
       <div>
         <div className="font-display text-[22px] leading-none">{n}</div>
         <h2 className="mt-2 text-[13.5px] font-medium tracking-tight">{title}</h2>

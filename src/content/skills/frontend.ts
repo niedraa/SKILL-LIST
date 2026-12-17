@@ -102,6 +102,21 @@ See \`references/rendering-decisions.md\` for the quick decision table.
 - Using Context providers at the root for server data; pass data as props or fetch where needed.
 - Forgetting \`revalidate*\` after mutations, then blaming caching.
 - Waterfalls: sequential \`await\`s that could run with \`Promise.all\` or be split into parallel Suspense boundaries.
+
+## Example
+Input: "Every page in our SaaS shows as ƒ (Dynamic) in the build output and TTFB is ~900 ms."
+
+Start of output:
+> **Finding 1 — high — \`app/layout.tsx\`:** the root layout calls \`await cookies()\` to read the theme, so every route below it opts into dynamic rendering. *Fix:* read the theme on the client (class set by an inline script before paint) or move the cookie read into a small Suspense-wrapped client island; keep the layout free of request APIs.
+>
+> **Finding 2 — medium — \`app/(marketing)/pricing/page.tsx\`:** fetches \`/api/plans\` from a Server Component (extra network hop through your own Route Handler). *Fix:* call \`getPlans()\` from \`lib/data/plans.ts\` directly and tag it \`plans\`; revalidate with \`revalidateTag("plans")\` from the admin action that edits plans.
+>
+> | Route | Mode (after fix) | Data | Cache / revalidate | Auth |
+> |---|---|---|---|---|
+> | / , /pricing | Static | CMS, plans | tag \`plans\`, CMS webhook | public |
+> | /dashboard | Dynamic | session + usage | shared reference data cached; usage streamed in Suspense | layout + data layer |
+>
+> Verify with \`next build\`: the route list marks static vs dynamic per route — re-run it after each fix.
 `,
     files: [
       {
@@ -213,12 +228,12 @@ console.log(\`\\n\${flagged} client file(s) flagged for review.\`);
     category: "frontend",
     tagline: "Break up 800-line components into clean, typed, testable pieces without changing behavior.",
     description: "Refactors bloated or legacy React components into small, typed, composable units: extracts custom hooks, removes unnecessary effects and derived state, fixes prop drilling, applies compound and headless patterns, prepares code for the React Compiler and adds characterization tests first so behavior is preserved. Use when the user asks to refactor, clean up, split or modernize a React component, remove useEffect misuse, or convert class components to hooks.",
-    tools: ["React","TypeScript","Vitest","React Testing Library","ESLint"],
+    tools: ["React","TypeScript","Vitest","React Testing Library","ESLint","Node.js"],
     tags: ["react","refactoring","hooks","typescript","clean code","react compiler"],
     level: "intermediate",
     compatibility: ["claude-code","claude-ai","claude-api"],
     outcomes: [
-      "Smell inventory of the component with line references",
+      "Smell inventory with line references (bundled scanner)",
       "Characterization tests that lock current behavior",
       "Refactored component tree with extracted hooks",
       "Typed props API with discriminated unions where needed",
@@ -257,6 +272,7 @@ Refactor React code in small, verifiable steps. Behavior is locked by tests befo
 - **Index as key** in reorderable lists; **direct DOM manipulation**; **impure render** (mutating props, Math.random in render).
 
 ## Workflow
+0. **Scan for evidence.** Run \`node scripts/component_smells.mjs src/features/checkout --min-lines 150\` (file or directory). It lists god components, \`useState\` sprawl, boolean soup, effects that only set state, fetches in effects without cancellation, effects without dependency arrays, index keys, direct DOM writes, \`Math.random()\`/\`Date.now()\` in render output, \`any\`, wide props and unstable Context values — each with a line number. Confirm every lead by reading the code; paste confirmed ones into the smell inventory.
 1. **Characterize.** Before changing code, write tests describing current user-visible behavior with React Testing Library: render, interact via \`userEvent\`, assert on roles and text. Cover the happy path, empty state, error state and 1–2 edge cases. If a behavior looks buggy, test the current behavior and note it; fix it in a separate step.
 2. **Plan the target tree.** Sketch: container (data + wiring) → feature sections → presentational leaves. Name each new unit and its props. Target: components under ~150 lines, hooks under ~80 lines, one reason to change each.
 3. **Refactor in safe steps** (run tests after each):
@@ -302,7 +318,134 @@ type State =
 - Over-abstracting: a hook or component used once with 12 config options is worse than inline code.
 - Context for frequently changing values (causes broad re-renders).
 - Silently "fixing" behavior during refactor; separate behavior changes into their own commit.
+
+## Example
+Input: \`CheckoutPage.tsx\`, 880 lines, React 19, Vitest + RTL available.
+
+Start of output:
+> | Smell | Lines | Impact | Fix |
+> |---|---|---|---|
+> | Derived state: \`total\` kept in \`useState\` and synced by an effect | 41–44 | extra render, stale total for one frame | \`const total = items.reduce(...)\` during render |
+> | Boolean soup: \`isLoading\`, \`isError\`, \`isSubmitting\` | 18–22 | impossible states (error + loading) shown together | \`useReducer\` with \`status: "idle" | "submitting" | "error" | "success"\` |
+> | Fetch in effect without abort | 52–60 | out-of-order responses overwrite newer data | move to the route loader / TanStack Query |
+> | Index key in line items | 702 | quantity input keeps the wrong value after removing an item | \`key={item.id}\` |
+>
+> **Characterization tests first** (\`CheckoutPage.test.tsx\`): renders the empty cart message; changing a quantity updates the total; a failed payment shows the alert text "Payment declined"; removing the first item keeps the second item's quantity (currently FAILS because of the index key → noted as a bug, fixed in its own commit after the refactor).
 `,
+    files: [
+      {
+        path: "scripts/component_smells.mjs",
+        content: `#!/usr/bin/env node
+// React component smell scanner (heuristic, regex-based; no dependencies).
+// Usage: node component_smells.mjs <file-or-dir> [...] [--min-lines 150] [--json]
+// Prints, per file, the smells from the skill's inventory with line numbers so the refactor plan can
+// cite evidence. Heuristics produce leads: confirm each by reading the code before acting.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { extname, join } from "node:path";
+
+const args = process.argv.slice(2);
+const json = args.includes("--json");
+const minIdx = args.indexOf("--min-lines");
+const MIN_LINES = minIdx >= 0 ? Number(args[minIdx + 1]) : 150;
+const targets = args.filter((a, i) => !a.startsWith("--") && !(minIdx >= 0 && i === minIdx + 1));
+if (!targets.length) {
+  console.error("Usage: node component_smells.mjs <file-or-dir> [...] [--min-lines 150] [--json]");
+  process.exit(1);
+}
+const EXT = new Set([".tsx", ".jsx", ".ts", ".js"]);
+const walk = (p) => {
+  const s = statSync(p);
+  if (s.isFile()) return EXT.has(extname(p)) ? [p] : [];
+  return readdirSync(p)
+    .filter((n) => n !== "node_modules" && !n.startsWith("."))
+    .flatMap((n) => walk(join(p, n)));
+};
+
+const lineOf = (src, idx) => src.slice(0, idx).split("\\n").length;
+
+/** Return the body text of each useEffect call (balanced braces from the callback's first "{"). */
+function effects(src) {
+  const out = [];
+  const re = /useEffect\\s*\\(\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{/g;
+  let m;
+  while ((m = re.exec(src))) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < src.length && depth > 0) {
+      if (src[i] === "{") depth++;
+      else if (src[i] === "}") depth--;
+      i++;
+    }
+    const body = src.slice(m.index + m[0].length, i - 1);
+    const deps = src.slice(i, i + 200).match(/^\\s*,\\s*\\[([^\\]]*)\\]/);
+    out.push({ line: lineOf(src, m.index), body, deps: deps ? deps[1].trim() : null });
+  }
+  return out;
+}
+
+function scan(file) {
+  const src = readFileSync(file, "utf8");
+  const lines = src.split("\\n").length;
+  const smells = [];
+  const add = (kind, line, detail) => smells.push({ kind, line, detail });
+
+  if (lines > MIN_LINES) add("god-component", 1, \`\${lines} lines (> \${MIN_LINES})\`);
+  const states = [...src.matchAll(/const\\s*\\[\\s*(\\w+)\\s*,\\s*(set\\w+)\\s*\\]\\s*=\\s*useState/g)];
+  if (states.length > 6) add("state-sprawl", lineOf(src, states[6].index), \`\${states.length} useState calls — consider a reducer or extracting hooks\`);
+
+  const flags = states.map((s) => s[1]).filter((n) => /^(is|has)(Loading|Error|Success|Fetching|Submitting|Done)/.test(n));
+  if (flags.length >= 2) add("boolean-soup", lineOf(src, src.indexOf(flags[0])), \`\${flags.join(", ")} can contradict — use a status union\`);
+
+  for (const e of effects(src)) {
+    const stmts = e.body.split(/;|\\n/).map((s) => s.trim()).filter(Boolean);
+    const onlySetters = stmts.length > 0 && stmts.every((s) => /^set[A-Z]\\w*\\(/.test(s) || /^(if|else|return|\\/\\/|\\})/.test(s));
+    if (onlySetters && /set[A-Z]\\w*\\(/.test(e.body) && !/fetch|await|subscribe|addEventListener|setTimeout|setInterval/.test(e.body))
+      add("derived-state-effect", e.line, "effect only sets state from props/state — compute during render or use a key");
+    if (/\\bfetch\\(|axios\\.|\\.get\\(/.test(e.body) && !/AbortController|ignore\\s*=|cancelled|signal/.test(e.body))
+      add("fetch-in-effect", e.line, "fetch without cancellation/race guard — use the framework loader, RSC or TanStack Query");
+    if (e.deps === null) add("effect-no-deps", e.line, "effect without dependency array runs after every render");
+    else if (e.deps === "" && /props\\.|\\b[a-z]\\w*Id\\b/.test(e.body)) add("stale-closure-risk", e.line, "empty deps but reads props/ids — check for stale values");
+  }
+
+  for (const m of src.matchAll(/key=\\{\\s*(i|idx|index)\\s*\\}/g)) add("index-key", lineOf(src, m.index), "index as key — breaks state on reorder/insert");
+  for (const m of src.matchAll(/document\\.(getElementById|querySelector)|\\.style\\.\\w+\\s*=/g)) add("dom-manipulation", lineOf(src, m.index), m[0]);
+  const lastIdx = (re, end) => {
+    let idx = -1;
+    for (const m of src.slice(0, end).matchAll(re)) idx = m.index;
+    return idx;
+  };
+  for (const m of src.matchAll(/\\b(Math\\.random|Date\\.now)\\(\\)/g)) {
+    const inReturn = lastIdx(/return\\s*[(<]/g, m.index);
+    const inSafe = lastIdx(/use(Effect|Callback|Memo|State)\\s*\\(|on[A-Z]\\w*=\\{|(const|function)\\s+handle\\w*/g, m.index);
+    if (inReturn > inSafe) add("impure-render", lineOf(src, m.index), \`\${m[0]} in render output — move to state init, effect or handler\`);
+  }
+  for (const m of src.matchAll(/:\\s*any\\b|as any\\b|<any\\b/g)) add("any-type", lineOf(src, m.index), "untyped value");
+  const propsMatch = src.match(/(?:interface|type)\\s+\\w*Props\\w*\\s*=?\\s*\\{([^}]*)\\}/);
+  if (propsMatch) {
+    const n = propsMatch[1].split(/[;\\n]/).filter((l) => /\\w\\??:/.test(l)).length;
+    if (n > 10) add("wide-props", lineOf(src, propsMatch.index), \`\${n} props — split component or group props\`);
+  }
+  if (/class \\w+ extends (React\\.)?(Component|PureComponent)/.test(src)) add("class-component", 1, "convert to function + hooks after tests are in place");
+  const ctx = [...src.matchAll(/<(\\w+)\\.Provider\\s+value=\\{\\{/g)];
+  for (const m of ctx) add("unstable-context-value", lineOf(src, m.index), \`\${m[1]} value is a new object every render\`);
+  return { file, lines, smells };
+}
+
+const results = targets.flatMap(walk).map(scan);
+if (json) {
+  console.log(JSON.stringify(results, null, 2));
+} else {
+  for (const r of results.sort((a, b) => b.smells.length - a.smells.length)) {
+    if (!r.smells.length) continue;
+    console.log(\`\\n\${r.file} (\${r.lines} lines, \${r.smells.length} smells)\`);
+    for (const s of r.smells.sort((a, b) => a.line - b.line)) console.log(\`  L\${String(s.line).padEnd(5)} \${s.kind.padEnd(22)} \${s.detail}\`);
+  }
+  const total = results.reduce((n, r) => n + r.smells.length, 0);
+  console.log(\`\\nScanned \${results.length} file(s), \${total} smell lead(s).\`);
+}
+`,
+      },
+    ],
   },
   {
     slug: "tailwind-design-system-builder",
@@ -316,7 +459,7 @@ type State =
     compatibility: ["claude-code","claude-ai","claude-api"],
     outcomes: [
       "globals.css with @theme tokens and light/dark semantic variables",
-      "Contrast matrix for text/background pairs",
+      "Contrast matrix for text/background pairs (bundled OKLCH-aware checker)",
       "Typed Button, Input and Card components with cva variants",
       "cn() utility with tailwind-merge",
       "Token documentation page outline",
@@ -351,9 +494,9 @@ Build a small, strict design system: primitive tokens → semantic tokens → co
 - Colors in OKLCH give perceptually even scales.
 
 ## Workflow
-1. **Primitive scales.** Generate 11-step scales (50–950) for brand, neutral, and status colors (success, warning, danger, info) in OKLCH: keep hue nearly constant, vary lightness from ~0.97 (50) to ~0.25 (950), reduce chroma at the extremes. Put primitives in \`@theme\`.
+1. **Primitive scales.** Generate 11-step scales (50–950) for brand, neutral, and status colors (success, warning, danger, info) in OKLCH: keep hue nearly constant, vary lightness from ~0.97 (50) to ~0.25 (950), reduce chroma at the extremes. Put primitives in \`@theme\`. Expert move: tint the neutrals with the brand hue at very low chroma (0.002–0.015) so grays feel related to the brand instead of dead; and for yellow/lime brands (hue roughly 85–130), white text almost never passes on the 500 step — plan dark foreground text on those buttons from the start.
 2. **Semantic tokens.** Define role-based variables that change per theme: \`background\`, \`surface\`, \`surface-raised\`, \`border\`, \`foreground\`, \`muted\`, \`primary\`, \`primary-foreground\`, \`ring\`, \`danger\`, etc. Light values on \`:root\`, dark values on \`.dark\`. Expose them with \`@theme inline\` so \`bg-surface\` works. Template: \`templates/globals.css\`.
-3. **Contrast check.** For each foreground/background pair compute WCAG contrast: body text ≥ 4.5:1, large text (≥ 24px regular or ≥ 18.66px bold) and UI component boundaries/icons ≥ 3:1. Produce a matrix; adjust lightness steps until every intended pair passes in both themes.
+3. **Contrast check.** Run \`node scripts/contrast_check.mjs app/globals.css\` — it resolves the semantic tokens for \`:root\` and \`.dark\`, converts OKLCH/hex to sRGB and prints the WCAG ratio per pair and theme (custom pairs: \`--pairs "muted/surface-raised/4.5"\`). For each foreground/background pair compute WCAG contrast: body text ≥ 4.5:1, large text (≥ 24px regular or ≥ 18.66px bold) and UI component boundaries/icons ≥ 3:1. Produce a matrix; adjust lightness steps until every intended pair passes in both themes.
 4. **Typography.** Modular scale (1.125–1.25 ratio for apps, up to 1.333 for marketing). Define \`--text-*\` with line-height pairs, and \`--font-sans\`, \`--font-display\`, \`--font-mono\`. Use \`clamp()\` for fluid display sizes only.
 5. **Spacing, radii, shadows, motion.** Tailwind's default 4px-based spacing is fine; add only semantic extras (e.g. \`--spacing-section\`). Pick 3 radii (\`sm\`, \`md\`, \`card\`) and 3 elevations. Motion tokens: \`--ease-out-expo\`, durations 150/250/400ms; honor \`prefers-reduced-motion\`.
 6. **Components with variants.** Use \`class-variance-authority\` for variants and \`tailwind-merge\` (via a \`cn()\` helper with \`clsx\`) so consumers can override classes safely:
@@ -402,8 +545,120 @@ const button = cva(
 - Using opacity utilities on text for muted colors (contrast becomes unpredictable over varied backgrounds) — use a dedicated \`muted\` token.
 - Forgetting \`@theme inline\` when a token references another variable, which can produce wrong values in nested scopes.
 - Copying v3 \`tailwind.config.js\` plugins blindly into v4 without checking compatibility.
+
+## Example
+Input: "Violet brand (#7c3aed), cool neutrals, light + dark, shadcn-style components."
+
+Start of output (contrast numbers from \`contrast_check.mjs\` run on the bundled \`templates/globals.css\`):
+> | Pair | Min | Light | Dark | Result |
+> |---|---|---|---|---|
+> | foreground on background | 4.5:1 | 18.84:1 | 18.84:1 | pass |
+> | muted on surface | 4.5:1 | 7.45:1 | 6.88:1 | pass |
+> | primary-foreground on primary | 4.5:1 | 5.85:1 | 6.98:1 | pass |
+> | ring on background | 3:1 | 4.11:1 | 6.98:1 | pass |
+>
+> **Token map (excerpt):** \`--primary\`: light → \`brand-600\`, dark → \`brand-400\` (lighter in dark mode so it keeps contrast on near-black surfaces); \`--primary-foreground\`: light → white, dark → \`gray-950\` (dark text on the lighter violet).
+>
+> **Usage rule:** never \`text-gray-500\` in feature code — use \`text-muted\`, which is re-checked for both themes whenever tokens change.
 `,
     files: [
+      {
+        path: "scripts/contrast_check.mjs",
+        content: `#!/usr/bin/env node
+// WCAG 2.x contrast matrix for Tailwind v4 semantic tokens. No dependencies.
+// Usage: node contrast_check.mjs app/globals.css [--pairs "foreground/background,muted/surface"]
+// Reads primitives from @theme (--color-*), semantic tokens from :root and .dark (var() references
+// resolved), converts oklch()/hex/rgb() to sRGB, and prints the ratio for each pair in both themes.
+// Thresholds: text 4.5:1 (AA), large text and UI components/focus rings 3:1.
+// Colors outside the sRGB gamut are clipped, as browsers do on sRGB displays; alpha is ignored.
+import { readFileSync } from "node:fs";
+
+const file = process.argv[2];
+if (!file) {
+  console.error('Usage: node contrast_check.mjs globals.css [--pairs "a/b,c/d"]');
+  process.exit(1);
+}
+const css = readFileSync(file, "utf8").replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
+const pIdx = process.argv.indexOf("--pairs");
+const DEFAULT_PAIRS = [
+  ["foreground", "background", 4.5], ["foreground", "surface", 4.5], ["foreground", "surface-raised", 4.5],
+  ["muted", "background", 4.5], ["muted", "surface", 4.5], ["primary-foreground", "primary", 4.5],
+  ["primary", "background", 3], ["danger", "background", 4.5], ["ring", "background", 3],
+];
+const pairs = pIdx > 0
+  ? process.argv[pIdx + 1].split(",").map((p) => { const [f, b, t] = p.split("/"); return [f, b, Number(t ?? 4.5)]; })
+  : DEFAULT_PAIRS;
+
+function block(selectorRe) {
+  const vars = {};
+  for (const m of css.matchAll(selectorRe)) {
+    let i = m.index + m[0].length, depth = 1, start = i;
+    while (i < css.length && depth) { if (css[i] === "{") depth++; else if (css[i] === "}") depth--; i++; }
+    for (const d of css.slice(start, i - 1).matchAll(/(--[\\w-]+)\\s*:\\s*([^;]+);/g)) vars[d[1]] = d[2].trim();
+  }
+  return vars;
+}
+const theme = { ...block(/@theme\\s*\\{/g) };
+const light = block(/(^|\\n)\\s*:root\\s*\\{/g);
+const dark = block(/(^|\\n)\\s*\\.dark\\s*\\{/g);
+
+function resolve(value, scope, depth = 0) {
+  const m = value.match(/^var\\(\\s*(--[\\w-]+)\\s*(?:,\\s*([^)]+))?\\)$/);
+  if (!m || depth > 10) return value;
+  const next = scope[m[1]] ?? theme[m[1]] ?? m[2];
+  return next ? resolve(next.trim(), scope, depth + 1) : value;
+}
+
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+function toLinearRGB(str) {
+  let m;
+  if ((m = str.match(/^oklch\\(\\s*([\\d.]+)(%?)\\s+([\\d.]+)\\s+([\\d.]+)(?:deg)?\\s*(?:\\/\\s*[\\d.%]+\\s*)?\\)$/i))) {
+    const L = m[2] ? Number(m[1]) / 100 : Number(m[1]);
+    const C = Number(m[3]), h = (Number(m[4]) * Math.PI) / 180;
+    const a = C * Math.cos(h), b = C * Math.sin(h);
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+    const l = l_ ** 3, mm = m_ ** 3, s = s_ ** 3;
+    return [
+      4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
+    ].map((v) => Math.min(1, Math.max(0, v)));
+  }
+  if ((m = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i))) {
+    const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+    return [0, 2, 4].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  }
+  if ((m = str.match(/^rgba?\\(\\s*(\\d+)[\\s,]+(\\d+)[\\s,]+(\\d+)/i))) return [m[1], m[2], m[3]].map((v) => lin(Number(v) / 255));
+  if (/^(white)$/i.test(str)) return [1, 1, 1];
+  if (/^(black)$/i.test(str)) return [0, 0, 0];
+  return null;
+}
+const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const ratio = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+let failures = 0;
+console.log("| Pair | Min | Light | Dark | Result |\\n|---|---|---|---|---|");
+for (const [fg, bg, min] of pairs) {
+  const cells = [];
+  let ok = true;
+  for (const scope of [light, { ...light, ...dark }]) {
+    const f = toLinearRGB(resolve(\`var(--\${fg})\`, scope)), b = toLinearRGB(resolve(\`var(--\${bg})\`, scope));
+    if (!f || !b) { cells.push("unresolved"); ok = false; continue; }
+    const r = ratio(f, b);
+    if (r < min) ok = false;
+    cells.push(\`\${r.toFixed(2)}:1\`);
+  }
+  if (!ok) failures++;
+  console.log(\`| \${fg} on \${bg} | \${min}:1 | \${cells[0]} | \${cells[1]} | \${ok ? "pass" : "FAIL"} |\`);
+}
+console.log(\`\\n\${failures} failing or unresolved pair(s). Adjust lightness steps (not opacity) until every intended pair passes.\`);
+console.log("Borders: decorative borders need no ratio, but if a border is the only thing that identifies a control");
+console.log('(text input outline, checkbox), check it at 3:1 with --pairs "input-border/background/3".');
+process.exitCode = failures ? 1 : 0;
+`,
+      },
       {
         path: "templates/cn.ts",
         content: `import { clsx, type ClassValue } from "clsx";
@@ -614,6 +869,19 @@ Use \`templates/issue-log.md\`:
 - Placeholder used as the label.
 - Hiding content with \`display:none\` that should be available to screen readers (use a visually-hidden class).
 - Overlay widgets ("accessibility toolbars") presented as a fix — they don't remediate the underlying code.
+
+## Example
+Input: a React \`Modal\` component (div-based overlay, close icon button, opened from "Edit profile").
+
+Start of output:
+> | ID | Component | WCAG SC | Severity | Users affected | Problem | Fix |
+> |---|---|---|---|---|---|---|
+> | A11Y-001 | Modal | 2.1.2 No Keyboard Trap / 2.4.3 Focus Order | Critical | Keyboard, screen reader | Focus stays on the page behind; Tab reaches background links | Use native \`<dialog>\` with \`showModal()\` (inert background, Esc to close) or trap focus; return focus to the trigger on close |
+> | A11Y-002 | Modal close | 4.1.2 Name, Role, Value | Serious | Screen reader | Icon-only \`<div onClick>\` announced as nothing | \`<button type="button" aria-label="Close">\` |
+> | A11Y-003 | Modal title | 1.3.1 Info and Relationships | Moderate | Screen reader | Dialog has no accessible name | \`aria-labelledby\` pointing at the \`<h2>\` |
+> | A11Y-004 | Save button | 2.5.8 Target Size (Minimum) | Minor | Motor, touch | 20×20 px icon button with no spacing | Min 24×24 CSS px hit area |
+>
+> Verified with NVDA + Firefox and keyboard only; axe flagged A11Y-002 and A11Y-003, the trap (A11Y-001) was found manually.
 `,
     files: [
       {
@@ -828,6 +1096,18 @@ Optimize for real users, not for a lab score. Start from field data at the 75th 
 - Lazy-loading everything, including above-the-fold images.
 - Testing only on a fast desktop; use mobile throttling and a mid-range Android device if possible.
 - Optimizing a template that gets 1% of traffic first.
+
+## Example
+Input: "Product pages fail LCP on mobile in Search Console." RUM (via \`rum-vitals.ts\`) for 5 days on \`/products/[slug]\`.
+
+Start of output:
+> | Template | Field p75 LCP / INP / CLS | Lab (Lighthouse mobile) | Source |
+> |---|---|---|---|
+> | Product | 3.9 s / 180 ms / 0.04 | LCP 5.1 s, TBT 420 ms | CrUX via PSI + RUM |
+>
+> **Root cause (LCP):** attribution shows the LCP element is \`img.hero\` with *resource load delay* as the largest sub-part at p75 — the image URL is only discovered after the gallery script hydrates (it sets \`src\` from JSON). TTFB is fine.
+> **Fix 1:** render the first gallery image as a plain \`<img>\` in server HTML with \`fetchpriority="high"\`, correct \`sizes="(max-width: 768px) 100vw, 50vw"\` and AVIF/WebP \`srcset\`; keep \`loading="lazy"\` only for thumbnails 2+.
+> **Expected impact:** high on this template (it removes the largest sub-part), measured after deploy against the same RUM p75 — no promised score.
 `,
     files: [
       {
@@ -1015,6 +1295,18 @@ Ship 3D that feels premium and stays fast: a clear art direction, a tight perfor
 - Huge uncompressed GLBs straight from a marketplace.
 - Bloom on everything; it flattens contrast and costs a full-screen pass.
 - Letting the canvas capture wheel events so the page cannot scroll.
+
+## Example
+Input: "3D hero with floating glass shapes reacting to the mouse, Next.js 16, 60% mobile traffic."
+
+Start of output:
+> **Art direction:** 40° FOV, camera at z 4.2, shapes framed in the right 55% so the headline (the LCP element) stays clear · \`Environment preset="city"\` + one key light · transmission glass on desktop, \`meshPhysicalMaterial\` clearcoat fallback when \`PerformanceMonitor\` declines · slow float, damped pointer parallax · no post-processing.
+>
+> **Budget (computed, then confirm with \`r3f-perf\`):** 2 meshes ≈ 7.8k triangles (TorusKnot 160×24 segments ≈ 7.7k + icosahedron detail 1 = 80) — far under the 300k budget; the cost driver is \`MeshTransmissionMaterial\`, which re-renders the scene into a buffer each frame → samples 8 → 4 and resolution 512 → 256 when \`PerformanceMonitor\` declines; DPR [1, 2] adaptive.
+>
+> **Wrapper:** \`const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false, loading: () => <Image src="/hero-poster.avif" priority alt="" ... /> })\` inside a client component; the poster is the same framing so the swap is invisible.
+>
+> **Reduced motion:** \`Float\` speed 0 and parallax target 0; composition unchanged.
 `,
     files: [
       {
@@ -1215,6 +1507,19 @@ See \`lib/motion-presets.tsx\` for ready tokens, variants and components.
 - \`AnimatePresence\` exits not firing because the key changes on a parent or the child isn't a direct descendant.
 - Scroll-jacking (overriding native scroll speed).
 - Using JS animation for simple hover color transitions — CSS \`transition\` is cheaper.
+
+## Example
+Input: "Pricing page + feature card grid + a plan toggle (monthly/yearly). Brand: calm, precise."
+
+Start of output:
+> | Moment | Purpose | Token | Technique |
+> |---|---|---|---|
+> | Monthly/yearly toggle | Show which option is active | \`spring.snappy\` | Shared \`layoutId\` pill behind the active label |
+> | Price change on toggle | Explain the value changed | \`duration.small\`, ease-out | \`AnimatePresence mode="popLayout"\`, old price exits up (y -8), new enters from below |
+> | Feature cards on scroll | Reveal content in reading order | stagger 0.05, max 6 cards staggered | \`Stagger\` / \`StaggerItem\` with \`viewport={{ once: true, amount: 0.2 }}\` |
+> | Card hover | Affordance | \`duration.micro\` | \`whileHover={{ y: -2 }}\` — no scale on text-heavy cards |
+>
+> Reduced motion: toggle pill and prices crossfade only; cards appear without translate (handled by \`MotionConfig reducedMotion="user"\`).
 `,
     files: [
       {
@@ -1431,6 +1736,20 @@ The best form is the shortest one that still gets the job done, tells people wha
 - Splitting phone or date into multiple inputs without need.
 - Error messages that blame ("You entered an invalid...") or are vague.
 - Client-only validation for anything security-relevant.
+
+## Example
+Input: "Checkout form: first name, last name, email, confirm email, phone, company, address line 1/2, city, postcode, country, newsletter checkbox."
+
+Start of output:
+> | Field | Decision | Reason |
+> |---|---|---|
+> | First + last name | Merge → "Full name" (\`autocomplete="name"\`) | Only used for the shipping label |
+> | Confirm email | Remove | Show the email back on the review step instead; re-typing hurts completion and blocks paste users |
+> | Phone | Keep, optional — "(optional, for delivery issues)" | Carrier can use it; say why you ask |
+> | Company | Defer (collapsed "Add company details") | Needed by under a tenth of buyers — check your own data |
+> | City | Keep; prefill from postcode where your address API is reliable | Fewer keystrokes; user can still edit |
+>
+> Error copy: postcode → "Enter a postcode like SW1A 1AA" (not "Invalid format"); email → "Enter an email like name@example.com".
 `,
     files: [
       {
@@ -1646,6 +1965,15 @@ E2E tests are the most expensive tests you own: cover the journeys that make mon
 - Asserting on implementation details (class names, exact pixel positions).
 - Using production third-party services in tests (real emails, real charges).
 - Retries masking real bugs; review "flaky" reports weekly.
+
+## Example
+Input: "\`checkout.spec.ts\` fails about 1 run in 10 on CI with \`expect(locator).toContainText('1')\` timing out on the cart badge."
+
+Start of output:
+> **Reproduce:** \`npx playwright test e2e/checkout.spec.ts --repeat-each=20 --workers=2\` → 2/20 failures locally.
+> **Trace:** the click on "Add to cart" happens while the product page is still hydrating; the button exists in server HTML but has no handler yet, so the click is lost and the badge stays at 0.
+> **Fix:** wait for a signal that the page is interactive before acting — assert the add-to-cart button is enabled (render it with \`disabled\` until hydration), or wait for the product API response with \`page.waitForResponse("**/api/products/*")\` before clicking. Do not add \`waitForTimeout\`.
+> **Done when:** \`--repeat-each=50\` passes locally with CI's worker count, and the test shows no retries in the CI flaky report for a week.
 `,
     files: [
       {
@@ -1847,6 +2175,19 @@ Decision rules:
 - Syncing server data into local state with \`useEffect\` (stale copies, double sources of truth).
 - Putting high-frequency values (mouse position, input text) in Context.
 - Over-engineering small apps: \`useState\` + RSC + URL params is enough for many products.
+
+## Example
+Input: "Redux store with 40 slices; product list filters reset on refresh; dashboard re-renders on every keystroke in the search box."
+
+Start of output:
+> | State | Kind | Current home | Proposed home | Issue |
+> |---|---|---|---|---|
+> | \`products.items\`, \`products.loading\` | Server cache | Redux slice + thunk | RSC read or \`useQuery(["products","list",filters])\` | Manual loading flags, no invalidation |
+> | \`filters.category\`, \`filters.sort\`, \`page\` | URL | Redux | \`nuqs\` search params with defaults | Lost on refresh, back button broken |
+> | \`searchText\` | Local UI | Redux (global) | \`useState\` in \`SearchBox\`, debounced into the URL | Every keystroke re-renders all \`useSelector\` subscribers of the slice |
+> | \`cart.total\` | Derived | stored in Redux | computed with a selector | Drifts from \`cart.items\` after edits |
+>
+> **Migration step 1 (ships alone):** move \`filters\` to URL params behind the same \`useFilters()\` hook API, so components don't change.
 `,
     files: [
       {
