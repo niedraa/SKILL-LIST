@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { categories, categoryBySlug } from "@/content/categories";
 import type { CategorySlug } from "@/content/types";
-import { getAllSkills, getAllTools } from "@/lib/catalog";
+import { getAllTools, getOfficialSkills } from "@/lib/catalog";
 import { toSummary } from "@/lib/skill-types";
 import { Marketplace } from "@/components/skills/marketplace";
 import { StaticGrid } from "@/components/skills/static-grid";
@@ -27,7 +27,7 @@ export default async function CategoryPage({ params }: PageProps<"/categories/[s
   const { slug } = await params;
   const c = categoryBySlug[slug as CategorySlug];
   if (!c) notFound();
-  const all = await getAllSkills();
+  const all = getOfficialSkills();
   const skills = all.filter((s) => s.category === c.slug).map(toSummary);
   const tools = getAllTools(skills);
   const jsonLd = {
@@ -67,6 +67,3 @@ export default async function CategoryPage({ params }: PageProps<"/categories/[s
     </div>
   );
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

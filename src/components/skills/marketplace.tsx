@@ -6,7 +6,7 @@ import { categories } from "@/content/categories";
 import { SkillCard, SkillGrid } from "./skill-card";
 import { filterSkills, filtersToParams, paramsToFilters, type Filters, type SortKey } from "@/lib/search";
 import type { CategorySlug, SkillSummary } from "@/lib/skill-types";
-import { useOwned, useStats } from "@/lib/client-data";
+import { useCommunitySkills, useOwned, useStats } from "@/lib/client-data";
 import { cn, levelLabel } from "@/lib/utils";
 import { categoryCode } from "@/lib/format";
 
@@ -19,8 +19,15 @@ const sorts: { key: SortKey; label: string }[] = [
   { key: "az", label: "A–Z" },
 ];
 
-export function Marketplace({ skills, tools, lockedCategory }: { skills: SkillSummary[]; tools: { name: string; count: number }[]; lockedCategory?: string }) {
+export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { skills: SkillSummary[]; tools: { name: string; count: number }[]; lockedCategory?: string }) {
   const params = useSearchParams();
+  const community = useCommunitySkills();
+  // The catalogue page is a static file; approved Workshop skills are merged in at runtime.
+  const skills = useMemo(() => {
+    const known = new Set(staticSkills.map((s) => s.slug));
+    const extra = community.filter((s) => !known.has(s.slug) && (!lockedCategory || s.category === lockedCategory));
+    return extra.length ? [...staticSkills, ...extra] : staticSkills;
+  }, [staticSkills, community, lockedCategory]);
   const [f, setF] = useState<Filters>(() => paramsToFilters(params));
   const [limit, setLimit] = useState(PAGE);
   const [layout, setLayout] = useState<"grid" | "list">("grid");

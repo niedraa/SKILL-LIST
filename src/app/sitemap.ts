@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { getAllSkills } from "@/lib/catalog";
+import { getAllSkills, getOfficialSkills } from "@/lib/catalog";
 import { categories } from "@/content/categories";
 import { collections } from "@/content/collections";
 import { site } from "@/lib/config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const skills = await getAllSkills();
+  const skills = await getAllSkills().catch(() => getOfficialSkills());
   const statics = ["", "/categories", "/collections", "/workshop", "/docs", "/faq", "/terms", "/privacy"].map((p) => ({
     url: `${site.url}${p}`,
     changeFrequency: "weekly" as const,
@@ -18,6 +18,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...skills.map((s) => ({ url: `${site.url}/skills/${s.slug}`, lastModified: s.publishedAt, changeFrequency: "monthly" as const, priority: 0.9 })),
   ];
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

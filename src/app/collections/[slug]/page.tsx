@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { collections, resolveCollection } from "@/content/collections";
-import { getAllSkills } from "@/lib/catalog";
+import { getOfficialSkills } from "@/lib/catalog";
 import { toSummary } from "@/lib/skill-types";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { AddAllButton } from "@/components/skills/add-all-button";
@@ -23,7 +23,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
   const { slug } = await params;
   const c = collections.find((x) => x.slug === slug);
   if (!c) notFound();
-  const items = resolveCollection(c, await getAllSkills());
+  const items = resolveCollection(c, getOfficialSkills());
   return (
     <div className="container-page">
       <PageHeader
@@ -45,6 +45,3 @@ export default async function CollectionPage({ params }: PageProps<"/collections
     </div>
   );
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

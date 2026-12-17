@@ -3,6 +3,8 @@ import { getOfficialSkills, getRelated, categoryCounts } from "@/lib/catalog";
 import { categories } from "@/content/categories";
 import { collections, resolveCollection } from "@/content/collections";
 import { lintSkill, canSubmit } from "@/lib/skill-lint";
+import { officialSkills } from "@/content/skills";
+import { loadOfficialContent } from "@/lib/content-store";
 
 const skills = getOfficialSkills();
 
@@ -15,10 +17,24 @@ describe("official catalog", () => {
     expect(new Set(skills.map((s) => s.slug)).size).toBe(skills.length);
   });
   it("every official skill passes the Workshop linter", () => {
-    for (const s of skills) {
+    for (const s of officialSkills) {
       const issues = lintSkill({ ...s, level: s.level, files: s.files ?? [] });
       expect(canSubmit(issues), `${s.slug}: ${issues.filter((i) => i.severity === "error").map((i) => i.message).join("; ")}`).toBe(true);
     }
+  });
+  it("the bundled index matches the source and holds no paid content", () => {
+    expect(skills.map((s) => s.slug)).toEqual(officialSkills.map((s) => s.slug));
+    for (const [i, s] of skills.entries()) {
+      expect(s.words).toBeGreaterThan(100);
+      expect(s.filePaths).toEqual((officialSkills[i].files ?? []).map((f) => f.path));
+      expect(s as unknown as Record<string, unknown>).not.toHaveProperty("body");
+      expect(s as unknown as Record<string, unknown>).not.toHaveProperty("preview");
+    }
+  });
+  it("loads full content for downloads (and rejects unsafe slugs)", async () => {
+    const c = await loadOfficialContent(officialSkills[0].slug);
+    expect(c.body).toBe(officialSkills[0].body);
+    await expect(loadOfficialContent("../etc/passwd")).rejects.toThrow();
   });
   it("exactly 2 featured per category", () => {
     for (const c of categories) expect(skills.filter((s) => s.category === c.slug && s.featured).length, c.slug).toBe(2);

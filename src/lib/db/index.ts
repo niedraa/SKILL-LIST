@@ -9,7 +9,8 @@ export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 const MIGRATIONS = join(process.cwd(), "drizzle");
 
 /** Cloudflare Workers (OpenNext): no filesystem, no long-lived sockets shared across requests. */
-export const isWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+import { isWorkers } from "../runtime";
+export { isWorkers };
 
 /** Migrations read SQL files from disk, which Workers can't do — run `npm run db:migrate` in CI instead. */
 const autoMigrate = () => process.env.AUTO_MIGRATE !== "false" && !isWorkers;
@@ -65,10 +66,12 @@ async function create(): Promise<DB> {
     return db as unknown as DB;
   }
 
-  // Zero-config local database: embedded Postgres (PGlite), persisted on disk.
-  const { PGlite } = await import("@electric-sql/pglite");
-  const { drizzle } = await import("drizzle-orm/pglite");
-  const { migrate } = await import("drizzle-orm/pglite/migrator");
+  // Zero-config local database: embedded Postgres (PGlite), persisted on disk. Imported through a
+  // non-literal specifier so bundlers (OpenNext / Workers) leave the ~0.5 MB WASM engine out.
+  const load = (m: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ m);
+  const { PGlite } = (await load(["@electric-sql", "pglite"].join("/"))) as typeof import("@electric-sql/pglite");
+  const { drizzle } = (await load(["drizzle-orm", "pglite"].join("/"))) as typeof import("drizzle-orm/pglite");
+  const { migrate } = (await load(["drizzle-orm", "pglite", "migrator"].join("/"))) as typeof import("drizzle-orm/pglite/migrator");
   const dir = url?.startsWith("memory://") ? undefined : (url?.replace(/^file:/, "") || join(process.cwd(), ".data", "pglite"));
   if (dir) mkdirSync(dir, { recursive: true });
   const client = new PGlite(dir);

@@ -51,3 +51,6 @@ next-env.d.ts
 /.wrangler
 .dev.vars
 !.dev.vars.example
+
+# Paid skill content exported at build time (scripts/export-content.ts)
+/public/_skill-content

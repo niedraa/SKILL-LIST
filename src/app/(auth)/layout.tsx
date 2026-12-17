@@ -1,7 +1,8 @@
-import { officialSkills } from "@/content/skills";
+import { getOfficialSkills } from "@/lib/catalog";
 import { SkillCover } from "@/components/skill-cover";
 
-const plates = [0, 23, 47, 61, 95, 112, 131, 168].map((i) => officialSkills[i % officialSkills.length]);
+const official = getOfficialSkills();
+const plates = [0, 23, 47, 61, 95, 112, 131, 168].map((i) => official[i % official.length]);
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

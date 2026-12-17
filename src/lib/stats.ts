@@ -1,12 +1,13 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { isWorkers } from "./runtime";
 import { sql } from "drizzle-orm";
 import type { SkillStats } from "./search";
 
 export const STATS_TAG = "skill-stats";
 
 /** Aggregated sales / downloads / ratings per skill. Runtime only (never at build). */
-export const getAllStats = unstable_cache(loadAllStats, [STATS_TAG], { tags: [STATS_TAG], revalidate: 60 });
+export const getAllStats = isWorkers ? loadAllStats : unstable_cache(loadAllStats, [STATS_TAG], { tags: [STATS_TAG], revalidate: 60 });
 
 async function loadAllStats(): Promise<Record<string, SkillStats>> {
   if (process.env.NEXT_PHASE === "phase-production-build") return {};

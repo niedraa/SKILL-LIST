@@ -1,4 +1,4 @@
-import { getSkill } from "@/lib/catalog";
+import { getSkill, getSkillContent } from "@/lib/catalog";
 import { resolveCaller } from "@/lib/api-auth";
 import { ownsSkill } from "@/lib/purchases";
 import { buildSkillMd, buildSkillZip } from "@/lib/skill-package";
@@ -28,13 +28,14 @@ export async function GET(req: Request, ctx: RouteContext<"/api/v1/skills/[slug]
   const db = await getDb();
   await db.insert(schema.download).values({ id: newId("dl_"), userId: caller.user.id, skillSlug: slug, via: caller.via });
 
+  const full = { ...skill, ...(await getSkillContent(skill)) };
   const format = new URL(req.url).searchParams.get("format");
   if (format === "md") {
-    return new Response(buildSkillMd(skill), {
+    return new Response(buildSkillMd(full), {
       headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": `attachment; filename="SKILL.md"`, "Cache-Control": "private, no-store" },
     });
   }
-  const zip = buildSkillZip(skill, site.url);
+  const zip = buildSkillZip(full, site.url);
   return new Response(zip as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/zip",

@@ -88,8 +88,15 @@ test("SEO endpoints", async ({ request }) => {
   const api = await (await request.get("/api/skills")).json();
   expect(api.count).toBeGreaterThanOrEqual(180);
   expect(api.price).toEqual({ amount: 299, currency: "eur" });
-  const og = await request.get(`/skills/${api.skills[0].slug}/opengraph-image`);
+  const og = await request.get("/og.png");
   expect(og.headers()["content-type"]).toContain("image/png");
+});
+
+test("paid SKILL.md content is never publicly reachable", async ({ request }) => {
+  const api = await (await request.get("/api/skills")).json();
+  const res = await request.get(`/_skill-content/${api.skills[0].slug}.json`, { maxRedirects: 0 });
+  expect(res.status()).not.toBe(200);
+  expect(await res.text()).not.toContain('"body"');
 });
 
 test("security headers are set", async ({ request }) => {

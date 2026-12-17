@@ -1,13 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { submitReview, type ReviewState } from "@/app/actions/reviews";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-export function ReviewForm({ slug, initial }: { slug: string; initial?: { rating: number; title: string; body: string } }) {
+export function ReviewForm({ slug, initial, onSaved }: { slug: string; initial?: { rating: number; title: string; body: string }; onSaved?: () => void }) {
   const [state, action, pending] = useActionState<ReviewState, FormData>(submitReview, {});
+  useEffect(() => {
+    if (state.ok) onSaved?.();
+  }, [state, onSaved]);
   const [rating, setRating] = useState(initial?.rating ?? 5);
   const [hover, setHover] = useState(0);
   return (

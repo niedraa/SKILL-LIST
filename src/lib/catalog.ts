@@ -1,13 +1,18 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { officialSkills } from "@/content/skills";
+import officialMeta from "@/content/generated/catalog.json";
 import { categories } from "@/content/categories";
 import type { CategorySlug } from "@/content/types";
-import { toSummary, type Skill, type SkillSummary } from "./skill-types";
+import { toSummary, type Skill, type SkillContent, type SkillSummary } from "./skill-types";
+import { loadOfficialContent } from "./content-store";
+import { isWorkers } from "./runtime";
 
 export const COMMUNITY_TAG = "community-skills";
 
-const official: Skill[] = officialSkills.map((s, i) => ({ ...s, no: i + 1, source: "official", author: { name: "SkillList Studio" } }));
+type OfficialMeta = Omit<Skill, "no" | "source" | "author">;
+
+/** Official catalogue index (metadata + free preview). Full bodies are loaded on demand. */
+const official: Skill[] = (officialMeta as OfficialMeta[]).map((s, i) => ({ ...s, no: i + 1, source: "official", author: { name: "SkillList Studio" } }));
 const officialBySlug = new Map(official.map((s) => [s.slug, s]));
 
 export function getOfficialSkills(): Skill[] {
@@ -18,10 +23,13 @@ export function isOfficialSlug(slug: string) {
   return officialBySlug.has(slug);
 }
 
-/** Approved community skills from the Workshop. Never touches the DB during `next build`. */
-export const getCommunitySkills = unstable_cache(loadCommunitySkills, [COMMUNITY_TAG], { tags: [COMMUNITY_TAG], revalidate: 60 });
+type CommunitySkill = Skill & SkillContent;
 
-async function loadCommunitySkills(): Promise<Skill[]> {
+/** Approved community skills from the Workshop (with their content). Never touches the DB during `next build`. */
+// On Workers the incremental cache is read-only (static assets), so query directly (one fast HTTP query).
+export const getCommunitySkills = isWorkers ? loadCommunitySkills : unstable_cache(loadCommunitySkills, [COMMUNITY_TAG], { tags: [COMMUNITY_TAG], revalidate: 60 });
+
+async function loadCommunitySkills(): Promise<CommunitySkill[]> {
   if (process.env.NEXT_PHASE === "phase-production-build" || process.env.SKIP_DB_AT_BUILD === "true") return [];
   try {
     const { getDb, schema } = await import("./db");
@@ -33,26 +41,31 @@ async function loadCommunitySkills(): Promise<Skill[]> {
       .innerJoin(schema.user, eq(schema.user.id, schema.workshopSkill.authorId))
       .where(eq(schema.workshopSkill.status, "approved"))
       .orderBy(desc(schema.workshopSkill.publishedAt));
-    return rows.map(({ s, authorName }, i) => ({
-      no: officialSkills.length + rows.length - i,
-      slug: s.slug,
-      title: s.title,
-      category: s.category as CategorySlug,
-      tagline: s.tagline,
-      description: s.description,
-      tools: s.tools,
-      tags: s.tags,
-      level: s.level,
-      compatibility: ["claude-code", "claude-ai", "claude-api"],
-      outcomes: s.outcomes,
-      examplePrompts: s.examplePrompts,
-      body: s.body,
-      files: s.files,
-      publishedAt: (s.publishedAt ?? s.updatedAt).toISOString().slice(0, 10),
-      featured: false,
-      source: "community",
-      author: { name: authorName, id: s.authorId },
-    }));
+    return rows.map(({ s, authorName }, i) => {
+      return {
+        no: official.length + rows.length - i,
+        slug: s.slug,
+        title: s.title,
+        category: s.category as CategorySlug,
+        tagline: s.tagline,
+        description: s.description,
+        tools: s.tools,
+        tags: s.tags,
+        level: s.level,
+        compatibility: ["claude-code", "claude-ai", "claude-api"],
+        outcomes: s.outcomes,
+        examplePrompts: s.examplePrompts,
+        publishedAt: (s.publishedAt ?? s.updatedAt).toISOString().slice(0, 10),
+        featured: false,
+        source: "community",
+        author: { name: authorName, id: s.authorId },
+        words: s.body.split(/\s+/).filter(Boolean).length,
+        bodyLength: s.body.length,
+        filePaths: s.files.map((f) => f.path),
+        body: s.body,
+        files: s.files,
+      };
+    });
   } catch (e) {
     console.error("[catalog] community skills unavailable", e);
     return [];
@@ -72,6 +85,13 @@ export async function getSkill(slug: string): Promise<Skill | null> {
   const o = officialBySlug.get(slug);
   if (o) return o;
   return (await getCommunitySkills()).find((s) => s.slug === slug) ?? null;
+}
+
+/** Full SKILL.md body + bundled files — only for owners (downloads). */
+export async function getSkillContent(skill: Skill): Promise<SkillContent> {
+  if (skill.source === "official") return loadOfficialContent(skill.slug);
+  const c = (await getCommunitySkills()).find((s) => s.slug === skill.slug);
+  return { body: c?.body ?? "", files: c?.files ?? [] };
 }
 
 export function getSkillsByCategory(skills: Skill[], category: CategorySlug) {

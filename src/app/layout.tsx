@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   description: site.description,
   applicationName: site.name,
   keywords: ["Claude skills", "Claude Agent Skills", "SKILL.md", "Claude Code skills", "AI skills marketplace", "SEO skills", "Blender AI", "Figma AI"],
-  openGraph: { type: "website", siteName: site.name, title: `${site.name} — ${site.tagline}`, description: site.description, url: site.url },
-  twitter: { card: "summary_large_image", site: site.twitter, title: `${site.name} — ${site.tagline}`, description: site.description },
+  openGraph: { type: "website", siteName: site.name, title: `${site.name} — ${site.tagline}`, description: site.description, url: site.url, images: [{ url: "/og.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", site: site.twitter, title: `${site.name} — ${site.tagline}`, description: site.description, images: ["/og.png"] },
   alternates: { canonical: "/", types: { "text/plain": "/llms.txt" } },
   robots: { index: true, follow: true },
 };

@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { getAllSkills, getOfficialSkills, getRelated, getSkill } from "@/lib/catalog";
+import { getOfficialSkills, getRelated, getSkill, getSkillContent } from "@/lib/catalog";
+import { previewBody } from "@/lib/skill-package";
 import { categoryBySlug } from "@/content/categories";
 import { PurchasePanel } from "@/components/skills/purchase-panel";
 import { InstallTabs } from "@/components/skills/install-tabs";
 import { Reviews } from "@/components/skills/reviews";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { CopyButton } from "@/components/ui/copy-button";
-import { previewBody } from "@/lib/skill-package";
 import { headings, renderMarkdown } from "@/lib/markdown";
 import { toSummary } from "@/lib/skill-types";
 import { PRICE_CENTS, PRICE_LABEL, site } from "@/lib/config";
@@ -31,8 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/skills/[slug]">):
     description: `${skill.tagline} ${PRICE_LABEL}. ${skill.description}`.slice(0, 300),
     alternates: { canonical: `/skills/${skill.slug}` },
     keywords: [...skill.tags, ...skill.tools, "Claude skill", "SKILL.md"],
-    openGraph: { title, description: skill.tagline, url: `/skills/${skill.slug}`, type: "website" },
-    twitter: { card: "summary_large_image", title, description: skill.tagline },
+    openGraph: { title, description: skill.tagline, url: `/skills/${skill.slug}`, type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description: skill.tagline, images: ["/og.png"] },
   };
 }
 
@@ -40,14 +39,16 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
   const { slug } = await params;
   const skill = await getSkill(slug);
   if (!skill) notFound();
-  const all = await getAllSkills();
-  const related = getRelated(all, skill, 4);
+  // Official-only so the page stays fully static (no runtime data dependency).
+  const related = getRelated(getOfficialSkills(), skill, 4);
   const cat = categoryBySlug[skill.category];
-  const { preview, truncated } = previewBody(skill.body);
-  const toc = headings(skill.body);
-  const files = ["SKILL.md", "README.md", ...(skill.files ?? []).map((f) => f.path)];
-  const words = skill.body.split(/\s+/).length;
-  const locked = Math.max(0, 100 - Math.round((preview.length / skill.body.length) * 100));
+  // Runs at build time for official skills (pages are prerendered), so the full text never ships in the server bundle.
+  const { body } = await getSkillContent(skill);
+  const { preview, truncated } = previewBody(body, Math.min(0.35, 2400 / Math.max(1, body.length)));
+  const toc = headings(body);
+  const words = skill.words;
+  const files = ["SKILL.md", "README.md", ...skill.filePaths];
+  const locked = Math.max(0, 100 - Math.round((preview.length / Math.max(1, skill.bodyLength)) * 100));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -60,7 +61,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
         category: cat.name,
         brand: { "@type": "Brand", name: site.name },
         url: `${site.url}/skills/${skill.slug}`,
-        image: `${site.url}/skills/${skill.slug}/opengraph-image`,
+        image: `${site.url}/og.png`,
         offers: { "@type": "Offer", price: (PRICE_CENTS / 100).toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock", url: `${site.url}/skills/${skill.slug}` },
       },
       {
@@ -222,9 +223,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
         </Section>
 
         <Section n="06" title="Reviews" id="reviews">
-          <Suspense fallback={<div className="skeleton h-32" />}>
-            <Reviews slug={skill.slug} />
-          </Suspense>
+          <Reviews slug={skill.slug} />
         </Section>
       </div>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { collections, resolveCollection } from "@/content/collections";
-import { getAllSkills } from "@/lib/catalog";
+import { getOfficialSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
 import { SkillCover } from "@/components/skill-cover";
 import { formatPrice, PRICE_CENTS } from "@/lib/config";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const skills = await getAllSkills();
+  const skills = getOfficialSkills();
   return (
     <div className="container-page">
       <PageHeader eyebrow="Collections" title={<>Kits that work together. <span className="text-muted">One mission each.</span></>} description="Hand-picked skills that chain into a complete workflow. Add a whole kit to your cart in one click." />
@@ -44,6 +44,3 @@ export default async function CollectionsPage() {
     </div>
   );
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

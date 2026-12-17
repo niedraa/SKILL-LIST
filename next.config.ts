@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for Docker / VPS (Vercel ignores this).
   ...(process.env.BUILD_STANDALONE === "true" ? { output: "standalone" as const } : {}),
   serverExternalPackages: ["@electric-sql/pglite", "@neondatabase/serverless", "ws", "postgres"],
-  outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },
+  outputFileTracingIncludes: { "/**": ["./drizzle/**/*", "./public/_skill-content/**/*"] },
   experimental: { optimizePackageImports: ["lucide-react", "@react-three/drei"] },
   turbopack: {
     rules: {
@@ -47,7 +47,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The catalog is the home page; keep old /skills?… links working (query string is preserved).
-    return [{ source: "/skills", destination: "/", permanent: true }];
+    return [
+      { source: "/skills", destination: "/", permanent: true },
+      // Paid SKILL.md content lives in public/_skill-content for server-side reads only — never serve it.
+      { source: "/_skill-content/:path*", destination: "/", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

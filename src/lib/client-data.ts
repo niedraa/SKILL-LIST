@@ -1,9 +1,28 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { SkillStats } from "./search";
+import type { SkillSummary } from "./skill-types";
 
 let statsPromise: Promise<Record<string, SkillStats>> | null = null;
 let ownedPromise: Promise<string[]> | null = null;
+let communityPromise: Promise<SkillSummary[]> | null = null;
+
+/** Approved Workshop skills (dynamic), merged into the static catalogue. */
+export function useCommunitySkills() {
+  const [skills, setSkills] = useState<SkillSummary[]>([]);
+  useEffect(() => {
+    communityPromise ??= fetch("/api/community")
+      .then((r) => (r.ok ? r.json() : { skills: [] }))
+      .then((d) => d.skills ?? [])
+      .catch(() => []);
+    let alive = true;
+    communityPromise.then((s) => alive && setSkills(s));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return skills;
+}
 
 export function useStats() {
   const [stats, setStats] = useState<Record<string, SkillStats>>({});

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { categories } from "@/content/categories";
-import { categoryCounts, getAllSkills } from "@/lib/catalog";
+import { categoryCounts, getOfficialSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
 import { SkillCover } from "@/components/skill-cover";
 import { categoryCode } from "@/lib/format";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  const skills = await getAllSkills();
+  const skills = getOfficialSkills();
   const counts = categoryCounts(skills);
   return (
     <div className="container-page">
@@ -44,6 +44,3 @@ export default async function CategoriesPage() {
     </div>
   );
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

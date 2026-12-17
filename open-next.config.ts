@@ -1,10 +1,14 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+import staticAssetsIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
 
 /**
- * No remote cache (no R2/KV needed): every page is rendered on request from Neon, so content is
- * always fresh. To enable ISR caching later, enable R2 on the account and switch to:
- *   import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
- *   export default defineCloudflareConfig({ incrementalCache: r2IncrementalCache });
- * and add the NEXT_INC_CACHE_R2_BUCKET binding back to wrangler.jsonc (see DEPLOY.md).
+ * Workers Free friendly: every catalogue page is prerendered at build time and served from static
+ * assets (no R2/KV needed, ~0 CPU). Dynamic data — Workshop skills, reviews, stats, accounts —
+ * comes from small API routes backed by Neon.
+ *
+ * With R2 enabled on the account you can switch to r2IncrementalCache for ISR (see DEPLOY.md).
  */
-export default defineCloudflareConfig({});
+export default defineCloudflareConfig({
+  incrementalCache: staticAssetsIncrementalCache,
+  enableCacheInterception: true,
+});

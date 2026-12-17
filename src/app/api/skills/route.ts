@@ -14,5 +14,4 @@ export async function GET() {
   );
 }
 
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;
+export const dynamic = "force-dynamic";

@@ -44,11 +44,14 @@ At boot the server refuses to start without the required variables and logs a wa
 
 ### Option B — Cloudflare Workers (OpenNext)
 
-The repo ships a ready `wrangler.jsonc` (Worker **`skill-list`**) and `open-next.config.ts`. It needs **no R2, KV or Durable Objects**: pages are rendered on request from Neon (always fresh). The full E2E suite passes on the Workers runtime against Neon.
+The repo ships a ready `wrangler.jsonc` (Worker **`skill-list`**) and `open-next.config.ts`, tuned for the **Workers Free plan** — no R2, KV or Durable Objects:
 
-> **Plan limits:** the Worker is ~4.6 MB gzipped and server-renders every page, so it needs the **Workers Paid** plan (10 MB script limit, no 10 ms CPU cap). The Free plan caps scripts at 3 MB and CPU at 10 ms per request — too small for a full Next.js app. Free alternative: Vercel (Option A).
->
-> **Optional caching:** enable R2 on the account, then use `r2IncrementalCache` in `open-next.config.ts` and add the `NEXT_INC_CACHE_R2_BUCKET` binding (bucket `skill-list-opennext-cache`) to `wrangler.jsonc` — pages then become ISR-cached (60 s).
+- **Static catalogue.** Home, categories, collections and all official skill pages are prerendered at build time and served from Workers static assets through OpenNext's cache interception (≈ 0 ms CPU).
+- **Dynamic data via small API routes** backed by Neon: Workshop skills (`/api/community`, merged into the catalogue client-side), reviews, stats, accounts, checkout and downloads.
+- **Small worker.** ~2.6 MB gzipped (Free limit: 3 MB). The paid SKILL.md bodies are exported at build (`npm run build` → `prebuild` → `scripts/export-content.ts`) to `public/_skill-content/`, which is never publicly reachable (`run_worker_first` + a redirect in `next.config.ts`); only the download route reads it, after checking ownership.
+- The full E2E suite passes on the Workers runtime (with the populated cache) against Neon.
+
+Trade-offs: an approved Workshop skill shows up in the catalogue immediately (client-side) but its own page is rendered on request, and `sitemap.xml` lists official skills until the next deploy. With R2 enabled you can switch to `r2IncrementalCache` for full ISR.
 
 **Workers Builds settings** (Worker → Settings → Build):
 

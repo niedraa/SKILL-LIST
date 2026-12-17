@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getAllSummaries, getAllTools } from "@/lib/catalog";
+import { getAllTools, getOfficialSkills } from "@/lib/catalog";
+import { toSummary } from "@/lib/skill-types";
 import { categories } from "@/content/categories";
 import { faqItems } from "@/content/faq";
 import { Marketplace } from "@/components/skills/marketplace";
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
 
 /** The catalog is the home page. */
 export default async function Home() {
-  const skills = await getAllSummaries();
+  // Official catalogue only: the page is a static file; Workshop skills are merged client-side.
+  const skills = getOfficialSkills().map(toSummary);
   const tools = getAllTools(skills);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -57,6 +59,3 @@ export default async function Home() {
     </div>
   );
 }
-
-/** ISR: picks up newly approved Workshop skills within a minute. */
-export const revalidate = 60;

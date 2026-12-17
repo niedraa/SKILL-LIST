@@ -2,11 +2,20 @@ import type { CategorySlug, Compatibility, SkillDefinition, SkillFile, SkillLeve
 
 export type SkillSource = "official" | "community";
 
-export interface Skill extends SkillDefinition {
+/** Listing/meta view of a skill. The full SKILL.md body and files are loaded on demand (getSkillContent). */
+export interface Skill extends Omit<SkillDefinition, "body" | "files"> {
   /** Catalogue number (1-based), stable for official skills. */
   no: number;
   source: SkillSource;
   author: { name: string; id?: string };
+  words: number;
+  bodyLength: number;
+  filePaths: string[];
+}
+
+export interface SkillContent {
+  body: string;
+  files: SkillFile[];
 }
 
 /** Lightweight shape safe to ship to the client (no body / file contents). */
@@ -45,7 +54,7 @@ export function toSummary(s: Skill): SkillSummary {
     featured: !!s.featured,
     source: s.source,
     author: s.author.name,
-    fileCount: 1 + (s.files?.length ?? 0),
-    wordCount: s.body.split(/\s+/).filter(Boolean).length,
+    fileCount: 1 + s.filePaths.length,
+    wordCount: s.words,
   };
 }
