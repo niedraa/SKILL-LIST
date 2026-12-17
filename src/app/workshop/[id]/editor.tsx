@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertCircle, ArrowLeft, Sparkles, CheckCircle2, Download, FilePlus2, Info, Lightbulb, Lock, Send, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { categories } from "@/content/categories";
 import { canSubmit, lintSkill, qualityScore, slugify, type DraftInput, type LintIssue } from "@/lib/skill-lint";
@@ -98,7 +97,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
         return;
       }
       setStatus("pending");
-      toast.success("Submitted! Our reviewers will get back to you within 48h.");
+      toast("Submitted! Our reviewers will get back to you within 48h.");
     });
   }
 
@@ -107,12 +106,12 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
   return (
     <div className="container-page pb-20 pt-6" data-testid="workshop-editor">
       {/* Top bar */}
-      <div className="sticky top-16 z-30 -mx-5 mb-6 flex flex-wrap items-center gap-3 border-b border-border bg-bg/85 px-5 py-3 backdrop-blur-xl md:-mx-8 md:px-8">
-        <Link href="/workshop" className="grid size-9 place-items-center rounded-full hover:bg-fg/5" aria-label="Back to workshop">
-          <ArrowLeft className="size-4" />
+      <div className="sticky top-14 z-30 -mx-5 mb-8 flex flex-wrap items-center gap-4 border-b border-fg bg-bg px-5 py-3 md:-mx-10 md:px-10">
+        <Link href="/workshop" className="text-lg text-muted hover:text-fg" aria-label="Back to workshop">
+          ←
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{d.title || "Untitled skill"}</div>
+          <div className="truncate text-lg font-medium tracking-tight">{d.title || "Untitled skill"}</div>
           <div className="text-xs text-muted" aria-live="polite" data-testid="save-state">
             {locked ? "Read-only" : saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Unsaved changes" : saveState === "error" ? "Save failed" : saveState === "saved" ? "All changes saved" : "Autosave on"}
           </div>
@@ -122,11 +121,11 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
         </Badge>
         <ScoreRing score={score} />
         <Button variant="ghost" size="sm" onClick={downloadZip} title="Download a local copy to test in Claude Code">
-          <Download /> <span className="hidden sm:inline">Test .zip</span>
+          Test .zip
         </Button>
         {status === "draft" || status === "rejected" ? (
-          <Button size="sm" variant="gradient" onClick={submit} loading={pending} disabled={!submittable} data-testid="submit-review" title={submittable ? "Submit for review" : "Fix errors first"}>
-            <Send /> Submit for review
+          <Button size="sm" onClick={submit} loading={pending} disabled={!submittable} data-testid="submit-review" title={submittable ? "Submit for review" : "Fix errors first"}>
+            Submit for review
           </Button>
         ) : (
           <Button size="sm" variant="secondary" onClick={() =>
@@ -136,14 +135,13 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
                 toast("Back to draft — you can edit again.");
               })
             } loading={pending}>
-            <Undo2 /> {status === "approved" ? "Unpublish & edit" : "Withdraw"}
+            {status === "approved" ? "Unpublish & edit" : "Withdraw"}
           </Button>
         )}
       </div>
 
       {status === "rejected" && reviewNote && (
-        <div className="mb-6 flex gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4 text-sm">
-          <AlertCircle className="size-5 shrink-0 text-danger" />
+        <div className="mb-6 flex gap-3 border border-fg p-4 text-sm">
           <div>
             <div className="font-medium">Reviewer feedback</div>
             <p className="mt-1 text-fg-soft">{reviewNote}</p>
@@ -151,8 +149,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
         </div>
       )}
       {locked && (
-        <div className="mb-6 flex gap-3 rounded-2xl border border-warning/30 bg-warning/5 p-4 text-sm">
-          <Lock className="size-5 shrink-0 text-warning" />
+        <div className="mb-6 flex gap-3 border border-border p-4 text-sm">
           <p className="text-fg-soft">{status === "pending" ? "Your skill is being reviewed. Withdraw it if you need to make changes." : "This skill is live. Unpublishing hides it from the marketplace while you edit; buyers keep access."}</p>
         </div>
       )}
@@ -167,7 +164,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
                 setAutoSlug(false);
                 setSaveState("dirty");
                 setD(res.draft);
-                toast.success("Draft ready — review and refine every section before submitting.");
+                toast("Draft ready — review and refine every section before submitting.");
               }}
             />
           )}
@@ -268,14 +265,14 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
             title="Supporting files"
             right={
               <Button type="button" size="sm" variant="secondary" onClick={() => set("files", [...d.files, { path: `templates/file-${d.files.length + 1}.md`, content: "" }])} disabled={d.files.length >= 20}>
-                <FilePlus2 /> Add file
+                + Add file
               </Button>
             }
           >
             {d.files.length === 0 && <p className="text-sm text-muted">Add scripts (scripts/*.py), templates or reference docs. Reference them from your instructions by relative path.</p>}
             <div className="space-y-4">
               {d.files.map((f, i) => (
-                <div key={i} className="rounded-2xl border border-border p-3">
+                <div key={i} className="border border-border p-3">
                   <div className="flex gap-2">
                     <Input
                       value={f.path}
@@ -283,8 +280,8 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
                       aria-label="File path"
                       onChange={(e) => set("files", d.files.map((x, j) => (j === i ? { ...x, path: e.target.value } : x)))}
                     />
-                    <button type="button" onClick={() => set("files", d.files.filter((_, j) => j !== i))} className="grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${f.path}`}>
-                      <Trash2 className="size-4" />
+                    <button type="button" onClick={() => set("files", d.files.filter((_, j) => j !== i))} className="grid size-9 shrink-0 place-items-center text-muted hover:text-fg" aria-label={`Remove ${f.path}`}>
+                      ×
                     </button>
                   </div>
                   <Textarea
@@ -305,12 +302,12 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-danger"
+                
                 onClick={() => {
                   if (confirm("Delete this draft permanently?")) start(() => deleteDraft(id));
                 }}
               >
-                <Trash2 /> Delete draft
+                Delete draft
               </Button>
             </div>
           )}
@@ -318,7 +315,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
 
         {/* Right panel */}
         <aside className="xl:sticky xl:top-36 xl:self-start">
-          <div className="surface overflow-hidden">
+          <div className="border border-fg">
             <div role="tablist" className="flex gap-1 border-b border-border p-1.5">
               {(
                 [
@@ -328,7 +325,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
                   ["card", "Card"],
                 ] as const
               ).map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("flex-1 rounded-lg px-2 py-1.5 text-xs transition", tab === k ? "bg-fg/[0.07] text-fg" : "text-muted hover:text-fg")}>
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("flex-1 px-2 py-1.5 text-xs transition-colors", tab === k ? "bg-fg text-bg" : "text-muted hover:text-fg")}>
                   {l}
                 </button>
               ))}
@@ -340,6 +337,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiE
               {tab === "card" && (
                 <SkillCard
                   skill={{
+                    no: 0,
                     slug: d.slug || "preview",
                     title: d.title || "Untitled skill",
                     category: (categories.some((c) => c.slug === d.category) ? d.category : "productivity") as CategorySlug,
@@ -369,16 +367,15 @@ function AiPanel({ onDraft }: { onDraft: (brief: string) => Promise<void> }) {
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <section className="relative overflow-hidden rounded-[1.25rem] border border-accent-1/30 bg-accent-1/[0.04] p-5 md:p-6">
+    <section className="relative overflow-hidden border border-fg p-5 md:p-6">
       <div className="flex items-center gap-2 font-semibold">
-        <Sparkles className="size-4 text-accent-1" /> Draft with Claude
+        Draft with Claude
       </div>
       <p className="mt-1 text-sm text-muted">Describe the expertise you want to package. Claude writes a full first draft (fields + instructions) that you then refine. Replaces current fields.</p>
       <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={3} maxLength={4000} className="mt-3" placeholder="e.g. A skill that audits Shopify product pages for conversion: checks images, copy, reviews, shipping info, trust badges and mobile UX, then outputs a prioritized fix list." aria-label="Skill brief for Claude" />
       <Button
         type="button"
         size="sm"
-        variant="gradient"
         className="mt-3"
         loading={busy}
         disabled={brief.trim().length < 20}
@@ -391,7 +388,7 @@ function AiPanel({ onDraft }: { onDraft: (brief: string) => Promise<void> }) {
           }
         }}
       >
-        <Sparkles /> {busy ? "Claude is writing… (up to a minute)" : "Generate draft"}
+        {busy ? "Claude is writing… (up to a minute)" : "Generate draft →"}
       </Button>
     </section>
   );
@@ -399,9 +396,9 @@ function AiPanel({ onDraft }: { onDraft: (brief: string) => Promise<void> }) {
 
 function Card({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="surface p-5 md:p-6">
+    <section className="border-t border-fg pt-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
         {right}
       </div>
       {children}
@@ -410,20 +407,20 @@ function Card({ title, right, children }: { title: string; right?: React.ReactNo
 }
 
 function FieldError({ msg }: { msg?: string }) {
-  return msg ? <p className="mt-1.5 text-xs text-danger">{msg}</p> : null;
+  return msg ? <p className="mt-1.5 text-xs underline underline-offset-4">{msg}</p> : null;
 }
 
 function ScoreRing({ score }: { score: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
-  const color = score >= 80 ? "var(--success)" : score >= 50 ? "var(--warning)" : "var(--danger)";
+  const color = "var(--fg)";
   return (
     <div className="relative grid size-10 place-items-center" title={`Quality score ${score}/100`} data-testid="quality-score">
       <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--border-strong)" strokeWidth="3" />
-        <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="3" strokeDasharray={c} strokeDashoffset={c - (score / 100) * c} strokeLinecap="round" className="transition-all duration-500" />
+        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--border)" strokeWidth="2" />
+        <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="2" strokeDasharray={c} strokeDashoffset={c - (score / 100) * c} className="transition-all duration-500" />
       </svg>
-      <span className="text-[11px] font-semibold tabular-nums">{score}</span>
+      <span className="font-mono text-[11px]">{score}</span>
     </div>
   );
 }
@@ -431,20 +428,17 @@ function ScoreRing({ score }: { score: number }) {
 const fieldLabel: Record<string, string> = { slug: "Name", examplePrompts: "Example prompts", outcomes: "Outcomes", body: "Instructions", files: "Files", general: "Security", description: "Description", tagline: "Tagline", title: "Title", tags: "Tags", tools: "Tools", category: "Category", level: "Level" };
 
 function Checks({ issues, submittable }: { issues: LintIssue[]; submittable: boolean }) {
-  const icon = { error: AlertCircle, warning: Info, tip: Lightbulb } as const;
-  const tone = { error: "text-danger", warning: "text-warning", tip: "text-accent-2" } as const;
+  const mark = { error: "Error", warning: "Improve", tip: "Tip" } as const;
   return (
     <div className="space-y-3" data-testid="lint-panel">
-      <div className={cn("flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm", submittable ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>
-        {submittable ? <CheckCircle2 className="size-4" /> : <AlertCircle className="size-4" />}
-        {submittable ? "Ready to submit" : "Fix the errors below to submit"}
+      <div className={cn("px-3 py-2.5 text-sm", submittable ? "bg-fg text-bg" : "border border-fg")}>
+        {submittable ? "Ready to submit ✓" : "Fix the errors below to submit"}
       </div>
       {issues.length === 0 && <p className="text-sm text-muted">Perfect — no issues found.</p>}
       {issues.map((i, k) => {
-        const I = icon[i.severity];
         return (
-          <div key={k} className="flex gap-2.5 text-sm">
-            <I className={cn("mt-0.5 size-4 shrink-0", tone[i.severity])} />
+          <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-2 border-b border-border pb-3 text-sm last:border-0">
+            <span className={cn("font-mono text-[10px] uppercase tracking-[0.06em]", i.severity === "error" ? "text-fg underline underline-offset-4" : "text-muted")}>{mark[i.severity]}</span>
             <div>
               <span className="text-xs uppercase tracking-wider text-muted">{fieldLabel[i.field] ?? i.field}</span>
               <p className="text-fg-soft">{i.message}</p>
@@ -466,12 +460,12 @@ function ChipInput({ label, values, onChange, placeholder, max }: { label: strin
   return (
     <div>
       <Label hint={`${values.length}/${max}`}>{label}</Label>
-      <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-border-strong bg-bg-elev px-2 py-1.5 focus-within:border-accent-1">
+      <div className="flex min-h-11 flex-wrap items-center gap-1.5 border border-border bg-bg px-2 py-1.5 focus-within:border-fg">
         {values.map((t) => (
-          <span key={t} className="flex items-center gap-1 rounded-lg bg-fg/[0.06] px-2 py-0.5 text-xs">
+          <span key={t} className="flex items-center gap-1 border border-border px-2 py-0.5 font-mono text-xs">
             {t}
             <button type="button" onClick={() => onChange(values.filter((x) => x !== t))} aria-label={`Remove ${t}`}>
-              <X className="size-3" />
+              ×
             </button>
           </span>
         ))}
@@ -504,14 +498,14 @@ function ListInput({ label, values, onChange, placeholder, max }: { label: strin
           <div key={i} className="flex gap-2">
             <Input value={val} placeholder={placeholder} className="h-10" aria-label={`${label} ${i + 1}`} onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))} />
             {rows.length > 1 && (
-              <button type="button" className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-fg/5" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remove">
-                <X className="size-4" />
+              <button type="button" className="grid size-10 shrink-0 place-items-center text-muted hover:text-fg" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remove">
+                ×
               </button>
             )}
           </div>
         ))}
         {rows.length < max && (
-          <button type="button" className="text-xs text-accent-1 hover:underline" onClick={() => onChange([...rows, ""])}>
+          <button type="button" className="text-xs underline underline-offset-4" onClick={() => onChange([...rows, ""])}>
             + Add another
           </button>
         )}
@@ -532,7 +526,7 @@ function MarkdownToolbar({ onInsert }: { onInsert: (s: string) => void }) {
   return (
     <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
       {snippets.map(([l, s]) => (
-        <button key={l} type="button" onClick={() => onInsert(s)} className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs text-fg-soft hover:border-border-strong hover:text-fg">
+        <button key={l} type="button" onClick={() => onInsert(s)} className="shrink-0 border border-border px-2.5 py-1 font-mono text-[11px] text-muted hover:border-fg hover:text-fg">
           {l}
         </button>
       ))}

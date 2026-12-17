@@ -1,60 +1,37 @@
 import Link from "next/link";
-import { categories } from "@/content/categories";
 import { site, PRICE_LABEL } from "@/lib/config";
-import { LogoMark } from "./logo";
 
 export function Footer() {
   return (
     <footer className="mt-32 border-t border-border">
-      <div className="container-page grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="max-w-xs">
-          <div className="flex items-center gap-2.5 font-semibold">
-            <LogoMark /> {site.name}
+      <div className="container-page grid gap-10 py-12 text-[13px] md:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div>
+          <div className="font-semibold tracking-[-0.03em]">
+            {site.name}
+            <span className="text-muted">.</span>
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-muted">
-            The workshop for Claude Skills. Expert-built, battle-tested instructions that turn Claude into a specialist — {PRICE_LABEL} each, yours forever.
-          </p>
+          <p className="mt-3 max-w-xs text-muted">Claude Skills, written by specialists. {PRICE_LABEL} each. Yours forever.</p>
         </div>
-        <FooterCol
-          title="Marketplace"
-          links={[
-            { href: "/skills", label: "All skills" },
-            { href: "/skills?sort=newest", label: "New releases" },
-            { href: "/skills?sort=popular", label: "Best sellers" },
-            { href: "/collections", label: "Collections" },
-            { href: "/wishlist", label: "Wishlist" },
-          ]}
-        />
-        <FooterCol title="Top categories" links={categories.slice(0, 6).map((c) => ({ href: `/categories/${c.slug}`, label: c.name }))} />
-        <FooterCol
-          title="Company"
-          links={[
-            { href: "/workshop", label: "Sell your skills" },
-            { href: "/docs", label: "Install guide" },
-            { href: "/faq", label: "FAQ" },
-            { href: "/terms", label: "Terms" },
-            { href: "/privacy", label: "Privacy" },
-          ]}
-        />
+        <Col title="Catalog" links={[{ href: "/", label: "All skills" }, { href: "/categories", label: "Index" }, { href: "/collections", label: "Collections" }, { href: "/wishlist", label: "Wishlist" }]} />
+        <Col title="Make" links={[{ href: "/workshop", label: "Workshop" }, { href: "/docs", label: "Install guide" }, { href: "/faq", label: "FAQ" }, { href: "/api/skills", label: "JSON API" }]} />
+        <Col title="Legal" links={[{ href: "/terms", label: "Terms" }, { href: "/privacy", label: "Privacy" }, { href: "/llms.txt", label: "llms.txt" }]} />
       </div>
-      <div className="border-t border-border">
-        <div className="container-page flex flex-col gap-2 py-6 text-xs text-muted md:flex-row md:items-center md:justify-between">
-          <span>© 2026 {site.name}. Independent marketplace — not affiliated with Anthropic.</span>
-          <span>Claude is a trademark of Anthropic, PBC. Prices include VAT where applicable.</span>
-        </div>
+      <div className="container-page flex flex-col gap-1 border-t border-border py-5 font-mono text-[11px] text-muted md:flex-row md:justify-between">
+        <span>© 2026 {site.name}. Independent — not affiliated with Anthropic.</span>
+        <span>Claude is a trademark of Anthropic, PBC.</span>
       </div>
     </footer>
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+function Col({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <h3 className="text-xs font-medium uppercase tracking-wider text-muted">{title}</h3>
-      <ul className="mt-4 space-y-2.5">
+      <div className="meta">{title}</div>
+      <ul className="mt-3 space-y-1.5">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="text-sm text-fg-soft transition hover:text-fg">
+            <Link href={l.href} className="text-fg-soft hover:text-fg hover:underline hover:underline-offset-4">
               {l.label}
             </Link>
           </li>

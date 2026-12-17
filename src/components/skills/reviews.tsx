@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import { desc, eq } from "drizzle-orm";
-import { Star } from "lucide-react";
 import { getDb, schema } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ownsSkill } from "@/lib/purchases";
@@ -8,12 +7,11 @@ import { formatDate } from "@/lib/utils";
 import { ReviewForm } from "./review-form";
 import Link from "next/link";
 
-export function Stars({ value, size = "size-4" }: { value: number; size?: string }) {
+export function Stars({ value, size = "text-sm" }: { value: number; size?: string }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${value.toFixed(1)} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`${size} ${i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "text-border-strong"}`} />
-      ))}
+    <span className={`font-mono tracking-[0.1em] ${size}`} aria-label={`${value.toFixed(1)} out of 5 stars`}>
+      {"★★★★★".slice(0, Math.round(value))}
+      <span className="text-border">{"★★★★★".slice(Math.round(value))}</span>
     </span>
   );
 }
@@ -39,15 +37,15 @@ export async function Reviews({ slug }: { slug: string }) {
       <div>
         {rows.length ? (
           <>
-            <div className="text-5xl font-semibold tracking-tight">{avg.toFixed(1)}</div>
+            <div className="font-mono text-5xl tracking-tight">{avg.toFixed(1)}</div>
             <Stars value={avg} />
             <div className="mt-1 text-sm text-muted">{rows.length} verified review{rows.length > 1 ? "s" : ""}</div>
             <div className="mt-5 space-y-1.5">
               {dist.map((d) => (
                 <div key={d.n} className="flex items-center gap-2 text-xs text-muted">
                   <span className="w-3">{d.n}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/[0.06]">
-                    <div className="h-full rounded-full bg-amber-400" style={{ width: `${(d.c / rows.length) * 100}%` }} />
+                  <div className="h-1 flex-1 bg-border">
+                    <div className="h-full bg-fg" style={{ width: `${(d.c / rows.length) * 100}%` }} />
                   </div>
                   <span className="w-5 text-right tabular-nums">{d.c}</span>
                 </div>
@@ -62,21 +60,20 @@ export async function Reviews({ slug }: { slug: string }) {
         {canReview ? (
           <ReviewForm slug={slug} initial={mine ? { rating: mine.rating, title: mine.title ?? "", body: mine.body } : undefined} />
         ) : (
-          <p className="rounded-xl border border-dashed border-border-strong px-4 py-3 text-sm text-muted">
-            Only verified buyers can review. {!user && (<><Link href="/sign-in" className="text-accent-1 hover:underline">Sign in</Link> if you own this skill.</>)}
+          <p className="border border-border px-4 py-3 text-sm text-muted">
+            Only verified buyers can review. {!user && (<><Link href="/sign-in" className="text-fg underline underline-offset-4">Sign in</Link> if you own this skill.</>)}
           </p>
         )}
         {rows.map(({ r, name }) => (
-          <article key={r.id} className="rounded-2xl border border-border p-5" data-testid="review">
+          <article key={r.id} className="border-t border-border pt-5" data-testid="review">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="grid size-8 place-items-center rounded-full bg-fg/[0.07] text-xs font-semibold">{name.slice(0, 1).toUpperCase()}</span>
                 <div>
                   <div className="text-sm font-medium">{name}</div>
                   <div className="text-xs text-muted">Verified buyer · {formatDate(r.createdAt)}</div>
                 </div>
               </div>
-              <Stars value={r.rating} size="size-3.5" />
+              <Stars value={r.rating} size="text-xs" />
             </div>
             {r.title && <h4 className="mt-3 text-sm font-semibold">{r.title}</h4>}
             <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-soft">{r.body}</p>

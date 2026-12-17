@@ -3,6 +3,7 @@ import { filterSkills, filtersToParams, paramsToFilters, scoreSkill, defaultFilt
 import type { SkillSummary } from "@/lib/skill-types";
 
 const mk = (p: Partial<SkillSummary>): SkillSummary => ({
+  no: 1,
   slug: "x",
   title: "X",
   category: "seo",

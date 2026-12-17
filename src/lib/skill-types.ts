@@ -3,12 +3,15 @@ import type { CategorySlug, Compatibility, SkillDefinition, SkillFile, SkillLeve
 export type SkillSource = "official" | "community";
 
 export interface Skill extends SkillDefinition {
+  /** Catalogue number (1-based), stable for official skills. */
+  no: number;
   source: SkillSource;
   author: { name: string; id?: string };
 }
 
 /** Lightweight shape safe to ship to the client (no body / file contents). */
 export interface SkillSummary {
+  no: number;
   slug: string;
   title: string;
   category: CategorySlug;
@@ -29,6 +32,7 @@ export type { SkillFile, SkillLevel, CategorySlug, Compatibility };
 
 export function toSummary(s: Skill): SkillSummary {
   return {
+    no: s.no,
     slug: s.slug,
     title: s.title,
     category: s.category,

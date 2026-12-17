@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { CheckCircle2, Clock, Download } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { syncStripeSession } from "@/lib/payments";
 import { getAllSkills } from "@/lib/catalog";
-import { CategoryIcon } from "@/components/category-icon";
+import { catNo } from "@/lib/format";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { formatPrice } from "@/lib/config";
 import { ClearCart } from "./clear-cart";
@@ -39,27 +38,27 @@ async function Success({ searchParams }: { searchParams: PageProps<"/checkout/su
   const paid = order.status === "paid";
 
   return (
-    <div className="surface p-8 text-center md:p-12" data-testid="checkout-success">
+    <div className="border-t border-fg pt-10" data-testid="checkout-success">
       <ClearCart slugs={order.items} />
-      {paid ? <CheckCircle2 className="mx-auto size-14 text-success" /> : <Clock className="mx-auto size-14 text-warning" />}
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">{paid ? "Your skills are ready" : "Payment processing…"}</h1>
+      <div className="meta">{paid ? "Order complete" : "Processing"}</div>
+      <h1 className="mt-4 text-[clamp(2.2rem,5vw,3.75rem)] font-medium leading-none tracking-[-0.045em]">{paid ? "Your skills are ready" : "Payment processing…"}</h1>
       <p className="mt-3 text-muted">
         {paid ? `Order ${order.id} · ${formatPrice(order.totalCents)} · a receipt is on its way to ${user.email}.` : "This usually takes a few seconds. Refresh this page or check your library shortly."}
       </p>
-      <ul className="mt-10 space-y-2 text-left">
+      <ul className="mt-10 divide-y divide-border border-y border-border">
         {items.map((s) => (
-          <li key={s.slug} className="flex items-center gap-4 rounded-2xl border border-border p-4">
-            <CategoryIcon slug={s.category} boxed />
-            <span className="flex-1 font-medium">{s.title}</span>
+          <li key={s.slug} className="flex items-baseline gap-4 py-3">
+            <span className="w-14 font-mono text-[11px] text-muted">{catNo(s.no)}</span>
+            <span className="flex-1 text-[15px]">{s.title}</span>
             {paid && (
               <a href={`/api/v1/skills/${s.slug}/download`} className={buttonClass("secondary", "sm")} download>
-                <Download /> .zip
+                Download .zip
               </a>
             )}
           </li>
         ))}
       </ul>
-      <div className="mt-10 flex flex-wrap justify-center gap-3">
+      <div className="mt-10 flex flex-wrap gap-3">
         <ButtonLink href="/library">Open my library</ButtonLink>
         <ButtonLink href="/docs" variant="secondary">
           How to install

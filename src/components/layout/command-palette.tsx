@@ -3,9 +3,8 @@
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Hammer, Heart, Library, Search, ShoppingCart, Sparkles } from "lucide-react";
 import { categories } from "@/content/categories";
-import { CategoryIcon } from "@/components/category-icon";
+import { categoryBySlug } from "@/content/categories";
 import { scoreSkill } from "@/lib/search";
 import type { SkillSummary } from "@/lib/skill-types";
 
@@ -84,23 +83,22 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         }}
         shouldFilter={false}
         label="Search skills"
-        overlayClassName="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm"
-        contentClassName="fixed left-1/2 top-[12vh] z-[100] w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border-strong bg-bg-elev shadow-2xl animate-fade-up"
+        overlayClassName="fixed inset-0 z-[90] bg-bg/80"
+        contentClassName="fixed left-1/2 top-[12vh] z-[100] w-[min(680px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden border border-fg bg-bg animate-fade-up"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
-          <Search className="size-4 text-muted" />
           <Command.Input
             value={q}
             onValueChange={setQ}
             placeholder="Search 180+ skills, tools, categories…"
-            className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
+            className="h-14 flex-1 bg-transparent text-lg tracking-tight outline-none placeholder:text-muted"
           />
           <span className="kbd">ESC</span>
         </div>
-        <Command.List className="max-h-[60vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted">
+        <Command.List className="max-h-[60vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:text-muted">
           <Command.Empty className="px-4 py-10 text-center text-sm text-muted">
             No skill matches “{q}”.{" "}
-            <button className="text-accent-1 underline-offset-4 hover:underline" onClick={() => go(`/workshop/new?title=${encodeURIComponent(q)}`)}>
+            <button className="text-fg underline underline-offset-4" onClick={() => go(`/workshop/new?title=${encodeURIComponent(q)}`)}>
               Build it in the Workshop →
             </button>
           </Command.Empty>
@@ -108,19 +106,19 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
             <Command.Group heading={q ? "Skills" : "Featured skills"}>
               {results.map((s) => (
                 <Item key={s.slug} value={`skill-${s.slug}`} onSelect={() => go(`/skills/${s.slug}`)}>
-                  <CategoryIcon slug={s.category} boxed className="size-8 rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{s.title}</div>
                     <div className="truncate text-xs text-muted">{s.tagline}</div>
                   </div>
+                  <span className="meta shrink-0">{categoryBySlug[s.category].name}</span>
                 </Item>
               ))}
             </Command.Group>
           )}
           {q.trim() && (
             <Command.Group heading="Search">
-              <Item value="search-all" onSelect={() => go(`/skills?q=${encodeURIComponent(q)}`)}>
-                <Search className="size-4 text-muted" /> See all results for “{q}”
+              <Item value="search-all" onSelect={() => go(`/?q=${encodeURIComponent(q)}`)}>
+                See all results for “{q}” →
               </Item>
             </Command.Group>
           )}
@@ -129,22 +127,22 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
               <Command.Group heading="Categories">
                 {categories.map((c) => (
                   <Item key={c.slug} value={`cat-${c.slug}`} onSelect={() => go(`/categories/${c.slug}`)}>
-                    <CategoryIcon slug={c.slug} className="size-4 text-muted" /> {c.name}
+                    {c.name}
                     <span className="ml-auto text-xs text-muted">{c.short}</span>
                   </Item>
                 ))}
               </Command.Group>
               <Command.Group heading="Go to">
                 {[
-                  { href: "/skills", label: "Marketplace", icon: Sparkles },
-                  { href: "/workshop", label: "Workshop — build & sell a skill", icon: Hammer },
-                  { href: "/library", label: "My library", icon: Library },
-                  { href: "/wishlist", label: "Wishlist", icon: Heart },
-                  { href: "/cart", label: "Cart", icon: ShoppingCart },
-                  { href: "/docs", label: "How to install skills", icon: BookOpen },
+                  { href: "/", label: "Catalog" },
+                  { href: "/workshop", label: "Workshop — build & sell a skill" },
+                  { href: "/library", label: "Library" },
+                  { href: "/wishlist", label: "Wishlist" },
+                  { href: "/cart", label: "Cart" },
+                  { href: "/docs", label: "How to install skills" },
                 ].map((l) => (
                   <Item key={l.href} value={`nav-${l.href}`} onSelect={() => go(l.href)}>
-                    <l.icon className="size-4 text-muted" /> {l.label}
+                    {l.label}
                   </Item>
                 ))}
               </Command.Group>
@@ -161,10 +159,9 @@ function Item({ children, value, onSelect }: { children: React.ReactNode; value:
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-fg-soft data-[selected=true]:bg-fg/[0.06] data-[selected=true]:text-fg"
+      className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm text-fg-soft data-[selected=true]:bg-fg data-[selected=true]:text-bg [&_.meta]:data-[selected=true]:text-bg/60 [&_.text-muted]:data-[selected=true]:text-bg/60"
     >
       {children}
-      <ArrowRight className="ml-auto size-3.5 opacity-0 transition group-data-[selected=true]:opacity-60" />
     </Command.Item>
   );
 }

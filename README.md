@@ -7,8 +7,8 @@ A production-ready marketplace and creator workshop for **Claude Agent Skills**.
 | Layer | Choice |
 |---|---|
 | Framework | Next.js 16.5 (App Router, Cache Components / PPR, Partial Prefetching, Turbopack), React 19.3 |
-| Styling | Tailwind CSS 4, Geist fonts, light/dark themes with view transitions |
-| 3D | three.js + React Three Fiber + drei (lazy-loaded, paused offscreen, honors `prefers-reduced-motion`) |
+| Styling | Tailwind CSS 4, light (default) & dark themes |
+| Design | Monochrome Swiss index: Inter Tight + IBM Plex Mono, hairline grids, no decorative icons |
 | Data | Drizzle ORM on Postgres. Local dev and tests use embedded **PGlite**, so there is nothing to install |
 | Auth | Better Auth (email + password, optional GitHub / Google OAuth, password reset) |
 | Payments | Stripe Checkout + webhooks (instant demo mode in development) |

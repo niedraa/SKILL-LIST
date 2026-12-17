@@ -34,7 +34,7 @@ async function Account() {
   const orders = await db.select().from(schema.order).where(eq(schema.order.userId, user.id)).orderBy(desc(schema.order.createdAt)).limit(50);
 
   return (
-    <div className="space-y-8">
+    <div>
       <Section title="Profile" description="Your public creator name appears on skills you publish in the Workshop.">
         <ProfileForm name={me.name} bio={me.bio ?? ""} email={me.email} />
       </Section>
@@ -82,9 +82,9 @@ async function Account() {
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="surface grid gap-6 p-6 md:grid-cols-[220px_1fr] md:p-8">
+    <section className="grid gap-6 border-b border-border py-10 md:grid-cols-[220px_1fr]">
       <div>
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
         <p className="mt-1 text-sm text-muted">{description}</p>
       </div>
       <div className="min-w-0">{children}</div>

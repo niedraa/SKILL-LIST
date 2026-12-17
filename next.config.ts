@@ -44,6 +44,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The catalog is the home page; keep old /skills?… links working (query string is preserved).
+    return [{ source: "/skills", destination: "/", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

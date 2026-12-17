@@ -1,15 +1,15 @@
-import { ChevronDown } from "lucide-react";
-
 export function Faq({ items }: { items: { q: string; a: React.ReactNode }[] }) {
   return (
-    <div className="divide-y divide-border rounded-3xl border border-border bg-card">
-      {items.map((it) => (
-        <details key={it.q} className="group px-6 py-5 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium">
+    <div className="divide-y divide-border border-y border-fg">
+      {items.map((it, i) => (
+        <details key={it.q} className="group py-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="grid cursor-pointer list-none grid-cols-[3rem_1fr_auto] items-baseline text-lg tracking-tight">
+            <span className="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
             {it.q}
-            <ChevronDown className="size-4 shrink-0 text-muted transition group-open:rotate-180" />
+            <span className="font-mono text-muted group-open:hidden">+</span>
+            <span className="hidden font-mono text-muted group-open:inline">−</span>
           </summary>
-          <div className="mt-3 text-sm leading-relaxed text-muted">{it.a}</div>
+          <div className="mt-3 max-w-2xl pl-12 text-[15px] leading-relaxed text-muted">{it.a}</div>
         </details>
       ))}
     </div>

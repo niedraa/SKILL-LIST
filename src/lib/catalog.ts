@@ -7,7 +7,7 @@ import { toSummary, type Skill, type SkillSummary } from "./skill-types";
 
 export const COMMUNITY_TAG = "community-skills";
 
-const official: Skill[] = officialSkills.map((s) => ({ ...s, source: "official", author: { name: "SkillList Studio" } }));
+const official: Skill[] = officialSkills.map((s, i) => ({ ...s, no: i + 1, source: "official", author: { name: "SkillList Studio" } }));
 const officialBySlug = new Map(official.map((s) => [s.slug, s]));
 
 export function getOfficialSkills(): Skill[] {
@@ -34,7 +34,8 @@ export async function getCommunitySkills(): Promise<Skill[]> {
       .innerJoin(schema.user, eq(schema.user.id, schema.workshopSkill.authorId))
       .where(eq(schema.workshopSkill.status, "approved"))
       .orderBy(desc(schema.workshopSkill.publishedAt));
-    return rows.map(({ s, authorName }) => ({
+    return rows.map(({ s, authorName }, i) => ({
+      no: officialSkills.length + rows.length - i,
       slug: s.slug,
       title: s.title,
       category: s.category as CategorySlug,

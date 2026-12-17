@@ -11,9 +11,9 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">Reset your password</h1>
+      <h1 className="text-4xl font-medium tracking-[-0.04em]">Reset your password</h1>
       {sent ? (
-        <p className="mt-4 rounded-xl bg-success/10 p-4 text-sm text-success" role="status">
+        <p className="mt-6 border border-fg p-4 text-sm" role="status">
           If an account exists for that email, a reset link is on its way. It expires in 1 hour.
         </p>
       ) : (

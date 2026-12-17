@@ -1,19 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("home page renders hero, categories and featured skills", async ({ page }) => {
+test("home page is the catalog", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Teach Claude");
-  await expect(page.getByText("Skills for absolutely everything")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills.");
+  await expect(page.getByTestId("marketplace-search")).toBeVisible();
   await expect(page.getByTestId("skill-card").first()).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("/skills redirects to the catalog and keeps filters", async ({ page }) => {
+  await page.goto("/skills?category=seo");
+  await expect(page).toHaveURL(/\/\?category=seo$/);
+  await expect(page.getByTestId("result-count")).toContainText("10 skills");
 });
 
 test("marketplace search, filters, sort and URL sync", async ({ page }) => {
   const total = (await (await page.request.get("/api/skills")).json()).count as number;
   expect(total).toBeGreaterThanOrEqual(180);
-  await page.goto("/skills");
+  await page.goto("/");
   const readCount = async () => Number((await page.getByTestId("result-count").innerText()).match(/\d+/)![0]);
   // The listing may also include Workshop skills approved by other tests (cached page), never fewer than the API.
   await expect.poll(readCount).toBeGreaterThanOrEqual(total);
@@ -23,7 +29,7 @@ test("marketplace search, filters, sort and URL sync", async ({ page }) => {
   await expect.poll(readCount).toBeLessThan(listed);
   expect(await readCount()).toBeGreaterThan(3);
   await page.getByTestId("marketplace-search").fill("");
-  await page.getByRole("checkbox", { name: /SEO/ }).first().click();
+  await page.getByRole("button", { name: /^SEO\d/ }).click();
   await expect(page.getByTestId("result-count")).toContainText("10 skills");
   await expect(page).toHaveURL(/category=seo/);
   await page.getByTestId("sort").selectOption("az");
@@ -34,8 +40,8 @@ test("marketplace search, filters, sort and URL sync", async ({ page }) => {
 });
 
 test("empty search offers to build the skill in the Workshop", async ({ page }) => {
-  await page.goto("/skills?q=zzzqqq");
-  await expect(page.getByText("No skill found")).toBeVisible();
+  await page.goto("/?q=zzzqqq");
+  await expect(page.getByText("Nothing yet for")).toBeVisible();
   await expect(page.getByRole("link", { name: "Create this skill" })).toBeVisible();
 });
 
@@ -51,10 +57,10 @@ test("command palette opens with ⌘K and navigates", async ({ page }) => {
 });
 
 test("skill page shows preview, install guide and JSON-LD", async ({ page }) => {
-  await page.goto("/skills");
+  await page.goto("/");
   await page.getByTestId("skill-card").first().getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "SKILL.md preview" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Install in 30 seconds" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SKILL.md", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Install", exact: true })).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
   expect(JSON.parse(ld!)["@graph"][0]["@type"]).toBe("Product");
 });

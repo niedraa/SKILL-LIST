@@ -15,5 +15,5 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const s = await getSkill(slug);
   if (!s) return ogImage({ eyebrow: "SkillList", title: "Skill not found", subtitle: "" });
   const c = categoryBySlug[s.category];
-  return ogImage({ eyebrow: c.name, title: s.title, subtitle: s.tagline, colors: c.colors });
+  return ogImage({ eyebrow: `${c.name} · No. ${String(s.no).padStart(3, "0")}`, title: s.title, subtitle: s.tagline });
 }

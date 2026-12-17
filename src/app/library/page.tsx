@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { Download, FileText, Library, Star } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { getAllSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
-import { CategoryIcon } from "@/components/category-icon";
+import { catNo } from "@/lib/format";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { categoryBySlug } from "@/content/categories";
 import { formatDate } from "@/lib/utils";
@@ -45,39 +44,38 @@ async function LibraryContent() {
 
   if (!rows.length)
     return (
-      <div className="surface grid place-items-center px-6 py-24 text-center" data-testid="library-empty">
-        <Library className="size-10 text-muted" />
-        <h2 className="mt-5 text-xl font-semibold">Your library is empty</h2>
+      <div className="border border-border px-6 py-24 text-center" data-testid="library-empty">
+        <h2 className="text-3xl tracking-[-0.03em]">Your library is empty.</h2>
         <p className="mt-2 text-sm text-muted">Skills you buy appear here instantly.</p>
-        <ButtonLink href="/skills" className="mt-7">
-          Explore the marketplace
+        <ButtonLink href="/" className="mt-7">
+          Browse the catalog →
         </ButtonLink>
       </div>
     );
 
   return (
     <LibrarySearch count={rows.length}>
-      <ul className="grid gap-3" data-testid="library-list">
+      <ul className="divide-y divide-border border-y border-fg" data-testid="library-list">
         {rows.map(({ skill, at, kind }) => (
-          <li key={skill!.slug} data-title={skill!.title.toLowerCase()} className="library-row flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-5">
-            <CategoryIcon slug={skill!.category} boxed />
+          <li key={skill!.slug} data-title={skill!.title.toLowerCase()} className="library-row flex flex-wrap items-baseline gap-4 py-4">
+            <span className="w-14 font-mono text-[11px] text-muted">{catNo(skill!.no)}</span>
             <div className="min-w-0 flex-1">
-              <Link href={`/skills/${skill!.slug}`} className="font-medium hover:underline">
+              <Link href={`/skills/${skill!.slug}`} className="text-lg tracking-tight hover:underline hover:underline-offset-4">
                 {skill!.title}
               </Link>
-              <div className="text-xs text-muted">
+              <div className="meta mt-0.5">
                 {categoryBySlug[skill!.category].name} · {kind === "authored" ? "Your creation" : `Purchased ${formatDate(at)}`}
               </div>
             </div>
             <div className="flex gap-2">
               <Link href={`/skills/${skill!.slug}#reviews`} className={buttonClass("ghost", "sm")}>
-                <Star /> Review
+                Review
               </Link>
               <a href={`/api/v1/skills/${skill!.slug}/download?format=md`} className={buttonClass("secondary", "sm")} download>
-                <FileText /> SKILL.md
+                SKILL.md
               </a>
               <a href={`/api/v1/skills/${skill!.slug}/download`} className={buttonClass("primary", "sm")} download data-testid="library-download">
-                <Download /> .zip
+                Download .zip
               </a>
             </div>
           </li>

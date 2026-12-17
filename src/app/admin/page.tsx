@@ -58,17 +58,17 @@ async function Admin() {
   ];
   return (
     <div className="space-y-10">
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-10 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => (
-          <div key={k.k} className="surface p-5">
-            <div className="text-xs uppercase tracking-wider text-muted">{k.k}</div>
-            <div className="mt-2 text-2xl font-semibold tracking-tight">{k.v}</div>
+          <div key={k.k} className="bg-bg p-5">
+            <div className="meta">{k.k}</div>
+            <div className="mt-2 font-mono text-2xl tracking-tight">{k.v}</div>
           </div>
         ))}
       </div>
 
       <section>
-        <h2 className="text-xl font-semibold tracking-tight">Moderation queue</h2>
+        <h2 className="border-b border-fg pb-3 text-2xl font-medium tracking-[-0.03em]">Moderation queue</h2>
         <div className="mt-4 space-y-4" data-testid="moderation-queue">
           {pending.length === 0 && <p className="text-sm text-muted">Nothing to review. 🎉</p>}
           {pending.map(({ s, author, email }) => (
@@ -78,8 +78,8 @@ async function Admin() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="surface p-6">
-          <h2 className="font-semibold">Best sellers</h2>
+        <section className="border-t border-fg pt-5">
+          <h2 className="text-lg font-medium tracking-tight">Best sellers</h2>
           <ol className="mt-4 space-y-2 text-sm">
             {top.length === 0 && <li className="text-muted">No sales yet.</li>}
             {top.map((t, i) => (
@@ -92,8 +92,8 @@ async function Admin() {
             ))}
           </ol>
         </section>
-        <section className="surface p-6">
-          <h2 className="font-semibold">Recent orders</h2>
+        <section className="border-t border-fg pt-5">
+          <h2 className="text-lg font-medium tracking-tight">Recent orders</h2>
           <ul className="mt-4 space-y-2 text-sm">
             {recent.length === 0 && <li className="text-muted">No orders yet.</li>}
             {recent.map((o) => (

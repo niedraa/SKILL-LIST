@@ -1,18 +1,18 @@
-import { ButtonLink } from "@/components/ui/button";
+import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="container-page grid min-h-[60vh] place-items-center py-20 text-center">
-      <div>
-        <div className="text-gradient text-8xl font-semibold tracking-tighter">404</div>
-        <h1 className="mt-4 text-2xl font-semibold">This page wandered off</h1>
-        <p className="mt-2 text-muted">The skill or page you’re looking for doesn’t exist (yet).</p>
-        <div className="mt-8 flex justify-center gap-3">
-          <ButtonLink href="/skills">Browse skills</ButtonLink>
-          <ButtonLink href="/workshop/new" variant="secondary">
-            Build it yourself
-          </ButtonLink>
-        </div>
+    <div className="container-page py-24">
+      <div className="meta">Error 404</div>
+      <h1 className="mt-4 max-w-3xl text-[clamp(2.4rem,6vw,5rem)] font-medium leading-[0.95] tracking-[-0.045em]">This page wandered off.</h1>
+      <p className="mt-5 text-lg text-muted">The skill or page you’re looking for doesn’t exist — yet.</p>
+      <div className="mt-8 flex gap-6 text-sm">
+        <Link href="/" className="underline underline-offset-4">
+          Browse the catalog
+        </Link>
+        <Link href="/workshop/new" className="underline underline-offset-4">
+          Build it yourself
+        </Link>
       </div>
     </div>
   );

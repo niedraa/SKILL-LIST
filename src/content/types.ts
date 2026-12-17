@@ -73,7 +73,7 @@ export interface Category {
   name: string;
   short: string;
   description: string;
-  /** lucide-react icon name */
+  /** Legacy icon name (unused in the monochrome UI) */
   icon: string;
   /** Two hex colors used for gradients / 3D accents */
   colors: [string, string];

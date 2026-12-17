@@ -41,11 +41,11 @@ test("creator builds, submits; admin approves; skill goes live", async ({ browse
   await expect(item).toHaveCount(0);
 
   // Live on the marketplace
-  await admin.goto(`/skills?q=${encodeURIComponent(title)}`);
+  await admin.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(admin.getByTestId("skill-card").first()).toContainText(title, { timeout: 15_000 });
   await admin.getByTestId("skill-card").first().getByRole("link").first().click();
   await expect(admin.locator("h1:visible")).toHaveText(title);
-  await expect(admin.getByText("by Creator Jane")).toBeVisible();
+  await expect(admin.getByText("By Creator Jane", { exact: true })).toBeVisible();
 
   // Creator owns it and sees it in workshop
   await creator.goto("/workshop");

@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { KeyRound, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createToken, revokeToken, updateProfile } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
@@ -30,8 +29,8 @@ export function ProfileForm({ name, bio, email }: { name: string; bio: string; e
         <Button type="submit" loading={pending}>
           Save
         </Button>
-        {state.ok && <span className="text-sm text-success">Saved</span>}
-        {state.error && <span className="text-sm text-danger">{state.error}</span>}
+        {state.ok && <span className="text-sm">Saved</span>}
+        {state.error && <span className="text-sm">{state.error}</span>}
       </div>
     </form>
   );
@@ -61,28 +60,27 @@ export function TokenManager({ tokens, origin }: { tokens: Token[]; origin: stri
       >
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Token name, e.g. MacBook" maxLength={60} aria-label="Token name" />
         <Button type="submit" loading={pending} className="h-11 shrink-0">
-          <KeyRound /> Create
+          Create
         </Button>
       </form>
       {fresh && (
-        <div className="rounded-xl border border-success/30 bg-success/5 p-4" data-testid="new-token">
-          <div className="text-sm font-medium text-success">Copy your token now — it won’t be shown again.</div>
-          <div className="mt-2 flex items-center gap-2 rounded-lg bg-bg-sunken px-3 py-2">
+        <div className="border border-fg p-4" data-testid="new-token">
+          <div className="text-sm font-medium">Copy your token now — it won’t be shown again.</div>
+          <div className="mt-2 flex items-center gap-2 bg-bg-sunken px-3 py-2">
             <code className="flex-1 truncate font-mono text-xs">{fresh}</code>
             <CopyButton value={fresh} />
           </div>
           <div className="mt-3 text-xs text-muted">Usage:</div>
-          <div className="mt-1 flex items-center gap-2 rounded-lg bg-bg-sunken px-3 py-2">
+          <div className="mt-1 flex items-center gap-2 bg-bg-sunken px-3 py-2">
             <code className="flex-1 truncate font-mono text-[11px]">{`curl -H "Authorization: Bearer ${fresh}" ${origin}/api/v1/skills/<slug>/download -o skill.zip`}</code>
             <CopyButton value={`curl -H "Authorization: Bearer ${fresh}" ${origin}/api/v1/skills/<slug>/download -o skill.zip`} />
           </div>
         </div>
       )}
       {tokens.length > 0 && (
-        <ul className="divide-y divide-border rounded-xl border border-border">
+        <ul className="divide-y divide-border border-y border-border">
           {tokens.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-              <KeyRound className="size-4 text-muted" />
+            <li key={t.id} className="flex items-center gap-3 py-3 text-sm">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{t.name}</div>
                 <div className="font-mono text-xs text-muted">
@@ -91,10 +89,10 @@ export function TokenManager({ tokens, origin }: { tokens: Token[]; origin: stri
               </div>
               <button
                 onClick={() => start(async () => void (await revokeToken(t.id), toast("Token revoked")))}
-                className="grid size-8 place-items-center rounded-full text-muted hover:bg-danger/10 hover:text-danger"
+                className="meta hover:text-fg"
                 aria-label={`Revoke ${t.name}`}
               >
-                <Trash2 className="size-4" />
+                Revoke
               </button>
             </li>
           ))}

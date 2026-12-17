@@ -2,14 +2,15 @@ import { expect, test } from "@playwright/test";
 import { signUp, signIn, uid } from "./helpers";
 
 test("guest cart → sign up → checkout → library → download → review → API token", async ({ page, request }) => {
-  await page.goto("/skills?category=seo");
+  await page.goto("/?category=seo");
   const firstCard = page.getByTestId("skill-card").first();
   const title = (await firstCard.getByRole("heading").innerText()).trim();
   await firstCard.getByRole("button", { name: /Add .* to cart/ }).click();
   await expect(page.getByTestId("cart-count")).toHaveText("1");
 
-  // Wishlist
-  await page.getByTestId("skill-card").nth(1).getByRole("button", { name: "Save to wishlist" }).click();
+  // Wishlist (from a skill page)
+  await page.getByTestId("skill-card").nth(1).getByRole("link").first().click();
+  await page.getByRole("button", { name: "Save to wishlist" }).click();
   await page.goto("/wishlist");
   await expect(page.getByTestId("skill-card")).toHaveCount(1);
 

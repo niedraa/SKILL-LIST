@@ -13,7 +13,7 @@ export async function GET() {
     `${site.name} sells Claude Agent Skills (SKILL.md packages with scripts and templates). Every skill costs ${PRICE_LABEL}, one-time. Skills work in Claude Code, Claude.ai/Desktop and the Claude API. Creators can build and sell skills in the Workshop.`,
     "",
     "## Key pages",
-    `- [Marketplace](${site.url}/skills): search and filter all skills`,
+    `- [Catalog](${site.url}/): search and filter all skills`,
     `- [Install guide](${site.url}/docs): how to install skills everywhere Claude runs`,
     `- [Workshop](${site.url}/workshop): build and sell your own skills`,
     `- [FAQ](${site.url}/faq)`,

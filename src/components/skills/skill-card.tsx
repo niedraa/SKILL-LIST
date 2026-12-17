@@ -1,110 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import { Star, FileCode2, BadgeCheck, Users } from "lucide-react";
 import { categoryBySlug } from "@/content/categories";
-import { CategoryIcon } from "@/components/category-icon";
 import type { SkillSummary } from "@/lib/skill-types";
 import type { SkillStats } from "@/lib/search";
 import { PRICE_LABEL } from "@/lib/config";
 import { cn, levelLabel } from "@/lib/utils";
-import { AddToCartIcon, WishlistButton } from "./cart-buttons";
+import { catNo } from "@/lib/format";
+import { AddToCartIcon } from "./cart-buttons";
 
+/**
+ * Typographic index card. Hairline frame comes from the parent grid (gap-px on a border-coloured
+ * background); on hover the whole card inverts.
+ */
 export function SkillCard({ skill, stats, owned, layout = "grid", priority }: { skill: SkillSummary; stats?: SkillStats; owned?: boolean; layout?: "grid" | "list"; priority?: boolean }) {
   const cat = categoryBySlug[skill.category];
   const isNew = Date.parse(skill.publishedAt) > Date.parse("2026-11-15");
-  return (
-    <article
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
-      className={cn(
-        "group relative flex overflow-hidden rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-soft",
-        layout === "grid" ? "flex-col" : "flex-row items-center gap-5",
-      )}
-      data-testid="skill-card"
-    >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: `radial-gradient(400px circle at var(--mx) var(--my), ${cat.colors[0]}14, transparent 50%)` }}
-        aria-hidden
-      />
-      <div className={cn("flex items-start justify-between gap-3", layout === "list" && "shrink-0")}>
-        <CategoryIcon slug={skill.category} boxed />
-        {layout === "grid" && (
-          <div className="flex items-center gap-1">
-            {isNew && <span className="rounded-full bg-accent-2/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-2">New</span>}
-            <WishlistButton slug={skill.slug} />
-          </div>
-        )}
-      </div>
-      <div className={cn("min-w-0", layout === "grid" ? "mt-4 flex-1" : "flex-1")}>
-        <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-          <span>{cat.name}</span>
-          <span aria-hidden>·</span>
-          <span>{levelLabel[skill.level]}</span>
-        </div>
-        <h3 className="mt-1.5 text-[15px] font-semibold leading-snug tracking-tight">
-          <Link href={`/skills/${skill.slug}`} prefetch={priority ? true : undefined} className="after:absolute after:inset-0 focus-visible:outline-none">
+  const rating = stats && stats.reviews > 0 ? `★ ${stats.rating.toFixed(1)} (${stats.reviews})` : null;
+
+  if (layout === "list")
+    return (
+      <article className="group relative grid grid-cols-[4rem_1fr_auto] items-baseline gap-4 bg-bg px-4 py-4 transition-colors hover:bg-fg hover:text-bg md:grid-cols-[4.5rem_2fr_1fr_1fr_auto]" data-testid="skill-card">
+        <span className="font-mono text-[11px] text-muted group-hover:text-bg/60">{catNo(skill.no)}</span>
+        <h3 className="min-w-0 truncate text-[15px] font-medium tracking-tight">
+          <Link href={`/skills/${skill.slug}`} prefetch={priority ? true : undefined} className="after:absolute after:inset-0">
             {skill.title}
           </Link>
         </h3>
-        <p className={cn("mt-1.5 text-sm leading-relaxed text-muted", layout === "grid" ? "line-clamp-2" : "line-clamp-1")}>{skill.tagline}</p>
-        {layout === "grid" && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {skill.tools.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-md border border-border bg-bg-sunken/60 px-1.5 py-0.5 text-[11px] text-fg-soft">
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
+        <span className="meta hidden group-hover:text-bg/60 md:block">{cat.name}</span>
+        <span className="meta hidden truncate group-hover:text-bg/60 md:block">{skill.tools.slice(0, 2).join(" · ")}</span>
+        <span className="flex items-baseline gap-4">
+          {owned ? <span className="meta group-hover:text-bg">Owned</span> : <><span className="font-mono text-xs">{PRICE_LABEL}</span><AddToCartIcon slug={skill.slug} title={skill.title} /></>}
+        </span>
+      </article>
+    );
+
+  return (
+    <article className="group relative flex min-h-[17rem] flex-col bg-bg p-5 transition-colors duration-150 hover:bg-fg hover:text-bg" data-testid="skill-card">
+      <div className="flex items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.06em] text-muted group-hover:text-bg/60">
+        <span>{catNo(skill.no)}</span>
+        <span className="truncate">
+          {isNew && <span className="mr-2 text-fg group-hover:text-bg">New</span>}
+          {cat.name}
+        </span>
       </div>
-      <div className={cn("flex items-center gap-3", layout === "grid" ? "mt-5 border-t border-border pt-4" : "shrink-0")}>
-        <div className="flex min-w-0 flex-1 items-center gap-3 text-xs text-muted">
-          {stats && stats.reviews > 0 ? (
-            <span className="flex items-center gap-1 text-fg-soft">
-              <Star className="size-3.5 fill-amber-400 text-amber-400" /> {stats.rating.toFixed(1)}
-              <span className="text-muted">({stats.reviews})</span>
-            </span>
-          ) : null}
-          <span className="flex items-center gap-1" title={`${skill.fileCount} file(s) in the package`}>
-            <FileCode2 className="size-3.5" /> {skill.fileCount}
-          </span>
-          {stats && stats.sales > 0 && (
-            <span className="flex items-center gap-1">
-              <Users className="size-3.5" /> {stats.sales}
-            </span>
-          )}
-          {skill.source === "community" && (
-            <span className="flex items-center gap-1 truncate" title={`By ${skill.author}`}>
-              <BadgeCheck className="size-3.5 text-accent-2" /> <span className="truncate">{skill.author}</span>
-            </span>
-          )}
+      <h3 className="mt-8 text-[22px] font-medium leading-[1.08] tracking-[-0.025em]">
+        <Link href={`/skills/${skill.slug}`} prefetch={priority ? true : undefined} className="after:absolute after:inset-0 focus-visible:outline-none">
+          {skill.title}
+        </Link>
+      </h3>
+      <p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-muted group-hover:text-bg/70">{skill.tagline}</p>
+      <div className="mt-auto pt-6">
+        <div className="truncate font-mono text-[11px] text-muted group-hover:text-bg/60">
+          {levelLabel[skill.level]} · {skill.tools.slice(0, 3).join(" · ")}
+          {skill.source === "community" && ` · by ${skill.author}`}
         </div>
-        {owned ? (
-          <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">Owned</span>
-        ) : (
-          <>
-            <span className="text-sm font-semibold tabular-nums">{PRICE_LABEL}</span>
-            <AddToCartIcon slug={skill.slug} title={skill.title} />
-          </>
-        )}
+        <div className={cn("mt-3 flex items-baseline justify-between border-t border-border pt-3 group-hover:border-bg/20")}>
+          <span className="font-mono text-xs">
+            {owned ? "Owned" : PRICE_LABEL}
+            {rating && <span className="ml-3 text-muted group-hover:text-bg/60">{rating}</span>}
+          </span>
+          {!owned && <AddToCartIcon slug={skill.slug} title={skill.title} />}
+        </div>
       </div>
     </article>
   );
 }
 
+export function SkillGrid({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4", className)}>{children}</div>;
+}
+
 export function SkillCardSkeleton() {
-  return (
-    <div className="rounded-2xl border border-border p-5">
-      <div className="skeleton size-10" />
-      <div className="skeleton mt-4 h-3 w-24" />
-      <div className="skeleton mt-3 h-4 w-3/4" />
-      <div className="skeleton mt-2 h-3 w-full" />
-      <div className="skeleton mt-6 h-8 w-full" />
-    </div>
-  );
+  return <div className="skeleton min-h-[17rem]" />;
 }

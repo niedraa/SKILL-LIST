@@ -12,7 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <Toaster
         theme={dark ? "dark" : "light"}
         position="bottom-right"
-        toastOptions={{ classNames: { toast: "!rounded-2xl !border-border-strong !bg-bg-elev !text-fg !shadow-2xl", description: "!text-muted" } }}
+        toastOptions={{ classNames: { toast: "!rounded-none !border !border-fg !bg-bg !text-fg !shadow-none !font-sans", description: "!text-muted", actionButton: "!rounded-none !bg-fg !text-bg" } }}
       />
     </CommandPaletteProvider>
   );

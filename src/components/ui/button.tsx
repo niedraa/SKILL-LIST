@@ -3,22 +3,21 @@ import Link, { type LinkProps } from "next/link";
 import { cn } from "@/lib/utils";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-all duration-200 select-none disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium tracking-[-0.01em] transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants = {
-  primary: "bg-fg text-bg hover:opacity-90 shadow-[0_8px_24px_-12px_var(--accent-1)]",
-  secondary: "bg-bg-elev text-fg border border-border-strong hover:border-fg/30 hover:bg-bg-sunken",
-  ghost: "text-fg-soft hover:text-fg hover:bg-fg/5",
-  outline: "border border-border-strong text-fg hover:bg-fg/5",
-  gradient:
-    "text-white bg-[linear-gradient(110deg,var(--accent-1),var(--accent-3)_50%,var(--accent-2))] bg-[length:200%_100%] hover:bg-[position:100%_0] shadow-[0_10px_30px_-10px_var(--accent-1)]",
-  danger: "bg-danger text-white hover:opacity-90",
+  primary: "bg-fg text-bg border border-fg hover:bg-bg hover:text-fg",
+  secondary: "bg-bg text-fg border border-fg hover:bg-fg hover:text-bg",
+  ghost: "text-muted hover:text-fg",
+  outline: "border border-border text-fg hover:border-fg",
+  gradient: "bg-fg text-bg border border-fg hover:bg-bg hover:text-fg",
+  danger: "border border-fg text-fg hover:bg-fg hover:text-bg",
 } as const;
 
 const sizes = {
   sm: "h-8 px-3 text-xs",
   md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-[15px]",
+  lg: "h-12 px-6 text-sm",
   icon: "size-9",
 } as const;
 
@@ -37,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
 ) {
   return (
     <button ref={ref} className={buttonClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
-      {loading && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />}
+      {loading && <span className="size-3 animate-spin rounded-full border border-current border-r-transparent" aria-hidden />}
       {children}
     </button>
   );

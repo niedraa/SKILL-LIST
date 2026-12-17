@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Heart } from "lucide-react";
 import { useWishlist } from "@/lib/local-store";
 import { loadIndex } from "@/components/layout/command-palette";
 import type { SkillSummary } from "@/lib/skill-types";
-import { SkillCard } from "@/components/skills/skill-card";
+import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { AddAllButton } from "@/components/skills/add-all-button";
 import { ButtonLink } from "@/components/ui/button";
 import { useOwned } from "@/lib/client-data";
@@ -21,11 +20,10 @@ export function WishlistView() {
   const items = w.items.map((s) => index.find((x) => x.slug === s)).filter((s): s is SkillSummary => !!s);
   if (!items.length)
     return (
-      <div className="surface grid place-items-center px-6 py-24 text-center">
-        <Heart className="size-10 text-muted" />
-        <h2 className="mt-5 text-xl font-semibold">Nothing saved yet</h2>
-        <p className="mt-2 text-sm text-muted">Tap the heart on any skill to keep it here.</p>
-        <ButtonLink href="/skills" className="mt-7">
+      <div className="border border-border px-6 py-24 text-center">
+        <h2 className="text-3xl tracking-[-0.03em]">Nothing saved yet.</h2>
+        <p className="mt-2 text-sm text-muted">Press “Save” on any skill page to keep it here.</p>
+        <ButtonLink href="/" className="mt-7">
           Browse skills
         </ButtonLink>
       </div>
@@ -38,11 +36,11 @@ export function WishlistView() {
           <AddAllButton slugs={buyable.map((s) => s.slug)} label={`Add ${buyable.length} to cart`} />
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <SkillGrid>
         {items.map((s) => (
           <SkillCard key={s.slug} skill={s} owned={owned.has(s.slug)} />
         ))}
-      </div>
+      </SkillGrid>
     </>
   );
 }

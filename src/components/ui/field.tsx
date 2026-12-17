@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes, type
 import { cn } from "@/lib/utils";
 
 const control =
-  "w-full rounded-xl border border-border-strong bg-bg-elev px-3.5 text-sm text-fg placeholder:text-muted/70 outline-none transition focus:border-accent-1 focus:ring-4 focus:ring-accent-1/15 disabled:opacity-60";
+  "w-full border border-border bg-bg px-3 text-sm text-fg placeholder:text-muted outline-none transition-colors focus:border-fg disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(control, "h-11", className)} {...p} />;
@@ -18,9 +18,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 
 export function Label({ htmlFor, children, hint }: { htmlFor?: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-fg">
+    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
       <span>{children}</span>
-      {hint && <span className="text-xs font-normal text-muted">{hint}</span>}
+      {hint && <span className="normal-case tracking-normal">{hint}</span>}
     </label>
   );
 }

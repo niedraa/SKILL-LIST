@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Star } from "lucide-react";
 import { submitReview, type ReviewState } from "@/app/actions/reviews";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
@@ -12,7 +11,7 @@ export function ReviewForm({ slug, initial }: { slug: string; initial?: { rating
   const [rating, setRating] = useState(initial?.rating ?? 5);
   const [hover, setHover] = useState(0);
   return (
-    <form action={action} className="surface space-y-3 p-5" data-testid="review-form">
+    <form action={action} className="space-y-3 border border-fg p-5" data-testid="review-form">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">{initial ? "Update your review" : "Write a review"}</h3>
         <div className="flex" onMouseLeave={() => setHover(0)} role="radiogroup" aria-label="Rating">
@@ -27,7 +26,7 @@ export function ReviewForm({ slug, initial }: { slug: string; initial?: { rating
               onClick={() => setRating(i)}
               className="p-0.5"
             >
-              <Star className={cn("size-5 transition", i <= (hover || rating) ? "fill-amber-400 text-amber-400" : "text-border-strong")} />
+              <span className={cn("font-mono text-lg", i <= (hover || rating) ? "text-fg" : "text-border")}>★</span>
             </button>
           ))}
         </div>
@@ -37,7 +36,7 @@ export function ReviewForm({ slug, initial }: { slug: string; initial?: { rating
       <Input name="title" placeholder="Title (optional)" defaultValue={initial?.title} maxLength={100} />
       <Textarea name="body" required minLength={10} maxLength={2000} rows={3} placeholder="What did this skill help you achieve?" defaultValue={initial?.body} />
       <div className="flex items-center justify-between gap-3">
-        <p className={cn("text-xs", state.error ? "text-danger" : "text-success")} role="status">
+        <p className="text-xs" role="status">
           {state.error ?? (state.ok ? "Thanks! Your review is live." : "")}
         </p>
         <Button type="submit" size="sm" loading={pending}>

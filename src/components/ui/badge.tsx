@@ -1,18 +1,15 @@
 import { cn } from "@/lib/utils";
 
 const tones = {
-  neutral: "bg-fg/5 text-fg-soft border-border",
-  accent: "bg-accent-1/10 text-accent-1 border-accent-1/20",
-  success: "bg-success/10 text-success border-success/20",
-  warning: "bg-warning/10 text-warning border-warning/25",
-  danger: "bg-danger/10 text-danger border-danger/20",
-  cyan: "bg-accent-2/10 text-accent-2 border-accent-2/20",
+  neutral: "border-border text-muted",
+  accent: "border-fg text-fg",
+  success: "border-fg bg-fg text-bg",
+  warning: "border-fg text-fg",
+  danger: "border-fg text-fg line-through decoration-1",
+  cyan: "border-fg text-fg",
 } as const;
 
+/** Mono, square label. Monochrome: state is told by fill/outline, never colour. */
 export function Badge({ tone = "neutral", className, children }: { tone?: keyof typeof tones; className?: string; children: React.ReactNode }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide", tones[tone], className)}>
-      {children}
-    </span>
-  );
+  return <span className={cn("inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em]", tones[tone], className)}>{children}</span>;
 }
