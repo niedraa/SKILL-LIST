@@ -45,7 +45,7 @@ export default function WorkshopPage() {
       </Suspense>
 
       <section className="mt-20">
-        <h2 className="border-b border-fg pb-3 text-2xl font-medium tracking-[-0.03em]">From idea to income</h2>
+        <h2 className="border-b border-fg pb-3 text-lg font-medium tracking-[-0.02em]">From idea to income</h2>
         <ol className="grid gap-px border-b border-border bg-border md:grid-cols-4">
           {[
             { t: "Write", d: "Start from a proven template or import your SKILL.md. Attach scripts, templates and references." },

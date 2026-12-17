@@ -1,13 +1,23 @@
+import { officialSkills } from "@/content/skills";
+import { SkillCover } from "@/components/skill-cover";
+
+const plates = [0, 23, 47, 61, 95, 112, 131, 168].map((i) => officialSkills[i % officialSkills.length]);
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="container-page grid min-h-[calc(100dvh-3.5rem)] gap-12 py-16 lg:grid-cols-2">
-      <div className="hidden flex-col justify-between border-r border-border pr-12 lg:flex">
-        <p className="max-w-md text-[clamp(2rem,3.4vw,3.25rem)] font-medium leading-[1] tracking-[-0.045em]">
+    <div className="container-page grid min-h-[calc(100dvh-3rem)] gap-12 py-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
+      <div className="hidden flex-col lg:flex">
+        <div className="grid grid-cols-4 gap-px border border-border bg-border">
+          {plates.map((s) => (
+            <SkillCover key={s.slug} slug={s.slug} category={s.category} />
+          ))}
+        </div>
+        <p className="mt-6 max-w-lg text-[clamp(1.4rem,2vw,1.9rem)] font-medium leading-[1.1] tracking-[-0.035em]">
           A skill is the difference between asking Claude and briefing a specialist.
         </p>
-        <p className="meta">SkillList — Claude Skills, written by specialists</p>
+        <p className="meta mt-3">SkillList — Catalogue Vol. 01</p>
       </div>
-      <div className="w-full max-w-sm lg:mx-auto lg:pt-8">{children}</div>
+      <div className="w-full max-w-sm lg:pt-2">{children}</div>
     </div>
   );
 }

@@ -52,14 +52,14 @@ export default async function CategoryPage({ params }: PageProps<"/categories/[s
         title={c.name}
         description={c.description}
       />
-      <nav className="no-scrollbar -mx-5 flex gap-5 overflow-x-auto border-b border-border px-5 py-3 text-[13px] md:mx-0 md:px-0" aria-label="Other categories">
+      <nav className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto border-b border-border px-4 py-2.5 text-[12.5px] md:mx-0 md:px-0" aria-label="Other categories">
         {categories.map((o) => (
           <Link key={o.slug} href={`/categories/${o.slug}`} className={cn("shrink-0", o.slug === c.slug ? "text-fg underline underline-offset-[6px]" : "text-muted hover:text-fg")}>
             {o.name}
           </Link>
         ))}
       </nav>
-      <div className="mt-8">
+      <div className="mt-6">
         <Suspense fallback={<StaticGrid skills={skills} />}>
           <Marketplace skills={skills} tools={tools} lockedCategory={c.slug} />
         </Suspense>

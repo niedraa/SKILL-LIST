@@ -37,7 +37,7 @@ export async function Reviews({ slug }: { slug: string }) {
       <div>
         {rows.length ? (
           <>
-            <div className="font-mono text-5xl tracking-tight">{avg.toFixed(1)}</div>
+            <div className="font-display text-4xl">{avg.toFixed(1)}</div>
             <Stars value={avg} />
             <div className="mt-1 text-sm text-muted">{rows.length} verified review{rows.length > 1 ? "s" : ""}</div>
             <div className="mt-5 space-y-1.5">

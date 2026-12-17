@@ -14,7 +14,7 @@ export function InstallTabs({ slug }: { slug: string }) {
   const t = tabs.find((x) => x.id === tab)!;
   return (
     <div>
-      <div role="tablist" className="flex gap-5 border-b border-border text-[13px]">
+      <div role="tablist" className="flex gap-5 border-b border-border text-[12.5px]">
         {tabs.map((x) => (
           <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)} className={cn("-mb-px border-b pb-2.5", tab === x.id ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg")}>
             {x.label}
@@ -22,7 +22,7 @@ export function InstallTabs({ slug }: { slug: string }) {
         ))}
       </div>
       <div role="tabpanel" className="pt-4">
-        <ol className="space-y-2 text-[15px]">
+        <ol className="space-y-1.5 text-[13.5px]">
           {t.steps.map((s, i) => (
             <li key={i} className="grid grid-cols-[2.5rem_1fr]">
               <span className="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>

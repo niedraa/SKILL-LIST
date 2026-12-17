@@ -3,9 +3,11 @@ import Link from "next/link";
 import { categories } from "@/content/categories";
 import { categoryCounts, getAllSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
+import { SkillCover } from "@/components/skill-cover";
+import { categoryCode } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "Index — all categories",
+  title: "Index — all crafts",
   description: "Browse Claude Skills by craft: SEO, AEO & GEO, marketing, social media, Blender, Figma, books, code, data, AI agents, video and more.",
   alternates: { canonical: "/categories" },
 };
@@ -15,25 +17,30 @@ export default async function CategoriesPage() {
   const counts = categoryCounts(skills);
   return (
     <div className="container-page">
-      <PageHeader eyebrow="Index" title={`${categories.length} crafts.`} description="Every category is written by specialists and tested on real tasks." />
-      <ol>
+      <PageHeader eyebrow="Index" title={<>18 crafts, one catalogue. <span className="text-muted">Pick a discipline.</span></>} description="Each craft has its own plate family — rings for search, wireframes for 3D, rules of text for writing. Every skill is written by a specialist and tested on real tasks." />
+      <div className="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c, i) => {
-          const top = skills.filter((s) => s.category === c.slug).slice(0, 3);
+          const list = skills.filter((s) => s.category === c.slug);
+          const lead = list.find((s) => s.featured) ?? list[0];
           return (
-            <li key={c.slug} className="border-b border-border">
-              <Link href={`/categories/${c.slug}`} className="group grid items-baseline gap-2 py-6 transition-colors hover:bg-fg hover:text-bg md:grid-cols-[4rem_1.2fr_2fr_5rem] md:gap-6 md:px-3">
-                <span className="font-mono text-xs text-muted group-hover:text-bg/60">{String(i + 1).padStart(2, "0")}</span>
-                <span className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">{c.name}</span>
-                <span className="text-sm text-muted group-hover:text-bg/70">
-                  {c.description}
-                  <span className="mt-2 block font-mono text-[11px]">{top.map((s) => s.title).join(" · ")}</span>
-                </span>
-                <span className="font-mono text-xs md:text-right">{counts[c.slug]} skills →</span>
-              </Link>
-            </li>
+            <Link key={c.slug} href={`/categories/${c.slug}`} className="group flex flex-col bg-bg-elev">
+              <div className="relative overflow-hidden border-b border-border">
+                {lead && <SkillCover slug={lead.slug} category={c.slug} label={`${c.name} plate`} className="transition-transform duration-500 group-hover:scale-[1.03]" />}
+                <span className="absolute left-2 top-2 bg-bg-elev px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em]">{categoryCode[c.slug]}</span>
+              </div>
+              <div className="flex flex-1 flex-col p-4">
+                <div className="meta flex justify-between">
+                  <span>§ {String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-fg">{counts[c.slug]} skills</span>
+                </div>
+                <h2 className="mt-2 text-lg font-medium tracking-[-0.02em] group-hover:underline group-hover:underline-offset-4">{c.name}</h2>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{c.description}</p>
+                <p className="mt-auto truncate pt-3 font-mono text-[10px] text-muted">{list.slice(0, 3).map((s) => s.title).join(" · ")}</p>
+              </div>
+            </Link>
           );
         })}
-      </ol>
+      </div>
     </div>
   );
 }

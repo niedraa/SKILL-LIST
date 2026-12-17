@@ -7,6 +7,7 @@ import { getDb, schema } from "@/lib/db";
 import { syncStripeSession } from "@/lib/payments";
 import { getAllSkills } from "@/lib/catalog";
 import { catNo } from "@/lib/format";
+import { SkillCover } from "@/components/skill-cover";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { formatPrice } from "@/lib/config";
 import { ClearCart } from "./clear-cart";
@@ -41,14 +42,15 @@ async function Success({ searchParams }: { searchParams: PageProps<"/checkout/su
     <div className="border-t border-fg pt-10" data-testid="checkout-success">
       <ClearCart slugs={order.items} />
       <div className="meta">{paid ? "Order complete" : "Processing"}</div>
-      <h1 className="mt-4 text-[clamp(2.2rem,5vw,3.75rem)] font-medium leading-none tracking-[-0.045em]">{paid ? "Your skills are ready" : "Payment processing…"}</h1>
+      <h1 className="mt-4 text-[clamp(1.7rem,3vw,2.5rem)] font-medium leading-none tracking-[-0.045em]">{paid ? "Your skills are ready" : "Payment processing…"}</h1>
       <p className="mt-3 text-muted">
         {paid ? `Order ${order.id} · ${formatPrice(order.totalCents)} · a receipt is on its way to ${user.email}.` : "This usually takes a few seconds. Refresh this page or check your library shortly."}
       </p>
       <ul className="mt-10 divide-y divide-border border-y border-border">
         {items.map((s) => (
           <li key={s.slug} className="flex items-baseline gap-4 py-3">
-            <span className="w-14 font-mono text-[11px] text-muted">{catNo(s.no)}</span>
+            <span className="w-16 shrink-0 self-center border border-border"><SkillCover slug={s.slug} category={s.category} /></span>
+              <span className="w-12 shrink-0 font-mono text-[10.5px] text-muted">{catNo(s.no)}</span>
             <span className="flex-1 text-[15px]">{s.title}</span>
             {paid && (
               <a href={`/api/v1/skills/${s.slug}/download`} className={buttonClass("secondary", "sm")} download>

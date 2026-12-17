@@ -10,6 +10,7 @@ import { useOwned } from "@/lib/client-data";
 import { startCheckout } from "@/app/actions/checkout";
 import type { SkillSummary } from "@/lib/skill-types";
 import { catNo } from "@/lib/format";
+import { SkillCover } from "@/components/skill-cover";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { formatPrice, PRICE_CENTS, PRICE_LABEL } from "@/lib/config";
@@ -62,7 +63,7 @@ export function CartView() {
   if (!items.length)
     return (
       <div className="border border-border px-6 py-24 text-center" data-testid="empty-cart">
-        <h2 className="text-3xl tracking-[-0.03em]">Your cart is empty.</h2>
+        <h2 className="text-xl tracking-[-0.025em]">Your cart is empty.</h2>
         <p className="mt-2 max-w-sm text-sm text-muted">Every skill is {PRICE_LABEL}. Find the specialist you need in the marketplace.</p>
         <ButtonLink href="/" className="mt-7">
           Browse the catalog →
@@ -75,10 +76,11 @@ export function CartView() {
       <div>
         <ul className="divide-y divide-border border-y border-fg" data-testid="cart-items">
           {items.map((s) => (
-            <li key={s.slug} className="flex items-baseline gap-4 py-4">
-              <span className="w-14 shrink-0 font-mono text-[11px] text-muted">{catNo(s.no)}</span>
+            <li key={s.slug} className="flex items-baseline gap-4 py-3">
+              <span className="w-16 shrink-0 self-center border border-border"><SkillCover slug={s.slug} category={s.category} /></span>
+              <span className="w-12 shrink-0 font-mono text-[10.5px] text-muted">{catNo(s.no)}</span>
               <div className="min-w-0 flex-1">
-                <Link href={`/skills/${s.slug}`} className="text-lg tracking-tight hover:underline hover:underline-offset-4">
+                <Link href={`/skills/${s.slug}`} className="text-[15px] font-medium tracking-tight hover:underline hover:underline-offset-4">
                   {s.title}
                 </Link>
                 <div className="meta">{categoryBySlug[s.category].name}</div>
@@ -95,7 +97,7 @@ export function CartView() {
         </button>
         {suggestions.length > 0 && (
           <div className="mt-14">
-            <h2 className="border-b border-fg pb-3 text-2xl font-medium tracking-[-0.03em]">Complete your kit</h2>
+            <h2 className="border-b border-fg pb-3 text-lg font-medium tracking-[-0.02em]">Complete your kit</h2>
             <SkillGrid className="mt-6 lg:grid-cols-3 2xl:grid-cols-3">
               {suggestions.map((s) => (
                 <SkillCard key={s.slug} skill={s} />

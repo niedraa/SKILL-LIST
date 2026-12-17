@@ -8,43 +8,44 @@
  * Two inks only: paper and ink. Hierarchy comes from type, rules and space — never colour.
  */
 :root {
-  --bg: #ffffff;
-  --bg-elev: #ffffff;
-  --bg-sunken: #f4f4f4;
-  --fg: #000000;
-  --fg-soft: #1f1f1f;
-  --muted: #6e6e6e;
-  --border: #e4e4e4;
-  --border-strong: #000000;
-  --card: #ffffff;
-  --ring: #000000;
-  --accent-1: #000000;
-  --accent-2: #000000;
-  --accent-3: #000000;
-  --success: #000000;
-  --danger: #000000;
-  --warning: #000000;
+  /* Paper & ink — the whole system is two tones plus their mixes. */
+  --bg: #f4f3ee;
+  --bg-elev: #fbfaf6;
+  --bg-sunken: #ebeae3;
+  --fg: #0c0c0b;
+  --fg-soft: #262624;
+  --muted: #74736c;
+  --border: #d9d7ce;
+  --border-strong: #0c0c0b;
+  --card: #fbfaf6;
+  --ring: #0c0c0b;
+  --accent-1: #0c0c0b;
+  --accent-2: #0c0c0b;
+  --accent-3: #0c0c0b;
+  --success: #0c0c0b;
+  --danger: #0c0c0b;
+  --warning: #0c0c0b;
   --shadow: none;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #000000;
-  --bg-elev: #0a0a0a;
-  --bg-sunken: #0e0e0e;
-  --fg: #ffffff;
-  --fg-soft: #e6e6e6;
-  --muted: #8a8a8a;
-  --border: #222222;
-  --border-strong: #ffffff;
-  --card: #000000;
-  --ring: #ffffff;
-  --accent-1: #ffffff;
-  --accent-2: #ffffff;
-  --accent-3: #ffffff;
-  --success: #ffffff;
-  --danger: #ffffff;
-  --warning: #ffffff;
+  --bg: #0c0c0b;
+  --bg-elev: #131311;
+  --bg-sunken: #0f0f0e;
+  --fg: #eeede6;
+  --fg-soft: #d6d5cd;
+  --muted: #86857d;
+  --border: #2a2a27;
+  --border-strong: #eeede6;
+  --card: #131311;
+  --ring: #eeede6;
+  --accent-1: #eeede6;
+  --accent-2: #eeede6;
+  --accent-3: #eeede6;
+  --success: #eeede6;
+  --danger: #eeede6;
+  --warning: #eeede6;
   --shadow: none;
   color-scheme: dark;
 }
@@ -68,6 +69,7 @@
   --color-warning: var(--warning);
   --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-display-face), var(--font-sans-face), sans-serif;
   --shadow-soft: var(--shadow);
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -111,6 +113,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "ss01", "cv05", "cv11", "tnum";
+    font-size: 14px;
   }
   ::selection {
     background: var(--fg);
@@ -134,12 +137,12 @@
   .container-page {
     margin-inline: auto;
     width: 100%;
-    max-width: 90rem;
-    padding-inline: 1.25rem;
+    max-width: 96rem;
+    padding-inline: 1rem;
   }
   @media (min-width: 768px) {
     .container-page {
-      padding-inline: 2.5rem;
+      padding-inline: 1.75rem;
     }
   }
   /* Bordered panel — hairline, square, flat. */
@@ -152,10 +155,55 @@
   }
   .meta {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.04em;
+    font-size: 10.5px;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+  /* Extended display face — wordmark, catalogue numbers, section numerals. */
+  .font-display {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  /* Dotted leader between a label and its value: <span class="leader" /> */
+  .leader {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 1px dotted var(--muted);
+    transform: translateY(-0.28em);
+    opacity: 0.7;
+  }
+  /* Printer's crop marks on the four corners of a figure. */
+  .crop {
+    position: relative;
+  }
+  .crop::before,
+  .crop::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--fg), var(--fg)) left top / 9px 1px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) left top / 1px 9px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) right top / 9px 1px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) right top / 1px 9px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) left bottom / 9px 1px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) left bottom / 1px 9px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) right bottom / 9px 1px no-repeat,
+      linear-gradient(var(--fg), var(--fg)) right bottom / 1px 9px no-repeat;
+    opacity: 0.45;
+  }
+  .crop::after {
+    display: none;
+  }
+  /* Subtle paper grain on large surfaces */
+  .grain {
+    background-image: radial-gradient(color-mix(in oklab, var(--fg) 7%, transparent) 0.6px, transparent 0.6px);
+    background-size: 4px 4px;
   }
   .skeleton {
     background: linear-gradient(90deg, var(--bg-sunken) 25%, var(--border) 50%, var(--bg-sunken) 75%);

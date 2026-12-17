@@ -15,11 +15,11 @@ export function PurchasePanel({ slug, title }: { slug: string; title: string }) 
     return (
       <div className="grid gap-2" data-testid="owned-panel">
         <div className="meta pb-1 text-fg">In your library</div>
-        <a href={`/api/v1/skills/${slug}/download`} className={buttonClass("primary", "lg", "w-full justify-between")} data-testid="download-zip" download>
+        <a href={`/api/v1/skills/${slug}/download`} className={buttonClass("primary", "md", "w-full justify-between")} data-testid="download-zip" download>
           <span>Download</span>
           <span className="font-mono">.zip</span>
         </a>
-        <a href={`/api/v1/skills/${slug}/download?format=md`} className={buttonClass("secondary", "lg", "w-full justify-between")} download>
+        <a href={`/api/v1/skills/${slug}/download?format=md`} className={buttonClass("secondary", "md", "w-full justify-between")} download>
           <span>SKILL.md only</span>
           <span className="font-mono">.md</span>
         </a>

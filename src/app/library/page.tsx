@@ -7,6 +7,7 @@ import { getDb, schema } from "@/lib/db";
 import { getAllSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
 import { catNo } from "@/lib/format";
+import { SkillCover } from "@/components/skill-cover";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { categoryBySlug } from "@/content/categories";
 import { formatDate } from "@/lib/utils";
@@ -45,7 +46,7 @@ async function LibraryContent() {
   if (!rows.length)
     return (
       <div className="border border-border px-6 py-24 text-center" data-testid="library-empty">
-        <h2 className="text-3xl tracking-[-0.03em]">Your library is empty.</h2>
+        <h2 className="text-xl tracking-[-0.025em]">Your library is empty.</h2>
         <p className="mt-2 text-sm text-muted">Skills you buy appear here instantly.</p>
         <ButtonLink href="/" className="mt-7">
           Browse the catalog →
@@ -58,9 +59,10 @@ async function LibraryContent() {
       <ul className="divide-y divide-border border-y border-fg" data-testid="library-list">
         {rows.map(({ skill, at, kind }) => (
           <li key={skill!.slug} data-title={skill!.title.toLowerCase()} className="library-row flex flex-wrap items-baseline gap-4 py-4">
-            <span className="w-14 font-mono text-[11px] text-muted">{catNo(skill!.no)}</span>
+            <span className="w-16 shrink-0 self-center border border-border"><SkillCover slug={skill!.slug} category={skill!.category} /></span>
+              <span className="w-12 shrink-0 font-mono text-[10.5px] text-muted">{catNo(skill!.no)}</span>
             <div className="min-w-0 flex-1">
-              <Link href={`/skills/${skill!.slug}`} className="text-lg tracking-tight hover:underline hover:underline-offset-4">
+              <Link href={`/skills/${skill!.slug}`} className="text-[15px] font-medium tracking-tight hover:underline hover:underline-offset-4">
                 {skill!.title}
               </Link>
               <div className="meta mt-0.5">

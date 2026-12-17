@@ -22,9 +22,9 @@ export function AddToCartIcon({ slug, title, className }: { slug: string; title:
       }}
       aria-pressed={inCart}
       aria-label={inCart ? `Remove ${title} from cart` : `Add ${title} to cart`}
-      className={cn("relative z-10 font-mono text-[11px] uppercase tracking-[0.06em] underline-offset-4 hover:underline", inCart ? "text-current" : "text-current", className)}
+      className={cn("relative z-10 font-mono text-[10px] uppercase tracking-[0.08em] underline-offset-4 hover:underline", className)}
     >
-      {inCart ? "In cart ✓" : "Add +"}
+      {inCart ? "In cart ✓" : "+ Add to cart"}
     </button>
   );
 }
@@ -45,7 +45,7 @@ export function WishlistButton({ slug, className, withLabel = false }: { slug: s
       aria-label={on ? "Remove from wishlist" : "Save to wishlist"}
       className={cn(
         "relative z-10",
-        withLabel ? "h-12 border border-border px-5 text-sm hover:border-fg" : "font-mono text-[11px] uppercase tracking-[0.06em] hover:underline hover:underline-offset-4",
+        withLabel ? "h-10 border border-border px-4 text-sm hover:border-fg" : "font-mono text-[11px] uppercase tracking-[0.06em] hover:underline hover:underline-offset-4",
         className,
       )}
     >
@@ -61,7 +61,6 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
   return (
     <div className="grid gap-2">
       <Button
-        size="lg"
         className="w-full justify-between"
         onClick={() => {
           cart.add(slug);
@@ -74,7 +73,6 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
       </Button>
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <Button
-          size="lg"
           variant="secondary"
           onClick={() => {
             cart.toggle(slug);

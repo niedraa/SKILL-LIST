@@ -6,6 +6,7 @@ export async function signUp(page: Page, email: string, name = "Test User", pass
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.locator('input[name="password"]:visible').fill(password);
   await page.locator("[data-testid=auth-submit]:visible").click();
+  await expect(page).not.toHaveURL(/\/sign-(up|in)/);
   await expect(page.getByTestId("user-menu")).toBeVisible();
 }
 
@@ -14,6 +15,7 @@ export async function signIn(page: Page, email: string, password = "correct-hors
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.locator('input[name="password"]:visible').fill(password);
   await page.locator("[data-testid=auth-submit]:visible").click();
+  await expect(page).not.toHaveURL(/\/sign-(up|in)/);
   await expect(page.getByTestId("user-menu")).toBeVisible();
 }
 

@@ -68,7 +68,7 @@ async function Admin() {
       </div>
 
       <section>
-        <h2 className="border-b border-fg pb-3 text-2xl font-medium tracking-[-0.03em]">Moderation queue</h2>
+        <h2 className="border-b border-fg pb-3 text-lg font-medium tracking-[-0.02em]">Moderation queue</h2>
         <div className="mt-4 space-y-4" data-testid="moderation-queue">
           {pending.length === 0 && <p className="text-sm text-muted">Nothing to review. 🎉</p>}
           {pending.map(({ s, author, email }) => (

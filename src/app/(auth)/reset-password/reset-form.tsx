@@ -15,7 +15,7 @@ export function ResetForm() {
   const [loading, setLoading] = useState(false);
   return (
     <div>
-      <h1 className="text-4xl font-medium tracking-[-0.04em]">Choose a new password</h1>
+      <h1 className="text-[1.9rem] font-medium tracking-[-0.035em]">Choose a new password</h1>
       <form
         className="mt-8 space-y-4"
         onSubmit={async (e) => {

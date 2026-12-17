@@ -4,7 +4,7 @@ test("home page is the catalog", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills, written by specialists");
   await expect(page.getByTestId("marketplace-search")).toBeVisible();
   await expect(page.getByTestId("skill-card").first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -29,7 +29,7 @@ test("marketplace search, filters, sort and URL sync", async ({ page }) => {
   await expect.poll(readCount).toBeLessThan(listed);
   expect(await readCount()).toBeGreaterThan(3);
   await page.getByTestId("marketplace-search").fill("");
-  await page.getByRole("button", { name: /^SEO\d/ }).click();
+  await page.getByRole("button", { name: /^SEO \(\d+\)$/ }).click();
   await expect(page.getByTestId("result-count")).toContainText("10 skills");
   await expect(page).toHaveURL(/category=seo/);
   await page.getByTestId("sort").selectOption("az");

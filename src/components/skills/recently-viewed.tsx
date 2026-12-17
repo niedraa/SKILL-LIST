@@ -15,7 +15,7 @@ export function RecentlyViewed() {
   const items = recent.map((s) => index.find((x) => x.slug === s)).filter((s): s is SkillSummary => !!s).slice(0, 6);
   if (!items.length) return null;
   return (
-    <div className="mb-8 flex items-baseline gap-4 overflow-hidden text-[13px]">
+    <div className="mb-5 flex items-baseline gap-4 overflow-hidden text-[12.5px]">
       <span className="meta shrink-0">Recently viewed</span>
       <div className="no-scrollbar flex gap-4 overflow-x-auto">
         {items.map((s) => (

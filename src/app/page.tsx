@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { getAllSummaries, getAllTools } from "@/lib/catalog";
 import { categories } from "@/content/categories";
@@ -30,22 +29,27 @@ export default async function Home() {
   return (
     <div className="container-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <section className="grid gap-4 pb-6 pt-8 md:grid-cols-[1fr_auto] md:items-end md:pt-10">
-        <h1 className="text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[0.95] tracking-[-0.045em]">
-          {skills.length} Claude Skills. <span className="text-muted">{PRICE_LABEL} each.</span>
-        </h1>
-        <div className="max-w-xs text-[13px] leading-relaxed text-muted md:text-right">
-          Expert playbooks across {categories.length} crafts — from SEO to Blender. Drop one into Claude Code, Claude.ai or the API.
-          <div className="mt-3 flex gap-4 text-fg md:justify-end">
-            <Link href="/docs" className="underline underline-offset-4">
-              How it works
-            </Link>
-            <Link href="/workshop" className="underline underline-offset-4">
-              Sell a skill
-            </Link>
-          </div>
+      <section className="grid gap-6 border-b border-fg pb-6 pt-8 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <div className="meta">Catalogue — Vol. 01 · Winter 2026</div>
+          <h1 className="mt-3 max-w-2xl text-[clamp(1.6rem,2.6vw,2.35rem)] font-medium leading-[1.05] tracking-[-0.035em]">
+            Claude Skills, written by specialists. <span className="text-muted">One price, {PRICE_LABEL}.</span>
+          </h1>
         </div>
+        <dl className="grid grid-cols-3 border border-border bg-bg-elev text-[12px] md:w-[26rem]">
+          {[
+            ["Skills", String(skills.length)],
+            ["Crafts", String(categories.length)],
+            ["Each", PRICE_LABEL],
+          ].map(([k, v]) => (
+            <div key={k} className="border-r border-border px-3 py-2.5 last:border-0">
+              <dt className="meta">{k}</dt>
+              <dd className="font-display mt-1 text-xl">{v}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
+      <div className="mt-5" />
       <RecentlyViewed />
       <Suspense fallback={<StaticGrid skills={skills} />}>
         <Marketplace skills={skills} tools={tools} />

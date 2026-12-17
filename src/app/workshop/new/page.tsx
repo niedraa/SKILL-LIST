@@ -64,7 +64,7 @@ async function NewSkillForm({ searchParams }: { searchParams: PageProps<"/worksh
       </form>
 
       <form action={createDraft} className="space-y-4 border-t border-fg pt-8" id="import">
-        <div className="text-2xl font-medium tracking-[-0.03em]">Import an existing SKILL.md</div>
+        <div className="text-lg font-medium tracking-[-0.02em]">Import an existing SKILL.md</div>
         <p className="text-sm text-muted">Paste the full file including its frontmatter. We’ll extract the name, description and instructions.</p>
         <input type="hidden" name="template" value="blank" />
         <Textarea name="skillmd" rows={8} required className="font-mono text-xs" placeholder={"---\nname: my-skill\ndescription: What it does. Use when…\n---\n\n# My skill\n…"} />

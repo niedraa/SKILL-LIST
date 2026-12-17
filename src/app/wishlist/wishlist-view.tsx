@@ -21,7 +21,7 @@ export function WishlistView() {
   if (!items.length)
     return (
       <div className="border border-border px-6 py-24 text-center">
-        <h2 className="text-3xl tracking-[-0.03em]">Nothing saved yet.</h2>
+        <h2 className="text-xl tracking-[-0.025em]">Nothing saved yet.</h2>
         <p className="mt-2 text-sm text-muted">Press “Save” on any skill page to keep it here.</p>
         <ButtonLink href="/" className="mt-7">
           Browse skills

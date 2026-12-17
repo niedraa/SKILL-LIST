@@ -5,9 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { categories } from "@/content/categories";
 import { SkillCard, SkillGrid } from "./skill-card";
 import { filterSkills, filtersToParams, paramsToFilters, type Filters, type SortKey } from "@/lib/search";
-import type { CategorySlug, SkillLevel, SkillSummary } from "@/lib/skill-types";
+import type { CategorySlug, SkillSummary } from "@/lib/skill-types";
 import { useOwned, useStats } from "@/lib/client-data";
 import { cn, levelLabel } from "@/lib/utils";
+import { categoryCode } from "@/lib/format";
 
 const PAGE = 24;
 const sorts: { key: SortKey; label: string }[] = [
@@ -27,9 +28,7 @@ export function Marketplace({ skills, tools, lockedCategory }: { skills: SkillSu
   const owned = useOwned();
   const q = useDeferredValue(f.q);
   const sentinel = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
 
-  // URL ⇄ state sync (shallow, no server round-trip)
   useEffect(() => {
     const p = filtersToParams(f);
     if (lockedCategory) p.delete("category");
@@ -56,7 +55,7 @@ export function Marketplace({ skills, tools, lockedCategory }: { skills: SkillSu
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setLimit((l) => l + PAGE), { rootMargin: "800px" });
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setLimit((l) => l + PAGE), { rootMargin: "900px" });
     io.observe(el);
     return () => io.disconnect();
   }, [results.length]);
@@ -64,134 +63,221 @@ export function Marketplace({ skills, tools, lockedCategory }: { skills: SkillSu
   const activeCat = f.categories[0] ?? null;
   const setCat = (c: CategorySlug | null) => setF((p) => ({ ...p, categories: c ? [c] : [] }));
   const filtered = f.levels.length > 0 || f.tools.length > 0 || f.source !== "all";
+  const pristine = !lockedCategory && !f.q && !activeCat && !filtered && f.sort === "relevance";
+  const featured = pristine ? results.filter((s) => s.featured).slice(0, 2) : [];
+  const rest = pristine ? results.filter((s) => !featured.includes(s)) : results;
 
   return (
-    <div>
-      {/* Search */}
-      <label className="relative block border-b border-fg">
-        <span className="sr-only">Search skills</span>
-        <input
-          ref={searchRef}
-          value={f.q}
-          onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))}
-          placeholder="Search by task, tool or outcome"
-          className="h-14 w-full bg-transparent pr-20 text-xl tracking-[-0.03em] outline-none placeholder:text-muted md:h-16 md:text-3xl"
-          data-testid="marketplace-search"
-          type="search"
-          autoComplete="off"
-        />
-        {f.q && (
-          <button onClick={() => setF((p) => ({ ...p, q: "" }))} className="meta absolute right-0 top-1/2 -translate-y-1/2 hover:text-fg" aria-label="Clear search">
-            Clear
-          </button>
-        )}
-      </label>
-
-      {/* Category tabs */}
-      {!lockedCategory && (
-        <div className="no-scrollbar -mx-5 mt-5 flex gap-x-5 overflow-x-auto px-5 text-[13px] md:mx-0 md:flex-wrap md:gap-y-2 md:px-0" role="group" aria-label="Category">
-          <Tab on={!activeCat} onClick={() => setCat(null)} count={counts.total}>
-            All
-          </Tab>
-          {categories.map((c) => (
-            <Tab key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} count={counts.by.get(c.slug) ?? 0}>
-              {c.name}
-            </Tab>
-          ))}
-        </div>
-      )}
-
-      {/* Filter line */}
-      <div className="no-scrollbar sticky top-14 z-20 -mx-5 mt-5 flex items-center gap-x-6 overflow-x-auto whitespace-nowrap border-y border-border bg-bg px-5 py-3 text-[13px] md:mx-0 md:flex-wrap md:gap-y-2 md:overflow-visible md:px-0">
-        <span className="shrink-0 font-medium tabular-nums" aria-live="polite" data-testid="result-count">
-          {results.length} {results.length === 1 ? "skill" : "skills"}
-          {f.q && <span className="font-normal text-muted"> for “{f.q}”</span>}
-        </span>
-        <Select label="Level" value={f.levels[0] ?? ""} onChange={(v) => setF((p) => ({ ...p, levels: v ? [v as SkillLevel] : [] }))} options={[["", "Any"], ...(["beginner", "intermediate", "advanced"] as const).map((l) => [l, levelLabel[l]] as [string, string])]} />
-        <Select
-          label="Tool"
-          value={f.tools[0] ?? ""}
-          onChange={(v) => setF((p) => ({ ...p, tools: v ? [v] : [] }))}
-          options={[["", "Any"], ...tools.slice(0, 120).map((t) => [t.name, `${t.name} (${t.count})`] as [string, string])]}
-        />
-        <Select label="By" value={f.source} onChange={(v) => setF((p) => ({ ...p, source: v as Filters["source"] }))} options={[["all", "Everyone"], ["official", "SkillList"], ["community", "Community"]]} />
-        {filtered && (
-          <button onClick={() => setF((p) => ({ ...p, levels: [], tools: [], source: "all" }))} className="text-muted underline underline-offset-4 hover:text-fg">
-            Reset
-          </button>
-        )}
-        <div className="flex shrink-0 items-center gap-6 md:ml-auto">
-          <Select label="Sort" value={f.sort} onChange={(v) => setF((p) => ({ ...p, sort: v as SortKey }))} options={sorts.map((s) => [s.key, s.label])} testId="sort" />
-          <div className="hidden gap-3 sm:flex">
-            {(["grid", "list"] as const).map((l) => (
-              <button key={l} onClick={() => setLayout(l)} aria-pressed={layout === l} className={cn("capitalize", layout === l ? "text-fg underline underline-offset-4" : "text-muted hover:text-fg")}>
-                {l}
-              </button>
+    <div className="grid gap-8 lg:grid-cols-[13.5rem_1fr]">
+      {/* ── Sidebar index ── */}
+      <aside className="hidden lg:block" aria-label="Filters">
+        <div className="no-scrollbar sticky top-[4.25rem] max-h-[calc(100dvh-5rem)] space-y-7 overflow-y-auto pb-10">
+          {!lockedCategory && (
+            <Group title="Index">
+              <IndexRow on={!activeCat} onClick={() => setCat(null)} code="ALL" label="Everything" count={counts.total} />
+              {categories.map((c) => (
+                <IndexRow key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} code={categoryCode[c.slug]} label={c.name} count={counts.by.get(c.slug) ?? 0} />
+              ))}
+            </Group>
+          )}
+          <Group title="Level">
+            <IndexRow on={!f.levels.length} onClick={() => setF((p) => ({ ...p, levels: [] }))} label="Any level" radio />
+            {(["beginner", "intermediate", "advanced"] as const).map((l) => (
+              <IndexRow key={l} on={f.levels[0] === l} onClick={() => setF((p) => ({ ...p, levels: p.levels[0] === l ? [] : [l] }))} label={levelLabel[l]} count={skills.filter((s) => s.level === l).length} radio />
             ))}
-          </div>
+          </Group>
+          <Group title="Made by">
+            {(["all", "official", "community"] as const).map((s) => (
+              <IndexRow key={s} on={f.source === s} onClick={() => setF((p) => ({ ...p, source: s }))} label={s === "all" ? "Everyone" : s === "official" ? "SkillList Studio" : "Community"} radio />
+            ))}
+          </Group>
+          <Group title="Tools">
+            {tools.slice(0, 10).map((t) => (
+              <IndexRow key={t.name} on={f.tools[0] === t.name} onClick={() => setF((p) => ({ ...p, tools: p.tools[0] === t.name ? [] : [t.name] }))} label={t.name} count={t.count} />
+            ))}
+            <select
+              value={tools.slice(0, 10).some((t) => t.name === f.tools[0]) ? "" : (f.tools[0] ?? "")}
+              onChange={(e) => setF((p) => ({ ...p, tools: e.target.value ? [e.target.value] : [] }))}
+              className="mt-1 w-full border border-border bg-bg-elev px-1.5 py-1 text-[12px] text-muted outline-none focus:border-fg"
+              aria-label="More tools"
+            >
+              <option value="">More tools…</option>
+              {tools.slice(10).map((t) => (
+                <option key={t.name} value={t.name}>
+                  {t.name} ({t.count})
+                </option>
+              ))}
+            </select>
+          </Group>
+          {(filtered || activeCat) && (
+            <button onClick={() => setF((p) => ({ ...p, levels: [], tools: [], source: "all", categories: [] }))} className="meta underline underline-offset-4 hover:text-fg">
+              Reset all filters
+            </button>
+          )}
         </div>
-      </div>
+      </aside>
 
-      {/* Results */}
-      <div className="mt-6">
-        {results.length === 0 ? (
-          <div className="border border-border px-6 py-24 text-center">
-            <p className="text-3xl tracking-[-0.03em]">Nothing yet for “{f.q || "these filters"}”.</p>
-            <p className="mx-auto mt-3 max-w-md text-sm text-muted">Try fewer filters or other words — or write this skill yourself in the Workshop and sell it.</p>
-            <div className="mt-8 flex justify-center gap-6 text-sm">
-              <button onClick={() => setF(paramsToFilters(new URLSearchParams()))} className="underline underline-offset-4">
-                Reset filters
-              </button>
-              <a href={`/workshop/new${f.q ? `?title=${encodeURIComponent(f.q)}` : ""}`} className="underline underline-offset-4">
-                Create this skill
-              </a>
+      {/* ── Results ── */}
+      <div className="min-w-0">
+        <div className="sticky top-12 z-20 -mx-4 border-b border-border bg-bg px-4 py-2.5 md:-mx-7 md:px-7 lg:mx-0 lg:px-0">
+          <div className="flex items-center gap-3">
+            <label className="relative flex h-9 flex-1 items-center border border-fg bg-bg-elev">
+              <span className="sr-only">Search skills</span>
+              <span className="whitespace-nowrap pl-3 font-mono text-[10px] uppercase tracking-[0.08em] text-muted" aria-hidden>
+                Find
+              </span>
+              <input
+                value={f.q}
+                onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))}
+                placeholder="Search by task, tool or outcome"
+                className="h-full w-full bg-transparent px-2 text-[13.5px] outline-none placeholder:text-muted"
+                data-testid="marketplace-search"
+                type="search"
+                autoComplete="off"
+              />
+              {f.q && (
+                <button onClick={() => setF((p) => ({ ...p, q: "" }))} className="meta pr-3 hover:text-fg" aria-label="Clear search">
+                  Clear
+                </button>
+              )}
+            </label>
+            <div className="hidden items-center gap-4 text-[12.5px] sm:flex">
+              <label className="flex items-center gap-1.5 text-muted">
+                Sort
+                <select value={f.sort} onChange={(e) => setF((p) => ({ ...p, sort: e.target.value as SortKey }))} className="cursor-pointer appearance-none bg-transparent text-fg underline decoration-border underline-offset-4 outline-none [field-sizing:content] hover:decoration-fg" data-testid="sort">
+                  {sorts.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex border border-border">
+                {(["grid", "list"] as const).map((l) => (
+                  <button key={l} onClick={() => setLayout(l)} aria-pressed={layout === l} className={cn("px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em]", layout === l ? "bg-fg text-bg" : "text-muted hover:text-fg")}>
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        ) : layout === "grid" ? (
-          <SkillGrid>
-            {results.slice(0, limit).map((s, i) => (
-              <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} priority={i < 6} />
-            ))}
-          </SkillGrid>
-        ) : (
-          <div className="grid gap-px border border-border bg-border">
-            {results.slice(0, limit).map((s) => (
-              <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="list" />
-            ))}
+          {!lockedCategory && (
+            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 lg:hidden" role="group" aria-label="Category">
+              <Chip on={!activeCat} onClick={() => setCat(null)} label={`All (${counts.total})`}>
+                All <sup>{counts.total}</sup>
+              </Chip>
+              {categories.map((c) => (
+                <Chip key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} label={`${c.name} (${counts.by.get(c.slug) ?? 0})`}>
+                  {c.name} <sup>{counts.by.get(c.slug) ?? 0}</sup>
+                </Chip>
+              ))}
+            </div>
+          )}
+          <div className="mt-2 flex items-baseline justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">
+            <span aria-live="polite" data-testid="result-count" className="text-fg">
+              {results.length} {results.length === 1 ? "skill" : "skills"}
+              {f.q && <span className="normal-case tracking-normal text-muted"> for “{f.q}”</span>}
+            </span>
+            <span className="hidden md:inline">{activeCat ? categories.find((c) => c.slug === activeCat)?.short : lockedCategory ? "" : "All crafts"}</span>
           </div>
-        )}
-        {limit < results.length && (
-          <div ref={sentinel} className="mt-10 text-center">
-            <button onClick={() => setLimit((l) => l + PAGE)} className="text-sm underline underline-offset-4">
-              Load more — {results.length - limit} left
-            </button>
-          </div>
-        )}
+        </div>
+
+        <div className="mt-5">
+          {results.length === 0 ? (
+            <div className="border border-border bg-bg-elev px-6 py-20 text-center">
+              <div className="meta">No match</div>
+              <p className="mt-3 text-2xl tracking-[-0.03em]">Nothing yet for “{f.q || "these filters"}”.</p>
+              <p className="mx-auto mt-2 max-w-md text-[13px] text-muted">Try fewer filters or other words — or write this skill in the Workshop and sell it.</p>
+              <div className="mt-6 flex justify-center gap-5 text-[13px]">
+                <button onClick={() => setF(paramsToFilters(new URLSearchParams()))} className="underline underline-offset-4">
+                  Reset filters
+                </button>
+                <a href={`/workshop/new${f.q ? `?title=${encodeURIComponent(f.q)}` : ""}`} className="underline underline-offset-4">
+                  Create this skill
+                </a>
+              </div>
+            </div>
+          ) : (
+            <>
+              {featured.length > 0 && (
+                <section className="mb-8" aria-label="Editor’s selection">
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <h2 className="meta text-fg">Editor’s selection</h2>
+                    <span className="meta">Vol. 01</span>
+                  </div>
+                  <div className="grid gap-px border border-border bg-border xl:grid-cols-2">
+                    {featured.map((s) => (
+                      <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="feature" priority />
+                    ))}
+                  </div>
+                  <h2 className="meta mb-2 mt-8 text-fg">The catalogue</h2>
+                </section>
+              )}
+              {layout === "grid" ? (
+                <SkillGrid>
+                  {rest.slice(0, limit).map((s, i) => (
+                    <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} priority={i < 8} />
+                  ))}
+                </SkillGrid>
+              ) : (
+                <div className="grid gap-px border border-border bg-border">
+                  {rest.slice(0, limit).map((s) => (
+                    <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="list" />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {limit < rest.length && (
+            <div ref={sentinel} className="mt-8 text-center">
+              <button onClick={() => setLimit((l) => l + PAGE)} className="meta underline underline-offset-4 hover:text-fg">
+                Load more — {rest.length - limit} left
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function Tab({ on, onClick, count, children }: { on: boolean; onClick: () => void; count: number; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("shrink-0 whitespace-nowrap py-1 transition-colors", on ? "text-fg underline decoration-1 underline-offset-[6px]" : "text-muted hover:text-fg")}>
-      {children}
-      <sup className="ml-0.5 font-mono text-[9px]">{count}</sup>
+    <div>
+      <div className="meta mb-1.5 border-b border-fg pb-1.5 text-fg">{title}</div>
+      <div className="grid">{children}</div>
+    </div>
+  );
+}
+
+function IndexRow({ on, onClick, label, count, code, radio }: { on: boolean; onClick: () => void; label: string; count?: number; code?: string; radio?: boolean }) {
+  return (
+    <button
+      type="button"
+      role={radio ? "radio" : undefined}
+      aria-checked={radio ? on : undefined}
+      aria-pressed={radio ? undefined : on}
+      aria-label={count !== undefined ? `${label} (${count})` : label}
+      onClick={onClick}
+      className={cn("flex items-baseline gap-1.5 px-1 py-[3px] text-left text-[12.5px] transition-colors", on ? "bg-fg text-bg" : "text-fg-soft hover:bg-bg-sunken hover:text-fg")}
+    >
+      {code && <span className={cn("w-7 shrink-0 font-mono text-[9.5px]", on ? "text-bg/60" : "text-muted")}>{code}</span>}
+      {radio && <span className="w-3 shrink-0 font-mono text-[10px]">{on ? "●" : "○"}</span>}
+      <span className="truncate">{label}</span>
+      {count !== undefined && (
+        <>
+          <span className={cn("leader", on && "border-bg/40")} aria-hidden />
+          <span className={cn("font-mono text-[10px]", on ? "text-bg/70" : "text-muted")}>{count}</span>
+        </>
+      )}
     </button>
   );
 }
 
-function Select({ label, value, onChange, options, testId }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; testId?: string }) {
+function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: React.ReactNode; label: string }) {
   return (
-    <label className="flex shrink-0 items-center gap-1.5 text-muted">
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="max-w-48 cursor-pointer appearance-none bg-transparent [field-sizing:content] text-fg underline decoration-border underline-offset-4 outline-none hover:decoration-fg" data-testid={testId}>
-        {options.map(([v, l]) => (
-          <option key={v} value={v} className="bg-bg text-fg">
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
+    <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={cn("shrink-0 whitespace-nowrap border px-2 py-1 text-[12px] [&_sup]:font-mono [&_sup]:text-[8.5px]", on ? "border-fg bg-fg text-bg" : "border-border text-fg-soft")}>
+      {children}
+    </button>
   );
 }
