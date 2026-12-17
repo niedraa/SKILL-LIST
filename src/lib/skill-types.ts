@@ -32,6 +32,7 @@ export interface SkillSummary {
   compatibility: Compatibility[];
   publishedAt: string;
   featured: boolean;
+  trending?: boolean;
   source: SkillSource;
   author: string;
   fileCount: number;
@@ -55,6 +56,7 @@ export function toSummary(s: Skill, proof?: ProofSummary): SkillSummary {
     compatibility: s.compatibility,
     publishedAt: s.publishedAt,
     featured: !!s.featured,
+    trending: !!s.trending,
     source: s.source,
     author: s.author.name,
     fileCount: 1 + s.filePaths.length,

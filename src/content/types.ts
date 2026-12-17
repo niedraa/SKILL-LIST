@@ -22,7 +22,8 @@ export type CategorySlug =
   | "productivity"
   | "education-research"
   | "ecommerce"
-  | "game-dev";
+  | "game-dev"
+  | "career-life";
 
 export type SkillLevel = "beginner" | "intermediate" | "advanced";
 
@@ -66,6 +67,8 @@ export interface SkillDefinition {
   publishedAt: string;
   /** Mark a few per category as featured */
   featured?: boolean;
+  /** Broad-appeal, in-demand skill: surfaced first and badged "Trending" in the marketplace */
+  trending?: boolean;
 }
 
 export interface Category {

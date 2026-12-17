@@ -75,7 +75,7 @@ function Exhibit({ item, letter, skillTitle }: { item: ProofItem; letter: string
     <figure className="grid gap-3">
       <div className="min-w-0">{body(item, skillTitle)}</div>
       <figcaption className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]">
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">Exhibit {letter}</span>
+        <span className="text-[12px] font-medium text-muted">Exhibit {letter}</span>
         <span className="font-medium">{item.title}</span>
         {item.caption && <span className="basis-full text-muted md:basis-auto">{item.caption}</span>}
       </figcaption>
@@ -94,7 +94,7 @@ function body(it: ProofItem, skillTitle: string) {
         <div className="grid gap-3 md:grid-cols-2">
           {[it.before, it.after].map((side, i) => (
             <div key={i} className={`border ${i ? "border-fg" : "border-border"} bg-bg`}>
-              <div className={`flex items-center justify-between px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] ${i ? "bg-fg text-bg" : "border-b border-border text-muted"}`}>
+              <div className={`flex items-center justify-between px-3 py-1.5 text-[12px] font-medium ${i ? "bg-fg text-bg" : "border-b border-border text-muted"}`}>
                 <span>{side.label}</span>
                 <span>{i ? "After" : "Before"}</span>
               </div>

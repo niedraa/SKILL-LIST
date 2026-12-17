@@ -23,6 +23,7 @@ export const categoryCode: Record<string, string> = {
   "education-research": "EDU",
   ecommerce: "SHP",
   "game-dev": "GME",
+  "career-life": "LIF",
 };
 
 /** "FIG. 042" style figure caption. */

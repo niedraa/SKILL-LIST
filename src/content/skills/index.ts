@@ -17,6 +17,7 @@ import productivity from "./productivity";
 import educationResearch from "./education-research";
 import ecommerce from "./ecommerce";
 import gameDev from "./game-dev";
+import careerLife from "./career-life";
 
 export const officialSkills: SkillDefinition[] = [
   ...seo,
@@ -37,4 +38,5 @@ export const officialSkills: SkillDefinition[] = [
   ...educationResearch,
   ...ecommerce,
   ...gameDev,
+  ...careerLife,
 ];

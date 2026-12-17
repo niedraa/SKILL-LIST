@@ -11,5 +11,5 @@ const tones = {
 
 /** Mono, square label. Monochrome: state is told by fill/outline, never colour. */
 export function Badge({ tone = "neutral", className, children }: { tone?: keyof typeof tones; className?: string; children: React.ReactNode }) {
-  return <span className={cn("inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em]", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center gap-1 border px-1.5 py-0.5 text-[12px] font-medium", tones[tone], className)}>{children}</span>;
 }

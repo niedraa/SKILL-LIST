@@ -26,7 +26,7 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
   if (owned.has(slug)) return null;
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden bg-bg/95 backdrop-blur-md transition-transform duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden bg-bg transition-transform duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
       aria-hidden={!show}
       inert={!show}
       data-testid="sticky-buy"

@@ -15,7 +15,7 @@ export function CopyButton({ value, className, label = "Copy" }: { value: string
           setTimeout(() => setDone(false), 1600);
         } catch {}
       }}
-      className={cn("shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-muted hover:text-fg", className)}
+      className={cn("shrink-0 text-[12px] font-medium text-muted hover:text-fg", className)}
       aria-label={done ? "Copied" : label}
     >
       {done ? "Copied" : label}

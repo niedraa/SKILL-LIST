@@ -16,6 +16,7 @@ export const motifFor: Record<CategorySlug, Motif> = {
   ecommerce: "halftone",
   "blender-3d": "iso",
   "game-dev": "iso",
+  "career-life": "lines",
   "figma-design": "frames",
   frontend: "frames",
   "writing-books": "lines",

@@ -84,7 +84,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
           {!lockedCategory && (
             <Group title="Index">
               <IndexRow on={!activeCat} onClick={() => setCat(null)} code="ALL" label="Everything" count={counts.total} />
-              {categories.map((c) => (
+              {categories.filter((c) => (counts.by.get(c.slug) ?? 0) > 0).map((c) => (
                 <IndexRow key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} code={categoryCode[c.slug]} label={c.name} count={counts.by.get(c.slug) ?? 0} />
               ))}
             </Group>
@@ -128,7 +128,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
 
       {/* ── Results ── */}
       <div className="min-w-0">
-        <div className="sticky top-12 z-20 -mx-4 bg-bg/95 px-4 py-3 backdrop-blur md:-mx-7 md:px-7 lg:mx-0 lg:px-0">
+        <div className="sticky top-12 z-20 -mx-4 bg-bg px-4 py-3 md:-mx-7 md:px-7 lg:mx-0 lg:px-0">
           <div className="flex items-center gap-3">
             <label className="relative flex h-11 flex-1 items-center rounded-xl border border-border bg-bg-elev shadow-sm transition-colors focus-within:border-fg">
               <span className="sr-only">Search skills</span>
@@ -176,7 +176,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
               <Chip on={!activeCat} onClick={() => setCat(null)} label={`All (${counts.total})`}>
                 All <sup>{counts.total}</sup>
               </Chip>
-              {categories.map((c) => (
+              {categories.filter((c) => (counts.by.get(c.slug) ?? 0) > 0).map((c) => (
                 <Chip key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} label={`${c.name} (${counts.by.get(c.slug) ?? 0})`}>
                   {c.name} <sup>{counts.by.get(c.slug) ?? 0}</sup>
                 </Chip>

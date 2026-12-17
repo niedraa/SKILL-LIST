@@ -43,7 +43,7 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
 
   return (
     <div>
-      <h1 className="text-[1.9rem] font-medium tracking-[-0.035em]">{mode === "sign-in" ? "Welcome back" : "Create your account"}</h1>
+      <h1 className="text-[1.6rem] font-semibold tracking-[-0.03em]">{mode === "sign-in" ? "Welcome back" : "Create your account"}</h1>
       <p className="mt-2 text-sm text-muted">{mode === "sign-in" ? "Sign in to access your skills library." : "Free forever. Buy skills only when you need them."}</p>
 
       {providers.length > 0 && (
@@ -95,7 +95,7 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
           <Input id={`${id}-password`} name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={8} maxLength={128} />
         </div>
         {error && (
-          <p className="border border-fg px-3 py-2 text-sm" role="alert">
+          <p className="rounded-xl border border-border bg-bg-sunken px-3 py-2 text-sm" role="alert">
             {error}
           </p>
         )}

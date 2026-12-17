@@ -109,7 +109,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             <a href="#proof" className="group relative block overflow-hidden rounded-2xl border border-border bg-bg-sunken" aria-label="See the verified run">
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
               <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} className="mx-auto block h-auto max-h-[34rem] w-auto max-w-full transition-transform duration-500 group-hover:scale-[1.01]" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-bg/90 px-2.5 py-1 text-[12px] font-medium shadow-sm backdrop-blur">
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-bg px-2.5 py-1 text-[12px] font-medium shadow-sm">
                 <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                   <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
                 </svg>
@@ -282,7 +282,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       {siblings.length > 2 && (
         <section className="reveal mt-12 grid items-center gap-6 rounded-2xl bg-fg p-6 text-bg md:grid-cols-[1fr_auto] md:p-8">
           <div>
-            <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-bg/60">The complete {cat.name} set</div>
+            <div className="text-[12px] font-medium text-bg/60">The complete {cat.name} set</div>
             <p className="mt-2 max-w-2xl text-[clamp(1.2rem,2vw,1.6rem)] font-medium leading-tight tracking-[-0.02em]">
               All {siblings.length} {cat.name} skills, each with its own verified run. Add them in one click.
             </p>

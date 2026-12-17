@@ -10,7 +10,7 @@ export function ZoomImage({ src, width, height, alt, label }: { src: string; wid
     <>
       <button type="button" onClick={() => dlg.current?.showModal()} className="crop group relative flex w-full cursor-zoom-in justify-center border border-border bg-bg-sunken p-3 md:p-5" aria-label={`Enlarge: ${alt}`}>
         <img src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async" className="block h-auto max-h-[min(34rem,68vh)] w-auto max-w-full shadow-[0_1px_0_0_var(--border)]" />
-        <span className="absolute bottom-3 right-3 border border-fg bg-bg px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="absolute bottom-3 right-3 border border-fg bg-bg px-2 py-1 text-[12px] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           Enlarge ⤢
         </span>
       </button>

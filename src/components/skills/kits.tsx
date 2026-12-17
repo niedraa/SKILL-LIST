@@ -47,7 +47,7 @@ export function KitsRow({ skills }: { skills: SkillSummary[] }) {
                 ) : (
                   <span className="col-span-3 grid place-items-center bg-bg-sunken font-display text-3xl text-muted">{categoryCode[c.slug]}</span>
                 )}
-                <span className="absolute left-2 top-2 border border-fg bg-bg-elev px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em]">{categoryCode[c.slug]} kit</span>
+                <span className="absolute left-2 top-2 border border-fg bg-bg-elev px-1.5 py-0.5 text-[12px] font-medium">{categoryCode[c.slug]} kit</span>
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <h3 className="text-[15px] font-medium tracking-tight">{c.name}</h3>
@@ -81,7 +81,7 @@ export function KitBanner({ category, skills }: { category: CategorySlug; skills
   return (
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border border-fg bg-fg px-5 py-4 text-bg" data-testid="kit-banner">
       <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-bg/60">The complete {c.name} kit</div>
+        <div className="text-[12px] font-medium text-bg/60">The complete {c.name} kit</div>
         <div className="mt-1 text-[15px] font-medium tracking-tight">
           All {items.length} skills · {euros(items.length * PRICE_CENTS)} · each with its own verified run
         </div>

@@ -40,7 +40,7 @@ export function ExhibitTabs({ tabs, initial = 0, children }: { tabs: Tab[]; init
                 className={`group relative flex min-w-[10.5rem] shrink-0 flex-col items-start gap-1 border-r border-border px-4 py-3 text-left transition-colors ${on ? "bg-fg text-bg" : "hover:bg-bg-sunken"}`}
                 data-testid="exhibit-tab"
               >
-                <span className={`font-mono text-[10px] uppercase tracking-[0.1em] ${on ? "text-bg/70" : "text-muted"}`}>
+                <span className={`text-[12px] font-medium ${on ? "text-bg/70" : "text-muted"}`}>
                   {t.letter} · {t.role} · {t.kind}
                 </span>
                 <span className="line-clamp-1 text-[13px] font-medium tracking-tight">{t.title}</span>

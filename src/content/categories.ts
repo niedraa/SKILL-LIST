@@ -18,6 +18,7 @@ export const categories: Category[] = [
   { slug: "productivity", name: "Productivity & Office", short: "Excel, Notion, docs", description: "Spreadsheets, Notion systems, meeting notes, SOPs and personal knowledge management.", icon: "Zap", colors: ["#facc15", "#84cc16"] },
   { slug: "education-research", name: "Education & Research", short: "Learn & teach faster", description: "Course design, literature reviews, study plans, quizzes and academic writing.", icon: "GraduationCap", colors: ["#38bdf8", "#0ea5e9"] },
   { slug: "ecommerce", name: "E-commerce", short: "Sell more online", description: "Shopify, product pages, Amazon listings, CRO audits and retention flows.", icon: "ShoppingBag", colors: ["#e879f9", "#f43f5e"] },
+  { slug: "career-life", name: "Career & Life", short: "Jobs, money, everyday life", description: "Land the job, manage your money and plan your life: ATS-proof CVs, interview prep, LinkedIn, budgets, trips and weekly meal plans.", icon: "Briefcase", colors: ["#0ea5e9", "#22c55e"] },
   { slug: "game-dev", name: "Game Dev", short: "Unity, Godot, Unreal", description: "Game design docs, gameplay programming, level design, shaders and balancing.", icon: "Gamepad2", colors: ["#a3e635", "#22d3ee"] },
 ];
 

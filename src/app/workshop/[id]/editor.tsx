@@ -438,7 +438,7 @@ function Checks({ issues, submittable }: { issues: LintIssue[]; submittable: boo
       {issues.map((i, k) => {
         return (
           <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-2 border-b border-border pb-3 text-sm last:border-0">
-            <span className={cn("font-mono text-[10px] uppercase tracking-[0.06em]", i.severity === "error" ? "text-fg underline underline-offset-4" : "text-muted")}>{mark[i.severity]}</span>
+            <span className={cn("text-[12px] font-medium", i.severity === "error" ? "text-fg underline underline-offset-4" : "text-muted")}>{mark[i.severity]}</span>
             <div>
               <span className="text-xs uppercase tracking-wider text-muted">{fieldLabel[i.field] ?? i.field}</span>
               <p className="text-fg-soft">{i.message}</p>

@@ -45,6 +45,8 @@ export interface ProofSummary {
   output?: string;
   /** A few real lines of the main text deliverable (or run log), for text-based covers. */
   excerpt?: { kind: "file" | "terminal"; label: string; lines: string[] };
+  /** Lightweight 720×450 card preview generated from the cover image (public/proof-cards/<slug>.webp). */
+  card?: string;
   /** Cover image exhibit (proof.cover if it is an image, else the first image), if any. */
   thumb?: { src: string; width: number; height: number; alt: string };
 }

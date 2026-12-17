@@ -31,7 +31,7 @@ export function ProofReel({ items }: { items: ReelItem[] }) {
   return (
     <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} data-testid="proof-reel">
       <div className="border border-fg bg-bg-elev shadow-[8px_8px_0_0_var(--fg)]">
-        <div className="flex items-center justify-between border-b border-fg px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em]">
+        <div className="flex items-center justify-between border-b border-fg px-3 py-2 text-[12px] font-medium">
           <span className="flex items-center gap-2">
             <span className="inline-block size-1.5 animate-pulse bg-fg" /> Verified runs
           </span>
@@ -52,10 +52,10 @@ export function ProofReel({ items }: { items: ReelItem[] }) {
               className={`absolute inset-0 size-full object-contain p-3 transition-[opacity,transform] duration-700 ease-out ${n === i ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"}`}
             />
           ))}
-          <span className="absolute left-3 top-3 border border-fg bg-bg-elev px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em]">{cur.craft}</span>
+          <span className="absolute left-3 top-3 border border-fg bg-bg-elev px-1.5 py-0.5 text-[12px] font-medium">{cur.craft}</span>
           {cur.stat && (
             <span className="absolute bottom-3 right-3 border border-fg bg-fg px-2.5 py-1.5 text-bg">
-              <span className="block font-mono text-[9px] uppercase tracking-[0.08em] opacity-70">{cur.stat.label}</span>
+              <span className="block text-[12px] font-medium opacity-70">{cur.stat.label}</span>
               <span className="font-display text-lg leading-none">{cur.stat.value}</span>
             </span>
           )}

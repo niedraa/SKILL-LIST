@@ -32,6 +32,7 @@ const PREFERRED: Partial<Record<CategorySlug, string[]>> = {
   "education-research": ["anki", "zotero", "overleaf", "moodle", "googledocs"],
   ecommerce: ["shopify", "stripe", "googleanalytics"],
   "game-dev": ["unity", "godotengine", "unrealengine", "steam", "blender"],
+  "career-life": ["linkedin", "googlesheets", "googledocs", "notion", "googlemaps"],
 };
 const isAnthropic = (t: string) => /claude|anthropic/i.test(t);
 
@@ -704,6 +705,7 @@ const sceneFor: Record<CategorySlug, Scene> = {
   "education-research": flashcards,
   ecommerce: product,
   "game-dev": game,
+  "career-life": board,
 };
 
 export function SkillArt({
@@ -912,7 +914,7 @@ export function ProofPlate({
             />
             <span className="plate-halftone absolute inset-0" aria-hidden />
           </span>
-          <span className="absolute -bottom-px left-0 translate-y-full border border-t-0 border-fg bg-bg-elev px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em]">Real output</span>
+          <span className="absolute -bottom-px left-0 translate-y-full border border-t-0 border-fg bg-bg-elev px-1.5 py-0.5 text-[12px] font-medium">Real output</span>
         </div>
       ) : (
         proof.excerpt && <DocumentSheet id={id} excerpt={proof.excerpt} title={title} tilt={tilt} />
@@ -1032,12 +1034,12 @@ export function StatCover({
             <ToolLogo icon={tool.icon} name={tool.name} className="size-full" />
           </span>
         )}
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{tool.name}</span>
+        <span className="text-[12px] font-medium text-muted">{tool.name}</span>
       </div>
       <div className={cn("relative z-[2] mt-auto", size === "hero" ? "p-6 pt-0" : "p-4 pt-0")}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">{stat.label}</div>
+        <div className="text-[12px] font-medium text-muted">{stat.label}</div>
         <div className={cn("font-display mt-1 leading-[0.95] tracking-[-0.02em]", big)}>{stat.value}</div>
-        <div className="mt-3 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em]">
+        <div className="mt-3 flex items-center gap-1.5 text-[12px] font-medium">
           <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
             <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="1.8" />
           </svg>

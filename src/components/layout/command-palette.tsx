@@ -72,10 +72,19 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
 
   const ctx = useMemo(() => ({ open: () => setOpen(true) }), []);
 
+  // Highlight the best match whenever the result list changes (e.g. when the index finishes
+  // loading after the user has typed), so Enter opens the top skill, not "see all results".
+  const listKey = `${q}|${results.map((r) => r.slug).join(",")}`;
+  const [picked, setPicked] = useState<{ key: string; value: string }>({ key: "", value: "" });
+  const firstValue = results[0] ? `skill-${results[0].slug}` : q.trim() ? "search-all" : "";
+  const selected = picked.key === listKey ? picked.value : firstValue;
+
   return (
     <Ctx.Provider value={ctx}>
       {children}
       <Command.Dialog
+        value={selected}
+        onValueChange={(v) => setPicked({ key: listKey, value: v })}
         open={open}
         onOpenChange={(o) => {
           setOpen(o);

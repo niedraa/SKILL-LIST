@@ -1,25 +1,17 @@
-import { getOfficialSkills } from "@/lib/catalog";
-import { SkillArt } from "@/components/skill-art";
-import { getProofSummary } from "@/lib/proof";
-
-const official = getOfficialSkills();
-const plates = [0, 23, 47, 61, 95, 112, 131, 168].map((i) => official[i % official.length]);
-
+/**
+ * Sign-in / sign-up / password pages: one centred card over a slow, animated soft-light background.
+ * The background moves with transforms only (no blur filters), so it stays smooth on any device.
+ */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="container-page grid min-h-[calc(100dvh-3rem)] gap-12 py-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
-      <div className="hidden flex-col lg:flex">
-        <div className="grid grid-cols-4 gap-px border border-border bg-border">
-          {plates.map((s) => (
-            <SkillArt key={s.slug} slug={s.slug} category={s.category} tools={s.tools} title={s.title} proof={getProofSummary(s.slug)} />
-          ))}
-        </div>
-        <p className="mt-6 max-w-lg text-[clamp(1.4rem,2vw,1.9rem)] font-medium leading-[1.1] tracking-[-0.035em]">
-          A skill is the difference between asking Claude and briefing a specialist.
-        </p>
-        <p className="meta mt-3">SkillList — Catalogue Vol. 01</p>
+    <div className="relative isolate grid min-h-[calc(100dvh-5.25rem)] place-items-center overflow-hidden px-4 py-12">
+      <div className="auth-bg pointer-events-none absolute inset-0 -z-10" aria-hidden>
+        <span className="auth-blob auth-blob-1" />
+        <span className="auth-blob auth-blob-2" />
+        <span className="auth-blob auth-blob-3" />
+        <span className="auth-dots" />
       </div>
-      <div className="w-full max-w-sm lg:pt-2">{children}</div>
+      <div className="w-full max-w-[25rem] rounded-2xl border border-border bg-bg-elev/95 p-7 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] sm:p-8">{children}</div>
     </div>
   );
 }

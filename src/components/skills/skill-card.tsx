@@ -57,14 +57,14 @@ export function SkillCard({
   const stat = skill.proof?.stat;
   const tool = primaryTool(skill.tools, skill.category, skill.title);
   return (
-    <article className="group reveal relative flex min-w-0 flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
+    <article className="card-cv group relative flex min-w-0 flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
       <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-bg-sunken transition-[border-color,box-shadow] duration-300 group-hover:border-fg/40 group-hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)]">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset
           <img
-            src={thumb.src}
-            width={thumb.width}
-            height={thumb.height}
+            src={skill.proof?.card ?? thumb.src}
+            width={skill.proof?.card ? 720 : thumb.width}
+            height={skill.proof?.card ? 450 : thumb.height}
             alt={thumb.alt}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
@@ -75,7 +75,7 @@ export function SkillCard({
         )}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
           {skill.proof ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-bg/90 px-2 py-0.5 text-[11px] font-medium shadow-sm backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[11px] font-medium shadow-sm">
               <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                 <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
               </svg>
@@ -84,7 +84,11 @@ export function SkillCard({
           ) : (
             <span />
           )}
-          {isNew && <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">New</span>}
+          {skill.trending ? (
+            <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">Trending</span>
+          ) : (
+            isNew && <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">New</span>
+          )}
         </div>
         {!owned && (
           <div className="absolute bottom-2.5 right-2.5 z-10 translate-y-1 opacity-0 transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">

@@ -15,7 +15,7 @@ export function ResetForm() {
   const [loading, setLoading] = useState(false);
   return (
     <div>
-      <h1 className="text-[1.9rem] font-medium tracking-[-0.035em]">Choose a new password</h1>
+      <h1 className="text-[1.6rem] font-semibold tracking-[-0.03em]">Choose a new password</h1>
       <form
         className="mt-8 space-y-4"
         onSubmit={async (e) => {
@@ -35,7 +35,7 @@ export function ResetForm() {
           </Label>
           <Input id="password" name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
         </div>
-        {error && <p className="border border-fg px-3 py-2 text-sm">{error}</p>}
+        {error && <p className="rounded-xl border border-border bg-bg-sunken px-3 py-2 text-sm">{error}</p>}
         <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!token}>
           Update password
         </Button>

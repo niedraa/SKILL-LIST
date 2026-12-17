@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
-import { ThemeToggle } from "./theme";
 import { useCommandPalette } from "./command-palette";
 import { useCart } from "@/lib/local-store";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -41,8 +40,7 @@ function HeaderInner({ pathname }: { pathname: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-fg bg-bg/90 backdrop-blur-md">
-      <span className="scroll-progress" aria-hidden />
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-bg">
       <div className="container-page flex h-12 items-center gap-4 text-[12.5px] md:gap-7">
         <Logo />
         <nav className="hidden items-center gap-5 md:flex" aria-label="Main">
@@ -60,7 +58,6 @@ function HeaderInner({ pathname }: { pathname: string }) {
             Search
           </button>
           <span className="hidden sm:inline">
-            <ThemeToggle />
           </span>
           <CartLink />
           <UserMenu pathname={pathname} />
@@ -80,7 +77,6 @@ function HeaderInner({ pathname }: { pathname: string }) {
             Search
           </button>
           <div className="py-3 text-sm">
-            <ThemeToggle />
           </div>
         </nav>
       )}

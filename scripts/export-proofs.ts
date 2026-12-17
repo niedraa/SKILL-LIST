@@ -7,7 +7,7 @@
  *   tsx scripts/export-proofs.ts slug-a …   validate only these skills (implies --check)
  *   --require-all                            fail if an official skill has no proof
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { officialSkills } from "../src/content/skills";
@@ -16,6 +16,7 @@ import type { ProofDoc, ProofItem, ProofSummary } from "../src/lib/proof-types";
 const ROOT = process.cwd();
 const PROOF_DIR = join(ROOT, "public", "proof");
 const OUT = join(ROOT, "src", "content", "generated", "proof-index.json");
+const CARDS = join(ROOT, "public", "proof-cards");
 
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith("--"));
@@ -232,6 +233,17 @@ async function main() {
   if (check) {
     console.log(`✓ ${n} proof(s) valid`);
     return;
+  }
+  // Card previews: small, top-anchored crops so the marketplace grid stays light (≈15–25 KB each).
+  mkdirSync(CARDS, { recursive: true });
+  for (const [slug, p] of Object.entries(index)) {
+    if (!p.thumb) continue;
+    const src = join(ROOT, "public", p.thumb.src);
+    const out = join(CARDS, `${slug}.webp`);
+    if (!existsSync(out) || statSync(out).mtimeMs < statSync(src).mtimeMs) {
+      await sharp(src).resize(720, 450, { fit: "cover", position: "top" }).webp({ quality: 74, effort: 5 }).toFile(out);
+    }
+    p.card = `/proof-cards/${slug}.webp`;
   }
   const ordered = Object.fromEntries(officialSkills.filter((s) => index[s.slug]).map((s) => [s.slug, index[s.slug]]));
   writeFileSync(OUT, JSON.stringify(ordered) + "\n");

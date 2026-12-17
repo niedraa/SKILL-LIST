@@ -23,7 +23,7 @@ export function AddToCartIcon({ slug, title, className }: { slug: string; title:
       }}
       aria-pressed={inCart}
       aria-label={inCart ? `Remove ${title} from cart` : `Add ${title} to cart`}
-      className={cn("relative z-10 font-mono text-[10px] uppercase tracking-[0.08em] underline-offset-4 hover:underline", className)}
+      className={cn("relative z-10 text-[12px] font-medium underline-offset-4 hover:underline", className)}
     >
       {inCart ? "In cart ✓" : "+ Add to cart"}
     </button>
@@ -46,7 +46,7 @@ export function WishlistButton({ slug, className, withLabel = false }: { slug: s
       aria-label={on ? "Remove from wishlist" : "Save to wishlist"}
       className={cn(
         "relative z-10",
-        withLabel ? "h-10 rounded-xl border border-border px-4 text-sm hover:border-fg" : "font-mono text-[11px] uppercase tracking-[0.06em] hover:underline hover:underline-offset-4",
+        withLabel ? "h-10 rounded-xl border border-border px-4 text-sm hover:border-fg" : "text-[12px] font-medium hover:underline hover:underline-offset-4",
         className,
       )}
     >

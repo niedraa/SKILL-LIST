@@ -143,7 +143,8 @@ export function filterSkills(skills: SkillSummary[], f: Filters, stats: Record<s
       case "az":
         return a.s.title.localeCompare(b.s.title);
       default:
-        return Number(b.s.featured) - Number(a.s.featured) || b.s.publishedAt.localeCompare(a.s.publishedAt);
+        // Recommended: trending (broad-appeal) skills first, then editor picks, then newest.
+        return Number(!!b.s.trending) - Number(!!a.s.trending) || Number(b.s.featured) - Number(a.s.featured) || b.s.publishedAt.localeCompare(a.s.publishedAt);
     }
   });
   return scored.map((x) => x.s);

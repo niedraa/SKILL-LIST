@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * SkillList — monochrome Swiss index.
@@ -9,15 +8,15 @@
  */
 :root {
   /* Paper & ink — the whole system is two tones plus their mixes. */
-  --bg: #f4f3ee;
-  --bg-elev: #fbfaf6;
-  --bg-sunken: #ebeae3;
-  --fg: #0c0c0b;
-  --fg-soft: #262624;
-  --muted: #74736c;
-  --border: #d9d7ce;
-  --border-strong: #0c0c0b;
-  --card: #fbfaf6;
+  --bg: #fafaf9;
+  --bg-elev: #ffffff;
+  --bg-sunken: #f2f2f0;
+  --fg: #0a0a0a;
+  --fg-soft: #262626;
+  --muted: #5c5c57;
+  --border: #e4e4e0;
+  --border-strong: #0a0a0a;
+  --card: #ffffff;
   --ring: #0c0c0b;
   --accent-1: #0c0c0b;
   --accent-2: #0c0c0b;
@@ -29,26 +28,6 @@
   color-scheme: light;
 }
 
-.dark {
-  --bg: #0c0c0b;
-  --bg-elev: #131311;
-  --bg-sunken: #0f0f0e;
-  --fg: #eeede6;
-  --fg-soft: #d6d5cd;
-  --muted: #86857d;
-  --border: #2a2a27;
-  --border-strong: #eeede6;
-  --card: #131311;
-  --ring: #eeede6;
-  --accent-1: #eeede6;
-  --accent-2: #eeede6;
-  --accent-3: #eeede6;
-  --success: #eeede6;
-  --danger: #eeede6;
-  --warning: #eeede6;
-  --shadow: none;
-  color-scheme: dark;
-}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -154,19 +133,16 @@
     color: var(--muted);
   }
   .meta {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 12.5px;
     line-height: 1.4;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--muted);
   }
   /* Extended display face — wordmark, catalogue numbers, section numerals. */
   .font-display {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 650;
+    letter-spacing: -0.025em;
   }
   /* Dotted leader between a label and its value: <span class="leader" /> */
   .leader {
@@ -182,6 +158,7 @@
   }
   .crop::before,
   .crop::after {
+    display: none;
     content: "";
     position: absolute;
     inset: -5px;
@@ -315,17 +292,8 @@
 }
 
 /* Elements fade up as they enter the viewport. */
+/* Scroll-driven reveals were removed for fluidity: content is simply there. */
 .reveal {
-  animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--i, 0), 8) * 60ms);
-}
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: reveal-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 18%;
-    animation-delay: 0s;
-  }
 }
 
 /* Thin progress rule under the header, driven by page scroll. */
@@ -339,11 +307,8 @@
   transform-origin: 0 50%;
   transform: scaleX(0);
 }
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    animation: grow-x linear both;
-    animation-timeline: scroll(root);
-  }
+.scroll-progress {
+  display: none;
 }
 
 /* Printed-offset hover used by cards and badges. */
@@ -412,9 +377,7 @@
   font-size: 0.7rem; letter-spacing: 0.12em; color: var(--muted); font-weight: 400;
 }
 .prose-numbered > pre { box-shadow: 6px 6px 0 0 var(--fg); border: 1px solid var(--fg); }
-@supports (animation-timeline: view()) {
-  .prose-numbered > h2 { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-}
+
 @media (prefers-reduced-motion: reduce) { .prose-numbered > h2 { animation: none; } }
 
 /* Smooth FAQ disclosure */
@@ -434,6 +397,7 @@
 
 /* ── Plate finish: paper grain + verified seal ── */
 .art-grain::after {
+  display: none;
   content: "";
   position: absolute;
   inset: 0;
@@ -444,8 +408,6 @@
   opacity: 0.22;
   z-index: 1;
 }
-:root.dark .art-grain::after,
-[data-theme="dark"] .art-grain::after { mix-blend-mode: screen; opacity: 0.1; }
 .art-grain > :not(svg) { z-index: 2; }
 .seal .seal-ring { transform-origin: 50px 50px; transform-box: view-box; }
 .group\/art:hover .seal .seal-ring,
@@ -469,7 +431,6 @@
 }
 .group\/art:hover .plate-halftone,
 .group:hover .plate-halftone { opacity: 0; }
-.dark .plate-halftone { mix-blend-mode: screen; opacity: 0.15; }
 @keyframes reel-progress { from { width: 0; } to { width: 100%; } }
 
 /* Hand-drawn ink underline on the hero claim */
@@ -479,3 +440,30 @@
 }
 @keyframes ink-draw { to { background-size: 100% 0.11em; } }
 @media (prefers-reduced-motion: reduce) { .ink-mark { animation: none; background-size: 100% 0.11em; } }
+
+/* Off-screen cards skip layout/paint until they approach the viewport (smooth scrolling). */
+.card-cv { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+
+/* ── Auth pages: animated soft-light background ── */
+.auth-bg { background: var(--bg); }
+.auth-blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.auth-blob-1 { left: -20vmax; top: -25vmax; background: radial-gradient(closest-side, #d9dde3 0%, rgba(217, 221, 227, 0) 100%); animation: auth-drift-1 22s ease-in-out infinite alternate; }
+.auth-blob-2 { right: -25vmax; top: -10vmax; background: radial-gradient(closest-side, #ece3d3 0%, rgba(236, 227, 211, 0) 100%); animation: auth-drift-2 26s ease-in-out infinite alternate; }
+.auth-blob-3 { left: 10vmax; bottom: -35vmax; background: radial-gradient(closest-side, #dfe8e1 0%, rgba(223, 232, 225, 0) 100%); animation: auth-drift-3 30s ease-in-out infinite alternate; }
+.auth-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(10, 10, 10, 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+@keyframes auth-drift-1 { to { transform: translate(18vmax, 12vmax) scale(1.1); } }
+@keyframes auth-drift-2 { to { transform: translate(-16vmax, 18vmax) scale(0.92); } }
+@keyframes auth-drift-3 { to { transform: translate(14vmax, -16vmax) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .auth-blob { animation: none; } }
