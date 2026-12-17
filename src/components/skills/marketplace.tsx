@@ -77,7 +77,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
   const rest = pristine ? results.filter((s) => !featured.includes(s)) : results;
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[14rem_1fr]">
       {/* ── Sidebar index ── */}
       <aside className="hidden lg:block" aria-label="Filters">
         <div className="no-scrollbar sticky top-[4.25rem] max-h-[calc(100dvh-5rem)] space-y-7 overflow-y-auto pb-10">

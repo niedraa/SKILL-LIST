@@ -7,7 +7,7 @@ import { SkillArt } from "@/components/skill-art";
 /** Server-rendered, JS-free grid used as the SEO/static fallback of the interactive catalogue. */
 export function StaticGrid({ skills }: { skills: SkillSummary[] }) {
   return (
-    <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[14rem_1fr]">
       <div className="hidden lg:block" />
       <div>
         <div className="h-[5.6rem] border-b border-border" />

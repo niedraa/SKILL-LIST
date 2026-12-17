@@ -57,7 +57,7 @@ export function SkillCard({
   const stat = skill.proof?.stat;
   const tool = primaryTool(skill.tools, skill.category, skill.title);
   return (
-    <article className="group reveal relative flex flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
+    <article className="group reveal relative flex min-w-0 flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
       <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-bg-sunken transition-[border-color,box-shadow] duration-300 group-hover:border-fg/40 group-hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)]">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset
@@ -125,7 +125,7 @@ export function SkillCard({
 }
 
 export function SkillGrid({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)}>{children}</div>;
+  return <div className={cn("grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)}>{children}</div>;
 }
 
 export function SkillCardSkeleton() {
