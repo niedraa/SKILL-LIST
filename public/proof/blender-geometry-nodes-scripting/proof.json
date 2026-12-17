@@ -1,0 +1,87 @@
+{
+ "slug": "blender-geometry-nodes-scripting",
+ "verifiedAt": "2026-12-17",
+ "headline": "Scattered 734 rocks with a generated node tree; a 30° slope mask cleared the cliff (548)",
+ "summary": "On a synthetic terrain with a steep ridge, the bundled script built a 20-node GN_Scatter group, exposed 9 inputs on a modifier and instanced a 3-rock collection. Re-running with --max-slope 30 --align-normal kept the seed and dropped the cliff points.",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module), Geometry Nodes · Cycles CPU, 16 samples (script preview)",
+ "input": "Synthetic terrain.blend made with bpy: 10 × 10 m terrain (14,400 faces) with a cliff band, and a hidden Rocks collection of 3 rock meshes with origins at their base.",
+ "stats": [
+  {
+   "label": "Instances, no mask",
+   "value": "734"
+  },
+  {
+   "label": "Instances, 30° mask",
+   "value": "548"
+  },
+  {
+   "label": "Node group",
+   "value": "20 nodes, 35 links"
+  },
+  {
+   "label": "Run time",
+   "value": "13–16 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Same seed, without and with the slope mask",
+   "src": "/proof/blender-geometry-nodes-scripting/scatter-slope-mask.webp",
+   "width": 1600,
+   "height": 486,
+   "alt": "Two renders of a green terrain with a steep ridge covered in grey rocks. On the left rocks sit on the cliff face; on the right the cliff band is bare.",
+   "caption": "The two preview renders the script wrote (--render), side by side. Masking at instance time keeps the surviving rocks exactly where they were."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Scatter with the defaults",
+   "command": "blender -b terrain.blend -P scripts/gn_scatter.py -- --target Terrain --collection Rocks --density 6 --scale-min 0.5 --scale-max 1.8 --seed 7 --out scatter_all.blend --render all.png",
+   "output": "00:00.355  blend            | Read blend: \"terrain.blend\"\n[gn] GN_Scatter on 'Terrain': 734 instances (0 when --realize), evaluated faces 14400\n00:12.895  render           | Saved: 'all.png'\nInfo: Saved as \"scatter_all.blend\"\n[gn] saved scatter_all.blend",
+   "caption": "6 points/m² over the terrain's surface area; instances, not realized geometry.",
+   "durationMs": 13229
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Keep rocks off slopes steeper than 30°",
+   "command": "blender -b terrain.blend -P scripts/gn_scatter.py -- --target Terrain --collection Rocks --density 6 --scale-min 0.5 --scale-max 1.8 --seed 7 --max-slope 30 --align-normal --out scatter_slope.blend --render slope.png",
+   "output": "00:00.398  blend            | Read blend: \"terrain.blend\"\n[gn] GN_Scatter on 'Terrain': 548 instances (0 when --realize), evaluated faces 14400\n00:15.485  render           | Saved: 'slope.png'\nInfo: Saved as \"scatter_slope.blend\"\n[gn] saved scatter_slope.blend",
+   "caption": "186 points on the cliff are filtered by Normal.z ≥ cos 30°; the rest tilt to the ground with Rotate Rotation in local space.",
+   "durationMs": 15766
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "What the script built, read back from the .blend",
+   "filename": "inspect.txt",
+   "lang": "text",
+   "content": "Node group GN_Scatter: 20 nodes, 35 links\nInputs: Geometry (Geometry), Instances (Collection), Density (Float), Seed (Int), Scale Min (Float), Scale Max (Float), Random Rotation (Float), Align to Normal (Bool), Keep Surface (Bool), Max Slope (Float)\nModifier 'Scatter' on Terrain: Instances=Rocks, Density=6.0, Seed=7, Scale Min=0.5, Scale Max=1.8, Random Rotation=1.0, Align to Normal=True, Keep Surface=True, Max Slope=30.0\nNode types: CollectionInfo, CombineXYZ, Compare, DistributePointsOnFaces, EulerToRotation, InstanceOnPoints, JoinGeometry, Math, NodeGroupInput, NodeGroupOutput, RandomValue, RotateRotation, SeparateXYZ, Switch",
+   "caption": "Every parameter is on the modifier panel, keyed by socket identifier, so artists can reroll the seed or change density without touching nodes."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The masked scatter at full preview size",
+   "src": "/proof/blender-geometry-nodes-scripting/scatter-on-terrain.webp",
+   "width": 960,
+   "height": 540,
+   "alt": "Green terrain with clusters of grey rocks of different sizes; the steep ridge running across the middle has no rocks on it.",
+   "caption": "slope.png exactly as the script rendered it, 960×540."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Test terrain builder (synthetic input)",
+   "filename": "mk_terrain.py",
+   "lang": "python",
+   "content": "# Synthetic test scene: 10 x 10 m terrain with a steep ridge, and a \"Rocks\" collection of 3 rock meshes.\nimport bpy, os, math, random\nbpy.ops.wm.read_factory_settings(use_empty=True)\ndef mat(n, c, r):\n    m = bpy.data.materials.new(n); b = m.node_tree.nodes[\"Principled BSDF\"]\n    b.inputs[\"Base Color\"].default_value = (*c, 1); b.inputs[\"Roughness\"].default_value = r; return m\nbpy.ops.mesh.primitive_grid_add(x_subdivisions=120, y_subdivisions=120, size=10)\nt = bpy.context.active_object; t.name = \"Terrain\"\nfor v in t.data.vertices:\n    x, y = v.co.x, v.co.y\n    ridge = 2.6 / (1 + math.exp(-(x + 0.4*y - 1.2) * 5.0))           # steep step = cliff band\n    v.co.z = ridge + 0.25*math.sin(x*1.3)*math.cos(y*1.1) + 0.12*math.sin(y*2.7+x)\nt.data.materials.append(mat(\"Grass\", (0.16, 0.26, 0.10), 0.9))\nbpy.ops.object.shade_smooth()\nrocks = bpy.data.collections.new(\"Rocks\"); bpy.context.scene.collection.children.link(rocks)\nrm = mat(\"Rock\", (0.32, 0.30, 0.28), 0.85); random.seed(3)\nfor i in range(3):\n    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.075, location=(30 + i*2, 0, 0))\n    o = bpy.context.active_object; o.name = f\"Rock_{i}\"\n    for v in o.data.vertices: v.co *= 0.9 + 0.2*random.random()\n    o.scale = (1.0 + 0.3*i, 0.8, 0.55)\n    for v in o.data.vertices: v.co.z += 0.03   # origin at the base so rocks sit on the ground\n    o.data.materials.append(rm)\n    for c in o.users_collection: c.objects.unlink(o)\n    rocks.objects.link(o); o.hide_render = True\nrocks.hide_render = True\nw = bpy.data.worlds.new(\"Sky\"); w.node_tree.nodes[\"Background\"].inputs[\"Color\"].default_value = (0.55, 0.65, 0.8, 1); bpy.context.scene.world = w\nbpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(\"terrain.blend\"))",
+   "caption": "Our bpy script; the scatter script only opens terrain.blend."
+  }
+ ],
+ "cover": 0,
+ "limitations": "Preview renders use the script's built-in camera, sun and 16 samples. Poisson spacing and painted-weight masks are described in the skill but were not part of this run."
+}

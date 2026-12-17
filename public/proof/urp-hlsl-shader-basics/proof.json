@@ -1,0 +1,69 @@
+{
+ "slug": "urp-hlsl-shader-basics",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rendered the bundled dissolve + rim shader in Godot 4.3 at 4 dissolve values",
+ "summary": "We loaded the skill's Godot shader on a sphere with a noise texture and rendered real frames headlessly on software OpenGL at dissolve 0, 0.30, 0.55 and 0.80. The URP HLSL twin is shown as code.",
+ "method": "script",
+ "environment": "Godot 4.3 stable · Compatibility renderer · OpenGL 4.5 Mesa llvmpipe under Xvfb · ImageMagick",
+ "input": "The skill's two bundled shader files, unmodified; our scene script supplies a sphere, a FastNoiseLite texture, a grey gradient base map and one light.",
+ "stats": [
+  {
+   "label": "Frames rendered",
+   "value": "4"
+  },
+  {
+   "label": "Shader errors",
+   "value": "0"
+  },
+  {
+   "label": "Renderer",
+   "value": "GL Compatibility"
+  },
+  {
+   "label": "Render time",
+   "value": "3.2 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Bundled Godot 4 dissolve + rim shader",
+   "caption": "The skill's Godot port of its URP shader: noise-driven discard, glowing edge band guarded at 0, fresnel rim.",
+   "filename": "Shaders/godot_dissolve.gdshader",
+   "lang": "glsl",
+   "content": "shader_type spatial;\nrender_mode cull_back;\n\nuniform sampler2D base_map : source_color, filter_linear_mipmap, repeat_enable;\nuniform vec4 base_color : source_color = vec4(1.0);\nuniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;\nuniform float dissolve : hint_range(0.0, 1.0) = 0.0;\nuniform float edge_width : hint_range(0.0, 0.2) = 0.05;\nuniform vec3 edge_color : source_color = vec3(1.0, 0.4, 0.1);\nuniform float edge_energy : hint_range(0.0, 16.0) = 4.0;\nuniform vec3 rim_color : source_color = vec3(0.2, 0.6, 1.0);\nuniform float rim_power : hint_range(0.5, 8.0) = 3.0;\n\nvoid fragment() {\n\tfloat noise = texture(noise_map, UV).r;\n\tif (noise < dissolve) {\n\t\tdiscard;\n\t}\n\tvec4 col = texture(base_map, UV) * base_color;\n\tfloat rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);\n\tfloat edge = (1.0 - step(dissolve + edge_width, noise)) * step(0.001, dissolve);\n\n\tALBEDO = col.rgb;\n\tEMISSION = rim * rim_color + edge * edge_color * edge_energy;\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Render it in Godot at four dissolve values",
+   "caption": "Real Godot 4.3, Compatibility renderer on software OpenGL (Mesa llvmpipe) in a virtual display: the shader compiles and each frame is saved from the viewport.",
+   "command": "xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 640x640 --script res://render_dissolve.gd 2>&1 | grep -E \"^rendered|SCRIPT ERROR|SHADER ERROR|OpenGL API\"",
+   "output": "OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)\nrendered dissolve=0.00 -> out_0.png (640x640)\nrendered dissolve=0.30 -> out_1.png (640x640)\nrendered dissolve=0.55 -> out_2.png (640x640)\nrendered dissolve=0.80 -> out_3.png (640x640)",
+   "durationMs": 3220
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The bundled shader, rendered",
+   "caption": "Unedited viewport captures (cropped and labelled): the fresnel rim at 0, glowing edges at 0.30 and 0.55, almost gone at 0.80. Back faces are culled, so the background shows through the holes.",
+   "src": "/proof/urp-hlsl-shader-basics/dissolve-render.webp",
+   "width": 1600,
+   "height": 400,
+   "alt": "Four grey spheres in a row: intact with a thin blue rim, then increasingly eaten away by noise-shaped holes with yellow-orange glowing edges, the last one nearly fully dissolved."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Bundled URP HLSL version (excerpt)",
+   "caption": "Same effect for Unity URP: SRP-Batcher-compatible CBUFFER, TEXTURE2D/SAMPLER macros, clip() dissolve and fresnel rim.",
+   "filename": "Shaders/URP_DissolveRim.shader",
+   "lang": "hlsl",
+   "content": "Shader \"Custom/URP/DissolveRim\"\n{\n    Properties\n    {\n        _BaseMap (\"Base Map\", 2D) = \"white\" {}\n        _BaseColor (\"Base Color\", Color) = (1, 1, 1, 1)\n        _NoiseMap (\"Dissolve Noise\", 2D) = \"gray\" {}\n        _Dissolve (\"Dissolve Amount\", Range(0, 1)) = 0\n        _EdgeWidth (\"Edge Width\", Range(0, 0.2)) = 0.05\n        [HDR] _EdgeColor (\"Edge Color\", Color) = (4, 1.5, 0.3, 1)\n        [HDR] _RimColor (\"Rim Color\", Color) = (0.3, 0.8, 2, 1)\n        _RimPower (\"Rim Power\", Range(0.5, 8)) = 3\n    }\n\n    SubShader\n    {\n        Tags { \"RenderType\" = \"TransparentCutout\" \"Queue\" = \"AlphaTest\" \"RenderPipeline\" = \"UniversalPipeline\" }\n\n        Pass\n        {\n            Name \"ForwardUnlit\"\n            Tags { \"LightMode\" = \"UniversalForward\" }\n            Cull Back\n            ZWrite On\n\n            HLSLPROGRAM\n            #pragma vertex vert\n            #pragma fragment frag\n            #pragma multi_compile_fog\n\n            #include \"Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl\"\n\n            TEXTURE2D(_BaseMap);  SAMPLER(sampler_BaseMap);\n            TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);\n\n            CBUFFER_START(UnityPerMaterial)\n                float4 _BaseMap_ST;\n                float4 _NoiseMap_ST;\n                half4 _BaseColor;\n                half _Dissolve;\n                half _EdgeWidth;\n                half4 _EdgeColor;\n                half4 _RimColor;\n                half _RimPower;\n            CBUFFER_END\n\n            struct Attributes\n            {\n                float4 positionOS : POSITION;\n                float3 normalOS   : NORMAL;\n                float2 uv         : TEXCOORD0;\n            };\n\n            struct Varyings\n            {\n                float4 positionHCS : SV_POSITION;\n                float2 uv          : TEXCOORD0;\n                float2 noiseUV     : TEXCOORD1;\n                float3 normalWS    : TEXCOORD2;\n                float3 viewDirWS   : TEXCOORD3;\n                half   fogFactor   : TEXCOORD4;\n            };\n\n            Varyings vert(Attributes IN)\n            {\n                Varyings OUT;\n                VertexPositionInputs pos = GetVertexPositionInputs(IN.positionOS.xyz);\n                OUT.positionHCS = pos.positionCS;\n                OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);\n                OUT.noiseUV = TRANSFORM_TEX(IN.uv, _NoiseMap);",
+   "elided": true
+  }
+ ],
+ "cover": 2,
+ "limitations": "The URP .shader was not compiled: Unity is not available here. Only the Godot version was rendered, on a software GPU at low resolution."
+}

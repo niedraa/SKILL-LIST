@@ -1,0 +1,68 @@
+{
+ "slug": "entity-knowledge-graph-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Traced a rebranded firm's entity to its old domain among 3 namesakes and planned the fix",
+ "summary": "We parsed saved Wikidata and Knowledge Graph responses for a fictional brand with entity_lookup.py (offline mode), measured description drift across 7 profiles, then wrote the audit, canonical descriptions, JSON-LD graph and corroboration plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · matplotlib 3.11",
+ "input": "Fictional restaurant HR software “Tallow” (formerly Rota Pal): synthetic saved Wikidata/KG API responses with namesakes, and 7 synthetic live profile descriptions.",
+ "stats": [
+  {
+   "label": "Candidates returned",
+   "value": "7 (3 sources)"
+  },
+  {
+   "label": "Matched our domain",
+   "value": "0"
+  },
+  {
+   "label": "Category words in use",
+   "value": "5 different"
+  },
+  {
+   "label": "Lowest drift score",
+   "value": "0.26"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Resolve the name in the knowledge bases (offline mode)",
+   "command": "python scripts/entity_lookup.py --from-json wikidata_saved.json kg_saved.json --site tallow-hr.example --canonical \"Tallow is an HR software for restaurants that schedules shifts and tracks tips, founded in 2022 in Leeds.\"",
+   "output": "[wikidata ] Q9100001               tallow                                                                  score=\n            rendered form of beef or mutton fat  http://www.wikidata.org/entity/Q9100001  desc-similarity 0.19\n[wikidata ] Q9100002               Tallow                                                                  score=\n            town in County Waterford, Ireland  http://www.wikidata.org/entity/Q9100002  desc-similarity 0.17\n[wikidata ] Q9100003               Tallow                                                                  score=\n            family name  http://www.wikidata.org/entity/Q9100003  desc-similarity 0.09\n[wikidata ] Q9100004               Tallow                                                                  score=\n            shift scheduling app for cafés founded in 2022  https://tallow-app.example/  desc-similarity 0.45\n[google-kg] kg:/m/0synth01         Tallow                                                                  score=1830.4\n            Animal fat  https://encyclopedia.example/wiki/Tallow  desc-similarity 0.10\n[google-kg] kg:/m/0synth02         Tallow                                   Place,City                     score=412.7\n            Town in Ireland    desc-similarity 0.18\n[google-kg] kg:/g/11synth03        Tallow                                   Organization,Corporation       score=38.2\n            Software company  https://tallow-app.example/  desc-similarity 0.20\n\nSeveral entities share this name: disambiguate (category in every bio, distinct alternateName, correct sameAs).",
+   "durationMs": 151,
+   "caption": "The live Wikidata API answered HTTP 429 from this sandbox, so the script's --from-json mode parsed saved responses. Our entity exists, but on the old domain, outscored by animal fat."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: live descriptions on 7 profiles",
+   "filename": "profiles.csv",
+   "lang": "csv",
+   "content": "source,url,live_description\nAbout page (entity home),https://tallow-hr.example/about,\"Tallow is an HR software for restaurants that schedules shifts and tracks tips, founded in 2022 in Leeds.\"\nLinkedIn,linkedin profile,\"Tallow helps hospitality teams with scheduling, payroll and HR. Based in Leeds.\"\nCrunchbase,crunchbase profile,\"Tallow is a shift scheduling app for cafés founded in 2022.\"\nApp store,app listing,\"Tallow – Rota & Tips. The easiest rota app for your café or bar!\"\nG2,review profile,\"Tallow is a workforce management platform for restaurants and retail.\"\nPress kit,https://tallow-hr.example/press,\"Tallow (formerly Rota Pal) is restaurant HR software that schedules shifts and tracks tips.\"\nWikidata Q9100004,wikidata item,\"shift scheduling app for cafés founded in 2022\"",
+   "caption": "The description drift audit from the SKILL.md: same company, five different categories."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Description drift, measured",
+   "src": "/proof/entity-knowledge-graph-optimizer/description-drift.webp",
+   "width": 1600,
+   "height": 695,
+   "alt": "Horizontal bars of similarity to the canonical sentence: About page 1.00, press kit 0.64, Crunchbase 0.57, LinkedIn 0.51, G2 0.46, Wikidata 0.45, app store 0.26, each labelled with the category words it uses.",
+   "caption": "Same difflib ratio the lookup script uses; every profile below 0.8 gets the canonical text."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit, canonical facts, JSON-LD and corroboration plan",
+   "filename": "entity-plan.md",
+   "lang": "markdown",
+   "content": "# Entity plan · Tallow (fictional restaurant HR software, Leeds)\n\n## 1. Audit\n| Source | What it says | Correct? | Fix |\n|---|---|---|---|\n| Google KG (saved response) | 3 \"Tallow\" entities; ours scores 38.2 vs animal fat 1,830.4; URL tallow-app.example | type ok, URL old | update every profile to tallow-hr.example; corroborate (below) |\n| Wikidata Q9100004 | \"shift scheduling app for cafés\", official website tallow-app.example | no — old category and domain | edit description + P856 official website, add \"formerly Rota Pal\" as alias, with references |\n| LinkedIn | scheduling, payroll & HR · hospitality | partly (no payroll product) | paste canonical 50-word text |\n| Crunchbase | shift scheduling app for cafés | outdated | canonical 50-word text, new URL |\n| App store | \"easiest rota app for your café or bar\" | category drift | subtitle \"Restaurant HR: shifts & tips\" |\n| G2 | workforce management · restaurants & retail | wrong (no retail product) | request category change to Restaurant Management / HR |\n| Press kit | restaurant HR software, formerly Rota Pal | yes | keep; add founding facts |\nNo candidate matched tallow-hr.example: the entity exists but points at the pre-rebrand domain.\n\n## 2. Canonical facts and descriptions\nName Tallow · alternateName Tallow HR, Rota Pal (former) · founded 2022 · Leeds, UK · category: HR software for restaurants.\n- **1 sentence (18 words):** Tallow is an HR software for restaurants that schedules shifts and tracks tips, founded in 2022 in Leeds.\n- **50 words:** Tallow is an HR software for restaurants that schedules shifts and tracks tips. Managers build rotas, staff swap shifts in the app, and tips are split by hours worked. Founded in 2022 in Leeds under the name Rota Pal, Tallow now serves independent restaurants and small restaurant groups across the UK.\n- **150 words:** extends the 50-word text with products (Rota, Tips, Timesheets), integrations and the founding team — written once, pasted everywhere.\n\n## 3. JSON-LD (from templates/entity-graph.json)\n```json\n{\"@context\":\"https://schema.org\",\"@graph\":[\n {\"@type\":\"Organization\",\"@id\":\"https://tallow-hr.example/#organization\",\"name\":\"Tallow\",\n  \"alternateName\":[\"Tallow HR\",\"Rota Pal\"],\"url\":\"https://tallow-hr.example/\",\n  \"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://tallow-hr.example/logo-512.png\",\"width\":512,\"height\":512},\n  \"description\":\"Tallow is an HR software for restaurants that schedules shifts and tracks tips, founded in 2022 in Leeds.\",\n  \"foundingDate\":\"2022\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Leeds\",\"addressCountry\":\"GB\"},\n  \"founder\":{\"@id\":\"https://tallow-hr.example/team/founder#person\"},\n  \"sameAs\":[\"https://www.wikidata.org/wiki/Q9100004\"]},\n {\"@type\":\"Person\",\"@id\":\"https://tallow-hr.example/team/founder#person\",\"name\":\"(founder name from the client)\",\n  \"jobTitle\":\"CEO and co-founder\",\"worksFor\":{\"@id\":\"https://tallow-hr.example/#organization\"}},\n {\"@type\":\"SoftwareApplication\",\"@id\":\"https://tallow-hr.example/#product\",\"name\":\"Tallow\",\n  \"applicationCategory\":\"BusinessApplication\",\"operatingSystem\":\"Web, iOS, Android\",\n  \"publisher\":{\"@id\":\"https://tallow-hr.example/#organization\"}}]}\n```\nsameAs gets the real LinkedIn, Crunchbase, app store and G2 URLs once each profile carries the canonical text.\n\n## 4. Corroboration and monitoring\n- Targets: 2 hospitality trade titles, the regional business press, 3 restaurant-tech directories, 2 POS partner pages, 1 podcast — each repeating \"HR software for restaurants, Leeds, 2022\".\n- Disambiguate: \"Tallow HR\" or \"Tallow, the restaurant HR software\" in every title and bio.\n- Re-run `entity_lookup.py \"Tallow\"` and the same 4 AI prompts quarterly.",
+   "caption": "Claude's part, in the skill's output format; the founder name is left for the client rather than invented."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Wikidata returned HTTP 429 and no Knowledge Graph API key was available, so the API responses are synthetic stand-ins in the official formats. No profiles or Wikidata items were edited."
+}

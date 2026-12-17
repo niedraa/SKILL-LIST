@@ -1,0 +1,69 @@
+{
+ "slug": "ai-source-strategy-perplexity-chatgpt",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mapped 264 AI citations to 10 sources: 3 of the top 4 third-party pages omit the brand",
+ "summary": "We ran citation_sources.py with --fetch on a synthetic answer log (80 answers), with a local server standing in for the cited pages, then wrote the source map, pitch angles and 90-day plan the SKILL.md asks for.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · local stand-in server for cited pages",
+ "input": "Synthetic AI answer log (20 prompts × 2 anonymised assistants × 2 runs) for a fictional time tracker; cited pages are fictional .example sites served locally, one returning 403.",
+ "stats": [
+  {
+   "label": "Citations parsed",
+   "value": "264"
+  },
+  {
+   "label": "Distinct sources",
+   "value": "10"
+  },
+  {
+   "label": "Top-4 sources omitting us",
+   "value": "3"
+  },
+  {
+   "label": "Run time",
+   "value": "1.4 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: answer log with cited URLs",
+   "filename": "answers.csv",
+   "lang": "csv",
+   "content": "prompt_id,assistant,run,answer,cited_urls\nP001,assistant_a,1,(answer text omitted in this export),http://agencyops-blog.example/best-time-tracking-apps-2026 http://forum.agencies.example/t/what-time-tracker-do-you-use http://saas-compare.example/ticksy-vs-punchcard\nP001,assistant_a,2,(answer text omitted in this export),http://bestapps-roundup.example/time-tracking/top-10 http://freelance-notes.example/how-i-track-hours\nP001,assistant_b,1,(answer text omitted in this export),http://agencyops-blog.example/best-time-tracking-apps-2026 http://saas-compare.example/ticksy-vs-punchcard http://ticksy.example/features\nP001,assistant_b,2,(answer text omitted in this export),http://agencyops-blog.example/best-time-tracking-apps-2026 http://bestapps-roundup.example/time-tracking/top-10 http://ticksy.example/features\nP002,assistant_a,1,(answer text omitted in this export),http://forum.agencies.example/t/what-time-tracker-do-you-use http://saas-compare.example/ticksy-vs-punchcard http://ticksy.example/features http://punchcard.example/agencies\n… (75 lines omitted)",
+   "elided": true,
+   "caption": "Same format as the visibility tracker: one row per answer, cited URLs space-separated."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build the citation source map and fetch each page",
+   "command": "http_proxy=http://127.0.0.1:8770 python scripts/citation_sources.py answers.csv brands.json --brand Timberline --fetch --delay 0.1 --out sources.csv",
+   "output": "== Citations by source type ==\ntype\neditorial listicle/comparison    140\neditorial/other                   41\ncommunity                         32\ncompetitor (Ticksy)               26\ncompetitor (Punchcard)            13\nowned                             12\n\n== Top targets (priority) -> sources.csv ==\n priority  prompts  assistants                          type                            mentions_brands                                                          url\n       80       20           2 editorial listicle/comparison             Ticksy, Punchcard, Ledgerhours   http://agencyops-blog.example/best-time-tracking-apps-2026\n       76       19           2 editorial listicle/comparison                          Ticksy, Punchcard              http://saas-compare.example/ticksy-vs-punchcard\n       72       18           2                     community                          Ticksy, Punchcard http://forum.agencies.example/t/what-time-tracker-do-you-use\n       48       12           2               editorial/other                                  Punchcard             http://freelance-notes.example/how-i-track-hours\n       40       10           2 editorial listicle/comparison                    fetch failed: HTTPError   http://blocked-publisher.example/best-billable-hours-tools\n       38       19           2 editorial listicle/comparison                         Timberline, Ticksy         http://bestapps-roundup.example/time-tracking/top-10\n       30       15           2               editorial/other Timberline, Ticksy, Punchcard, Ledgerhours             http://reviewgrid.example/category/time-tracking\n        0       18           2           competitor (Ticksy)                                          -                               http://ticksy.example/features\n        0       10           2        competitor (Punchcard)                                          -                            http://punchcard.example/agencies\n        0        8           2                         owned                                          -                       http://timberline-time.example/pricing",
+   "durationMs": 1436,
+   "caption": "http_proxy points the fetcher at a local stand-in for the cited sites; each page is fetched once and scanned for the tracked brand names."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Who the cited pages name",
+   "src": "/proof/ai-source-strategy-perplexity-chatgpt/source-map.webp",
+   "width": 1600,
+   "height": 631,
+   "alt": "Horizontal bars of how many of 20 prompts cite each URL. The top listicle, the comparison page and the forum thread are black, meaning they do not mention Timberline; one blocked page is dotted.",
+   "caption": "Plotted from sources.csv. Black bars are the gap: cited constantly, and silent about the brand."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Source strategy",
+   "filename": "source-plan.md",
+   "lang": "markdown",
+   "content": "# AI source strategy · Timberline (fictional time tracker) · cluster \"time tracking for agencies\"\n\n## 1. Source map (from sources.csv, 20 prompts × 2 assistants × 2 runs)\n| Domain | Type | # prompts citing | Mentions Timberline? | Description accurate? | Action |\n|---|---|---|---|---|---|\n| agencyops-blog.example | listicle | 20 | no | — | pitch author: fact sheet + trial (priority 80) |\n| saas-compare.example | comparison | 19 | no | — | propose a \"Ticksy vs Punchcard vs Timberline\" update with a dated feature table (76) |\n| forum.agencies.example | community | 18 | no | — | disclosed founder answer, only where genuinely useful (72) |\n| freelance-notes.example | personal blog | 12 | no | — | low feasibility (personal post); offer a free account, no pitch pressure (48) |\n| blocked-publisher.example | listicle | 10 | unknown (403) | check by hand | read manually, then decide (40) |\n| bestapps-roundup.example | listicle | 19 | yes | check | verify Timberline's entry and price (38) |\n| reviewgrid.example | review category | 15 | yes | **no — shows a 2024 price** | update profile price and fields this week (30) |\n\n## 2. Top targets and pitch angles\n1. **agencyops-blog.example — \"best time tracking apps 2026\"** · contact: article author · angle: \"Your list is what AI assistants quote for agency time-tracking questions; here is a 4-line entry in your format (best for, price, one limitation) and a free account to verify it in 10 minutes.\"\n2. **saas-compare.example — Ticksy vs Punchcard** · contact: editor · angle: readers comparing the two often also evaluate a third option; offer a dated three-way table, including where Timberline is weaker (no offline mode).\n3. **forum.agencies.example thread** · contact: none — participate · rule: answer the question fully, mention Timberline once with \"I work on Timberline\", follow the forum's self-promotion rules.\n4. **reviewgrid.example** · contact: vendor profile · fix the stale price, complete category, integrations and company-size fields (assistants quote these fields).\n\n## 3. Citable fact sheet (owned page to link in every pitch)\nPositioning sentence · who it is for / not for · current prices with date · 5 key features · integrations · public customer numbers (only those the client can state).\n\n## 4. 90-day plan\n- Weeks 1–2: reviewgrid profile fixed; fact sheet page live; manual check of blocked-publisher page.\n- Weeks 3–6: pitches to targets 1–2 (one follow-up each, +5 days); forum participation weekly.\n- Weeks 7–12: original data piece (\"billable hours lost per week in agencies\") to give listicle authors a reason to cite.\n- KPIs: inclusion in the 7 target sources; unbranded mention rate on the 20 prompts (re-run monthly with the tracker protocol); price accuracy in answers.",
+   "caption": "Claude's part: feasibility on top of the script's priority, a pitch angle per target that leads with the editor's reader, and a 90-day plan with KPIs."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The answer log and cited pages are synthetic; no real assistant or website was queried. Feasibility (author activity, update cadence) would need checking on real pages."
+}

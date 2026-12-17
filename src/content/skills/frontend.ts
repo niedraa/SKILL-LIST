@@ -1829,7 +1829,8 @@ function Field({
         onChange={(e) => error && onBlur?.(name, e.currentTarget.value)}
         className="h-10 rounded-md border border-border bg-surface px-3 aria-[invalid=true]:border-danger"
       />
-      {error && <p id={errorId} className="text-sm text-danger">⚠ {error}</p>}
+      {/* Always rendered so an error appearing on blur doesn't push the submit button away from the pointer. */}
+      <p id={errorId ?? \`\${id}-error\`} className="min-h-5 text-sm text-danger">{error ? \`⚠ \${error}\` : ""}</p>
     </div>
   );
 }
@@ -1845,9 +1846,13 @@ export function SignupForm() {
   const errors = { ...serverErrors, ...clientErrors };
   const errorEntries = Object.entries(errors).filter(([, v]) => v) as [FieldName, string][];
 
+  const submittedWithErrors = !state.ok && Object.keys(state.fieldErrors).length > 0;
   useEffect(() => {
-    if (!state.ok && Object.keys(state.fieldErrors).length) summaryRef.current?.focus();
-  }, [state]);
+    // A new server verdict replaces stale blur results (a field validated as "ok" on the client
+    // must not hide a server-only error such as "email already exists").
+    setClientErrors({});
+    if (submittedWithErrors) summaryRef.current?.focus();
+  }, [state, submittedWithErrors]);
 
   // Validate a single field on blur, then live once it has an error.
   const validateField = (name: FieldName, value: string) => {
@@ -1859,7 +1864,7 @@ export function SignupForm() {
 
   return (
     <form action={formAction} noValidate className="grid max-w-sm gap-4">
-      {errorEntries.length > 0 && (
+      {submittedWithErrors && errorEntries.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-md border border-danger p-3 text-sm">
           <p className="font-medium">Please fix {errorEntries.length === 1 ? "1 field" : \`\${errorEntries.length} fields\`}:</p>
           <ul className="list-disc pl-5">

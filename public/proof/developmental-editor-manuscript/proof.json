@@ -1,0 +1,69 @@
+{
+ "slug": "developmental-editor-manuscript",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found a 4-chapter summary sag and a commitment at 49% in a 14-chapter draft",
+ "summary": "The bundled manuscript_map.py measured words, dialogue share and sentence length per chapter and located the structural anchors; Claude then read the whole draft and wrote the editorial letter the skill prescribes: strengths, 3 Tier 1 issues with options, continuity list, plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · manuscript_map.py (bundled) · editorial letter by Claude following SKILL.md",
+ "input": "Synthetic 2,040-word, 14-chapter heist-thriller draft written for this demo, with planted problems: late commitment, a summarised middle, an ending solved by a note, a continuity slip.",
+ "stats": [
+  {
+   "label": "Chapters mapped",
+   "value": "14"
+  },
+  {
+   "label": "Sag detected",
+   "value": "Ch 7–10"
+  },
+  {
+   "label": "Commitment lands at",
+   "value": "44–49%"
+  },
+  {
+   "label": "Tier 1 issues",
+   "value": "3"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The draft (excerpt)",
+   "filename": "manuscript.txt",
+   "lang": "text",
+   "content": "Chapter 1\n\nThe pumps on Wijnhaven went quiet at four in the morning, and Ines Bakker woke the way she always did when the city stopped breathing: with her hand already on the torch.\n\nShe found the fault in ten minutes. A drone had nested in the intake grille again, one of the cheap municipal survey birds, its rotors chewed to stubs by the current. She cut it free and held it up to the light. Somebody had scratched a number into its belly. Not a serial. A phone number.\n\n\"Ines?\" Pim stood at the top of the ladder in his too-big raincoat, twelve years old and furious about being awake. \"Is it the pump?\"\n\n\n… (Chapters 2–6 omitted)\n\nChapter 7\n\nOver the next two weeks Ines rebuilt the heavy-lift in the back of the pump house. She sourced motors from a scrapyard in Pernis and batteries from a man who did not give his name, and she worked mostly at night so that Pim would not ask questions. The frame came together slowly. She tested the rotors in the flooded basement, where the water was deep enough to drown the noise, and she rewrote the flight controller twice because the first version drifted in crosswinds. By the end of the first week the drone could hold a forty-kilo load for six minutes. By the end of the second it could hold it for eleven. She thought about her mother often during those nights, about the farm at Rozenburg and the morning the dike went, and she understood, slowly, that she was not doing this for the money at all.\n\nChapter 8\n\nThe crew met three times in the back room of the Zeemeeuw to plan the route. The Notary had the barge schedule, the boy had cracked the sensor diagnostics, and Joost had a boat to wait on the far side of the barrier. They went over the timings until everyone could recite them. Ines raised her concerns about the wind, and the Notary said the forecast was calm, and Joost said that forecasts were always calm until they were not. There were disagreements about the money and about who would hold the ledger afterwards, which were settled in ways that left everyone slightly unhappy. Ines kept her opinions mostly to herself. She went home each night and checked on Pim, who was fourteen now and asked fewer questions than he used to.\n",
+   "caption": "Chapter 1 opens on a strong question; Chapter 7 is where the draft starts telling instead of showing.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Map the manuscript",
+   "command": "python scripts/manuscript_map.py manuscript.txt --csv reverse_outline.csv",
+   "output": "Total words: 2,040 | Chapters: 14 | Median chapter: 140 words\n\n  # Chapter                                    Words  Start%   End%  Dlg%  Sent    ?%  Flags\n  1 Chapter 1                                    227     0.0   11.1  14.5   8.7   7.7  LONG (split or trim?)\n  2 Chapter 2                                    152    11.1   18.6  58.6   7.6   0.0  \n  3 Chapter 3                                    185    18.6   27.6  25.4   6.9   7.4  \n  4 Chapter 4                                    203    27.6   37.6  59.1  11.3   0.0  \n  5 Chapter 5                                    128    37.6   43.9   0.0  10.7   0.0  little dialogue (summary/exposition?)\n  6 Chapter 6                                    106    43.9   49.1  41.5   8.2  15.4  \n  7 Chapter 7                                    149    49.1   56.4   0.0  21.3   0.0  little dialogue (summary/exposition?)\n  8 Chapter 8                                    132    56.4   62.8   0.0  18.9   0.0  little dialogue (summary/exposition?)\n  9 Chapter 9                                    118    62.8   68.6   0.0  19.7   0.0  little dialogue (summary/exposition?)\n 10 Chapter 10                                    93    68.6   73.2   0.0  18.6   0.0  little dialogue (summary/exposition?)\n 11 Chapter 11                                   196    73.2   82.8  13.8   7.5   3.8  \n 12 Chapter 12                                   176    82.8   91.4  23.3   7.7   8.7  \n 13 Chapter 13                                    76    91.4   95.1  30.3  10.9   0.0  \n 14 Chapter 14                                    99    95.1  100.0  11.1  12.4  12.5  \n\nStructural anchors — check what actually happens in these chapters:\n   10% -> ch 1 (Chapter 1): Inciting incident zone (10-12%)\n   25% -> ch 3 (Chapter 3): End of Act 1 / commitment (~25%)\n   50% -> ch 7 (Chapter 7): Midpoint (~50%)\n   75% -> ch 11 (Chapter 11): Crisis / all is lost (~75%)\n   90% -> ch 12 (Chapter 12): Climax zone (85-95%)\n\nPossible sag: Chapter 7 to Chapter 10 (4 chapters in a row) are low-dialogue — check for summary instead of scenes.\n\nWrote reverse-outline skeleton: reverse_outline.csv",
+   "durationMs": 125,
+   "caption": "Numbers tell the editor where to look: four chapters in a row with no dialogue and sentences twice as long."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Dialogue and sentence length per chapter",
+   "src": "/proof/developmental-editor-manuscript/manuscript-map.webp",
+   "width": 1600,
+   "height": 902,
+   "alt": "Two charts over 14 chapters: dialogue share bars drop to zero for chapters 7 to 10 (shaded as a flagged sag) while mean sentence length jumps from about 8 to 21 words; annotations mark the 25% anchor at Ch 3 and the real commitment at Ch 6.",
+   "caption": "Plotted from reverse_outline.csv: the 25% anchor falls in Ch 3, but Ines only says “I'm in” at the end of Ch 6."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The editorial letter",
+   "filename": "editorial-letter.md",
+   "lang": "markdown",
+   "content": "# Editorial Letter — The Dry Ledger\n\n**Genre / audience:** near-future heist thriller, adult · **Word count:** 2,040 (short-form draft) · **Chapters reviewed:** 1–14, full read · **Feedback tone:** direct, specific, kind\n\n## 1. The book in one paragraph\nA heist in a drowning Rotterdam, told by a pump mechanic whose mother's land \"drowned first\". The draft promises a heist with personal stakes; it delivers a strong opening and a genuinely tense set piece (Ch 11), but the protagonist only commits at 44–49% of the book, the middle four chapters are summarised rather than dramatised, and the ending is solved by a note rather than by Ines.\n\n## 2. What is working (protect these during revision)\n1. **The opening question** — a pump stopped by a drone with a phone number scratched on its belly (Ch 1). Character, situation, question in 230 words.\n2. **The pumps as the book's heartbeat** — they stop in Ch 1, restart when the barrier reopens in Ch 12. Keep this motif.\n3. **Ch 11 set piece** — real-time countdown, wind as the antagonist, the feed tilting toward the river. The best-paced chapter (mean sentence 7.5 words, dialogue 13.8%).\n4. **Pim** — one line (\"There's no school. It's flooded.\") makes the stakes human.\n\n## 3. Tier 1 — fix first\n### Issue 1: Late commitment\n- **Evidence:** the map puts the 25% anchor in Ch 3, where Ines is doing arithmetic at the kitchen table. She refuses in Ch 2 and Ch 4, lets the deadline pass in Ch 5, and says \"I'm in\" only at the end of Ch 6 (43.9–49.1%).\n- **Why it matters:** readers of heist stories expect the crew assembled by about a quarter of the book; three refusals read as delay, not tension.\n- **Options:** A) merge Ch 3 and 5 so the eviction letter arrives in Ch 3 and she commits at the end of Ch 4 (~38%); B) open with the Ch 4 crew meeting and fold the drone discovery into it; C) keep the refusals but make each one cost her (the inspector sees the scratched drone in Ch 3).\n- **Effort:** medium.\n\n### Issue 2: The preparation is summarised, not dramatised\n- **Evidence:** Ch 7–10 are flagged as a 4-chapter low-dialogue run: 0.0% dialogue each, mean sentence 18.6–21.3 words versus 6.9–11.3 elsewhere. \"Over the next two weeks…\", \"The crew met three times…\", \"There were disagreements… settled in ways that left everyone slightly unhappy.\"\n- **Why it matters:** this is the midpoint zone (50% → Ch 7). The crew's conflict, the wind concern and the money dispute happen off-stage, so Ch 11's wind problem doesn't feel set up.\n- **Options:** A) dramatise one practice flight that fails in a crosswind (Ch 9) — it plants Ch 11; B) dramatise the money argument in Ch 8 and let Joost win it unfairly; C) cut Ch 10 to two sentences at the start of Ch 11.\n- **Effort:** medium.\n\n### Issue 3: The ending isn't Ines's choice\n- **Evidence:** Ch 12–13 — the real ledger is found because a second line on the drone tells them where; the mother's note resolves the mystery.\n- **Why it matters:** the climax should turn on the protagonist's decision. Right now she follows instructions.\n- **Options:** A) Ines deduces the drawer from something only she knows (her mother's maiden name, planted in Ch 3); B) she must choose between the ledger and Joost's freedom; C) keep the note but make finding the drawer cost her something.\n- **Effort:** small to medium.\n\n## 4. Tier 2 — important\n- **Joost's motive is unexplained** (Ch 2, 13) — why does he want the ledger, and why does he go silent in Ch 13? One line of want in Ch 4.\n- **The Notary and the boy have no wants of their own** (Ch 4, 8) — give each one line of personal stake.\n- **Is the mother alive?** Ch 6 \"Mum said\" reads as past; Ch 13's note in her handwriting implies she planned this. Decide and plant it.\n\n## 5. Tier 3 — polish later\n- Ch 1 is flagged LONG (1.6× median); fine for an opener — revisit only after Tier 1.\n\n## 6. Reverse outline (excerpt)\n| Ch | ~Words | What happens | What changes | Tension 1–5 |\n|---|---|---|---|---|\n| 1 | 227 | Drone with Joost's number stops the pump | Past returns | 4 |\n| 2 | 152 | Joost pitches the ledger job; Ines refuses | Stakes named | 4 |\n| 3 | 185 | Inspector; eviction hinted; money sums | Pressure | 3 |\n| 4 | 203 | Crew meeting; plan; Friday deadline | Plan exists | 3 |\n| 5 | 128 | Letter arrives; she lets deadline pass | — | 2 |\n| 6 | 106 | Pim finds the drone; she calls: \"I'm in\" | Commitment | 3 |\n| 7–10 | 492 | Build, plan, practise, Pim to Gouda (summary) | little | 1–2 |\n| 11 | 196 | The lift under the barrier | Success… | 5 |\n| 12 | 176 | Blank pages; the second line | …reversal | 5 |\n| 13–14 | 175 | Ledger found; leaving | Resolution | 3 |\n\nTension graph: Ch1 ▇ Ch2 ▇ Ch3 ▅ Ch4 ▅ Ch5 ▃ Ch6 ▅ Ch7 ▁ Ch8 ▁ Ch9 ▃ Ch10 ▁ Ch11 █ Ch12 █ Ch13 ▅ Ch14 ▅\n\n## 8. Continuity list\n| Item | Ch first | Ch conflicting | Note |\n|---|---|---|---|\n| Pim's age | 1 (\"twelve\") | 8, 12 (\"fourteen\") | Joost corrects it in Ch 12 — if this is a clue that Ines is unreliable, plant it; otherwise fix |\n| Mother alive or dead | 6 | 13 | see Tier 2 |\n\n## 9. Revision plan\n1. Move the commitment to ~25–38% (Issue 1, option A) — medium — Ch 3–6.\n2. Dramatise one failed practice flight (Issue 2, option A) — medium — Ch 7–10.\n3. Give Ines the deduction in the climax (Issue 3, option A) — small — Ch 3, 12, 13.\n4. Then Tier 2: Joost's want, the mother question.",
+   "caption": "Every note cites a chapter, every Tier 1 issue offers 2–3 fixes, and the strengths say what to protect during revision."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Demonstrated on a short draft so the whole read fits on one page; on a full manuscript the skill works in batches of chapters with a running reverse outline."
+}

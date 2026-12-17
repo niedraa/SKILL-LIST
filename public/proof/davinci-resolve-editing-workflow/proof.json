@@ -1,0 +1,75 @@
+{
+ "slug": "davinci-resolve-editing-workflow",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught a render at 25 fps and −23.2 LUFS before upload; re-render passed all 10 checks",
+ "summary": "Claude followed the skill to write the Resolve setup sheet and delivery table for a demo weekly show; the bundled export_qc.sh failed render v1 and passed v2, and resolve_render_queue.py queued 3 of 4 timelines via a mocked API.",
+ "method": "script+claude",
+ "environment": "FFmpeg 6.1.1 · Bash 5 · Python 3.13 · mocked DaVinciResolveScript (Resolve not installed)",
+ "input": "Demo weekly YouTube show (FX30 S-Log3 + Zoom H6); two synthetic 60 s renders of 'EP42', one with planted delivery errors; a mocked Resolve project with 4 timelines.",
+ "stats": [
+  {
+   "label": "Render v1",
+   "value": "2 FAIL, 1 WARN"
+  },
+  {
+   "label": "Render v2",
+   "value": "10 / 10 PASS"
+  },
+  {
+   "label": "Loudness",
+   "value": "−23.2 → −14.7 LUFS"
+  },
+  {
+   "label": "Jobs queued",
+   "value": "3 of 4 timelines"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt:** \"Set up a DaVinci Resolve workflow for a weekly YouTube show shot on Sony S-Log3 (FX30, 4K 23.976, XAVC S-I) and a Zoom H6 for audio. M2 MacBook Pro, Resolve Studio.\"\n\n- Demo show; two test renders of episode 42 (60 s, synthetic picture and audio) stand in for real exports",
+   "caption": "Demo scenario. Render v1 was made with planted mistakes: wrong frame rate, broadcast loudness, a black gap."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Setup sheet and delivery table (Claude, following the skill)",
+   "filename": "resolve-setup.md",
+   "lang": "markdown",
+   "content": "## Setup sheet — weekly coffee show (demo), Resolve Studio, M2 MacBook Pro\nFootage: Sony FX30, S-Log3 / S-Gamut3.Cine, 3840×2160 23.976, XAVC S-I · audio: Zoom H6\nTimeline: 3840×2160, **23.976 fps — set before the first import** (frame rate is locked once timelines exist)\nColor science: DaVinci YRGB Color Managed, SDR · input: S-Gamut3.Cine/S-Log3 from metadata (verify per clip) · timeline/output Rec.709 Gamma 2.4; web deliverables tagged Rec.709-A (decision recorded: the show is watched on phones and Macs)\nProxies: none by default (XAVC S-I is intra-frame); generate ProRes Proxy only if playback drops frames\nCache & gallery: internal SSD /Resolve/CacheClips · bins 01_Footage/<date>, 02_Audio, 03_Music, 04_Graphics, 05_Timelines, 06_Exports\nAudio sync: Auto Sync Audio > Based on Waveform (H6 track 1 + camera scratch)\n\n## Weekly checklist\nMedia: [ ] copy cards with checksum to 01_Footage/<date> [ ] second copy before formatting\nEdit: [ ] Cut page assembly [ ] Edit page: V1 A-roll, V2 B-roll, V3 titles, V4 adjustment [ ] markers red = fix, blue = B-roll needed [ ] Timeline > Find Gaps\nColor: nodes 1 NR (only if needed) → 2 exposure/WB → 3 contrast → 4 saturation → 5 skin qualifier → 6 look (parallel) → 7 output; camera correction as Group pre-clip\nFairlight: dialogue bus HPF 80 Hz → Voice Isolation (Studio) → compressor 3:1 → de-esser → limiter −1 dBTP; main bus **−14 LUFS** (web), music bed −18 dB under dialogue\n\n## Delivery\n| Deliverable | Timeline | Codec | Res / fps | Audio | Loudness | QC |\n|---|---|---|---|---|---|---|\n| YouTube episode | EP42_main_16x9 | H.264 (preset YT_1080p_H264_-14LUFS) | 1920×1080 23.976 | AAC 320 kbps 48 kHz | −14 LUFS, TP ≤ −1 | `export_qc.sh f.mp4 --res 1920x1080 --fps 23.976 --lufs -14 --tp -1` |\n| Short | EP42_short_9x16 | H.264 | 1080×1920 23.976 | AAC 320 kbps | −14 LUFS | `--res 1080x1920` |\n| Archive master | EP42_main_16x9 | ProRes 422 HQ | 3840×2160 23.976 | PCM 48 kHz 24-bit | — | probe only |\nRender: `resolve_render_queue.py --preset YT_1080p_H264_-14LUFS --target exports --filter EP42 --start` queues every EP42 timeline overnight.\n\n## What this week's QC caught\nRender v1 used last month's broadcast preset: 25 fps (FAIL), −23.2 LUFS = EBU R128 broadcast level instead of web −14 (FAIL), and a 1.5 s black gap at 0:20 from a disabled clip (WARN). Re-rendered from the saved preset: all checks PASS. The preset name now carries the loudness target so it cannot be confused again.",
+   "caption": "The skill's output format: settings decided once, page-by-page checklist, node tree, Fairlight chain, delivery table with a QC command per row."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "QC both renders against the spec",
+   "command": "bash scripts/export_qc.sh ep42_yt_v1.mp4 --res 1920x1080 --fps 23.976 --lufs -14 --tp -1 --duration 60",
+   "output": "$ bash scripts/export_qc.sh ep42_yt_v1.mp4 --res 1920x1080 --fps 23.976 --lufs -14 --tp -1 --duration 60\nQC: ep42_yt_v1.mp4\nPASS  video          h264 1920x1080 @ 25.000 fps, yuv420p\nPASS  resolution     1920x1080\nFAIL  frame-rate     25.000 (expected 23.976)\nPASS  audio          aac 48000 Hz, 1 ch\nFAIL  loudness       -23.2 LUFS integrated (target -14 ±1)\nPASS  true-peak      -7.2 dBTP (max -1)\nPASS  silence        no gaps over 2s\nWARN  black          1 black segment(s) — check: black_start:20 black_end:21.52 \nPASS  freeze         no frozen frames over 2 s\nPASS  duration       60.000000s\n---\nRESULT: 2 FAIL(s)\nexit 1\n\n$ bash scripts/export_qc.sh ep42_yt_v2.mp4 --res 1920x1080 --fps 23.976 --lufs -14 --tp -1 --duration 60\nQC: ep42_yt_v2.mp4\nPASS  video          h264 1920x1080 @ 23.976 fps, yuv420p\nPASS  resolution     1920x1080\nPASS  frame-rate     23.976\nPASS  audio          aac 48000 Hz, 1 ch\nPASS  loudness       -14.7 LUFS integrated (target -14 ±1)\nPASS  true-peak      -1.2 dBTP (max -1)\nPASS  silence        no gaps over 2s\nPASS  black          no black segments over 0.5s\nPASS  freeze         no frozen frames over 2 s\nPASS  duration       60.100000s\n---\nRESULT: PASS (still watch the full export once)\nexit 0",
+   "caption": "Verbatim. The script measures with ffprobe/ffmpeg (EBU R128 meter, blackdetect, silencedetect, freezedetect) and exits 1 on any FAIL."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "QC results with the evidence",
+   "src": "/proof/davinci-resolve-editing-workflow/qc-dashboard.webp",
+   "width": 1480,
+   "height": 790,
+   "alt": "Two QC panels: render v1 with a filmstrip showing black frames around 20 seconds, a faint waveform and FAIL chips for frame rate and loudness; render v2 with normal frames, a fuller waveform and all checks passing.",
+   "caption": "Filmstrips and waveforms cut from the two files; the check tables are the script's output."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Queue every EP42 timeline (scripting API, mocked)",
+   "command": "python scripts/resolve_render_queue.py --preset \"YT_1080p_H264_-14LUFS\" --target exports --filter EP42 --start",
+   "output": "$ python scripts/resolve_render_queue.py --preset \"YT_1080p_H264_-14LUFS\" --target exports --filter EP42 --start   # PYTHONPATH=mockapi\n  [mock api] OpenPage('deliver')\n  [mock api] LoadRenderPreset('YT_1080p_H264_-14LUFS') -> True\n  [mock api] AddRenderJob EP42_main_16x9_v03 {'SelectAllFrames': True, 'TargetDir': 'exports', 'CustomName': 'EP42_main_16x9_v03'} -> job-001\nQueued: EP42_main_16x9_v03 -> exports/EP42_main_16x9_v03\n  [mock api] AddRenderJob EP42_short_9x16_v01 {'SelectAllFrames': True, 'TargetDir': 'exports', 'CustomName': 'EP42_short_9x16_v01'} -> job-002\nQueued: EP42_short_9x16_v01 -> exports/EP42_short_9x16_v01\n  [mock api] AddRenderJob EP42_trailer_v02 {'SelectAllFrames': True, 'TargetDir': 'exports', 'CustomName': 'EP42_trailer_v02'} -> job-003\nQueued: EP42_trailer_v02 -> exports/EP42_trailer_v02\n3 job(s) queued\n  [mock api] StartRendering ['job-001', 'job-002', 'job-003']\nRendering started\nexit 0\n\n$ python scripts/resolve_render_queue.py --preset \"YouTube 4K\"   # preset that was never saved\n  [mock api] OpenPage('deliver')\n  [mock api] LoadRenderPreset('YouTube 4K') -> False\nRender preset 'YouTube 4K' not found. Save it on the Deliver page first.\nexit 1",
+   "caption": "Resolve is not installed here: the bundled script ran unchanged against a small stand-in DaVinciResolveScript module that logs each API call ([mock api] lines)."
+  }
+ ],
+ "cover": 3,
+ "limitations": "DaVinci Resolve itself was not run: the render-queue script was exercised against a mock of its scripting API, and the renders are synthetic files made with ffmpeg."
+}

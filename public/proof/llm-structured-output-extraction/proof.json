@@ -1,0 +1,78 @@
+{
+ "slug": "llm-structured-output-extraction",
+ "verifiedAt": "2026-12-17",
+ "headline": "Validated a German invoice after 1 corrective retry and routed a bad one to review",
+ "summary": "The bundled extract.py (forced tool call, Pydantic schema, sum checks, one retry) ran unchanged against a local mock of the Messages API: one invoice fixed on retry (exit 0), one inconsistent invoice sent to needs_review (exit 1).",
+ "method": "script",
+ "environment": "Python 3.13 · anthropic SDK 2.22 · pydantic 2.14 · local mock Messages API",
+ "input": "Two fictional supplier invoices (German EUR, UK GBP); the second has a printed subtotal that disagrees with its line items (planted).",
+ "stats": [
+  {
+   "label": "Invoices",
+   "value": "2"
+  },
+  {
+   "label": "Corrective retries",
+   "value": "2"
+  },
+  {
+   "label": "Validated",
+   "value": "1 (exit 0)"
+  },
+  {
+   "label": "Sent to review",
+   "value": "1 (exit 1)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Two demo supplier invoices",
+   "filename": "rechnung-2291.txt",
+   "lang": "text",
+   "content": "Kaffeerösterei Beispiel GmbH (Demo) · Hafenstraße 12 · 20457 Hamburg\nUSt-IdNr.: DE000000000 (Demo)\n\nRECHNUNG Nr. RE-2026-2291\nRechnungsdatum: 03.11.2026\nFälligkeitsdatum: 03.12.2026\nKunde: Northwind Coffee (Demo)\n\nPos  Beschreibung                         Menge   Einzelpreis    Betrag\n1    Rohkaffee Äthiopien Guji, 60 kg Sack    2      412,50 €     825,00 €\n2    Rohkaffee Kolumbien Huila, 70 kg Sack   1      409,56 €     409,56 €\n3    Lieferung Palette                       1       48,00 €      48,00 €\n\nZwischensumme                                               1.282,56 €\nMwSt. 7 %                                                      89,78 €\nGesamtbetrag                                                1.372,34 €\n\n--- invoice-7731.txt ---\nFabrikam Packaging (Demo) — Invoice 7731\nDate: 2026-11-18      Terms: Net 30\nBill to: Northwind Coffee (Demo)\n\n1,000 x Kraft valve bags 250g @ 0.31 ........ 310.00\n  500 x Kraft valve bags 1kg  @ 0.58 ........ 290.00\nSetup fee ................................... 45.00\nSubtotal .................................... 655.00\nVAT 20% ..................................... 131.00\nTOTAL DUE (GBP) ............................. 786.00",
+   "caption": "Fictional vendors. One German invoice with European number formats; one invoice whose printed subtotal does not match its own lines (planted)."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled extractor against a scripted mock API",
+   "command": "ANTHROPIC_BASE_URL=http://127.0.0.1:8788 python scripts/extract.py rechnung-2291.txt",
+   "output": "$ python scripts/extract.py rechnung-2291.txt > rechnung-2291.json\nexit 0\n$ python scripts/extract.py invoice-7731.txt > invoice-7731.json\nexit 1\n\n# requests seen by the mock Messages API (stderr of mock_api.py)\n[mock] RE-2026-2291 call 1: tool_choice={'type': 'tool', 'name': 'record_invoice'} tools=['record_invoice']\n[mock] RE-2026-2291 call 2: tool_choice={'type': 'tool', 'name': 'record_invoice'} tools=['record_invoice'] | tool_result is_error=True: Value error, line items sum to 1234.56 but subtotal is 1282.56 [type=value_error, input_va\n[mock] 7731 call 1: tool_choice={'type': 'tool', 'name': 'record_invoice'} tools=['record_invoice']\n[mock] 7731 call 2: tool_choice={'type': 'tool', 'name': 'record_invoice'} tools=['record_invoice'] | tool_result is_error=True: Value error, line items sum to 645.0 but subtotal is 655.0 [type=value_error, input_value=",
+   "caption": "extract.py ran unchanged with the official SDK; only the endpoint was a local mock that returns scripted tool calls, so the retry and needs_review paths are real code paths.",
+   "durationMs": 3189
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "From invoice text to validated JSON",
+   "src": "/proof/llm-structured-output-extraction/extraction-trace.webp",
+   "width": 1440,
+   "height": 700,
+   "alt": "Three columns: the German invoice with the delivery line highlighted, the script's steps (first call drops a line, Pydantic sum check fails, corrective retry, valid), and the final JSON with three line items.",
+   "caption": "Rendered from the input file, the mock log and rechnung-2291.json. The business rule, not the type check, is what caught the dropped line."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Validated output",
+   "filename": "rechnung-2291.json",
+   "lang": "json",
+   "content": "{\n  \"vendor_name\": \"Kaffeerösterei Beispiel GmbH (Demo)\",\n  \"invoice_number\": \"RE-2026-2291\",\n  \"invoice_date\": \"2026-11-03\",\n  \"due_date\": \"2026-12-03\",\n  \"currency\": \"EUR\",\n  \"line_items\": [\n    {\n      \"description\": \"Rohkaffee Äthiopien Guji, 60 kg Sack\",\n      \"quantity\": \"2\",\n      \"unit_price\": \"412.5\",\n      \"amount\": \"825.0\"\n    },\n    {\n      \"description\": \"Rohkaffee Kolumbien Huila, 70 kg Sack\",\n      \"quantity\": \"1\",\n      \"unit_price\": \"409.56\",\n      \"amount\": \"409.56\"\n    },\n    {\n      \"description\": \"Lieferung Palette\",\n      \"quantity\": \"1\",\n      \"unit_price\": \"48.0\",\n      \"amount\": \"48.0\"\n    }\n  ],\n  \"subtotal\": \"1282.56\",\n  \"tax\": \"89.78\",\n  \"total\": \"1372.34\"\n}",
+   "caption": "ISO dates, issue date kept apart from due date, amounts as exact Decimal strings, currency as ISO 4217."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Routed to human review (exit 1)",
+   "filename": "invoice-7731.json",
+   "lang": "json",
+   "content": "{\n  \"status\": \"needs_review\",\n  \"errors\": [\n    {\n      \"type\": \"value_error\",\n      \"msg\": \"Value error, line items sum to 645.0 but subtotal is 655.0\"\n    }\n  ],\n  \"raw\": {\n    \"invoice_number\": \"7731\",\n    \"subtotal\": 655.0,\n    \"total\": 786.0,\n    \"line_items\": \"… 3 items summing to 645.0\"\n  }\n}",
+   "caption": "When the document itself is inconsistent, two attempts fail and the script hands it to a person instead of inventing numbers.",
+   "elided": true
+  }
+ ],
+ "cover": 2,
+ "limitations": "No paid API here: the model's answers were scripted by a local mock to exercise the code paths. Real extraction accuracy must be measured on labelled invoices as the skill describes."
+}

@@ -1,0 +1,67 @@
+{
+ "slug": "personal-brand-positioning-kit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Picked a positioning that scored 24/25 and wrote 5 platform bios, all within limits",
+ "summary": "From a synthetic 2-round interview with a freelance brand designer, Claude followed the skill: 3 positioning options scored and one rejected on proof, a statement that passes the competitor-swap test, pillars, bios checked against each limit, a 90-day plan.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md and worksheet · Python 3.13 for character counts and the chart",
+ "input": "Example prompt \"Write bios for all my social profiles, I'm a freelance brand designer\" with synthetic interview answers (fictional person: 7 years, 26 food & drink clients, 3 h/week).",
+ "stats": [
+  {
+   "label": "Options scored",
+   "value": "3 (1 rejected)"
+  },
+  {
+   "label": "Winning score",
+   "value": "24 / 25"
+  },
+  {
+   "label": "Bios within limit",
+   "value": "5 / 5"
+  },
+  {
+   "label": "Weekly time budget",
+   "value": "3 h"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Interview answers",
+   "filename": "interview.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Write bios for all my social profiles, I'm a freelance brand designer\" (+ the skill's 2-round interview, answers synthetic)\nRound 1\n1. Role: freelance brand designer, 7 years; before that in-house at a food-delivery start-up. ~40 projects, 26 of them for independent food & drink brands (cafés, small roasters, natural wine bars).\n2. Wants to attract: owners of independent food & drink businesses opening a 2nd or 3rd location.\n3. Could talk for an hour about: menus and packaging that survive real use (grease, rain, thermal printers).\n4. Belief peers disagree with: \"A logo is the least important part of a café's brand; the menu board does more work.\"\nRound 2\n5. 3 h/week, writing OK, short phone videos OK, no long video.\n6. Audience: Instagram 1,900, LinkedIn 600, no newsletter. Portfolio site exists.\n7. 12-month goal: 2 new brand projects per quarter at €6–9k each.",
+   "caption": "Synthetic answers to the skill's 7 interview questions; every claim in the kit comes from here."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The three options on the worksheet",
+   "src": "/proof/personal-brand-positioning-kit/positioning-scores.webp",
+   "width": 1600,
+   "height": 560,
+   "alt": "Grouped bar chart of five criteria for three positioning options; option B scores 5 on four criteria and 4 on demand, option C drops to 2 on proof, below the dashed rejection line.",
+   "caption": "Plotted from the scores in Claude's kit. C is rejected by the skill's rule (proof ≤ 2), not by taste."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Positioning kit",
+   "filename": "positioning-kit.md",
+   "lang": "markdown",
+   "content": "## Audience\nOwners of independent cafés, roasters and wine bars opening a 2nd or 3rd location, who need the brand to work beyond one founder's taste.\n\n## Positioning (3 options → recommended)\n| Option | Expertise | Proof | Demand | Enjoyment | Distinct | Total |\n|---|---|---|---|---|---|---|\n| A) Brand design for small businesses | 4 | 3 | 4 | 3 | 1 | 15 |\n| B) Brand systems for independent food & drink brands going multi-site | 5 | 5 | 4 | 5 | 5 | 24 ← recommended |\n| C) Packaging design for DTC food startups | 4 | 2 | 4 | 3 | 3 | 16 |\nA loses on distinctiveness (any designer could say it); C is rejected on proof (2: only 3 packaging projects so far).\nDemand evidence for B: second-location questions in hospitality owner groups, agency RFPs for \"menu + signage system\", cafés posting \"rebrand before opening our new site\".\nStatement: I help independent food & drink owners open their next location with a brand that works on menus, signs and packaging, not just on a logo, unlike logo-first studios, because I've designed for 26 of them and watched what survives a real service.\nOne-liner: Brand systems for cafés and food brands opening their next site. 26 food & drink brands so far.\nDinner-party test: \"She does branding for cafés opening a second shop.\" ✓ · Competitor swap: a generalist studio can't claim the 26 projects ✓\n\n## Signature point of view\n1. The menu board does more brand work than the logo.\n2. If it can't be printed on a thermal receipt printer, it isn't a brand system yet.\n3. A second location is a brand test: what the founder used to explain in person must now be written down.\n\n## Pillars\n| Pillar | % | Purpose | Formats | Example topics |\n|---|---|---|---|---|\n| Teardowns | 40 | expertise | carousel, short video | \"This café's menu board, redesigned in 3 moves\" |\n| Project stories | 25 | proof | case-study post | \"Second location, same brand: the 9 files we handed over\" |\n| Takes | 20 | point of view | text post | \"Your logo is the least important part of your café\" |\n| Studio life | 15 | trust | photo + caption | print tests, grease tests on menu stock |\n\n## Proof assets (have / need)\nHave: 26 food & drink projects, portfolio site, before/after menus. Need: 2 written case studies with owner quotes (ask 2 past clients), 1 public teardown series.\n\n## Platforms: primary Instagram (owners browse it; visual work), secondary LinkedIn (agencies, hospitality groups) — text + carousels fit 3 h/week.\n\n## Bios\nInstagram: Brand systems for cafés & food brands opening their next site ☕ 26 food & drink brands. Menus, signs, packaging ↓\nLinkedIn headline: Brand designer for independent food & drink brands opening their next location | Menus, signage & packaging systems | 26 food & drink brands since 2019\nX: Brand systems for cafés & food brands going multi-site. 26 food & drink brands designed. Teardowns of menus, signs & packaging.\nTikTok: Brand designer for cafés opening their next site ☕\nYouTube: Teardowns of café and food-brand design: menus, signs and packaging that survive a real service.\n\n## Content bank (first 10 of 50)\n| # | Pillar | Format | Idea |\n|---|---|---|---|\n| 1 | Teardowns | carousel | A café menu board redesigned in 3 moves (with permission) |\n| 2 | Teardowns | short video | Thermal-printer test: does your logo survive a receipt? |\n| 3 | Takes | text | Your logo is the least important part of your café |\n| 4 | Project stories | case study | Second location, same brand: the 9 files we handed over |\n| 5 | Teardowns | carousel | 5 menu mistakes that slow down a queue |\n| 6 | Studio life | photo | Grease test on 4 menu papers, after one week |\n| 7 | Takes | text | Why \"make it pop\" is a brief about contrast, not colour |\n| 8 | Project stories | carousel | Before/after: a roaster's bag that finally reads on a shelf |\n| 9 | Teardowns | short video | Reading a wine list from 2 metres: what works |\n| 10 | Studio life | photo | The 3 files every café owner should have on their phone |\n(The skill asks for 50 ideas; 10 were written for this proof.)\n\n## 90-day roadmap (3 h/week)\nWeeks 1–2: new bios + pinned \"start here\" post, 10 posts drafted. Weeks 3–8: 2 posts/week + 15 min/day of replies in owner groups and on LinkedIn. Weeks 9–12: review saves and profile visits, publish the 2 case studies, offer a free \"menu board teardown\" to 3 owners (with permission to share).\nMilestones are activity-based (posts shipped, conversations started) — no follower promises.",
+   "caption": "Statement, one-liner, points of view, pillars, proof gaps, bios, ideas and a roadmap sized to 3 h/week."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Count every bio against its platform limit",
+   "command": "python count.py",
+   "output": "Instagram          113 / 150 chars  OK\nLinkedIn headline  151 / 220 chars  OK\nX                  127 / 160 chars  OK\nTikTok              50 / 80 chars  OK\nYouTube             96 / 150 chars  OK",
+   "caption": "A short check we wrote for this run (not bundled): the skill's checklist says to count, not estimate."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Claude produced the kit by following the skill. Only 10 of the 50 content ideas the skill asks for were written for this proof. Demand evidence is described, not researched live."
+}

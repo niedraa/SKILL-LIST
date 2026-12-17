@@ -1,0 +1,67 @@
+{
+ "slug": "customer-review-insights-analyzer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Ranked 10 rating drivers across 640 reviews and traced a damage spike to a carrier switch",
+ "summary": "The bundled tagger ran on 640 synthetic reviews with Claude's 10-theme taxonomy: driver impact, monthly trend and spot-check samples. Claude wrote the failure modes, fixes, owners and copy angles.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3 · bundled review_themes.py · matplotlib",
+ "input": "640 synthetic reviews (May–Dec 2026) of a fictional linen duvet cover, with a planted rise in damaged parcels after a carrier change on 1 Oct.",
+ "stats": [
+  {
+   "label": "Reviews tagged",
+   "value": "640"
+  },
+  {
+   "label": "Untagged",
+   "value": "0%"
+  },
+  {
+   "label": "Biggest drag",
+   "value": "Shrinkage −0.286"
+  },
+  {
+   "label": "Damage mentions Nov",
+   "value": "21%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Theme taxonomy written by Claude",
+   "caption": "10 themes with keyword patterns, split by polarity (shipping_slow, packaging_damage), applied to 640 synthetic reviews of a fictional linen duvet cover.",
+   "filename": "themes.json",
+   "lang": "json",
+   "content": "{\n \"softness\": [\"soft\", \"cloud\", \"no itch\"],\n \"cooling\": [\"sleep cool\", \"cool on hot\", \"night sweats\"],\n \"colour_true_to_photo\": [\"colou?r is\", \"exactly like the photos\", \"muted colou?r\"],\n \"value\": [\"worth every penny\", \"half the price\"],\n \"shrinkage\": [\"shr[aiu]nk\", \"too short\"],\n \"buttons_closure\": [\"button\", \"zip\"],\n \"wrinkles\": [\"wrinkl\", \"creased\"],\n \"packaging_damage\": [\"torn\", \"crushed\", \"soaked\", \"damaged\", \"ripped\"],\n \"shipping_slow\": [\"took (?:three|two|\\\\d+) weeks\", \"late\", \"no tracking\"],\n \"customer_service\": [\"customer service\", \"support\"]\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Tag 640 reviews and rank rating drivers",
+   "caption": "Share, average rating with and without each theme, impact on the overall average, and a monthly trend per theme.",
+   "command": "python scripts/review_themes.py reviews.csv themes.json --text-col body --rating-col rating --date-col created_at --sample 2 --out tagged_reviews.csv",
+   "output": "Reviews: 640  Average rating: 4.05\nrating\n1     16\n2     56\n3     83\n4    212\n5    273\n\n               theme  mentions share  avg_rating_when_mentioned  avg_rating_otherwise   gap  impact share_of_1_2_star\n           shrinkage       133 20.8%                       2.67                  4.41 -1.74  -0.286             45.1%\n     buttons_closure        83 13.0%                       3.18                  4.18 -1.00  -0.112             26.5%\n    packaging_damage        42  6.6%                       2.48                  4.16 -1.68  -0.103             50.0%\n       shipping_slow        40  6.2%                       3.08                  4.11 -1.04  -0.061             42.5%\n            wrinkles        72 11.2%                       3.93                  4.06 -0.13  -0.013             12.5%\ncolour_true_to_photo       237 37.0%                       4.11                  4.01  0.09   0.022             10.5%\n               value       234 36.6%                       4.13                  4.00  0.13   0.031              7.7%\n    customer_service        39  6.1%                       4.62                  4.01  0.61   0.035              2.6%\n             cooling       230 35.9%                       4.16                  3.98  0.18   0.041              9.1%\n            softness       256 40.0%                       4.16                  3.97  0.20   0.047             10.5%\n\nMonthly trend (look for drops that line up with supplier/packaging/carrier changes):\n         reviews  avg_rating  share_1_2_star  softness  cooling  colour_true_to_photo  value  shrinkage  buttons_closure  wrinkles  packaging_damage  shipping_slow  customer_service\nmonth                                                                                                                                                                                \n2026-05       81        4.10            0.07        32       26                    25     32         13               10        10                 3              8                 4\n2026-06       80        3.88            0.16        32       29                    29     32         23               14        13                 1              4                 5\n2026-07      103        4.15            0.08        50       36                    28     35         19               13        12                 3              6                 4\n2026-08       70        3.96            0.17        27       25                    27     29         16                9         3                 2              5                 3\n2026-09       92        4.17            0.07        35       29                    41     27         22               10        11                 2              4                 9\n2026-10       84        4.13            0.11        22       39                    35     37         16                9        12                11              1                 6\n2026-11       77        3.82            0.17        35       29                    32     23         15               10         6                16              9                 6\n2026-12       53        4.13            0.09        23       17                    20     19          9                8         5                 4              3                 2\n\n… (36 lines of per-theme spot-check samples omitted)\n-- sample for 'customer_service' (check each really is about this theme) --\n  [5*] Breathable and cool on hot nights. Customer service replied within an hour and sent a new one. The sage colour is exactly like the photos. (order 28991)\n  [5*] Support sorted my exchange quickly. Half the price of the big brands and just as good. Delivery was late and no tracking updates. (order 41680)\n\nUntagged reviews: 0 (0.0%) - read a sample to find missing themes.\nTagged file: tagged_reviews.csv",
+   "durationMs": 659
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Rating drivers and the November spike",
+   "caption": "Both panels are plotted from the run above: shrinkage is the biggest drag, and damaged-parcel complaints rose after the October carrier switch.",
+   "src": "/proof/customer-review-insights-analyzer/review-drivers.webp",
+   "width": 1600,
+   "height": 669,
+   "alt": "Left: diverging bars with shrinkage, buttons, packaging damage and slow shipping pulling the rating down, softness and cooling pushing it up. Right: monthly bars of packaging-damage mentions jumping in October and November."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Insight report by Claude",
+   "caption": "Claude read the flagged reviews and wrote the report in the skill's format: failure modes, fixes with owners, and copy angles with verbatim quotes.",
+   "filename": "insights.md",
+   "lang": "markdown",
+   "content": "## Dataset summary\n640 reviews, 1 May – 15 Dec 2026, average 4.05★ (5★ 273 · 4★ 212 · 3★ 83 · 2★ 56 · 1★ 16). 1–2★ share jumped in Nov (17%) as damaged-parcel mentions rose from ~3% of reviews (May–Sep) to 13% in Oct and 21% in Nov, right after the carrier switch on 1 Oct.\n\n## Top dissatisfaction drivers\n| # | Theme | Share | Avg ★ when mentioned | Failure modes (from reading the reviews) | Fix | Owner |\n|---|---|---|---|---|---|---|\n| 1 | Shrinkage | 20.8% | 2.67 | Shrinks ~5 cm after first wash; shrinks in the dryer \"even on low\"; then too short for the duvet | Pre-wash the linen at the mill; add \"wash cold, line dry\" to the PDP and care label; size up 3 cm | Product + marketing |\n| 2 | Buttons / closure | 13.0% | 3.18 | Buttons come off within a month; closure pops open; customers ask for a zip | Switch to a hidden zip or reinforced bar-tack buttons in the next production run | Product |\n| 3 | Packaging damage | 6.6% (21% in Nov) | 2.48 | Parcel torn, crushed or soaked; \"dirty mark\" on the cover | Raise with the new carrier now; double poly-mailer + inner bag; automatic replacement macro | Ops + CX |\n| 4 | Slow shipping | 6.2% | 3.08 | \"Three weeks to arrive\", no tracking updates | Tracking emails at each scan; show delivery estimate on PDP | Ops |\n\n## Purchase drivers → copy angles\n| Theme | Share | Angle | Verbatim (review ID in tagged_reviews.csv) |\n|---|---|---|---|\n| Softness | 40.0% | \"Softer every wash\" | \"Gets softer after every wash\" |\n| Cooling | 35.9% | Hot sleepers | \"I sleep cool even in August\" · \"Finally no more night sweats\" |\n| Value | 36.6% | Price anchor vs big brands | \"Half the price of the big brands and just as good\" |\n| Customer service | 6.1% (+0.61★) | Risk reversal | \"Customer service replied within an hour and sent a new one\" |\n\n**Note:** wrinkles are mentioned in 11.2% of reviews but barely move the rating (−0.13★) — linen buyers expect it. Don't spend on fixing it; say \"relaxed, lived-in look\" on the PDP."
+  }
+ ],
+ "cover": 2
+}

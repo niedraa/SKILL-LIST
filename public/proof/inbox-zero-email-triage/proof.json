@@ -1,0 +1,67 @@
+{
+ "slug": "inbox-zero-email-triage",
+ "verifiedAt": "2026-12-17",
+ "headline": "Triaged 12 pasted emails and caught a filter that would have hidden 2 client mails",
+ "summary": "Claude followed the skill on a synthetic freelancer inbox: batch triage with decision, priority and reason, two reply drafts, and a Gmail filter set with the VIP rule first. A local dry run showed naive filters would hide client mail; the adapted set hides none.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/gmail-filters.xml · Python 3.13 dry run (xml.etree)",
+ "input": "12 synthetic emails pasted by a fictional freelance designer (all senders on .example domains), from the skill's freelance-designer example.",
+ "stats": [
+  {
+   "label": "Emails triaged",
+   "value": "12"
+  },
+  {
+   "label": "Reply drafts",
+   "value": "2, under 120 words"
+  },
+  {
+   "label": "Client mails hidden",
+   "value": "2 → 0"
+  },
+  {
+   "label": "Skip-inbox filters",
+   "value": "3 + 1 VIP"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Pasted emails",
+   "caption": "Planted traps: client mail with an \"unsubscribe\" footer (#1, #3) and a reply (#12) that cancels part of #1.",
+   "filename": "inbox.csv",
+   "lang": "csv",
+   "content": "id,from,subject,snippet\n1,marta@clienta.example,Logo v3 feedback,\"Two changes before Thursday's print deadline… — sent from Client A (unsubscribe from project updates)\"\n2,digest@designtool.example,Your weekly digest,\"5 comments on files you follow. Unsubscribe\"\n3,billing@clientb.example,Invoice #2041 paid,\"Payment received for invoice 2041. Manage email preferences / unsubscribe\"\n4,news@fontfoundry.example,Black Friday: 40% off,\"Last chance! Unsubscribe\"\n5,noreply@calendar.example,Invitation: Brand workshop (Client B),\"Wed 10:00–11:30\"\n6,paul@clientb.example,Quick question on file formats,\"Do you deliver SVG and PDF, or only PNG?\"\n7,receipts@cloudstore.example,Your receipt for 2 TB plan,\"Order confirmation 88412\"\n8,hello@agency.example,Collaboration on a rebrand?,\"We're a small agency looking for a freelance designer for Q1…\"\n9,notifications@code-host.example,[portfolio] Dependabot alert,\"1 moderate severity vulnerability\"\n10,accountant@ledgerco.example,Need your Q4 expenses by 10 Jan,\"Please send receipts before 10 January\"\n11,news@designweekly.example,Issue 212: grids,\"This week in design… Unsubscribe\"\n12,marta@clienta.example,Re: Logo v3 feedback,\"Forget the second change, only the colour tweak is needed.\""
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Batch triage and drafts",
+   "caption": "The skill's batch format. #12 is processed before #1 because it changes what needs doing.",
+   "filename": "triage.md",
+   "lang": "markdown",
+   "content": "| # | From | Subject | Decision | Priority | Reason |\n|---|---|---|---|---|---|\n| 12 | Client A (Marta) | Re: Logo v3 feedback | Do → apply colour tweak only | P1 | Supersedes #1; print deadline Thursday |\n| 1 | Client A (Marta) | Logo v3 feedback | Archive (replaced by #12) | — | Second change withdrawn in #12 |\n| 6 | Client B (Paul) | File formats | Respond (draft below) | P1 | 2-minute answer, client waiting |\n| 10 | Accountant | Q4 expenses by 10 Jan | Defer → Todoist \"Send Q4 receipts\" due 8 Jan | P2 | Hard deadline, needs a work block |\n| 8 | Agency | Collaboration on a rebrand? | Respond (draft below) | P2 | New-business lead |\n| 5 | Calendar | Brand workshop (Client B) | Accept, archive | P2 | Already a calendar event |\n| 3 | Client B billing | Invoice #2041 paid | Archive → Receipts (manually) | P3 | Confirmation only; VIP rule keeps it visible |\n| 7 | Cloud storage | Receipt 2 TB plan | Archive + filter (Receipts) | P3 | Bookkeeping |\n| 9 | Code host | Dependabot alert | Defer → task \"Update portfolio deps\" this week | P3 | Moderate severity, personal site |\n| 2 | Design tool | Weekly digest | Archive + filter | P3 | Notification |\n| 4 | Font foundry | Black Friday | Unsubscribe | P3 | Not opened in a month |\n| 11 | Design Weekly | Issue 212 | Archive + filter (Newsletters) | P3 | Read in Friday batch |\n\n**Drafts**\n\n#6 — \"Hi Paul, yes: you'll get SVG and PDF for print and web, plus PNG at 1× and 2×. If you need EPS for a printer, tell me and I'll add it. Best, Camille\"\n\n#8 — \"Hello, thanks for thinking of me. I have capacity from mid-February for Q1. Could you share the scope, timeline and budget range? Happy to set up a 20-minute call next week. Best, Camille\""
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Dry-run the filter queries before saving them",
+   "caption": "The skill's technique, run locally with a simplified matcher (not Gmail's engine): a plain \"unsubscribe\" filter swallows client mails 1 and 3; the adapted set does not.",
+   "command": "python3 dryrun.py",
+   "output": "== naive.xml: 2 filters (XML parsed OK)\n   filter 1 [archive+Newsletters] matches mails 1, 2, 3, 4, 11\n   filter 2 [archive+Receipts] matches mails 3, 7\n   -> 6 of 12 skip the inbox; client mails hidden: 1, 3\n== filters.xml: 4 filters (XML parsed OK)\n   filter 1 [star] matches mails 1, 3, 6, 12\n   filter 2 [archive+Newsletters] matches mails 2, 4, 11\n   filter 3 [archive+Notifications] matches mails 5, 9\n   filter 4 [archive+Receipts] matches mails 7\n   -> 6 of 12 skip the inbox; client mails hidden: none",
+   "durationMs": 50
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Gmail filter import file",
+   "caption": "Adapted from the bundled template: VIP rule first, client domains excluded from every skip-inbox filter. Parses as valid XML.",
+   "filename": "filters.xml",
+   "lang": "xml",
+   "content": "<?xml version='1.0' encoding='UTF-8'?>\n<feed xmlns='http://www.w3.org/2005/Atom' xmlns:apps='http://schemas.google.com/apps/2006'>\n  <title>Mail Filters</title>\n  <!-- 1. VIP first: client domains are starred and never skip the inbox -->\n  <entry><category term='filter'></category><title>Mail Filter</title><content></content>\n    <apps:property name='from' value='@clienta.example OR @clientb.example'/>\n    <apps:property name='shouldStar' value='true'/>\n    <apps:property name='shouldAlwaysMarkAsImportant' value='true'/>\n    <apps:property name='shouldNeverSpam' value='true'/>\n  </entry>\n  <!-- 2. Newsletters: excludes client domains so footers with \"unsubscribe\" never hide client mail -->\n  <entry><category term='filter'></category><title>Mail Filter</title><content></content>\n    <apps:property name='hasTheWord' value='unsubscribe -from:(@clienta.example OR @clientb.example)'/>\n    <apps:property name='label' value='Newsletters'/>\n    <apps:property name='shouldArchive' value='true'/>\n  </entry>\n  <!-- 3. Notifications -->\n  <entry><category term='filter'></category><title>Mail Filter</title><content></content>\n    <apps:property name='from' value='notifications@code-host.example OR noreply@calendar.example'/>\n    <apps:property name='label' value='Notifications'/>\n    <apps:property name='shouldArchive' value='true'/>\n  </entry>\n  <!-- 4. Receipts: client billing mail stays in the inbox -->\n  <entry><category term='filter'></category><title>Mail Filter</title><content></content>\n    <apps:property name='subject' value='receipt OR invoice OR \"order confirmation\"'/>\n    <apps:property name='hasTheWord' value='-from:(@clienta.example OR @clientb.example)'/>\n    <apps:property name='label' value='Receipts'/>\n    <apps:property name='shouldArchive' value='true'/>\n  </entry>\n</feed>"
+  }
+ ],
+ "cover": 2,
+ "limitations": "Filters were checked with a simplified local matcher, not imported into a real Gmail account."
+}

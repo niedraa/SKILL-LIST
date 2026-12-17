@@ -1,0 +1,85 @@
+{
+ "slug": "branching-dialogue-narrative-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a 3-ending Ink quest that compiles clean; all 13 paths reach an ending",
+ "summary": "Claude wrote a branching relic quest for one of the skill's example prompts; the bundled lint and the ink compiler both caught two planted draft bugs, then the fixed scene compiled and every path was walked.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled dialogue_lint.py · inkjs 2.4 (ink compiler port) · Node 22 · matplotlib",
+ "input": "Example prompt 'Design a branching quest about a stolen relic with 3 endings'; the draft copy has 2 planted bugs (a typo variable and a missing divert target).",
+ "stats": [
+  {
+   "label": "Draft issues caught",
+   "value": "3 lint, 2 compile"
+  },
+  {
+   "label": "Complete paths",
+   "value": "13"
+  },
+  {
+   "label": "Endings reached",
+   "value": "3 of 3"
+  },
+  {
+   "label": "Words",
+   "value": "269"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint a draft with two planted bugs",
+   "caption": "The bundled lint catches a variable typo (trust_wrn) and a divert to a knot that doesn't exist — and the knot that became unreachable because of it.",
+   "command": "python scripts/dialogue_lint.py relic_quest_draft.ink",
+   "output": "relic_quest_draft.ink:46: divert to unknown target 'ending_return'\nrelic_quest_draft.ink: 'trust_wrn' used in logic but never declared (VAR/CONST/temp) - typo or missing declaration?\nrelic_quest_draft.ink: knot 'ending_returned' is never diverted to (unreachable)\nrelic_quest_draft.ink: words per knot chapel_steps=68, bell_tower=112, crypt_gate=45, ending_returned=9, ending_bargain=19, ending_sold=16; total 269\n\n3 issue(s)",
+   "durationMs": 28
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "The ink compiler agrees",
+   "caption": "inkjs, the JavaScript port of the official ink compiler, refuses the draft for the same two reasons (its message is printed verbatim, template text included).",
+   "command": "node ink_check.cjs relic_quest_draft.ink",
+   "output": "relic_quest_draft.ink: COMPILE FAILED\n  ERROR: line 34: variable for decrement could not be found: 'trust_wrn' after searching: {this.descriptionOfScope}\n  ERROR: line 46: Divert target not found: '-> ending_return'",
+   "durationMs": 90
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The quest, written by Claude in Ink",
+   "caption": "Branch-and-bottleneck structure, choices that differ in intent, trust and motive tracked as state and called back in the endings.",
+   "filename": "relic_quest.ink",
+   "lang": "ink",
+   "content": "// The Chapel Relic — a short branching quest with 3 endings.\n// State: see the variable table in the design notes.\nVAR trust_wren = 0\nVAR has_crypt_key = false\nVAR knows_motive = false\nVAR gold = 20\n\n-> chapel_steps\n\n=== chapel_steps ===\n# speaker: Brother Hale\nThe reliquary stands open and empty. Brother Hale grips your sleeve. \"The Saint's finger-bone, gone at dawn. The novice Wren had the night watch.\"\n* [Promise to bring it back]\n    \"I'll find it. Where is Wren now?\"\n    \"Hiding in the bell tower, I'd wager.\"\n    -> bell_tower\n* [Ask what it's worth to him]\n    \"Finding relics isn't charity, Brother.\"\n    He presses a purse into your hand. \"Twenty silver. All we have.\"\n    ~ gold += 20\n    -> bell_tower\n\n=== bell_tower ===\n# speaker: Wren\nWren sits among the bell ropes, knees to chest. \"I didn't sell it. I swear on— on anything you like.\"\n+ {not knows_motive} [Sit beside her and wait]\n    You sit. The wind hums in the ropes. Eventually: \"My brother owes the Dock Lords. They said the bone or his hands.\"\n    ~ trust_wren += 2\n    ~ knows_motive = true\n    -> bell_tower\n+ [Threaten to drag her to the abbot]\n    \"Talk, or the abbot hears everything.\"\n    She flinches. \"The crypt. I hid it in the crypt. Happy?\"\n    ~ trust_wren -= 1\n    -> crypt_gate\n+ {trust_wren >= 2} [Ask where the relic is now]\n    \"Help me fix this, Wren. Where is it?\"\n    She hands you a rusted key. \"Crypt. Third alcove. The Dock Lords collect it at midnight.\"\n    ~ has_crypt_key = true\n    -> crypt_gate\n\n=== crypt_gate ===\n{has_crypt_key: The key turns with a scrape.|The gate is locked. You force the hinge; the noise echoes through the nave.}\nIn the third alcove, wrapped in sackcloth, lies the relic. Footsteps on the stair: two Dock Lords, early.\n* [Return the relic to Brother Hale]\n    -> ending_returned\n* {knows_motive} [Strike a deal: the Dock Lords get your silver, Wren's brother goes free]\n    -> ending_bargain\n* {gold >= 40} [Sell the relic to the Dock Lords yourself]\n    -> ending_sold\n\n=== ending_returned ===\n# ending: returned\nYou walk the relic up the nave. Hale weeps. {knows_motive: \"And the girl's brother?\" he asks. You have no answer yet.|Wren is sent away from the abbey by noon.}\n-> END\n\n=== ending_bargain ===\n# ending: bargain\n~ gold = 0\nThe Dock Lords count your silver twice, then shrug. The debt is cleared; the bone goes home. Wren {trust_wren >= 2: hugs you, which neither of you expected.|nods once and does not look at you.}\n-> END\n\n=== ending_sold ===\n# ending: sold\n~ gold += 100\nThe purse is heavy. Upstairs, the bells ring for a theft that is now yours.\n-> END"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the fixed scene",
+   "caption": "Zero issues, plus the word count per knot the skill uses for voice-over scope.",
+   "command": "python scripts/dialogue_lint.py relic_quest.ink",
+   "output": "relic_quest.ink: words per knot chapel_steps=68, bell_tower=112, crypt_gate=45, ending_returned=9, ending_bargain=19, ending_sold=16; total 269\n\n0 issue(s)",
+   "durationMs": 29
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compile and walk every path",
+   "caption": "Our walker plays every choice combination through the compiled story: 13 complete paths, all three endings reachable, no dead ends or loops.",
+   "command": "node ink_check.cjs relic_quest.ink",
+   "output": "relic_quest.ink: compiled, 0 warning(s)\ncomplete paths: 13 · longest: 4 choices · endings reached: {\"returned\":6,\"bargain\":4,\"sold\":3}",
+   "durationMs": 209
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Choice graph and ending coverage",
+   "caption": "Edges and gates parsed from relic_quest.ink; path counts per ending from the inkjs walk.",
+   "src": "/proof/branching-dialogue-narrative-designer/relic-quest-graph.webp",
+   "width": 1600,
+   "height": 640,
+   "alt": "Flow diagram: chapel_steps to bell_tower to crypt_gate, then three black ending boxes — returned 6 of 13 paths, bargain 4, sold 3 — with gated choices like [trust_wren >= 2] in orange."
+  }
+ ],
+ "cover": 5
+}

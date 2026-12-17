@@ -1,0 +1,68 @@
+{
+ "slug": "seo-content-brief-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned 6 competitor pages into a writer-ready brief with a 1,508–2,263-word target",
+ "summary": "We served 6 synthetic top-ranking composting guides locally, ran competitor_outline.py to get lengths and consensus subtopics, then filled the skill's brief template: angle, titles, outline with evidence, links and a do-not list.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · requests 2.34 · BeautifulSoup 4.15 · matplotlib 3.11",
+ "input": "Brief request for a fictional UK compost-bin brand plus 6 synthetic competitor guides (1,069–2,817 words) served from a local demo server.",
+ "stats": [
+  {
+   "label": "Pages analysed",
+   "value": "6"
+  },
+  {
+   "label": "Median length",
+   "value": "1,886 words"
+  },
+  {
+   "label": "Subtopic groups",
+   "value": "21"
+  },
+  {
+   "label": "Run time",
+   "value": "0.3 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The brief request",
+   "filename": "request.md",
+   "lang": "markdown",
+   "content": "# Brief request (demo)\n- Target keyword: **how to start composting at home** · secondary: composting for beginners, what can you compost, compost bin for apartment\n- Market: UK, English\n- Site: Mossway (fictional) — sells a 160 L compost tumbler and a stacking worm bin\n- Goal: email signup for a free 8-week \"first compost\" plan; secondary: product clicks\n- Assets we have: 1,140 support tickets (2024–2026) tagged by problem; a staff horticulturist (RHS Level 3); photos of a 10-week tumbler test\n- Existing pages: /tumbler, /worm-bin, /blog/what-is-bokashi\n- Top 6 ranking pages: saved/served locally for the outline run",
+   "caption": "Keyword, market, goal and the brand's own assets — the raw material for information gain."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Extract and compare competitor outlines",
+   "command": "python scripts/competitor_outline.py http://127.0.0.1:8766/greenthumb.html http://127.0.0.1:8766/urbanleaf.html http://127.0.0.1:8766/soilschool.html http://127.0.0.1:8766/gardenpost.html http://127.0.0.1:8766/ecohome.html http://127.0.0.1:8766/plotandpatch.html --json outlines.json",
+   "output": "== Pages ==\n  1941 words    8 headings  How to Start Composting at Home: A Beginner's Guide  (http://127.0.0.1:8766/greenthumb.html)\n  2319 words    9 headings  Composting 101: Everything You Need to Know  (http://127.0.0.1:8766/urbanleaf.html)\n  1616 words    6 headings  How to Compost at Home (Even in an Apartment)  (http://127.0.0.1:8766/soilschool.html)\n  1830 words    8 headings  Beginner Composting Guide: 7 Easy Steps  (http://127.0.0.1:8766/gardenpost.html)\n  2817 words    7 headings  The Complete Home Composting Guide  (http://127.0.0.1:8766/ecohome.html)\n  1069 words    4 headings  Composting for Beginners  (http://127.0.0.1:8766/plotandpatch.html)\nMedian length 1886 words -> brief range 1508-2263\n\n== Subtopics (covered by k of 6 pages) ==\n6/6 CONSENSUS What Is Composting?\n4/6 CONSENSUS What You Can Compost\n2/6           What Not to Compost\n2/6           Choosing a Compost Bin\n2/6           How to Start a Compost Pile Step by Step\n2/6           Greens and browns explained\n2/6           Types of compost bins\n2/6           Things you should never compost\n1/6 rare      FAQ\n1/6 rare      Why compost at home\n1/6 rare      Tumbler bins\n1/6 rare      Worm bins\n1/6 rare      How long does compost take?\n1/6 rare      Step 1: Pick a spot\n1/6 rare      Step 4: Keep it moist\n1/6 rare      Step 5: Turn the pile\n1/6 rare      Compost troubleshooting\n1/6 rare      Frequently asked questions\n1/6 rare      What to compost and what to avoid\n1/6 rare      How to use finished compost\n1/6 rare      Smelly compost problems and fixes\nWrote outlines.json",
+   "durationMs": 278,
+   "caption": "Bundled script, run on the 6 demo pages; it labels CONSENSUS (≥ 60% of pages) vs rare subtopics."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Length and coverage, plotted from the run",
+   "src": "/proof/seo-content-brief-builder/coverage-matrix.webp",
+   "width": 1600,
+   "height": 863,
+   "alt": "Bar chart of six page lengths with a shaded 1,508–2,263 word band, above a dot matrix of 16 subtopics by page showing two consensus rows and many rare ones.",
+   "caption": "Rare rows are gap candidates; 'What not to compost' and 'Things you should never compost' are the same topic split by wording, merged by hand in the brief."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The finished brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Brief: how to start composting at home\nMarket: UK / English · Writer: tbd · Reviewer (SME): Mossway staff horticulturist, RHS Level 3\n\n## 1. Strategy\n- Goal: email signup (\"free 8-week first-compost plan\") · Primary CTA after the step-by-step H2; secondary product links to /tumbler and /worm-bin\n- Audience: first-time composters, many in flats or small gardens, worried about smell and pests\n- Intent: informational · Dominant SERP format: beginner guide with steps (6/6 pages)\n- Angle: For beginners worried their bin will smell, this page gives a 6-step start plus a fix-it table built from the 1,140 composting problems our customers actually reported.\n- Primary: how to start composting at home · Secondary: composting for beginners, what can you compost, compost bin for apartment\n- Cannibalisation check: /blog/what-is-bokashi covers one method only → link to it, no conflict\n\n## 2. On-page specs\n| Element | Spec |\n|---|---|\n| Title options | 1. How to Start Composting at Home: 6 Steps That Won't Smell (57) · 2. How to Start Composting at Home (Flat or Garden) (48) · 3. Start Composting at Home: A Beginner's 6-Step Plan (50) |\n| H1 | How to start composting at home — without the smell |\n| Meta description | Start composting in 6 steps: what to add, the 3:1 browns-to-greens rule and fixes for the 5 problems our customers report most. Flat or garden. (143) |\n| Slug | /blog/start-composting-at-home |\n| Length | 1,500–2,300 words (median of top 6 = 1,886 ± 20%) |\n| Schema | Article (+ author Person) |\n| Reading level | UK year 8–9 |\n\n## 3. Outline\n| # | Heading | Purpose | Key points | Evidence required | Words |\n|---|---|---|---|---|---|\n| 1 | (lead answer, no heading) | Answer in first 100 words | Pick a bin, layer ~3 browns : 1 green, keep damp, turn weekly, ready in 2–12 months | — | 80–120 |\n| 2 | H2 What you can (and can't) compost | Table stakes (4/6 + 2/6 \"never compost\") | Two-column table, greens vs browns, never list | Table | 250 |\n| 3 | H2 Choose a bin for your space | Decision: flat vs garden | Tumbler, open heap, worm bin, bokashi — \"best for\" column | Comparison table, own photos | 300 |\n| 4 | H2 How to start a compost pile in 6 steps | Core how-to (2/6 explicit, most imply) | Spot → bin → first layer → moisture → turn → harvest | 10-week tumbler test photos, dated | 450 |\n| 5 | H2 Why compost smells — and the fix (**information gain**) | Nobody covers causes with data | Top 5 ticket tags with share of 1,140 tickets, one fix each | Ticket data table, method note | 350 |\n| 6 | H2 How long until it's ready? | Rare in SERP (1/6) | Hot vs cold timelines, signs it's finished | Horticulturist quote | 200 |\n| 7 | H2 FAQ | PAA-style answers | 6 questions below | — | 300 |\n\n## 4. Coverage\n- Must-cover (consensus): what composting is (folded into lead answer), what you can compost, what never to compost, bin types, step-by-step, troubleshooting.\n- Script note: the 6/6 \"What Is Composting?\" group absorbed every heading containing \"composting\"; real consensus checked by hand.\n- Information gain: 1. Smell/pest causes ranked from 1,140 support tickets. 2. 10-week tumbler test with weekly photos and temperatures.\n- Questions (40–60 words each): Can I compost in a flat? · Do compost bins attract rats? · Can I compost cooked food? · How often should I turn compost? · Can I compost cardboard? · How do I know compost is ready?\n- Entities: greens, browns, C:N ratio, aerobic decomposition, vermicomposting, red wigglers (Eisenia fetida), bokashi, compost tumbler, leaf mould, peat-free, council food-waste collection.\n\n## 5. Links\n| Internal target | Anchor | Where |\n|---|---|---|\n| /tumbler | compost tumbler | H2 #3 table |\n| /worm-bin | worm bin for flats | H2 #3 table |\n| /blog/what-is-bokashi | bokashi method | H2 #3 |\n| External: RHS composting advice; WRAP food-waste data | Ratio and food-waste claims | H2 #2, lead |\n\n## 6. E-E-A-T & assets\n- Byline: horticulturist (RHS Level 3), last-updated date.\n- First-hand: tumbler test photos (alt text describes week and contents), ticket-data method box.\n- Expert review: yes (not YMYL, but claims about pests).\n\n## 7. Do not\n- Copy competitor H2 order; pad to 2,800 words like the longest result; give keyword-density targets; claim compost is \"ready in 2 weeks\".",
+   "caption": "Claude's part, following the template: angle with a proof asset, 3 titles with character counts, outline with evidence per H2."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Competitor pages are synthetic stand-ins served locally; the script's heading grouping is lexical, so groups were reviewed by hand (noted in the brief)."
+}

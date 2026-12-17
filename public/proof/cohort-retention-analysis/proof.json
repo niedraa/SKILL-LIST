@@ -1,0 +1,78 @@
+{
+ "slug": "cohort-retention-analysis",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 12-cohort retention triangle: referral keeps 25.5% at M6, paid social 6.9%",
+ "summary": "The bundled script turned 11,780 synthetic orders into a classic monthly triangle, revenue retention and per-channel curves; Claude then wrote the memo following the skill, including a z-test and a mix-shift check.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · numpy · scipy · matplotlib 3.11",
+ "input": "Synthetic demo shop 'Northwind Coffee': 11,780 orders from 4,572 customers, Dec 2025–Nov 2026, with first-touch channel and revenue.",
+ "stats": [
+  {
+   "label": "Cohorts",
+   "value": "12"
+  },
+  {
+   "label": "Weighted M1",
+   "value": "46.3%"
+  },
+  {
+   "label": "M6 referral vs paid",
+   "value": "25.5% vs 6.9%"
+  },
+  {
+   "label": "Run time",
+   "value": "1.5 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Order export (first 12 of 11,780 rows)",
+   "filename": "orders.csv",
+   "lang": "csv",
+   "content": "customer_id,order_date,revenue,channel\nC11602,2026-06-17,87.67,referral\nC12931,2026-09-12,35.05,paid_social\nC12613,2026-07-09,21.1,paid_social\nC13796,2026-11-20,28.02,paid_social\nC10011,2026-07-21,57.64,organic\nC10199,2026-10-01,51.91,referral\nC11860,2026-11-09,65.75,referral\nC11643,2026-10-06,87.31,organic\nC10458,2026-01-26,37.0,referral\nC13833,2026-11-22,50.61,referral\nC11707,2026-05-06,44.05,organic\nC13996,2026-10-20,14.51,paid_social",
+   "caption": "Synthetic: 4,572 customers over 12 monthly cohorts, three first-touch channels, a paid-social push from August 2026.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled script",
+   "command": "python scripts/cohort_retention.py orders.csv --user customer_id --date order_date --freq M --out retention.csv --plot retention.png --revenue revenue --segment channel --asof 2026-12-17",
+   "output": "Classic retention, weighted by cohort size:\n  M0: 100.0%  (12 cohorts)\n  M1:  46.3%  (11 cohorts)\n  M2:  37.0%  (10 cohorts)\n  M3:  28.7%  (9 cohorts)\n  M4:  23.3%  (8 cohorts)\n  M5:  21.0%  (7 cohorts)\n  M6:  17.2%  (6 cohorts)\n  M7:  15.0%  (5 cohorts)\n  M8:  11.9%  (4 cohorts)\n  M9:  14.1%  (3 cohorts)\n  M10:  14.2%  (2 cohorts)\n  M11:  13.1%  (1 cohorts)\nWrote retention.csv\nWrote retention_revenue.csv (revenue in period N / period-0 revenue of the same cohort; values above 100% mean expansion outweighs churn)\nSegment curves (first-touch channel):\n             users     1     3     6\norganic       1862 44.3% 28.7% 16.7%\npaid_social   1521 43.3% 18.6%  6.9%\nreferral      1189 52.8% 38.1% 25.5%\nWrote retention_segments.csv\nWrote retention.png",
+   "caption": "Verbatim. Weighted curve with the number of cohorts behind each point, then one curve per first-touch channel.",
+   "durationMs": 1485
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cohort triangle drawn by the script",
+   "src": "/proof/cohort-retention-analysis/retention-heatmap.webp",
+   "width": 1280,
+   "height": 672,
+   "alt": "Green heatmap of 12 monthly cohorts from December 2025 to November 2026 with cohort sizes, M1 values between 37% and 51%, unobservable cells left blank.",
+   "caption": "retention.png exactly as the script wrote it. The unfinished December is excluded and unobservable cells stay blank instead of 0%."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Retention by first-touch channel",
+   "src": "/proof/cohort-retention-analysis/channel-curves.webp",
+   "width": 1440,
+   "height": 768,
+   "alt": "Line chart of retention from M0 to M11: referral 25% at M6, organic 17%, paid social 7%, with the weighted blended curve in red.",
+   "caption": "Plotted from retention_segments.csv and retention.csv. Paid social gets a second order almost as often as organic, then falls to 7% by M6."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Retention memo (Claude, following the skill)",
+   "filename": "retention_memo.md",
+   "lang": "markdown",
+   "content": "# Retention analysis — demo shop \"Northwind Coffee\", Dec 2025 to Nov 2026\nDefinitions: cohort = month of first order; activity = any order; grain = calendar month; type = classic. As-of 2026-12-17, so December 2026 is excluded as incomplete and unobservable cells are blank, not 0.\nHeadline: M1 repeat rate 46.3% (weighted over 11 cohorts), 17.2% by M6, then roughly flat at 12–15% from M8 (only 1–4 cohorts behind those points).\n\n## Triangle\nretention.csv + retention.png (12 cohorts, 260–502 customers each). retention_revenue.csv: M1 revenue retention 39–54% of period-0 revenue in the first three cohorts.\n\n## What changed across cohorts\n- **May 2026 onward retains better at the same age.** M1 was 37–45% for Dec–Apr cohorts and 46–51% for May–Oct. Something shipped around May (onboarding, shipping promise, product range?) — worth naming before it gets credited to the wrong team.\n- **The 2026-08 cohort dips at M3 (25% vs 35% for 2026-07).** Part of this is mix: paid_social was 29% of the July cohort and 45% of August (and stays 44–50% after). Per channel, M3 also fell in August (organic 36 → 26%, referral 47 → 38%), but each of those cells holds roughly 100–200 customers, so treat the per-channel drop as directional.\n\n## Segment comparison (first-touch channel, weighted)\n| channel | customers | M1 | M3 | M6 |\n|---|---|---|---|---|\n| referral | 1,189 | 52.8% | 38.1% | 25.5% |\n| organic | 1,862 | 44.3% | 28.7% | 16.7% |\n| paid_social | 1,521 | 43.3% | 18.6% | 6.9% |\n\nReferral vs paid_social: M1 +9.5 pts (581/1,100 vs 561/1,296, z = 4.65, p = 3e-6); M3 +19.5 pts (z = 9.10). Paid social customers make a second order almost as often as organic ones, then fall off a cliff: by M6 only 6.9% still order. The paid budget is buying one-and-done buyers.\n\n## Caveats\n- M8–M11 rest on 1–4 cohorts; the \"plateau\" is not established yet.\n- Channel is first-touch from the first order row; multi-touch attribution may move customers between groups.\n- Since paid_social's share of new customers jumped in August, the blended curve will keep sinking even if nothing gets worse per channel.\n\n## Recommended next questions\n1. What shipped in May 2026? Confirm with a before/after on the same channel mix.\n2. Paid social: do M1 orders use the acquisition promo code? If yes, the M1 parity is discount-driven.\n3. Compute CAC payback per channel using retention_revenue.csv: at 6.9% M6, paid social likely never pays back.",
+   "caption": "Skill format: definitions first, weighted headline, mix-shift check, z-test on the segment gap, caveats on thin cohorts."
+  }
+ ],
+ "cover": 2
+}

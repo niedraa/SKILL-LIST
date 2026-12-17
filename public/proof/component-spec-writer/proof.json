@@ -1,0 +1,68 @@
+{
+ "slug": "component-spec-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Specified a Button down to 72 Figma variants, 6 states, tokens, keyboard and a typed API",
+ "summary": "Claude followed the skill on a Button for a fictional design system: anatomy, Figma ↔ code properties with the combination math (288 → 72), impossible combinations, a state matrix, size tokens, APG keyboard rules and a typed API. We rendered the states from the spec.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md and spec template · Chromium (Playwright) for the render · WCAG contrast script for the label pairs",
+ "input": "Example prompt \"Write the full spec for our Button component\" plus a synthetic token set and three known misuses for a fictional design system, Harbor.",
+ "stats": [
+  {
+   "label": "Variant components",
+   "value": "288 → 72"
+  },
+  {
+   "label": "States specified",
+   "value": "6"
+  },
+  {
+   "label": "Label contrast",
+   "value": "6.29–17.85:1"
+  },
+  {
+   "label": "Impossible combos",
+   "value": "2 listed"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request and context",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Write the full spec for our Button component.\"\nContext (synthetic): design system \"Harbor\" (fictional), React + CSS variables, tokens from the Harbor variables\n(action.primary indigo/600 #4F46E5, action.primary-hover indigo/700 #4338CA, feedback.danger red/700 #B91C1C,\nbg.muted slate/100, text.muted slate/600, border.focus indigo/600, radius.md 8 px).\nKnown misuse in the product: Buttons used as links in the nav; grey disabled \"Continue\" with no explanation;\ntwo primary buttons side by side on the billing page.",
+   "caption": "The misuse list matters: it becomes the Usage and Do / Don't sections."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Every variant in every state, built from the spec",
+   "src": "/proof/component-spec-writer/button-state-matrix.webp",
+   "width": 1280,
+   "height": 600,
+   "alt": "Grid of buttons: rows primary, secondary, ghost and danger; columns default, hover, focus, pressed, disabled and loading; ghost loading is marked not allowed. Below, small, medium and large sizes.",
+   "caption": "HTML/CSS written from the spec's state and token tables only, so a reviewer can see the spec is complete before anyone builds it."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Button spec (skill template)",
+   "filename": "button-spec.md",
+   "lang": "markdown",
+   "content": "# Button\n> Triggers an action on the current page. Navigation uses Link, not Button.\n\n**Status:** beta **Version:** 1.0 **Code:** `@harbor/ui/Button` (fictional design system)\n\n## Usage\n**Use when:** the user submits, confirms, opens a dialog or starts a process.\n**Don't use when:** going to another page (use Link); toggling a setting (use Switch); choosing one of several options (use SegmentedControl).\n\n## Anatomy\n| # | Part | Required | Notes |\n|---|---|---|---|\n| 1 | Container | yes | native `<button>` |\n| 2 | Leading icon | no | 16/20/20 px, hidden by spinner when loading |\n| 3 | Label | yes | sentence case, verb first |\n| 4 | Trailing icon | no | chevron for menus only |\n| 5 | Focus ring | yes | 2 px `border.focus`, 2 px offset |\n\n## Properties (Figma ↔ code)\n| Figma property | Type | Values | Code prop | Default |\n|---|---|---|---|---|\n| Variant | variant | primary, secondary, ghost, danger | `variant` | primary |\n| Size | variant | sm, md, lg | `size` | md |\n| State | variant (docs only) | default, hover, focus, pressed, disabled, loading | — / `disabled`, `loading` | — |\n| Leading icon | boolean + instance swap | on/off, any icon | `leadingIcon?: ReactNode` | — |\n| Trailing icon | boolean + instance swap | on/off | `trailingIcon?: ReactNode` | — |\n| Label | text | \"Button\" | `children` | — |\n| Full width | boolean | on/off | `fullWidth` | false |\nCombinations: 4 × 3 × 6 = **72** variant components (icons as booleans + swaps; as variant axes they would make 4 × 3 × 6 × 2 × 2 = 288).\nImpossible combinations: ghost + loading (no visible container to hold the spinner width) · danger + trailing chevron.\n\n## States\n| State | Background | Border | Text | Other |\n|---|---|---|---|---|\n| Default | action.primary | — | action.on-primary | |\n| Hover | action.primary-hover | — | action.on-primary | cursor pointer |\n| Focus-visible | action.primary | — | action.on-primary | 2 px ring border.focus, offset 2 |\n| Pressed | action.primary-hover | — | action.on-primary | translateY(1px) |\n| Disabled | bg.muted | — | text.muted | `aria-disabled=\"true\"` + tooltip with the reason |\n| Loading | action.primary | — | label kept, visually hidden | spinner, `aria-busy=\"true\"`, width locked |\n\n## Tokens\n| Property | sm | md | lg |\n|---|---|---|---|\n| Height | 32 | 40 | 48 |\n| Padding X | 12 | 16 | 20 |\n| Gap | 6 | 8 | 8 |\n| Radius | radius.md (8) | radius.md (8) | radius.md (8) |\n| Typography | 13/600 | 14/600 | 16/600 |\n| Min target | 32 × 32 (≥ 24 AA) | 40 × 40 | 48 × 48 (touch) |\n\n## Accessibility\n- Element: native `<button type=\"button\">`; `type=\"submit\"` only inside forms.\n- Keyboard (APG button): Tab / Shift+Tab focus; Enter and Space activate; disabled stays focusable via `aria-disabled` so the reason is discoverable.\n- Screen reader: icon-only buttons need `aria-label`; loading announces via `aria-busy` + polite live region \"Saving…\".\n- Contrast: label 4.5:1 on every fill; focus ring 3:1 against the page.\n\n## Do / Don't\n| Do | Don't |\n|---|---|\n| \"Save changes\" | \"OK\", \"Submit\" |\n| One primary per view | Two primaries side by side |\n| Explain why it's disabled | Silent grey button |\n| Keep width stable when loading | Let the button shrink to the spinner |\n\n## Code API\n```tsx\ntype ButtonProps = {\n  variant?: \"primary\" | \"secondary\" | \"ghost\" | \"danger\";\n  size?: \"sm\" | \"md\" | \"lg\";\n  leadingIcon?: React.ReactNode;\n  trailingIcon?: React.ReactNode;\n  loading?: boolean;          // not allowed with variant=\"ghost\"\n  disabled?: boolean;         // rendered as aria-disabled, stays focusable\n  fullWidth?: boolean;\n  children: React.ReactNode;\n} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, \"disabled\">;\n```",
+   "caption": "Figma properties map 1:1 to props; states are docs-only variants except disabled and loading."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Label contrast check",
+   "filename": "contrast.md",
+   "lang": "markdown",
+   "content": "| Name | Foreground | Background | Usage | Ratio | AA | AAA | AA fix: foreground | AA fix: background | Note |\n|---|---|---|---|---|---|---|---|---|---|\n| primary-label | #FFFFFF | #4F46E5 | text | 6.29:1 | pass | fail |  |  |  |\n| primary-hover-label | #FFFFFF | #4338CA | text | 7.9:1 | pass | pass |  |  |  |\n| secondary-label | #0F172A | #FFFFFF | text | 17.85:1 | pass | pass |  |  |  |\n| secondary-border | #64748B | #FFFFFF | ui | 4.76:1 | pass | n/a |  |  |  |\n| ghost-label | #4338CA | #FFFFFF | text | 7.9:1 | pass | pass |  |  |  |\n| danger-label | #FFFFFF | #B91C1C | text | 6.47:1 | pass | fail |  |  |  |\n| disabled-label | #475569 | #F1F5F9 | text | 6.92:1 | pass | fail |  |  |  |\n| focus-ring | #4F46E5 | #FFFFFF | ui | 6.29:1 | pass | n/a |  |  |  |\n\n**8 pairs checked, 0 fail WCAG 2.2 AA.**",
+   "caption": "The spec's contrast claim, verified pair by pair with a WCAG 2.2 checker."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Claude produced the spec by following the skill; it was not built in Figma here, and the rendered grid is an HTML illustration of the spec, not the product's code."
+}

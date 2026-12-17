@@ -1,0 +1,59 @@
+{
+ "slug": "linkedin-post-carousel-studio",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote and laid out a 10-slide 1080×1350 carousel on pricing experiments, with caption",
+ "summary": "Claude followed the skill's carousel workflow for one of its example prompts: slide map (cover, problem, 6 steps, checklist, CTA), copy under 40 words a slide, a design spec, and a caption that doesn't repeat the slides. We built the slides at full size in HTML.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md · slides built as 1080×1350 HTML and captured with Chromium (Playwright)",
+ "input": "Example prompt \"Make a 10-slide LinkedIn carousel on how to run a pricing experiment\" for a fictional B2B SaaS founder; no results were supplied, so none are claimed.",
+ "stats": [
+  {
+   "label": "Slides",
+   "value": "10 at 1080×1350"
+  },
+  {
+   "label": "Longest slide body",
+   "value": "21 words (max 40)"
+  },
+  {
+   "label": "Accent colours",
+   "value": "1"
+  },
+  {
+   "label": "Invented numbers",
+   "value": "0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Make a 10-slide LinkedIn carousel on how to run a pricing experiment.\"\nAuthor (fictional): founder of a 12-person B2B SaaS, posts twice a month, tone: plain and practical.\nAudience: B2B SaaS founders and product managers. Goal: credibility and follows.\nBrand: navy + cream, one orange accent, Inter. Tool: Figma → PDF export.\nResults to share: none yet — so no numbers or outcomes may be claimed.",
+   "caption": "The skill's inputs: author, audience, goal, brand and tool. \"No results yet\" decides the framework angle."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "All 10 slides",
+   "src": "/proof/linkedin-post-carousel-studio/pricing-carousel-10-slides.webp",
+   "width": 1600,
+   "height": 831,
+   "alt": "Ten portrait slides in two rows: a navy cover reading 'Run a pricing experiment without losing customers', a problem slide, six numbered step slides with large orange numbers, a checklist slide and a navy call-to-action slide.",
+   "caption": "The slides as designed from the spec below, rendered at 1080×1350 and shown at 40%. Handle and avatar are stand-ins for the author's."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Slide copy, design spec and caption",
+   "filename": "carousel.md",
+   "lang": "markdown",
+   "content": "Input: \"Make a 10-slide LinkedIn carousel on how to run a pricing experiment\" — author: SaaS founder, audience: B2B SaaS founders and PMs, goal: credibility + follows. No results supplied, so the carousel stays in framework mode (no invented numbers).\n\n### Carousel\n| # | Headline | Body (max 40 words) | Visual |\n|---|----------|---------------------|--------|\n| 1 | Run a pricing experiment without losing customers | A 6-step playbook for B2B SaaS founders | face + name, swipe cue |\n| 2 | Most price changes are guesses | Teams change prices once a year, with no control group and no stop rule. Then nobody can say if it worked. | — |\n| 3 | Pick one question | \"Will new self-serve signups accept €49 instead of €39?\" One plan, one audience, one number. | number + keyword '1 question' |\n| 4 | Choose the metric before the test | Revenue per visitor on the pricing page, not conversion rate alone. A higher price can lose signups and still win. | number + keyword '€ / visitor' |\n| 5 | Size it first | Low traffic? You can only detect big effects. Calculate visitors needed before you start, not after. | number + keyword 'n per arm' |\n| 6 | Test on new visitors only | Existing customers keep their price. Grandfathering protects trust and keeps the test clean. | number + keyword 'new only' |\n| 7 | Set the stop rule in writing | Fixed end date, full weeks, no peeking. Decide what result means ship, kill, or rerun. | number + keyword 'stop rule' |\n| 8 | Watch the guardrails | Refund requests, support tickets about price, trial-to-paid rate. If one spikes, pause. | number + keyword 'guardrails' |\n| 9 | The checklist | ✓ one question  ✓ revenue per visitor  ✓ sample size  ✓ new visitors only  ✓ written stop rule  ✓ guardrails | 6-item checklist |\n| 10 | Save this before your next price change | Follow for the template we use to write the stop rule. | dark slide |\n\n### Design spec\n- Size: 1080×1350 PDF (4:5), 10 slides, flattened images\n- Colours: navy #14213D on cream #FBF8F2 (cover and CTA inverted), one accent #E85D2A\n- Type: headlines Inter Display 92–112 px, body Inter 40 px (min 32 px), max 40 words per slide\n- Grid: 80 px safe margins; headline top-left, keyword bottom-right, footer with handle + slide number \"n/10\"\n- \"swipe →\" on slide 1 only\n\n### Caption\nMost price changes I see are a guess with a launch date.\nHere's the 6-step version we'd run before touching a price page: one question, the right metric, a sample size, and a stop rule written before day 1.\nSlide 9 is the checklist to screenshot.\nWhat's the guardrail metric you'd never skip?",
+   "caption": "In the skill's output format. Slide 1 works alone as the feed thumbnail; slide 9 is the one people screenshot."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Claude produced this by following the skill; it was not posted, so there is no performance data. The author's name, face and handle are left for the user."
+}

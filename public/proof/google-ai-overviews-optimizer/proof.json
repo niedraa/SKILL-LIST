@@ -1,0 +1,69 @@
+{
+ "slug": "google-ai-overviews-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Estimated 5,484 clicks lost to AI Overviews and built a 9-question fan-out plan",
+ "summary": "We joined a synthetic 300-query GSC export with AI Overview flags, ran aio_ctr_impact.py to compare CTR within position buckets, then wrote the impact summary, priority query table, fan-out map and tickets per the SKILL.md.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic GSC queries export (300 gardening queries) and rank-tracker-style AI Overview flags with “cited” status, for a fictional publisher.",
+ "stats": [
+  {
+   "label": "Queries joined",
+   "value": "300"
+  },
+  {
+   "label": "With an AI Overview",
+   "value": "157"
+  },
+  {
+   "label": "Est. clicks lost",
+   "value": "5,484"
+  },
+  {
+   "label": "CTR cited vs not",
+   "value": "9.41% vs 5.91%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: AI Overview flags per query",
+   "filename": "aio_flags.csv",
+   "lang": "csv",
+   "content": "keyword,aio,cited\nwhen to plant tomato,yes,no\nhow to grow tomato,no,no\ntomato companion plants,yes,yes\nwhy are my tomato leaves yellow,yes,no\nhow often to water tomato,no,no\ntomato seeds,no,no\nbest tomato varieties,yes,no\n… (293 lines omitted)",
+   "elided": true,
+   "caption": "One row per keyword: does an AI Overview show, and is our page a supporting link."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compare CTR with and without AI Overviews",
+   "command": "python scripts/aio_ctr_impact.py gsc_queries.csv aio_flags.csv --min-impressions 50 --out aio_queries.csv",
+   "output": "== CTR by position bucket, with vs without AI Overview ==\n        queries_no_aio  queries_aio  ctr%_no_aio  ctr%_aio  impressions_no_aio  impressions_aio  est_clicks_lost\nbucket                                                                                                          \n1                 14.0         20.0        25.18     17.55              7358.0          19846.0           1514.0\n2-3               53.0         52.0        14.04      8.80             40598.0          51028.0           2674.0\n4-5               38.0         37.0         6.87      4.57             31528.0          34765.0            800.0\n6-10              28.0         40.0         4.01      2.60             16144.0          32714.0            461.0\n11-20              6.0          8.0         1.35      0.68              2658.0           5293.0             35.0\n\nEstimated clicks lost to AI Overviews (period of the export): 5,484\nNote: buckets with fewer than 10 queries in a group are unreliable.\n\n== AIO queries: cited as supporting link vs not ==\n       queries  ctr%\ncited               \nFalse    101.0  5.91\nTrue      56.0  9.41\n\nQuery-level table -> aio_queries.csv",
+   "durationMs": 702,
+   "caption": "Same position bucket on both sides, so ranking differences do not pose as an AI Overview effect. The script itself flags the thin 11–20 bucket."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "CTR impact, plotted from the run",
+   "src": "/proof/google-ai-overviews-optimizer/ctr-impact.webp",
+   "width": 1600,
+   "height": 663,
+   "alt": "Left: paired bars of CTR per position bucket, lower with an AI Overview in every bucket, with clicks lost under each. Right: CTR 5.91 percent when not cited vs 9.41 percent when cited.",
+   "caption": "The left panel is the script's table; the right panel is why being cited matters."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Impact summary, priorities, fan-out map, tickets",
+   "filename": "aio-plan.md",
+   "lang": "markdown",
+   "content": "# AI Overviews plan · Greenhouse Weekly (fictional gardening publisher) · synthetic 3-month GSC export\n\n## 1. Impact summary\n- 296 queries with ≥ 50 impressions; 157 show an AI Overview (flags from rank-tracker export, synthetic).\n- Same position bucket, with vs without an AI Overview: CTR 25.2% → 17.6% at position 1, 14.0% → 8.8% at 2–3. Estimated **5,484 clicks lost** over the period, 76% of it in positions 1–3.\n- When our page is a cited supporting link, AIO queries convert to clicks at 9.41% vs 5.91% when not cited (56 vs 101 queries).\n- Confidence: medium-low. Correlational (intent differs between groups) and the 11–20 bucket has < 10 queries per group.\n\n## 2. Query table (highest-impression AIO queries we are not cited for)\n| Query | Impressions | AI Overview? | Cited? | Who is cited | Action |\n|---|---|---|---|---|---|\n| how to grow strawberry | 6,299 | yes | no | check manually (3 runs, logged out, UK) | fan-out rewrite (below) — top priority |\n| how long does lettuce take to grow | 5,782 | yes | no | check | add a dated sowing-to-harvest table |\n| lettuce blight | 5,077 | yes | no | check | answer-first diagnosis + photos |\n| when to plant kale | 4,632 | yes | no | check | month-by-month answer for UK regions |\n| how to grow kale | 4,207 | yes | no | check | merge with \"when to plant kale\" page; one strong page |\n| best tomato varieties | 2,516 | yes | no | check | add a filterable variety table (the click-earning asset) |\nSimple definitions and trivia (e.g. \"tomato spacing\", 115 impressions) are deprioritised: accept zero-click.\n\n## 3. Fan-out map · \"how to grow strawberries\" (built from the GSC queries in this export)\n| Subquestion | Evidence (GSC query · impressions · AIO / cited) | Section to write |\n|---|---|---|\n| When to plant | when to plant strawberry · 1,934 · yes / no | answer-first 50-word block, UK months |\n| How long until fruit | how long does strawberry take to grow · 737 · no | dated timeline table |\n| Companion plants | strawberry companion plants · 552 · yes / no | short list with reasons |\n| Diseases | strawberry blight · 616 · yes / no | diagnosis + fix steps, own photos |\n| Pests | strawberry pests · 473 · yes / no | slugs, birds, vine weevil: signs and fixes |\n| Watering | how often to water strawberry · 349 · no | schedule by month and container |\n| Feeding | strawberry plant food · 354 · no | link to the feeding page |\n| Containers | strawberry grow bag · 475 · no | bed vs pot vs grow bag table |\n| Yellow leaves | why are my strawberry leaves yellow · 669 · yes / **cited** | keep; already a supporting link |\nPlan: one strong page covering these 9 subquestions answer-first, plus deep pages for diseases and varieties, interlinked. Current-page coverage was not part of this run and must be checked against the live page.\n\n## 4. Tickets\n1. Rewrite \"how to grow strawberries\" with the 8 fan-out sections, answer-first, updated date beside each dated fact (content, 2 days).\n2. Build the filterable \"best tomato varieties\" table as the asset that earns the click (dev + content, 1 week).\n3. Merge the two kale pages; 301 the weaker one (SEO).\n4. Monthly: re-check citation status for the 20 priority queries, 3 runs each; report CTR by segment and organic conversions, not clicks alone.\nSnippet controls (nosnippet / max-snippet) are **not** recommended: they would also strip regular snippets.",
+   "caption": "Claude's part: confidence stated, fan-out built from the export's own queries, no nosnippet tricks."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Data is synthetic and the analysis is correlational. Who is cited in each AI Overview was not checked; that needs manual, logged-out SERP checks."
+}

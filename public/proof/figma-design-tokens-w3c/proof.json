@@ -1,0 +1,86 @@
+{
+ "slug": "figma-design-tokens-w3c",
+ "verifiedAt": "2026-12-17",
+ "headline": "Repaired a broken tokens file (4 errors → 0) and generated light + dark CSS",
+ "summary": "A messy synthetic tokens.json failed the bundled validator with 4 errors. Following the skill, Claude rebuilt it as a 3-tier DTCG system with a dark mode; the script then emitted tokens.css, a Tailwind v4 theme and a flat JSON. We rendered the CSS and checked every text pair.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · Chromium via Playwright for the render",
+ "input": "Synthetic tokens.json for a demo brand, Fernway (teal #0F766E), with planted problems: unknown alias, circular alias, untyped token, colour-named semantics.",
+ "stats": [
+  {
+   "label": "Validator errors",
+   "value": "4 → 0"
+  },
+  {
+   "label": "Tokens generated",
+   "value": "93"
+  },
+  {
+   "label": "Text pairs passing AA",
+   "value": "10/10 both modes"
+  },
+  {
+   "label": "Validate + generate",
+   "value": "151 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The tokens file we were handed",
+   "filename": "before/tokens.json",
+   "lang": "json",
+   "content": "{\n  \"color\": {\n    \"$type\": \"color\",\n    \"teal\": { \"100\": { \"$value\": \"#CCFBF1\" }, \"500\": { \"$value\": \"#14B8A6\" }, \"700\": { \"$value\": \"#0F766E\" } },\n    \"grey\": { \"light\": { \"$value\": \"#F4F4F5\" }, \"mid\": { \"$value\": \"#A1A1AA\" }, \"dark\": { \"$value\": \"#18181B\" } },\n    \"tealButton\": { \"$value\": \"{color.teal.650}\" },\n    \"text-grey\": { \"$value\": \"{color.grey.mid}\" },\n    \"link\": { \"$value\": \"{color.link-hover}\" },\n    \"link-hover\": { \"$value\": \"{color.link}\" },\n    \"page.bg\": { \"$value\": \"#FFFFFF\" }\n  },\n  \"cardRadius\": { \"$value\": \"12px\" },\n  \"space\": { \"$type\": \"dimension\", \"small\": { \"$value\": \"6px\" }, \"medium\": { \"$value\": \"14px\" }, \"large\": { \"$value\": \"28px\" } }\n}",
+   "caption": "Synthetic, with planted problems: teal.650 does not exist, link and link-hover alias each other, cardRadius has no $type, and names like text-grey describe colour, not purpose."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the original file",
+   "command": "python scripts/tokens_to_css.py tokens.json --check",
+   "output": "15 tokens, 4 error(s)\n  ERROR color.tealButton: unknown alias target 'color.teal.650' (from color.tealButton)\n  ERROR color.link: circular alias: color.link -> color.link-hover -> color.link\n  ERROR color.link-hover: circular alias: color.link-hover -> color.link -> color.link-hover\n  ERROR cardRadius: missing $type (set it on the token or a parent group)",
+   "caption": "Exit code 1: the script refuses to generate CSS from a broken file."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate and generate the rebuilt system",
+   "command": "python scripts/tokens_to_css.py tokens.json --check && python scripts/tokens_to_css.py tokens.json --mode dark=dark.json --tailwind --prefix ds --out tokens.css",
+   "output": "93 tokens, 0 error(s)\n93 tokens, 0 error(s)\nwrote tokens.css\nwrote tokens.tailwind.css",
+   "caption": "Rebuilt by Claude following the skill: teal and gray ramps, semantic bg/text/border/action/feedback tokens, a dark.json that overrides semantics only.",
+   "durationMs": 151
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The generated CSS, rendered in both themes",
+   "src": "/proof/figma-design-tokens-w3c/tokens-light-dark.webp",
+   "width": 1280,
+   "height": 864,
+   "alt": "A swatch sheet with a teal ramp and a gray ramp, then two identical sign-up cards, one light and one dark, with buttons, links, inputs and alerts.",
+   "caption": "Screenshot of an HTML page that only uses var(--ds-…) from tokens.css. The dark card differs only by data-theme=\"dark\"."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "tokens.css (excerpt)",
+   "filename": "tokens.css",
+   "lang": "css",
+   "content": "/* Generated from design tokens - do not edit by hand */\n:root {\n  --ds-color-teal-50: #F0FDFA;\n  --ds-color-teal-100: #CCFBF1;\n  --ds-color-teal-200: #99F6E4;\n  --ds-color-teal-300: #5EEAD4;\n  --ds-color-teal-400: #2DD4BF;\n  --ds-color-teal-500: #14B8A6;\n… (28 lines omitted)\n  --ds-color-bg-default: var(--ds-color-gray-0);\n  --ds-color-bg-subtle: var(--ds-color-gray-50);\n  --ds-color-bg-muted: var(--ds-color-gray-100);\n  --ds-color-bg-inverse: var(--ds-color-gray-900);\n  --ds-color-text-default: var(--ds-color-gray-900);\n  --ds-color-text-muted: var(--ds-color-gray-600);\n  --ds-color-text-inverse: var(--ds-color-gray-0);\n  --ds-color-text-link: var(--ds-color-teal-700);\n  --ds-color-border-default: var(--ds-color-gray-200);\n  --ds-color-border-strong: var(--ds-color-gray-500);\n  --ds-color-border-focus: var(--ds-color-teal-600);\n  --ds-color-action-primary: var(--ds-color-teal-700);\n… (57 lines omitted)\n[data-theme=\"dark\"] {\n  --ds-color-bg-default: var(--ds-color-gray-950);\n  --ds-color-bg-subtle: var(--ds-color-gray-900);\n  --ds-color-bg-muted: var(--ds-color-gray-800);\n  --ds-color-bg-inverse: var(--ds-color-gray-50);\n  --ds-color-text-default: var(--ds-color-gray-50);\n  --ds-color-text-muted: var(--ds-color-gray-400);\n  --ds-color-text-inverse: var(--ds-color-gray-900);\n  --ds-color-text-link: var(--ds-color-teal-400);\n  --ds-color-border-default: var(--ds-color-gray-800);\n  --ds-color-border-strong: var(--ds-color-gray-500);\n  --ds-color-border-focus: var(--ds-color-teal-400);\n  --ds-color-action-primary: var(--ds-color-teal-400);\n  --ds-color-action-primary-hover: var(--ds-color-teal-300);\n… (9 lines omitted)",
+   "caption": "Semantic tokens point at primitives with var(), so the dark block only swaps aliases and every component follows.",
+   "elided": true
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Contrast check of every semantic pair",
+   "filename": "contrast.md",
+   "lang": "markdown",
+   "content": "| Pair (fg / bg) | Use | Light | Dark |\n|---|---|---|---|\n| text.default / bg.default | text ≥ 4.5:1 | #18181B / #FFFFFF = 17.71:1 AA ✓ | #FAFAFA / #09090B = 19.06:1 AA ✓ |\n| text.muted / bg.default | text ≥ 4.5:1 | #52525B / #FFFFFF = 7.72:1 AA ✓ | #A1A1AA / #09090B = 7.76:1 AA ✓ |\n| text.muted / bg.subtle | text ≥ 4.5:1 | #52525B / #FAFAFA = 7.40:1 AA ✓ | #A1A1AA / #18181B = 6.91:1 AA ✓ |\n| text.link / bg.default | text ≥ 4.5:1 | #0F766E / #FFFFFF = 5.47:1 AA ✓ | #2DD4BF / #09090B = 10.68:1 AA ✓ |\n| action.on-primary / action.primary | text ≥ 4.5:1 | #FFFFFF / #0F766E = 5.47:1 AA ✓ | #09090B / #2DD4BF = 10.68:1 AA ✓ |\n| feedback.danger / feedback.danger-bg | text ≥ 4.5:1 | #B91C1C / #FEF2F2 = 5.91:1 AA ✓ | #F87171 / #18181B = 6.40:1 AA ✓ |\n| feedback.success / feedback.success-bg | text ≥ 4.5:1 | #15803D / #F0FDF4 = 4.79:1 AA ✓ | #4ADE80 / #18181B = 10.16:1 AA ✓ |\n| feedback.warning / feedback.warning-bg | text ≥ 4.5:1 | #92400E / #FFFBEB = 6.83:1 AA ✓ | #FBBF24 / #18181B = 10.61:1 AA ✓ |\n| border.strong / bg.default | ui ≥ 3.0:1 | #71717A / #FFFFFF = 4.83:1 AA ✓ | #71717A / #09090B = 4.11:1 AA ✓ |\n| border.focus / bg.default | ui ≥ 3.0:1 | #0D9488 / #FFFFFF = 3.74:1 AA ✓ | #2DD4BF / #09090B = 10.68:1 AA ✓ |",
+   "caption": "Computed with the WCAG 2.x luminance formula from the generated values. Every text pair clears 4.5:1 and UI borders clear 3:1 in both modes."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Figma variable import was not exercised here (no Figma account in the sandbox); the JSON follows the DTCG format that Tokens Studio and recent Figma versions read."
+}

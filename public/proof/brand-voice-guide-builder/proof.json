@@ -1,0 +1,93 @@
+{
+ "slug": "brand-voice-guide-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a voice guide from 8 copy samples; an off-voice AI draft went from 21 findings to 0",
+ "summary": "Claude derived 3 voice attributes, a tone map and rules from a fictional charity-payroll brand's good and bad samples, encoded the mechanics in voice-rules.json, then gated an AI draft with voice_check.py --strict and rewrote it until it passed.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · Chromium (cheat sheet render)",
+ "input": "8 synthetic copy samples (4 marked good, 4 bad) for a fictional payroll product for UK charities, and an off-brand AI onboarding draft.",
+ "stats": [
+  {
+   "label": "Samples analysed",
+   "value": "8"
+  },
+  {
+   "label": "Voice attributes",
+   "value": "3"
+  },
+  {
+   "label": "AI draft findings",
+   "value": "21 → 0"
+  },
+  {
+   "label": "Banned words",
+   "value": "10"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: the team's good and bad copy",
+   "filename": "samples.md",
+   "lang": "markdown",
+   "content": "# Copy samples from Pebble Payroll (fictional payroll software for small UK charities)\n\n## Marked \"good\" by the team\n1. \"Payroll for 12 staff takes about 10 minutes. You check it, we file it with HMRC.\"\n2. \"Your gift aid claim is ready. 46 donations, £1,284.50 to claim. Have a look before we send it.\"\n3. \"We couldn't reach HMRC just now. Nothing's lost — we'll try again at 3pm and email you either way.\"\n4. \"No setup fee. No contract. £4 per person paid, per month.\"\n\n## Marked \"bad\" by the team\n5. \"Pebble Payroll leverages cutting-edge automation to deliver a seamless, revolutionary payroll experience for nonprofits!\"\n6. \"Oops! Something went wrong 🙈 Please try again later!!\"\n7. \"Users should utilize the Account settings to configure their pension parameters.\"\n8. \"Simply click here to upgrade your Pebble payroll plan and unlock powerful features!\"",
+   "caption": "Attributes come from what the good samples already do, not from adjectives."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Machine-checkable rules",
+   "filename": "voice-rules.json",
+   "lang": "json",
+   "content": "{\n  \"brand\": \"Pebble Payroll\",\n  \"banned_words\": [\"leverage\", \"seamless\", \"revolutionary\", \"cutting-edge\", \"simply\", \"just\", \"utilize\", \"powerful\", \"oops\", \"nonprofits\"],\n  \"preferred_terms\": {\"users\": \"you / your team\", \"account\": \"organisation\", \"click here\": \"descriptive link text\", \"employees\": \"staff\", \"configure\": \"set up\"},\n  \"product_names\": [\"Pebble Payroll\", \"Gift Aid Assistant\"],\n  \"max_avg_sentence_words\": 16,\n  \"max_sentence_words\": 25,\n  \"exclamation_marks\": \"none\",\n  \"emoji\": false,\n  \"contractions\": \"required\",\n  \"heading_case\": \"sentence\",\n  \"person\": \"second\"\n}",
+   "caption": "Banned words, preferred terms, product names, sentence limits, exclamation, emoji and contraction policy."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Gate an AI-written draft",
+   "command": "python scripts/voice_check.py ai_draft.md --rules voice-rules.json --strict",
+   "output": "line 1    [heading] use sentence case: 'Welcome To Your New Payroll Dashboard'\nline 3    [banned] 'revolutionary'\nline 3    [naming] 'Pebble payroll' should be 'Pebble Payroll'\nline 3    [emoji] emoji not allowed\nline 5    [banned] 'seamless'\nline 5    [banned] 'simply'\nline 5    [banned] 'utilize'\nline 5    [banned] 'powerful'\nline 5    [term] 'users' -> you / your team\nline 5    [term] 'click here' -> descriptive link text\nline 5    [term] 'employees' -> staff\nline 5    [term] 'configure' -> set up\nline 5    [contraction] 'it is' -> use the contraction\nline 5    [person] address the reader as 'you'\nline 5    [length] 38-word sentence: 'Users can simply click here to connect HMRC, and it is very ...'\nline 7    [naming] 'gift aid assistant' should be 'Gift Aid Assistant'\nline 7    [contraction] 'do not' -> use the contraction\nline 7    [contraction] 'do not' -> use the contraction\nline 7    [contraction] 'it is' -> use the contraction\noverall   [length] average sentence 18.5 words (max 16)\noverall   [exclamation] 3 exclamation marks (policy: none)\n\n21 findings: banned 5, contraction 4, emoji 1, exclamation 1, heading 1, length 2, naming 2, person 1, term 4",
+   "durationMs": 45,
+   "caption": "--strict exits 1, so off-voice AI output can be stopped before review."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Onboarding message, before vs after",
+   "lang": "markdown",
+   "before": {
+    "label": "ai_draft.md (21 findings)",
+    "content": "# Welcome To Your New Payroll Dashboard\n\nHi there! Welcome to Pebble payroll, the revolutionary platform that will transform the way your nonprofit handles payroll! 🎉\n\nUsers can simply click here to connect HMRC, and it is very easy to utilize our powerful automation to configure pension contributions for all of your employees in one seamless, streamlined workflow that saves hours every single month.\n\nIf you do not see your gift aid assistant yet, do not worry: it is coming soon!"
+   },
+   "after": {
+    "label": "rewrite.md (0 findings)",
+    "content": "# Welcome to your payroll dashboard\n\nHi Sam. Pebble Payroll is ready for your charity's first pay run.\n\nConnect HMRC first. It takes about 2 minutes and you'll need your PAYE reference. Then add your pension provider, and we'll work out contributions for all your staff each month.\n\nGift Aid Assistant isn't switched on yet. It appears here once you've connected your bank, usually the next working day."
+   },
+   "caption": "Same job, now plain, precise and calm: the next step, the time it takes, what to have ready."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "One-page cheat sheet",
+   "src": "/proof/brand-voice-guide-builder/cheat-sheet.webp",
+   "width": 1280,
+   "height": 572,
+   "alt": "One-page voice cheat sheet: three attribute cards with on-brand and struck-through off-brand lines, four spectrum sliders, a banned-words row, mechanics and a five-row tone map.",
+   "caption": "Rendered from voice-guide.md; the full guide, AI system prompt and rules file are the rest of the deliverable."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The voice and tone guide",
+   "filename": "voice-guide.md",
+   "lang": "markdown",
+   "content": "# Pebble Payroll voice & tone guide\n\n## Who we're talking to\nFinance volunteers and part-time managers at UK charities with 2–50 staff. They are careful, short of time, and accountable to trustees: a payroll mistake is personal. They meet us when they want payroll off their evenings.\n\n## Voice attributes (derived from the 4 \"good\" samples)\n### 1. Plain-spoken, not simplistic\nWhat it means: short sentences, everyday words, the number that matters. Do: \"Payroll for 12 staff takes about 10 minutes.\" Don't: \"Streamline your payroll workflows.\"\nOn-brand: \"You check it, we file it with HMRC.\" · Off-brand: \"Pebble Payroll leverages cutting-edge automation…\"\n### 2. Precise, not cold\nExact figures and next steps, said kindly. On-brand: \"46 donations, £1,284.50 to claim. Have a look before we send it.\" · Off-brand: \"Your claim has been generated.\"\n### 3. Calm, not chirpy\nReassure with facts, never with jokes or emoji. On-brand: \"Nothing's lost — we'll try again at 3pm and email you either way.\" · Off-brand: \"Oops! Something went wrong 🙈\"\n\n## Voice spectrum (1–5)\nFormal 1 2 **3** 4 5 Casual — \"Your gift aid claim is ready.\" · Serious **2** — no jokes about money · Respectful **2** Irreverent · Matter-of-fact **2** Enthusiastic — \"No setup fee. No contract.\"\n\n## Tone map\n| Context | Reader feels | Tone | Example |\n|---|---|---|---|\n| Homepage | curious, wary of cost | confident, specific | \"Payroll for small charities. £4 per person paid, per month.\" |\n| Onboarding | hopeful, short on time | brief, step by step | \"Connect HMRC first. It takes about 2 minutes.\" |\n| Error message | worried | calm, what happens next | \"We couldn't reach HMRC just now. We'll try again at 3pm.\" |\n| Payment failed | anxious | direct, reassuring | \"Your card was declined, so this month's run is on hold. Update your card and it runs straight away.\" |\n| Angry support ticket | upset | accountable, no defensiveness | \"You're right, the pension figure was wrong. Here's what happened and what we've fixed.\" |\n| Social | relaxed | warm, still precise | \"Year-end for charities in 3 steps.\" |\n\n## Vocabulary\nUse: staff, organisation, set up, charity · Never use: leverage, seamless, revolutionary, cutting-edge, simply, just, utilize, powerful, oops, nonprofits · Product names: Pebble Payroll, Gift Aid Assistant (always capitalised).\n\n… (10 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part, from templates/voice-guide.md: attributes with examples, spectrum, tone map for sensitive moments, before/after rewrites and the AI prompt."
+  }
+ ],
+ "cover": 4,
+ "limitations": "voice_check.py covers mechanics only; whether copy is 'calm' or 'precise' still needs a human read. Samples are synthetic."
+}

@@ -1,0 +1,58 @@
+{
+ "slug": "presentation-outline-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Structured a 30-min conference talk into 14 action titles that pass the titles-only test",
+ "summary": "Claude followed the skill on one of its example prompts (30-minute talk on AI agents in support) with synthetic speaker notes: one-sentence key message, story-arc structure, timing budget with checkpoints, 14 action titles, filled slide specs, appendix map and Q&A prep.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/slide-outline.md · storyboard rendered in headless Chromium",
+ "input": "The skill's example prompt plus synthetic speaker notes from a fictional support lead (10-week pilot figures, three failure stories); all figures are demo data.",
+ "stats": [
+  {
+   "label": "Core slides",
+   "value": "14 + 3 appendix"
+  },
+  {
+   "label": "Content time",
+   "value": "27 of 30 min"
+  },
+  {
+   "label": "Timing checkpoints",
+   "value": "3"
+  },
+  {
+   "label": "Gaps flagged",
+   "value": "2: cost, headcount"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Request and speaker notes",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Request:** \"Help me structure a 30-minute conference talk on AI agents in customer support.\"\n**Speaker's notes (fictional company \"Fernway\", demo figures):**\n- I lead support at Fernway (40 agents). We ran a 10-week pilot of an AI agent on email tickets.\n- It fully resolved 41% of password and billing tickets; 12% of all tickets overall.\n- CSAT on agent-resolved tickets 4.3/5 vs 4.4/5 for humans.\n- Three failures worth telling: refund promised against policy, looped on a locked account, confident wrong answer on VAT.\n- What fixed it: hand-off rules, a \"can't do\" list, weekly transcript review by two senior agents.\n- Audience: support leaders at a practitioner conference, mostly sceptical."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Titles-only storyline board",
+   "caption": "The skill's core test made visible: read the titles alone and the argument holds, from the hook to the ask.",
+   "src": "/proof/presentation-outline-builder/storyline-board.webp",
+   "width": 1320,
+   "height": 560,
+   "alt": "Fourteen slide cards in a 5-column grid, each showing only its full-sentence action title and its story-arc stage, from the 41% hook to the final ask, plus a timing card: 30 minutes times 0.9 equals 27 minutes of content."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Slide outline (template format)",
+   "caption": "Three slides are written out in full to show the density; cost and headcount are flagged for the speaker instead of invented.",
+   "filename": "talk-outline.md",
+   "lang": "markdown",
+   "content": "# What 10 weeks of an AI agent on our support queue actually changed — outline\n\nKey message: Support leaders should start AI agents on narrow, rule-bound ticket types with hand-off rules and weekly transcript review, because that is where our pilot resolved 41% of tickets without hurting CSAT.\nAudience goal: after this, they pick one ticket type and write its hand-off rules before buying anything.\nStructure: Story arc (status quo → conflict → journey → new world) · Format: presented live · Duration: 30 min · Core slides: 14 · Appendix: 3\nTiming budget: 30 min × 0.9 = 27 min of content (3 min buffer)\n\n## Storyline test (titles only)\n1. An AI agent resolved 41% of our password and billing tickets — and failed in three instructive ways.\n2. Before the pilot, our 40 agents answered every password and billing ticket by hand.\n3. We gave the agent one queue, ten weeks and a list of things it must never do.\n4. Overall it resolved 12% of tickets — but 41% of the two narrow types we aimed it at.\n5. Customers rated agent-resolved tickets 4.3/5, against 4.4/5 for our team.\n6. Failure 1: it promised a refund our policy does not allow.\n7. Failure 2: it looped on a locked account instead of handing off.\n8. Failure 3: it gave a confident, wrong answer about VAT.\n9. Hand-off rules fixed the loop: clear triggers now send a ticket to a human.\n10. A written \"can't do\" list fixed the refund promise.\n11. Weekly transcript review by two senior agents caught the VAT error class.\n12. Our agents now spend that time on complex tickets, not password resets.\n13. Start with one ticket type, its hand-off rules and a weekly review.\n14. Pick your ticket type before you leave this room.\n\n## Slides (excerpt)\n### Slide 4 — Overall it resolved 12% of tickets — but 41% of the two narrow types we aimed it at.\n- Evidence: pilot figures (speaker's data, 10 weeks).\n- Visual: two bars side by side, \"all tickets 12%\" vs \"password + billing 41%\"; y-axis 0–100%.\n- On-slide words: 12% overall · 41% on the two types we chose.\n- Speaker notes: \"If you take one number home, take the second one — scope is the strategy.\" Checkpoint: minute 7.\n\n### Slide 6 — Failure 1: it promised a refund our policy does not allow.\n- Evidence: one redacted transcript excerpt (speaker to supply, anonymised).\n- Visual: transcript with the promise highlighted; policy line beside it.\n- Speaker notes: tell it as a story, 60 seconds, no blame. Checkpoint: minute 11.\n\n### Slide 14 — Pick your ticket type before you leave this room.\n- Visual: three-line worksheet: ticket type · hand-off triggers · who reviews weekly.\n- Speaker notes: give the audience 60 seconds to write it down; end on the key message, not \"Questions?\". Checkpoint: minute 27.\n\n## Appendix (backup for Q&A)\n| Slide | Answers which question | Data source |\n|---|---|---|\n| A1 | How was \"resolved\" defined? | pilot definition: closed, no reopen in 7 days |\n| A2 | What did it cost? | speaker to provide (not in notes) |\n| A3 | What happened to agent headcount? | speaker to provide |\n\n## Q&A prep\n1. \"Did you cut staff?\" → A3; answer with what the team now works on (slide 12).\n2. \"Is 4.3 vs 4.4 significant?\" → state the number of rated tickets; if small, say so.\n3. \"Which vendor?\" → keep it vendor-neutral; the method transfers.",
+   "elided": true
+  }
+ ],
+ "cover": 1
+}

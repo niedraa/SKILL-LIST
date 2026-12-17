@@ -1,6 +1,7 @@
 import type { CategorySlug } from "@/content/types";
 import toolIcons from "@/content/generated/tool-icons.json";
 import { cn } from "@/lib/utils";
+import type { ProofSummary } from "@/lib/proof-types";
 import { H, W, hash, motifFor, motifs, rng, type R } from "./skill-cover";
 
 /**
@@ -34,8 +35,11 @@ const PREFERRED: Partial<Record<CategorySlug, string[]>> = {
 };
 const isAnthropic = (t: string) => /claude|anthropic/i.test(t);
 
-export function primaryTool(tools: string[], category?: CategorySlug): { name: string; icon?: string } {
+export function primaryTool(tools: string[], category?: CategorySlug, title?: string): { name: string; icon?: string } {
   const candidates = tools.filter((t) => !isAnthropic(t));
+  // A tool named in the skill's own title wins ("GitHub Actions CI/CD Architect" → GitHub Actions).
+  const named = title && candidates.find((t) => icons[t] && title.toLowerCase().includes(t.toLowerCase()));
+  if (named) return { name: named, icon: icons[named] };
   for (const slug of (category && PREFERRED[category]) || []) {
     const hit = candidates.find((t) => icons[t] === slug);
     if (hit) return { name: hit, icon: slug };
@@ -72,6 +76,9 @@ export function ToolLogo({ icon, name, className }: { icon?: string; name: strin
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const INK = "currentColor";
 const PAPER = "var(--cover-bg)";
+/** Shared print textures, defined once in <ArtDefs /> (root layout). */
+const HATCH = "url(#sl-hatch)";
+const DOTS = "url(#sl-dots)";
 
 function Lines({ x, y, w, n, s, gap = 7, h = 2.6, last = 0.55, o = 0.85 }: { x: number; y: number; w: number; n: number; s: number; gap?: number; h?: number; last?: number; o?: number }) {
   const r = rng(Math.floor(s * 4294967296) || 1);
@@ -87,7 +94,7 @@ function Lines({ x, y, w, n, s, gap = 7, h = 2.6, last = 0.55, o = 0.85 }: { x: 
 function Win({ x, y, w, h, bar = 14, children }: { x: number; y: number; w: number; h: number; bar?: number; children?: React.ReactNode }) {
   return (
     <g>
-      <rect x={x + 4} y={y + 4} width={w} height={h} fill={INK} opacity={0.12} />
+      <rect x={x + 7} y={y + 7} width={w} height={h} fill={HATCH} />
       <rect x={x} y={y} width={w} height={h} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       <line x1={x} y1={y + bar} x2={x + w} y2={y + bar} stroke={INK} strokeWidth={1} />
       {[0, 1, 2].map((i) => (
@@ -144,7 +151,7 @@ const aiAnswer: Scene = (r) => (
     <rect x={92} y={34} width={210} height={30} rx={15} fill={INK} />
     <rect x={110} y={47} width={150} height={3} rx={1.5} fill={PAPER} />
     <g transform="translate(56 80)">
-      <rect x={4} y={4} width={288} height={170} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={288} height={170} fill={HATCH} />
       <rect width={288} height={170} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       <path d="M14 18 l5 -9 l5 9 l-5 -3z" fill={INK} />
       <Lines x={32} y={12} w={120} n={1} s={r()} h={3} />
@@ -237,7 +244,7 @@ const viewport: Scene = (r) => {
       {Array.from({ length: 11 }, (_, i) => (
         <line key={`v${i}`} x1={r1(200 + (i - 5) * 18)} y1={200} x2={r1(200 + (i - 5) * 60)} y2={270} stroke={INK} strokeWidth={0.4} opacity={0.35} />
       ))}
-      <ellipse cx={cx} cy={cy + 4} rx={56} ry={12} fill={INK} opacity={0.15} />
+      <ellipse cx={cx} cy={cy + 4} rx={58} ry={13} fill={DOTS} />
       <polygon points={top} fill={PAPER} stroke={INK} strokeWidth={1.2} />
       <polygon points={left} fill={INK} stroke={INK} strokeWidth={1.2} />
       <polygon points={right} fill={PAPER} stroke={INK} strokeWidth={1.2} />
@@ -296,7 +303,7 @@ const canvas: Scene = (r) => {
 
 const book: Scene = (r) => (
   <g>
-    <path d="M200 60 Q140 46 60 56 L60 250 Q140 240 200 254 Q260 240 340 250 L340 56 Q260 46 200 60Z" fill={INK} opacity={0.12} transform="translate(4 4)" />
+    <path d="M200 60 Q140 46 60 56 L60 250 Q140 240 200 254 Q260 240 340 250 L340 56 Q260 46 200 60Z" fill={HATCH} transform="translate(7 7)" />
     <path d="M200 60 Q140 46 60 56 L60 250 Q140 240 200 254 Z" fill={PAPER} stroke={INK} strokeWidth={1.4} />
     <path d="M200 60 Q260 46 340 56 L340 250 Q260 240 200 254 Z" fill={PAPER} stroke={INK} strokeWidth={1.4} />
     <line x1={200} y1={60} x2={200} y2={254} stroke={INK} strokeWidth={1.4} />
@@ -325,7 +332,7 @@ const browser: Scene = (r) => (
       ))}
     </Win>
     <g transform="translate(184 128)">
-      <rect x={4} y={4} width={176} height={136} fill={INK} opacity={0.15} />
+      <rect x={7} y={7} width={176} height={136} fill={HATCH} />
       <rect width={176} height={136} fill={INK} />
       <g fontFamily="monospace" fontSize={9} fill={PAPER}>
         <text x={12} y={22}>{"<Card>"}</text>
@@ -342,7 +349,7 @@ const browser: Scene = (r) => (
 const terminal: Scene = (r) => (
   <g>
     <g transform="translate(40 40)">
-      <rect x={4} y={4} width={260} height={180} fill={INK} opacity={0.15} />
+      <rect x={7} y={7} width={260} height={180} fill={HATCH} />
       <rect width={260} height={180} fill={INK} />
       <g fontFamily="monospace" fontSize={9} fill={PAPER}>
         {["$ deploy --prod", "✓ build    12.4s", "✓ tests   148 passed", "✓ migrate  3 applied", `▸ p95 ${Math.floor(80 + r() * 90)}ms`, "▸ error rate 0.02%"].map((l, i) => (
@@ -354,7 +361,7 @@ const terminal: Scene = (r) => (
       </g>
     </g>
     <g transform="translate(250 136)">
-      <rect x={4} y={4} width={110} height={130} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={110} height={130} fill={HATCH} />
       <rect width={110} height={130} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       {[0, 1, 2, 3].map((i) => (
         <g key={i} transform={`translate(12 ${18 + i * 27})`}>
@@ -385,7 +392,7 @@ const dashboard: Scene = (r) => {
       {[0, 1, 2].map((i) => (
         <line key={i} x1={60} x2={338} y1={150 + i * 30} y2={150 + i * 30} stroke={INK} strokeWidth={0.6} strokeDasharray="1 3" />
       ))}
-      <polyline points={`66,240 ${pts} 313,240`} fill={INK} opacity={0.12} />
+      <polyline points={`66,240 ${pts} 313,240`} fill={DOTS} />
       <polyline points={pts} fill="none" stroke={INK} strokeWidth={2} />
       {pts
         .split(" ")
@@ -406,7 +413,7 @@ const chat: Scene = (r) => (
       <rect x={18} y={19} width={90 + r() * 30} height={2.6} rx={1.3} fill={PAPER} opacity={0.7} />
     </g>
     <g transform="translate(50 84)">
-      <rect x={4} y={4} width={250} height={170} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={250} height={170} fill={HATCH} />
       <rect width={250} height={170} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       {[0, 1, 2].map((i) => (
         <g key={i} transform={`translate(14 ${16 + i * 34})`}>
@@ -480,7 +487,7 @@ const deck: Scene = (r) => (
       <rect key={k} x={60 + k * 10} y={42 - k * 8} width={280} height={170} fill={PAPER} stroke={INK} opacity={0.5} />
     ))}
     <g transform="translate(60 42)">
-      <rect x={4} y={4} width={280} height={170} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={280} height={170} fill={HATCH} />
       <rect width={280} height={170} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       <rect x={18} y={18} width={140} height={10} fill={INK} />
       <Lines x={18} y={36} w={110} n={2} s={r()} gap={8} o={0.5} />
@@ -512,7 +519,7 @@ const deck: Scene = (r) => (
 const contract: Scene = (r) => (
   <g>
     <g transform="translate(70 26)">
-      <rect x={4} y={4} width={200} height={250} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={200} height={250} fill={HATCH} />
       <rect width={200} height={250} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       <rect x={60} y={16} width={80} height={6} fill={INK} />
       {[0, 1, 2, 3, 4].map((i) => (
@@ -528,7 +535,7 @@ const contract: Scene = (r) => (
       <line x1={16} y1={238} x2={110} y2={238} stroke={INK} />
     </g>
     <g transform="translate(232 70)">
-      <rect x={4} y={4} width={110} height={150} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={110} height={150} fill={HATCH} />
       <rect width={110} height={150} fill={INK} />
       {[0, 1, 2, 3, 4].map((i) => {
         const ok = i !== 2;
@@ -555,7 +562,7 @@ const board: Scene = (r) => (
         </text>
         {Array.from({ length: 3 - (c === 1 ? 1 : 0) }, (_, i) => (
           <g key={i} transform={`translate(8 ${30 + i * 62})`}>
-            <rect x={3} y={3} width={80} height={52} fill={INK} opacity={0.12} />
+            <rect x={7} y={7} width={80} height={52} fill={HATCH} />
             <rect width={80} height={52} fill={PAPER} stroke={INK} />
             <rect x={8} y={8} width={14} height={4} fill={INK} opacity={c === 2 ? 1 : 0.4} />
             <Lines x={8} y={20} w={62} n={2} s={r()} gap={7} o={0.7} />
@@ -574,7 +581,7 @@ const flashcards: Scene = (r) => (
       <rect x={60} y={70} width={170} height={120} fill={PAPER} stroke={INK} opacity={0.6} />
     </g>
     <g transform="translate(70 64)">
-      <rect x={4} y={4} width={170} height={120} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={170} height={120} fill={HATCH} />
       <rect width={170} height={120} fill={INK} />
       <text x={85} y={52} textAnchor="middle" fontSize={22} fontWeight={800} fill={PAPER} fontFamily="var(--font-display), sans-serif">
         Q.{Math.floor(r() * 40 + 1)}
@@ -583,7 +590,7 @@ const flashcards: Scene = (r) => (
       <rect x={50} y={78} width={70} height={3} fill={PAPER} opacity={0.5} />
     </g>
     <g transform="translate(220 96)">
-      <rect x={4} y={4} width={136} height={160} fill={INK} opacity={0.12} />
+      <rect x={7} y={7} width={136} height={160} fill={HATCH} />
       <rect width={136} height={160} fill={PAPER} stroke={INK} strokeWidth={1.4} />
       {["A", "B", "C", "D"].map((k, i) => {
         const right = i === Math.floor(r() * 4);
@@ -706,6 +713,7 @@ export function SkillArt({
   title,
   className,
   size = "card",
+  proof,
 }: {
   slug: string;
   category: CategorySlug;
@@ -713,14 +721,18 @@ export function SkillArt({
   title: string;
   className?: string;
   size?: "card" | "hero" | "thumb";
+  /** Verified-run digest. When present, the plate is built from the real output (render, screenshot or document). */
+  proof?: ProofSummary | null;
 }) {
+  if (proof && size !== "thumb" && (proof.thumb || proof.excerpt)) return <ProofPlate slug={slug} category={category} tools={tools} title={title} className={className} size={size} proof={proof} />;
   const seed = hash(slug);
   const id = `a${seed.toString(36)}`;
-  const tool = primaryTool(tools, category);
+  const tool = primaryTool(tools, category, title);
   const motif = motifs[motifFor[category] ?? "rings"];
   const scene = sceneFor[category] ?? serp;
+  const extras = size === "hero" ? secondaryTools(tools, tool.name, 2) : [];
   return (
-    <div className={cn("group/art relative isolate overflow-hidden", className)} style={{ ["--cover-bg" as string]: "var(--card, #fbfaf6)" }}>
+    <div className={cn("group/art art-grain relative isolate overflow-hidden", className)} style={{ ["--cover-bg" as string]: "var(--card, #fbfaf6)" }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full text-fg" role="img" aria-label={`${title} — illustration${tool.name ? ` (${tool.name})` : ""}`}>
         <rect width={W} height={H} fill="var(--cover-bg)" />
         <clipPath id={`${id}-clip`}>
@@ -744,12 +756,61 @@ export function SkillArt({
           <ToolLogo icon={tool.icon} name={tool.name} className="size-full" />
         </span>
       )}
+      {extras.length > 0 && (
+        <span className="absolute right-[5.4rem] top-4 flex gap-2">
+          {extras.map((t) => (
+            <span key={t.name} className="grid size-10 place-items-center border border-fg bg-bg-elev p-2 text-fg shadow-[2px_2px_0_0_var(--fg)]" title={`Works with ${t.name}`}>
+              <ToolLogo icon={t.icon} name={t.name} className="size-full" />
+            </span>
+          ))}
+        </span>
+      )}
+      {proof && size !== "thumb" && (
+        <>
+          <VerifiedSeal id={`${id}-seal`} className={size === "hero" ? "absolute left-4 top-4 size-[5.5rem]" : "absolute bottom-2.5 right-2.5 size-12"} />
+          {size === "hero" && proof.output && (
+            <span className="absolute bottom-4 left-4 flex items-center gap-2 border border-fg bg-bg-elev px-2 py-1 font-mono text-[10.5px] shadow-[2px_2px_0_0_var(--fg)]">
+              <span className="text-muted">output →</span>
+              {proof.output}
+            </span>
+          )}
+        </>
+      )}
       {size === "thumb" && tool.icon && (
         <span className="absolute inset-0 grid place-items-center">
           <ToolLogo icon={tool.icon} name={tool.name} className="size-1/2" />
         </span>
       )}
     </div>
+  );
+}
+
+function secondaryTools(tools: string[], primary: string, n: number) {
+  const out: { name: string; icon: string }[] = [];
+  for (const t of tools) {
+    if (t === primary || isAnthropic(t) || !icons[t] || icons[t] === icons[primary] || out.some((o) => o.icon === icons[t])) continue;
+    out.push({ name: t, icon: icons[t] });
+    if (out.length === n) break;
+  }
+  return out;
+}
+
+/** Rubber-stamp seal: the skill has a verified run on its page. Text runs around the rim. */
+export function VerifiedSeal({ id, className }: { id: string; className?: string }) {
+  return (
+    <span className={cn("seal pointer-events-none text-fg", className)} title="Verified run — see the proof on the skill page">
+      <svg viewBox="0 0 100 100" className="size-full" aria-label="Verified run">
+        <circle cx="50" cy="50" r="48" fill="var(--bg-elev)" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="1.5 2.5" />
+        <path id={id} d="M50 50 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0" fill="none" />
+        <g className="seal-ring">
+          <text fontFamily="var(--font-mono), monospace" fontSize="9.6" letterSpacing="2.2" fill="currentColor">
+            <textPath href={`#${id}`}>VERIFIED RUN · REAL OUTPUT · </textPath>
+          </text>
+        </g>
+        <path d="M37 51 46 60 64 40" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="square" />
+      </svg>
+    </span>
   );
 }
 
@@ -768,5 +829,156 @@ export function ToolChips({ tools, category, max = 3, className }: { tools: stri
       ))}
       {ordered.length > max && <li className="shrink-0 font-mono text-[10px] text-muted">+{ordered.length - max}</li>}
     </ul>
+  );
+}
+
+/* ───────────── proof plates: covers made from the skill's real verified output ───────────── */
+
+function PlateBadges({ tools, category, size, sealId, title }: { tools: string[]; category: CategorySlug; size: "card" | "hero"; sealId: string; title: string }) {
+  const tool = primaryTool(tools, category, title);
+  const extras = size === "hero" ? secondaryTools(tools, tool.name, 2) : [];
+  return (
+    <>
+      {tool.name && (
+        <span className={cn("absolute z-[2] flex gap-2", size === "hero" ? "right-4 top-4" : "right-2.5 top-2.5")}>
+          {extras.map((t) => (
+            <span key={t.name} className="hidden size-10 place-items-center self-start border border-fg bg-bg-elev p-2 text-fg shadow-[2px_2px_0_0_var(--fg)] md:grid" title={`Works with ${t.name}`}>
+              <ToolLogo icon={t.icon} name={t.name} className="size-full" />
+            </span>
+          ))}
+          <span
+            className={cn("grid place-items-center border border-fg bg-bg-elev text-fg shadow-[3px_3px_0_0_var(--fg)] transition-transform duration-300 group-hover/art:-translate-y-0.5", size === "hero" ? "size-16 p-3.5" : "size-10 p-2.5")}
+            title={`Works with ${tool.name}`}
+          >
+            <ToolLogo icon={tool.icon} name={tool.name} className="size-full" />
+          </span>
+        </span>
+      )}
+      <VerifiedSeal id={sealId} className={cn("absolute z-[2]", size === "hero" ? "bottom-4 right-4 size-[5.5rem]" : "bottom-2.5 right-2.5 size-12")} />
+    </>
+  );
+}
+
+/** Cover built from the proof: the real render/screenshot as a printed photo, or the real output as a document sheet. */
+export function ProofPlate({
+  slug,
+  category,
+  tools,
+  title,
+  className,
+  size,
+  proof,
+}: {
+  slug: string;
+  category: CategorySlug;
+  tools: string[];
+  title: string;
+  className?: string;
+  size: "card" | "hero";
+  proof: ProofSummary;
+}) {
+  const seed = hash(slug);
+  const id = `p${seed.toString(36)}`;
+  const motif = motifs[motifFor[category] ?? "rings"];
+  const tilt = ((seed % 7) - 3) * 0.35;
+  return (
+    <div
+      className={cn("group/art art-grain relative isolate aspect-[4/3] overflow-hidden", className)}
+      style={{ ["--cover-bg" as string]: "var(--card, #fbfaf6)", background: "var(--cover-bg)" }}
+      data-plate={proof.thumb ? "photo" : "document"}
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full text-fg" aria-hidden preserveAspectRatio="xMidYMid slice">
+        <g opacity={0.13} className="origin-center transition-transform duration-[1.2s] ease-out group-hover/art:scale-[1.06]">
+          {motif(rng(seed), id, category)}
+        </g>
+      </svg>
+      {proof.thumb ? (
+        <div className={cn("absolute transition-transform duration-500 ease-out group-hover/art:rotate-0", size === "hero" ? "inset-x-[9%] inset-y-[11%]" : "inset-x-[8%] inset-y-[12%]")} style={{ transform: `rotate(${tilt}deg)` }}>
+          <span className="plate-hatch absolute inset-0 translate-x-[7px] translate-y-[7px]" aria-hidden />
+          <span className="relative block size-full overflow-hidden border border-fg bg-bg">
+            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
+            <img
+              src={proof.thumb.src}
+              width={proof.thumb.width}
+              height={proof.thumb.height}
+              alt={`${title}: ${proof.thumb.alt}`}
+              loading={size === "hero" ? "eager" : "lazy"}
+              decoding="async"
+              className={cn("plate-photo size-full", size === "hero" ? "object-contain" : "object-cover object-top")}
+            />
+            <span className="plate-halftone absolute inset-0" aria-hidden />
+          </span>
+          <span className="absolute -bottom-px left-0 translate-y-full border border-t-0 border-fg bg-bg-elev px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em]">Real output</span>
+        </div>
+      ) : (
+        proof.excerpt && <DocumentSheet id={id} excerpt={proof.excerpt} title={title} tilt={tilt} />
+      )}
+      <PlateBadges tools={tools} category={category} size={size} sealId={`${id}-seal`} title={title} />
+      {size === "hero" && proof.output && !proof.thumb && (
+        <span className="absolute bottom-4 left-4 z-[2] flex items-center gap-2 border border-fg bg-bg-elev px-2 py-1 font-mono text-[10.5px] shadow-[2px_2px_0_0_var(--fg)]">
+          <span className="text-muted">output →</span>
+          {proof.output}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function DocumentSheet({ id, excerpt, title, tilt }: { id: string; excerpt: NonNullable<ProofSummary["excerpt"]>; title: string; tilt: number }) {
+  const dark = excerpt.kind === "terminal";
+  const lines = excerpt.lines.slice(0, 7);
+  const hi = lines.findIndex((l, i) => i > 0 && /\d/.test(l));
+  const x = 52;
+  const y = 44;
+  const w = 290;
+  const h = 214;
+  const fg = dark ? PAPER : INK;
+  const label = excerpt.label.length > 40 ? excerpt.label.slice(0, 39) + "…" : excerpt.label;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="art-scene absolute inset-0 size-full text-fg" role="img" aria-label={`${title}: excerpt of the real output (${excerpt.label})`}>
+      {/* input sheet peeking behind */}
+      <g transform={`rotate(${4 - tilt} ${W / 2} ${H / 2})`}>
+        <rect x={x + 26} y={y - 14} width={w - 30} height={h} fill={HATCH} transform="translate(6 6)" />
+        <rect x={x + 26} y={y - 14} width={w - 30} height={h} fill={PAPER} stroke={INK} strokeWidth={1.1} />
+        <text x={x + 36} y={y - 2} fontFamily="var(--font-mono), monospace" fontSize={8} fill={INK} opacity={0.55}>
+          input
+        </text>
+      </g>
+      <g transform={`rotate(${tilt - 1.2} ${W / 2} ${H / 2})`}>
+        <rect x={x} y={y} width={w} height={h} fill={HATCH} transform="translate(8 8)" />
+        <rect x={x} y={y} width={w} height={h} fill={dark ? INK : PAPER} stroke={INK} strokeWidth={1.4} />
+        <line x1={x} y1={y + 22} x2={x + w} y2={y + 22} stroke={dark ? PAPER : INK} strokeOpacity={dark ? 0.25 : 1} />
+        {dark ? (
+          [0, 1, 2].map((i) => <circle key={i} cx={x + 11 + i * 9} cy={y + 11} r={2.6} fill={i === 2 ? PAPER : "none"} stroke={PAPER} strokeOpacity={0.6} />)
+        ) : (
+          <rect x={x + 8} y={y + 6} width={44} height={11} fill={INK} />
+        )}
+        {!dark && (
+          <text x={x + 30} y={y + 14.5} textAnchor="middle" fontFamily="var(--font-mono), monospace" fontSize={7.4} letterSpacing={0.8} fill={PAPER}>
+            OUTPUT
+          </text>
+        )}
+        <text x={dark ? x + 42 : x + 60} y={y + 15} fontFamily="var(--font-mono), monospace" fontSize={8.6} fill={fg} opacity={dark ? 0.6 : 0.75}>
+          {dark ? `$ ${label}` : label}
+        </text>
+        <clipPath id={`${id}-doc`}>
+          <rect x={x + 10} y={y + 26} width={w - 20} height={h - 32} />
+        </clipPath>
+        <g clipPath={`url(#${id}-doc)`} fontFamily="var(--font-mono), monospace" fontSize={9.4}>
+          {lines.map((l, i) => {
+            const ly = y + 44 + i * 23;
+            const on = i === hi;
+            return (
+              <g key={i}>
+                {on && <rect x={x + 8} y={ly - 13} width={Math.min(w - 16, l.length * 5.75 + 12)} height={18} fill={dark ? PAPER : INK} />}
+                <text x={x + 14} y={ly} fill={on ? (dark ? INK : PAPER) : fg} opacity={on || i === 0 ? 1 : dark ? 0.78 : 0.82} style={{ whiteSpace: "pre" }} fontWeight={i === 0 && !dark ? 600 : 400}>
+                  {l}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </g>
+    </svg>
   );
 }

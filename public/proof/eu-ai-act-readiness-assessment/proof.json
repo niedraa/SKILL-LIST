@@ -1,0 +1,59 @@
+{
+ "slug": "eu-ai-act-readiness-assessment",
+ "verifiedAt": "2026-12-17",
+ "headline": "Classified 5 AI systems under the EU AI Act and caught one potentially prohibited feature",
+ "summary": "Claude followed the skill on a synthetic AI inventory (template format) for a fictional HR-tech company: screened prohibited practices first, classified each system with written reasoning and articles, mapped obligations by role and built a dated roadmap.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/ai-inventory.csv · tier chart rendered in headless Chromium",
+ "input": "Synthetic AI inventory (5 systems) for a fictional HR-tech SaaS, extending the skill's CV-ranking example; one planted emotion-recognition feature.",
+ "stats": [
+  {
+   "label": "Systems classified",
+   "value": "5"
+  },
+  {
+   "label": "Prohibited (potential)",
+   "value": "1"
+  },
+  {
+   "label": "High-risk",
+   "value": "1 (Annex III 4a)"
+  },
+  {
+   "label": "Transparency (Art 50)",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "AI system inventory",
+   "caption": "Template columns, role left as \"?\" for the assessment to decide.",
+   "filename": "ai-inventory.csv",
+   "lang": "csv",
+   "content": "system_name,description,intended_purpose,model_source,in_house_or_vendor,role,users,affected_persons,eu_nexus\nCV ranking,\"Scores and shortlists applicants; marketed as \"\"automatically shortlists the best candidates\"\"\",Recruitment screening for customers,Own scoring model + third-party LLM API,in-house,?,customer recruiters,job candidates,EU customers\nInterview emotion insights,Analyses candidate facial expressions in video interviews to rate enthusiasm,Candidate assessment,Vendor computer-vision API,in-house integration,?,customer recruiters,job candidates,EU customers\nRecruiter assistant chat,Answers recruiter questions about the platform,Support,Third-party LLM API,in-house integration,?,customer recruiters,recruiters,EU customers\nJob-ad writer,Generates job ad text that recruiters publish,Content generation,Third-party LLM API,in-house integration,?,customer recruiters,public,EU customers\nInvoice OCR,Reads supplier invoices for our finance team,Internal back office,Vendor SaaS,vendor,?,finance team,suppliers' staff,EU company"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Risk tiers",
+   "caption": "The summary a founder needs first: one feature to switch off now, one product line with a full high-risk programme.",
+   "src": "/proof/eu-ai-act-readiness-assessment/risk-tiers.webp",
+   "width": 1280,
+   "height": 445,
+   "alt": "Pyramid with four tiers — prohibited (1 system), high-risk (1), transparency (2), minimal (1) — next to cards naming each system: interview emotion insights, CV ranking, assistant chat and job-ad writer, invoice OCR."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Readiness assessment",
+   "caption": "Every tier comes with reasoning and articles, roles are set per system, and dates are flagged as subject to amendment.",
+   "filename": "ai-act-assessment.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: readiness assessment, not legal advice. Application dates and guidance are subject to amendment (including any simplification proposals); verify against the current consolidated text.\n\n## Summary\n5 systems: **1 potential prohibited practice (stop and escalate)**, 1 high-risk, 2 transparency, 1 minimal. Role: provider for 4 systems we place on the market; deployer for 1 vendor tool.\n\n## Inventory and classification\n| System | Purpose | Role | Tier | Reasoning | Articles |\n|---|---|---|---|---|---|\n| Interview emotion insights | Rate candidate \"enthusiasm\" from facial expressions | Provider | **Prohibited (potential)** | Emotion recognition in the area of the workplace, including recruitment, is prohibited except for medical or safety reasons; neither applies | Art 5(1)(f) |\n| CV ranking | Score and shortlist applicants | Provider | **High-risk** | Annex III point 4(a): recruitment and selection, to analyse and filter applications and evaluate candidates. Our own copy (\"automatically shortlists the best candidates\") confirms the intended purpose; Art 6(3) exception unavailable because it profiles natural persons | Art 6, 9–17, 43, 49, 72–73 |\n| Recruiter assistant chat | Answer platform questions | Provider | Transparency | Users interact with an AI system | Art 50(1) |\n| Job-ad writer | Generate published job-ad text | Provider | Transparency | Generative output: machine-readable marking of AI-generated content | Art 50(2) |\n| Invoice OCR | Read supplier invoices | Deployer | Minimal | No Annex III area, no Art 50 trigger; AI literacy still applies to staff using it | Art 4 |\n| Underlying LLM (via API) | General-purpose model | Downstream provider | — | We integrate, not train, the model; obtain the GPAI provider's documentation | Art 25, 53 (their duties) |\n\n## Obligations and gaps\n| Obligation | System | Current state | Owner |\n|---|---|---|---|\n| Stop and escalate prohibited practice | Emotion insights | None — feature live | CEO + counsel |\n| Risk management, data governance, technical documentation, logging | CV ranking | None | CTO |\n| Human-oversight design + instructions for use for deployers (inform candidates and worker reps) | CV ranking | Partial (help-centre page) | Product |\n| Conformity assessment, EU database registration, post-market monitoring | CV ranking | None | CTO |\n| \"You are chatting with an AI\" disclosure | Assistant chat | None | Product |\n| Machine-readable marking of generated text | Job-ad writer | None | CTO |\n| AI literacy programme for staff | All | Partial | People |\n\n## Roadmap\n- **Now (already applicable):** switch off emotion insights for EU customers pending counsel; AI literacy training for all staff using AI.\n- **Next quarter:** Art 50 disclosure in chat; output marking for the job-ad writer; align marketing copy with the CV-ranking assessment.\n- **Before the high-risk obligations apply:** risk management system, technical documentation, logging, bias check of training data, conformity route (internal control under Annex VI — verify), EU database registration.\n\n## Open questions for counsel\n1. Does any EU customer use emotion insights for a medical or safety purpose that could fall under the exception?\n2. If a customer substantially modifies CV ranking, do they become a provider (Art 25)?\n3. Current application dates for Annex III high-risk obligations after any amendments."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Readiness assessment on synthetic facts, not legal advice; application dates were not re-checked against the current consolidated text in this run."
+}

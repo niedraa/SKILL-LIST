@@ -1,0 +1,83 @@
+{
+ "slug": "ai-crawler-access-manager",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 22 robots.txt rules fighting the AI policy and a CDN 403-ing 3 AI search bots",
+ "summary": "We audited a copied “block AI” robots.txt and 7 days of synthetic access logs (3,180 hits) with ai_bot_audit.py, wrote a search-yes/training-no robots.txt from the skill's template and re-tested it: 22 policy contradictions down to 0.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · matplotlib 3.11",
+ "input": "Fictional travel site's robots.txt (copied block list, Googlebot group missing /account/) and a synthetic 7-day access log with CDN 403s served to AI search bots.",
+ "stats": [
+  {
+   "label": "Log lines analysed",
+   "value": "3,180"
+  },
+  {
+   "label": "Policy contradictions",
+   "value": "22 → 0"
+  },
+  {
+   "label": "Bots 403ed by CDN",
+   "value": "3"
+  },
+  {
+   "label": "Run time",
+   "value": "95 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Audit robots.txt and the logs",
+   "command": "python scripts/ai_bot_audit.py --robots robots_current.txt --paths / /guides/lisbon-3-days /pricing /account/ --log access.log",
+   "output": "== robots.txt (robots_current.txt) ==\nbot                  purpose                              /              /guides/lisbon /pricing       /account/     \nGPTBot               training                             BLOCK          BLOCK          BLOCK          BLOCK         \nOAI-SearchBot        search                               BLOCK          BLOCK          BLOCK          BLOCK         \nChatGPT-User         user-fetch                           BLOCK          BLOCK          BLOCK          BLOCK         \nClaudeBot            training                             BLOCK          BLOCK          BLOCK          BLOCK         \nClaude-SearchBot     search                               allow          allow          allow          BLOCK         \nClaude-User          user-fetch                           BLOCK          BLOCK          BLOCK          BLOCK         \nPerplexityBot        search                               BLOCK          BLOCK          BLOCK          BLOCK         \nPerplexity-User      user-fetch                           allow          allow          allow          BLOCK         \nGoogle-Extended      training (token only, never crawls)  BLOCK          BLOCK          BLOCK          BLOCK         \nGooglebot            search                               allow          allow          allow          allow         \nApplebot-Extended    training (token only)                allow          allow          allow          BLOCK         \nApplebot             search                               allow          allow          allow          BLOCK         \nBingbot              search                               allow          allow          allow          BLOCK         \nCCBot                training                             BLOCK          BLOCK          BLOCK          BLOCK         \nmeta-externalagent   training                             allow          allow          allow          BLOCK         \nBytespider           training                             allow          allow          allow          BLOCK         \nAmazonbot            search/assistant                     allow          allow          allow          BLOCK         \nDuckAssistBot        user-fetch                           allow          allow          allow          BLOCK         \n\n== Logs: AI bot activity ==\nGooglebot                900 hits    40 IPs  status 200:874, 301:26\n                     top paths: /robots.txt, /, /tours/sintra-day-trip\nBingbot                  300 hits    40 IPs  status 200:293, 404:7\n                     top paths: /guides/lisbon-3-days, /guides/kyoto-temples, /robots.txt\nOAI-SearchBot            240 hits    39 IPs  status 200:18, 403:222  <- blocked by server/CDN\n                     top paths: /, /guides/lisbon-3-days, /robots.txt\nPerplexity-User           80 hits    37 IPs  status 200:31, 403:49  <- blocked by server/CDN\n                     top paths: /tours/porto-food-walk, /pricing, /tours/sintra-day-trip\nClaude-SearchBot          60 hits    36 IPs  status 200:6, 403:54  <- blocked by server/CDN\n                     top paths: /tours/sintra-day-trip, /tours/porto-food-walk, /pricing\nPerplexityBot             45 hits    27 IPs  status 200:45\n                     top paths: /robots.txt\nGPTBot                    30 hits    21 IPs  status 200:30\n                     top paths: /robots.txt\nClaudeBot                 25 hits    19 IPs  status 200:25\n                     top paths: /robots.txt",
+   "durationMs": 95,
+   "caption": "RFC 9309 evaluation per bot and path, then log status codes: OAI-SearchBot gets 403 on 222 of 240 hits, which robots.txt alone cannot explain."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Every bot × path, before and after",
+   "src": "/proof/ai-crawler-access-manager/robots-matrix.webp",
+   "width": 1600,
+   "height": 936,
+   "alt": "Two grids of 18 bots by 4 paths in black (block) and white (allow). Left grid marks 22 cells that contradict the policy; right grid has none.",
+   "caption": "Parsed from the two audit runs; ✕ marks a cell that differs from the chosen policy, such as a search bot blocked or Googlebot allowed into /account/."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "robots.txt, before vs after",
+   "lang": "text",
+   "before": {
+    "label": "robots_current.txt",
+    "content": "# Block AI bots (copied from a blog post, 2024)\nUser-agent: GPTBot\nUser-agent: ChatGPT-User\nUser-agent: OAI-SearchBot\nUser-agent: ClaudeBot\nUser-agent: Claude-User\nUser-agent: PerplexityBot\nUser-agent: CCBot\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: Googlebot\nDisallow: /checkout/\n\nUser-agent: *\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /*?sort=\n\nSitemap: https://fernway-travel.example/sitemap.xml\n"
+   },
+   "after": {
+    "label": "robots_new.txt",
+    "content": "# Policy (2026-12-17): visible in AI search and user-requested fetches, opted out of model training.\n# Owner: SEO lead · review quarterly · verify user-agent names in vendor docs before each change.\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nUser-agent: Applebot-Extended\nUser-agent: CCBot\nUser-agent: meta-externalagent\nUser-agent: Bytespider\nDisallow: /\n\nUser-agent: OAI-SearchBot\nUser-agent: ChatGPT-User\nUser-agent: Claude-SearchBot\nUser-agent: Claude-User\nUser-agent: PerplexityBot\nUser-agent: Perplexity-User\nUser-agent: DuckAssistBot\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /*?sort=\nAllow: /\n\nUser-agent: Googlebot\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /*?sort=\n\nUser-agent: *\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /*?sort=\n\nSitemap: https://fernway-travel.example/sitemap.xml\n"
+   },
+   "caption": "Built from templates/robots-ai-policy.txt: training bots in one group, search and user bots in another, shared Disallow lines repeated in every named group."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-test the new file",
+   "command": "python scripts/ai_bot_audit.py --robots robots_new.txt --paths / /guides/lisbon-3-days /pricing /account/",
+   "output": "== robots.txt (robots_new.txt) ==\nbot                  purpose                              /              /guides/lisbon /pricing       /account/     \nGPTBot               training                             BLOCK          BLOCK          BLOCK          BLOCK         \nOAI-SearchBot        search                               allow          allow          allow          BLOCK         \nChatGPT-User         user-fetch                           allow          allow          allow          BLOCK         \nClaudeBot            training                             BLOCK          BLOCK          BLOCK          BLOCK         \nClaude-SearchBot     search                               allow          allow          allow          BLOCK         \nClaude-User          user-fetch                           allow          allow          allow          BLOCK         \nPerplexityBot        search                               allow          allow          allow          BLOCK         \nPerplexity-User      user-fetch                           allow          allow          allow          BLOCK         \nGoogle-Extended      training (token only, never crawls)  BLOCK          BLOCK          BLOCK          BLOCK         \nGooglebot            search                               allow          allow          allow          BLOCK         \nApplebot-Extended    training (token only)                BLOCK          BLOCK          BLOCK          BLOCK         \nApplebot             search                               allow          allow          allow          BLOCK         \nBingbot              search                               allow          allow          allow          BLOCK         \nCCBot                training                             BLOCK          BLOCK          BLOCK          BLOCK         \nmeta-externalagent   training                             BLOCK          BLOCK          BLOCK          BLOCK         \nBytespider           training                             BLOCK          BLOCK          BLOCK          BLOCK         \nAmazonbot            search/assistant                     allow          allow          allow          BLOCK         \nDuckAssistBot        user-fetch                           allow          allow          allow          BLOCK         ",
+   "durationMs": 95,
+   "caption": "Same paths, same evaluator: the rules now say exactly what the policy says."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Current state, policy and CDN fixes",
+   "filename": "policy-report.md",
+   "lang": "markdown",
+   "content": "# AI crawler access · Fernway Travel (fictional guides + tours site)\n\n## 1. Current state (robots_current.txt + 7 days of access.log, synthetic)\n| Bot | Purpose | robots.txt | CDN / server | Seen in logs | Status codes |\n|---|---|---|---|---|---|\n| OAI-SearchBot | search | **blocked** (copied list) | **403 on 92%** | 240 hits | 200:18, 403:222 |\n| Claude-SearchBot | search | allowed (via *) | **403 on 90%** | 60 | 200:6, 403:54 |\n| Perplexity-User | user fetch | allowed (via *) | **403 on 61%** | 80 | 200:31, 403:49 |\n| PerplexityBot | search | **blocked** | — | 45 (robots.txt only) | 200:45 |\n| ChatGPT-User, Claude-User | user fetch | **blocked** | — | 0 | — |\n| GPTBot, ClaudeBot | training | blocked | — | robots.txt only | 200 |\n| Applebot-Extended, meta-externalagent, Bytespider | training | **allowed** (not in list) | — | 0 | — |\n| Googlebot | search | own group **without /account/** | — | 900 | 200:874, 301:26 |\nTwo independent problems: robots.txt blocks the search/user bots the business wants, and something in front of the origin (CDN bot-fight / \"block AI\" toggle) returns 403 to three of them regardless of robots.txt.\n\n## 2. Policy\n**Visible in AI search and user-requested fetches; opted out of model training.** Trade-off in one sentence: Fernway keeps appearing (and being linked) in AI answers about Lisbon or Kyoto trips, and gives up any benefit from being in training data.\n\n## 3. robots.txt\nSee robots_new.txt. `ai_bot_audit.py` on the new file: every training bot blocked everywhere, every search/user bot allowed on content and blocked on /account/; Googlebot now repeats the shared Disallow lines (a named group ignores `*`). Policy contradictions: 22 → 0.\n\n## 4. CDN / WAF and verification\n1. Turn off the blanket \"block AI bots\" toggle; replace it with a rule that blocks only the training user agents **and** checks vendor-published IP ranges (user agents are spoofable).\n2. Make sure /robots.txt itself is never challenged or 403'd.\n3. Re-run `ai_bot_audit.py --log` on 7 days of logs after deploy. Expected: OAI-SearchBot, Claude-SearchBot and Perplexity-User at 200 on content paths; training bots absent or 403.\n4. robots.txt is voluntary and not retroactive: content already collected for training is not removed.",
+   "caption": "Claude's part: the state table from the logs, the one-sentence trade-off, and the CDN changes robots.txt cannot make."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Logs are synthetic and the IPs are documentation ranges; bot identity was not verified against vendor IP lists. robots.txt is voluntary and not retroactive. User-agent names should be re-checked in vendor docs before deploying."
+}

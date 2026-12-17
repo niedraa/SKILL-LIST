@@ -1,0 +1,89 @@
+{
+ "slug": "tiktok-reels-script-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote a 54-second rambling UGC script into a 28-second one that passes all timer checks",
+ "summary": "A synthetic creator draft for a fictional habit app failed the bundled timer on 8 counts (greeting hook, 16 s shots, 79% over target). Claude rewrote it following the skill; the timer caught 2 more issues on pass 2, and pass 3 came back clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · matplotlib for the timeline",
+ "input": "Example prompt \"Script a 30-second UGC-style Reel for a habit tracker app\", for a fictional app (Streakly), plus a synthetic creator draft written to fail.",
+ "stats": [
+  {
+   "label": "Length",
+   "value": "53.6 s → 28.4 s"
+  },
+  {
+   "label": "Timer issues",
+   "value": "8 → 2 → 0"
+  },
+  {
+   "label": "Beats",
+   "value": "4 → 9"
+  },
+  {
+   "label": "Hook",
+   "value": "10.4 s → 2.8 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Three passes through script_timer.py",
+   "src": "/proof/tiktok-reels-script-writer/script-timer-passes.webp",
+   "width": 1600,
+   "height": 453,
+   "alt": "Timeline chart with three rows: the draft has 4 long red beats reaching 53.6 seconds; the second pass has 8 beats with 2 red; the final script has 9 black beats ending at 28.4 seconds.",
+   "caption": "Each bar is a beat re-timed by the script from its word count; red = a beat the script flagged. Plotted from the three timer outputs."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Time the creator's draft",
+   "command": "python scripts/script_timer.py draft.md --target 30",
+   "output": "**Total: 53.6 s at 2.5 words/s, 134 spoken words, 4 beats.**\n\n## Issues\n- beat 1 (0.0-10.4s): hook takes 10.4s (26 words) - cut to <= 7 words so it lands within 3 s\n- beat 1 (0.0-10.4s): hook text overlay has 11 words - max 7\n- beat 1 (0.0-10.4s): greeting/intro in the hook - start mid-action\n- beat 1 (0.0-10.4s): 10.4s on one shot - split it or add a cut/zoom/B-roll every 4s\n- beat 2 (10.4-26.4s): 16.0s on one shot - split it or add a cut/zoom/B-roll every 4s\n- beat 3 (26.4-38.4s): 12.0s on one shot - split it or add a cut/zoom/B-roll every 4s\n- beat 4 (38.4-53.6s): 15.2s on one shot - split it or add a cut/zoom/B-roll every 4s\n- total 53.6s vs target 30s (+79%) - cut ~59 words\n\nexit=1",
+   "caption": "Exit 1: greeting in the hook, an 11-word overlay, no cut for 16 s, 79% over target. Table rows omitted here."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Time Claude's second pass",
+   "command": "python scripts/script_timer.py v2.md --target 30",
+   "output": "**Total: 28.8 s at 2.5 words/s, 72 spoken words, 8 beats.**\n\n## Issues\n- beat 1 (0.0-3.6s): hook takes 3.6s (9 words) - cut to <= 7 words so it lands within 3 s\n- beat 3 (6.4-11.2s): 4.8s on one shot - split it or add a cut/zoom/B-roll every 4s\n\nexit=1",
+   "caption": "The rewrite still had a 9-word hook and one 4.8 s shot; the timer caught both."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Time the final script",
+   "command": "python scripts/script_timer.py final.md --target 30 --out retimed.md",
+   "output": "**Total: 28.4 s at 2.5 words/s, 71 spoken words, 9 beats.**\n\n## Issues\n- none\n\nexit=0",
+   "caption": "Hook cut to 7 words, beat 3 split into two shots."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Draft vs final",
+   "lang": "markdown",
+   "before": {
+    "label": "draft.md (creator)",
+    "content": "| Time | Voiceover / dialogue | On-screen text | Shot / B-roll |\n|------|---------------------|----------------|---------------|\n| 0-5s | Hey guys, welcome back to my channel! Today I want to talk to you about an app that I have been using for a while now | My favourite habit tracker app of 2027 for building better routines | Talking head, kitchen |\n| 5-15s | So basically it is a habit tracker and you can add habits and it sends you reminders and you can see your streaks and there are also charts and widgets and a lot of other features that are really nice | Features | Talking head, kitchen |\n| 15-25s | I used to forget my habits all the time but now I don't anymore because of the reminders and the streaks keep me motivated every single day of the week | | Talking head |\n| 25-35s | So yeah, if you want to try it, the link is in my bio, let me know in the comments what habits you are tracking and don't forget to like and follow for more videos like this one | Link in bio | Talking head, wave |"
+   },
+   "after": {
+    "label": "final.md (after the skill)",
+    "content": "| Time | Voiceover / dialogue | On-screen text | Shot / B-roll |\n|------|---------------------|----------------|---------------|\n| 0-3s | Missed 11 workouts in March. Zero since. | 11 missed → 0 | Phone slams onto counter, streak screen fills frame |\n| 3-6s | Same gym, same me. One thing changed. | What changed? | Gym bag dropped by the door, quick zoom |\n| 6-8s | This app pings me once, at 6:40. | 6:40 a.m. | Lock screen notification slides in |\n| 8-10s | I tap done. That's it. | 1 tap per habit | Thumb taps Done, checkmark animation |\n| 10-14s | Miss a day and the streak resets. I hate that. | Streak: 30 days | Close-up of the streak counter ticking up |\n| 14-18s | So I put my shoes on before I can argue. | | Shoes laced in fast cuts, timer overlay |\n| 18-22s | The weekly chart is the part I actually check. | Week 1 vs week 4 | Scroll weekly chart, finger traces the bars |\n| 22-26s | Widget on my lock screen, so no excuses. | | Lock screen widget, pick up phone |\n| 26-30s | It's called Streakly. Link's in my bio. | Streakly · link in bio | Smile, point up, cut back to frame 1 for the loop |"
+   },
+   "caption": "Same product, same 30 s target: payoff in frame 0, a new visual every 2–4 s, one CTA."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The deliverable: hooks, script, caption",
+   "filename": "video-1.md",
+   "lang": "markdown",
+   "content": "### Video 1 — \"11 missed workouts\" (problem → solution, UGC, 30 s target)\nHooks (pick one):\nA) Visual: phone slams onto the counter, streak screen fills frame | Spoken: \"Missed 11 workouts in March. Zero since.\" | Text: \"11 missed → 0\"  ← recommended\nB) Visual: running shoes thrown at camera | Spoken: \"This app made me stop skipping leg day.\" | Text: \"1 tap. That's it.\"\nC) Visual: split screen, March calendar vs April calendar | Spoken: \"Same gym. Same me. Different April.\" | Text: \"What changed?\"\n\n| Time | Voiceover / dialogue | On-screen text | Shot / B-roll |\n|------|---------------------|----------------|---------------|\n| 0-3s | Missed 11 workouts in March. Zero since. | 11 missed → 0 | Phone slams onto counter, streak screen fills frame |\n| 3-6s | Same gym, same me. One thing changed. | What changed? | Gym bag dropped by the door, quick zoom |\n| 6-8s | This app pings me once, at 6:40. | 6:40 a.m. | Lock screen notification slides in |\n| 8-10s | I tap done. That's it. | 1 tap per habit | Thumb taps Done, checkmark animation |\n| 10-14s | Miss a day and the streak resets. I hate that. | Streak: 30 days | Close-up of the streak counter ticking up |\n| 14-18s | So I put my shoes on before I can argue. | | Shoes laced in fast cuts, timer overlay |\n| 18-22s | The weekly chart is the part I actually check. | Week 1 vs week 4 | Scroll weekly chart, finger traces the bars |\n| 22-26s | Widget on my lock screen, so no excuses. | | Lock screen widget, pick up phone |\n| 26-30s | It's called Streakly. Link's in my bio. | Streakly · link in bio | Smile, point up, cut back to frame 1 for the loop |\n\nCover text: \"11 missed workouts → 0\"\nCaption: The one habit app I didn't delete after a week. What's the habit you always drop by Wednesday? #ad\nHashtags: #habittracker #gymmotivation #morningroutine #ad\nAudio: original voice; no trending track (paid partnership → commercial music library only)\nProps & location: gym bag, running shoes, kitchen counter, phone with the app + widget set up\nCompliance: paid-partnership label on; \"11 missed / 0 since\" must be the creator's real numbers.",
+   "caption": "In the skill's output format, with 3 hook combinations, disclosure and audio notes."
+  }
+ ],
+ "cover": 0,
+ "limitations": "Timing assumes 2.5 words/s; the skill says to measure the real creator. Nothing was filmed: the proof covers the script, not video performance."
+}

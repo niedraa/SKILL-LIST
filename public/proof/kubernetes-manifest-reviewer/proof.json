@@ -1,0 +1,86 @@
+{
+ "slug": "kubernetes-manifest-reviewer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a Helm render from 33 findings (2 critical) to 0, with 9/9 objects schema-valid",
+ "summary": "The bundled k8s_review.py audited a rendered two-Deployment chart; Claude wrote the corrected manifests the skill prescribes (secrets, probes, sizing, Pod Security, PDBs, NetworkPolicy), the reviewer re-ran clean and kubeconform validated every object.",
+ "method": "script+claude",
+ "environment": "Python 3.13 + PyYAML · k8s_review.py (bundled) · kubeconform (strict, Kubernetes 1.33 + CRD catalog)",
+ "input": "Synthetic 'helm template' output for a demo shop chart: a web Deployment and a worker, a ConfigMap holding a fake API key, and a cluster-admin binding — planted issues.",
+ "stats": [
+  {
+   "label": "Findings",
+   "value": "33 → 0"
+  },
+  {
+   "label": "Critical",
+   "value": "2 → 0"
+  },
+  {
+   "label": "kubeconform",
+   "value": "9/9 valid"
+  },
+  {
+   "label": "Secrets out of Git",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "rendered.yaml",
+   "filename": "rendered.yaml",
+   "lang": "yaml",
+   "content": "# helm template shop ./chart -n shop  (demo chart \"shop\": storefront + worker)\napiVersion: v1\nkind: ConfigMap\nmetadata: { name: web-config, namespace: shop }\ndata:\n  LOG_LEVEL: info\n  STRIPE_SECRET_KEY: sk_demo_not_a_real_key\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: web, namespace: shop, labels: { app: web } }\nspec:\n  replicas: 1\n  selector: { matchLabels: { app: web } }\n  template:\n    metadata: { labels: { app: web } }\n    spec:\n      containers:\n        - name: web\n          image: ghcr.io/acme/web:latest\n          ports: [{ containerPort: 3000 }]\n          envFrom: [{ configMapRef: { name: web-config } }]\n          env:\n            - { name: DATABASE_PASSWORD, value: \"hunter2\" }\n          livenessProbe: { httpGet: { path: /health, port: 3000 }, periodSeconds: 10 }\n          readinessProbe: { httpGet: { path: /health, port: 3000 }, periodSeconds: 10 }\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: worker, namespace: shop }\nspec:\n  replicas: 2\n  selector: { matchLabels: { app: worker } }\n  template:\n    metadata: { labels: { app: worker } }\n    spec:\n      hostNetwork: true\n      volumes: [{ name: docker-sock, hostPath: { path: /var/run/docker.sock } }]\n      containers:\n        - name: worker\n          image: ghcr.io/acme/worker:2.4.0\n          securityContext: { privileged: true }\n          resources: { requests: { cpu: 100m } }\n          volumeMounts: [{ name: docker-sock, mountPath: /var/run/docker.sock }]\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRoleBinding\nmetadata: { name: web-admin }\nroleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin }\nsubjects: [{ kind: ServiceAccount, name: default, namespace: shop }]",
+   "caption": "What actually gets applied — the skill reviews rendered output, not templates."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Review the render",
+   "command": "python scripts/k8s_review.py rendered.yaml",
+   "output": "CRITICAL default/ClusterRoleBinding/web-admin: Binding to cluster-admin\nCRITICAL shop/Deployment/worker [worker]: privileged container\nHIGH     shop/ConfigMap/web-config: ConfigMap key 'STRIPE_SECRET_KEY' looks like a secret; use a Secret or external secret manager\nHIGH     shop/Deployment/web [web]: image 'ghcr.io/acme/web:latest' is unpinned or uses :latest\nHIGH     shop/Deployment/web [web]: missing CPU and/or memory requests\nHIGH     shop/Deployment/web [web]: may run as root (set runAsNonRoot: true and a non-zero runAsUser)\nHIGH     shop/Deployment/web [web]: env 'DATABASE_PASSWORD' has a literal value; use secretKeyRef\nHIGH     shop/Deployment/worker: Uses hostNetwork/hostPID/hostIPC\nHIGH     shop/Deployment/worker: hostPath volume 'docker-sock'\nHIGH     shop/Deployment/worker [worker]: missing CPU and/or memory requests\nHIGH     shop/Deployment/worker [worker]: missing readinessProbe\nHIGH     shop/Deployment/worker [worker]: may run as root (set runAsNonRoot: true and a non-zero runAsUser)\nMEDIUM   shop/Deployment/web: replicas=1; user-facing workloads should run >= 2 (or use an HPA with minReplicas >= 2)\nMEDIUM   shop/Deployment/web: No PodDisruptionBudget selects this workload\nMEDIUM   shop/Deployment/web [web]: missing memory limit\nMEDIUM   shop/Deployment/web [web]: livenessProbe identical to readinessProbe; liveness should be more lenient\nMEDIUM   shop/Deployment/web [web]: allowPrivilegeEscalation not false\nMEDIUM   shop/Deployment/web [web]: capabilities.drop does not include ALL\nMEDIUM   shop/Deployment/worker: No PodDisruptionBudget selects this workload\nMEDIUM   shop/Deployment/worker [worker]: missing memory limit\nMEDIUM   shop/Deployment/worker [worker]: allowPrivilegeEscalation not false\nMEDIUM   shop/Deployment/worker [worker]: capabilities.drop does not include ALL\nMEDIUM   shop/Namespace/shop: No NetworkPolicy found in this input for the namespace (add default-deny + explicit allows)\nLOW      shop/Deployment/web: No topologySpreadConstraints or podAntiAffinity; replicas may land on one node/zone\nLOW      shop/Deployment/web: rollingUpdate.maxUnavailable is not 0; consider 0 with maxSurge for zero-downtime\nLOW      shop/Deployment/web: automountServiceAccountToken not set to false; disable unless the pod calls the Kubernetes API\nLOW      shop/Deployment/web [web]: readOnlyRootFilesystem not true (mount emptyDir for writable paths)\nLOW      shop/Deployment/web [web]: seccompProfile not RuntimeDefault\nLOW      shop/Deployment/worker: No topologySpreadConstraints or podAntiAffinity; replicas may land on one node/zone\nLOW      shop/Deployment/worker: rollingUpdate.maxUnavailable is not 0; consider 0 with maxSurge for zero-downtime\nLOW      shop/Deployment/worker: automountServiceAccountToken not set to false; disable unless the pod calls the Kubernetes API\nLOW      shop/Deployment/worker [worker]: readOnlyRootFilesystem not true (mount emptyDir for writable paths)\nLOW      shop/Deployment/worker [worker]: seccompProfile not RuntimeDefault\n\n4 objects, CRITICAL: 2, HIGH: 10, MEDIUM: 11, LOW: 10",
+   "durationMs": 81,
+   "caption": "Per-object findings by severity: the cluster-admin binding and the privileged worker top the list."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where the 33 findings live",
+   "src": "/proof/kubernetes-manifest-reviewer/findings-by-object.webp",
+   "width": 1600,
+   "height": 624,
+   "alt": "Horizontal stacked bar chart of findings per object by severity: web Deployment and worker Deployment carry most, the ClusterRoleBinding has one critical, the ConfigMap one high and the namespace one medium.",
+   "caption": "Counted from the reviewer's output: the two Deployments hold almost everything; the binding is a single but critical line."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "corrected.yaml",
+   "filename": "corrected.yaml",
+   "lang": "yaml",
+   "content": "apiVersion: v1\nkind: ConfigMap\nmetadata: { name: web-config, namespace: shop }\ndata:\n  LOG_LEVEL: info\n---\n# Secrets come from the cloud secret manager, never from Git.\napiVersion: external-secrets.io/v1\nkind: ExternalSecret\nmetadata: { name: shop-secrets, namespace: shop }\nspec:\n  secretStoreRef: { kind: ClusterSecretStore, name: aws-secrets-manager }\n  target: { name: shop-secrets }\n  data:\n    - { secretKey: STRIPE_SECRET_KEY, remoteRef: { key: shop/prod, property: stripe_secret_key } }\n    - { secretKey: DATABASE_PASSWORD, remoteRef: { key: shop/prod, property: database_password } }\n---\napiVersion: v1\nkind: ServiceAccount\nmetadata: { name: web, namespace: shop }\nautomountServiceAccountToken: false\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: shop\n  labels: { app.kubernetes.io/name: web, app.kubernetes.io/part-of: shop, app.kubernetes.io/version: \"1.8.3\" }\nspec:\n  replicas: 2\n  minReadySeconds: 5\n  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 25% } }\n  selector: { matchLabels: { app.kubernetes.io/name: web } }\n  template:\n    metadata: { labels: { app.kubernetes.io/name: web } }\n    spec:\n      serviceAccountName: web\n      automountServiceAccountToken: false\n      terminationGracePeriodSeconds: 30\n      topologySpreadConstraints:\n        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app.kubernetes.io/name: web } } }\n      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }\n      volumes: [{ name: tmp, emptyDir: {} }]\n      containers:\n        - name: web\n          image: ghcr.io/acme/web:1.8.3\n          ports: [{ containerPort: 3000 }]\n          envFrom: [{ configMapRef: { name: web-config } }]\n          env:\n            - { name: STRIPE_SECRET_KEY, valueFrom: { secretKeyRef: { name: shop-secrets, key: STRIPE_SECRET_KEY } } }\n            - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: shop-secrets, key: DATABASE_PASSWORD } } }\n          resources:\n            requests: { cpu: 200m, memory: 320Mi }\n            limits: { memory: 384Mi }          # no CPU limit: latency-sensitive; follow cluster policy\n          readinessProbe: { httpGet: { path: /ready, port: 3000 }, periodSeconds: 5, failureThreshold: 3 }\n          livenessProbe: { httpGet: { path: /live, port: 3000 }, periodSeconds: 10, failureThreshold: 6 }   # no DB check\n          lifecycle: { preStop: { sleep: { seconds: 5 } } }\n          securityContext:\n            allowPrivilegeEscalation: false\n            readOnlyRootFilesystem: true\n            capabilities: { drop: [\"ALL\"] }\n          volumeMounts: [{ name: tmp, mountPath: /tmp }]\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: worker\n  namespace: shop\n  labels: { app.kubernetes.io/name: worker, app.kubernetes.io/part-of: shop, app.kubernetes.io/version: \"2.4.0\" }\nspec:\n  replicas: 2\n  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }\n  selector: { matchLabels: { app.kubernetes.io/name: worker } }\n  template:\n    metadata: { labels: { app.kubernetes.io/name: worker } }\n    spec:\n      automountServiceAccountToken: false\n      topologySpreadConstraints:\n        - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app.kubernetes.io/name: worker } } }\n      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }\n      volumes: [{ name: tmp, emptyDir: {} }]\n      containers:\n        - name: worker\n          image: ghcr.io/acme/worker:2.4.0\n          resources:\n            requests: { cpu: 100m, memory: 256Mi }\n            limits: { memory: 512Mi }\n          readinessProbe: { exec: { command: [\"/app/healthcheck\", \"--ready\"] }, periodSeconds: 10 }\n          securityContext:\n            allowPrivilegeEscalation: false\n            readOnlyRootFilesystem: true\n            capabilities: { drop: [\"ALL\"] }\n          volumeMounts: [{ name: tmp, mountPath: /tmp }]\n---\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: { name: web, namespace: shop }\nspec: { maxUnavailable: 1, selector: { matchLabels: { app.kubernetes.io/name: web } } }\n---\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: { name: worker, namespace: shop }\nspec: { maxUnavailable: 1, selector: { matchLabels: { app.kubernetes.io/name: worker } } }\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: default-deny-ingress, namespace: shop }\nspec: { podSelector: {}, policyTypes: [Ingress] }\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: web-from-ingress, namespace: shop }\nspec:\n  podSelector: { matchLabels: { app.kubernetes.io/name: web } }\n  policyTypes: [Ingress]\n  ingress:\n    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } } }]\n      ports: [{ port: 3000 }]",
+   "caption": "Pinned images, requests and memory limits, distinct readiness and liveness probes, restricted securityContext, PDBs, spread constraints, default-deny NetworkPolicy, ExternalSecret."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-review, then schema-validate",
+   "command": "python scripts/k8s_review.py corrected.yaml; kubeconform -strict -summary -kubernetes-version 1.33.0 -schema-location default -schema-location '<CRDs-catalog>' corrected.yaml",
+   "output": "$ python scripts/k8s_review.py corrected.yaml\n\n9 objects, CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0\n$ kubeconform -strict -summary … corrected.yaml\nSummary: 9 resources found in 1 file - Valid: 9, Invalid: 0, Errors: 0, Skipped: 0",
+   "durationMs": 502,
+   "caption": "Zero findings across 9 objects; kubeconform in strict mode (with the ExternalSecret CRD schema) also reports 9/9 valid."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Review report",
+   "filename": "k8s-review.md",
+   "lang": "markdown",
+   "content": "## Summary\n4 objects reviewed (`helm template` output). **CRITICAL 2 · HIGH 10 · MEDIUM 11 · LOW 10.** Top risks: (1) the `default` ServiceAccount in `shop` is bound to `cluster-admin` — any pod compromise is a cluster compromise; (2) `worker` is privileged, on the host network, with the Docker socket mounted — a container escape by design; (3) two credentials in plain text (a ConfigMap key and a literal env value).\n\n## Findings (top 8 of 33, by severity)\n| Severity | Kind/Name | Container | Issue | Fix |\n|---|---|---|---|---|\n| Critical | ClusterRoleBinding/web-admin | — | `default` SA bound to `cluster-admin` | delete; `web` gets its own SA with no token mounted (it doesn't call the API) |\n| Critical | Deployment/worker | worker | `privileged: true` | drop; `capabilities.drop: [ALL]`, non-root |\n| High | Deployment/worker | — | `hostNetwork` + `hostPath: /var/run/docker.sock` | removed; image builds belong in a separate rootless BuildKit/Kaniko service |\n| High | ConfigMap/web-config | — | `STRIPE_SECRET_KEY` in a ConfigMap | `ExternalSecret` → `shop-secrets`, read via `secretKeyRef` |\n| High | Deployment/web | web | `DATABASE_PASSWORD` literal | same `secretKeyRef` |\n| High | Deployment/web | web | `:latest` | `ghcr.io/acme/web:1.8.3` (digest via Renovate) |\n| High | Deployment/web, worker | both | no requests; may run as root | requests + memory limits; `runAsNonRoot`, uid 10001 |\n| Medium | Deployment/web | web | 1 replica, no PDB, liveness = readiness on `/health` | 2 replicas + PDB `maxUnavailable: 1`; `/ready` (5 s) vs lenient `/live` (10 s × 6), no DB check in liveness |\n\n## Sizing (web)\n| | CPU request | Memory request / limit |\n|---|---|---|\n| Current | none | none |\n| Observed p95 (from the team's metrics — to confirm) | ~180m | ~300Mi |\n| Proposed | 200m, no CPU limit (latency-sensitive) | 320Mi / 384Mi |\n\n## Rollout & verification\n1. Create the secret in AWS Secrets Manager and apply the `ExternalSecret` first; check `kubectl get secret shop-secrets -n shop`.\n2. `kubectl apply --dry-run=server -f corrected.yaml` on staging (admission + Pod Security \"restricted\").\n3. Apply; `kubectl rollout status deploy/web -n shop`; watch error rate and p95 latency for 30 min.\n4. Delete the ClusterRoleBinding; confirm nothing breaks; rotate the leaked Stripe key and DB password (they were in Git).",
+   "caption": "Summary, severity table with fixes, sizing to confirm with real metrics, and a rollout plan that ends with rotating the leaked credentials."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Not applied to a live cluster (no kubectl --dry-run=server here); sizing uses example p95 values the team must confirm from their metrics."
+}

@@ -1,0 +1,88 @@
+{
+ "slug": "blender-product-render-studio",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rendered a mug in 6 catalogue angles plus a transparent cut-out from one GLB",
+ "summary": "We modelled a synthetic stoneware mug in millimetres, exported it to GLB and ran the bundled studio script twice: a 6-angle draft pass on a sage cyclorama, then a transparent 1000 px cut-out with a shadow catcher, which we flattened onto white.",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · Cycles CPU, 4 threads · ImageMagick 6 for the contact sheet",
+ "input": "Synthetic mug.glb made with bpy for this run: glazed mug + handle on a cork coaster, 5,858 faces, modelled at 125.5 units (mm scale, like a CAD export).",
+ "stats": [
+  {
+   "label": "Angles rendered",
+   "value": "6 + cut-out"
+  },
+  {
+   "label": "Source scale",
+   "value": "125.5 → 1 m"
+  },
+  {
+   "label": "Draft pass",
+   "value": "4 min 9 s"
+  },
+  {
+   "label": "Cut-out",
+   "value": "1000×1000 RGBA"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Draft pass: 6 angles, one command",
+   "src": "/proof/blender-product-render-studio/six-angle-drafts.webp",
+   "width": 1596,
+   "height": 1110,
+   "alt": "Six square renders of a sage-green mug on a round cork coaster against a soft sage backdrop: three-quarter, front, side, top-down, low hero and high three-quarter views.",
+   "caption": "The PNGs the script wrote to drafts/, tiled with ImageMagick. Review caught one flaw: the side angle sees past the cyclorama's edge."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Draft pass",
+   "command": "blender -b -P scripts/product_studio.py -- --model mug.glb --out drafts/ --samples 48 --res 720 --bg 0.55,0.62,0.56 --angles three_quarter,front,side,top,low_hero,high_three_quarter",
+   "output": "11:49:52 | INFO: Data are loaded, start creating Blender stuff\n11:49:52 | INFO: Blender create Mesh node Mug\n11:49:52 | INFO: Blender create Mesh node Torus\n11:49:52 | INFO: Blender create Mesh node Cylinder\n11:49:52 | INFO: glTF import finished in 0.02s\n[studio] product normalized: dims (1.0, 0.876, 0.844) (original max dim 125.5)\n00:46.893  render           | Saved: 'drafts/mug_three_quarter.png'\n[studio] wrote drafts/mug_three_quarter.png\n01:26.479  render           | Saved: 'drafts/mug_front.png'\n[studio] wrote drafts/mug_front.png\n01:54.264  render           | Saved: 'drafts/mug_side.png'\n[studio] wrote drafts/mug_side.png\n02:44.280  render           | Saved: 'drafts/mug_top.png'\n[studio] wrote drafts/mug_top.png\n03:29.704  render           | Saved: 'drafts/mug_low_hero.png'\n[studio] wrote drafts/mug_low_hero.png\n04:08.979  render           | Saved: 'drafts/mug_high_three_quarter.png'\n[studio] wrote drafts/mug_high_three_quarter.png",
+   "caption": "Import, normalisation to 1 m, cyclorama, three-light rig and 85 mm camera framing are all the script. Paths shortened.",
+   "durationMs": 249275
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Transparent cut-out with shadow catcher",
+   "command": "blender -b -P scripts/product_studio.py -- --model mug.glb --out web_png/ --transparent --samples 64 --res 1000 --angles three_quarter",
+   "output": "11:55:21 | INFO: Data are loaded, start creating Blender stuff\n11:55:21 | INFO: Blender create Mesh node Mug\n11:55:21 | INFO: Blender create Mesh node Torus\n11:55:21 | INFO: Blender create Mesh node Cylinder\n11:55:21 | INFO: glTF import finished in 0.03s\n[studio] product normalized: dims (1.0, 0.876, 0.844) (original max dim 125.5)\n03:06.608  render           | Saved: 'web_png/mug_three_quarter.png'\n[studio] wrote web_png/mug_three_quarter.png",
+   "caption": "--transparent turns the cyclorama into a shadow catcher: alpha 0 background, contact shadow kept.",
+   "durationMs": 186944
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cut-out on a checkerboard, then flattened on white",
+   "src": "/proof/blender-product-render-studio/cutout-and-white.webp",
+   "width": 1600,
+   "height": 800,
+   "alt": "The same mug twice: left over a light checkerboard showing the transparent background with a soft shadow; right composited onto pure white.",
+   "caption": "web_png/mug_three_quarter.png over a checkerboard, and the same file flattened onto #FFFFFF with ImageMagick (the skill's step 5 for white-background marketplaces)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Delivery table",
+   "filename": "shots.md",
+   "lang": "markdown",
+   "content": "| File | Angle | Size | Background |\n|------|-------|------|------------|\n| drafts/mug_three_quarter.png | 3/4 (35°, 18°) | 720x720 | sage cyc, linear 0.55,0.62,0.56 |\n| drafts/mug_front.png | front (0°, 8°) | 720x720 | sage cyc |\n| drafts/mug_side.png | side (90°, 5°) | 720x720 | sage cyc — cyc edge visible, re-shoot or drop |\n| drafts/mug_top.png | top (0°, 80°) | 720x720 | sage cyc |\n| drafts/mug_low_hero.png | low hero (25°, −2°) | 720x720 | sage cyc |\n| drafts/mug_high_three_quarter.png | high 3/4 (40°, 38°) | 720x720 | sage cyc |\n| web_png/mug_three_quarter.png | 3/4 | 1000x1000 | transparent + shadow catcher, 16-bit RGBA |\n| on_white.png | 3/4 | 1000x1000 | transparent PNG flattened on #FFFFFF |\nRender settings: Cycles 48 spp (drafts) / 64 spp (cut-out), adaptive + denoise, AgX, 16-bit PNG, 85 mm lens\nReview notes: model arrived at 125.5 units (mm CAD scale) and was normalised to 1 m; glaze highlights not clipped;\nside angle shows the cyclorama's edge, so for a marketplace gallery use 3/4, front, top, low hero, high 3/4.",
+   "caption": "The skill's output format, filled from this run's files and review."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Test product (synthetic)",
+   "filename": "mk_mug.py",
+   "lang": "python",
+   "content": "# Synthetic product for the test: a glazed stoneware mug on a cork coaster, modelled in millimetres\n# (1 unit = 1 mm, like a CAD export), exported to mug.glb.\nimport bpy, bmesh, math, os, sys\nbpy.ops.wm.read_factory_settings(use_empty=True)\ndef mat(name, col, rough, coat=0.0):\n    m = bpy.data.materials.new(name); b = m.node_tree.nodes[\"Principled BSDF\"]\n    b.inputs[\"Base Color\"].default_value = (*col, 1); b.inputs[\"Roughness\"].default_value = rough\n    b.inputs[\"Coat Weight\"].default_value = coat; return m\nglaze = mat(\"Glaze Sage\", (0.30, 0.42, 0.33), 0.22, 0.5)\nclay = mat(\"Raw Stoneware\", (0.62, 0.52, 0.42), 0.85)\ncork = mat(\"Cork\", (0.45, 0.30, 0.18), 0.9)\n# lathe profile (r, z) outer then inner (mm)\nouter = [(0,0),(38,0),(40,2),(41,8),(43,40),(44,80),(45,98),(44.5,100)]\ninner = [(40.5,100),(40.5,96),(39.5,80),(38.5,40),(36,10),(0,9)]\nprof = outer + inner\nN = 96; bm = bmesh.new(); rings = []\nfor i in range(N):\n    a = 2*math.pi*i/N\n    rings.append([bm.verts.new((r*math.cos(a), r*math.sin(a), z)) for r, z in prof])\nfor i in range(N):\n    j = (i+1) % N\n    for k in range(len(prof)-1):\n        f = bm.faces.new((rings[i][k], rings[j][k], rings[j][k+1], rings[i][k+1]))\n        f.material_index = 1 if k < 2 else 0\n        f.smooth = True\nbmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.01)\nbmesh.ops.recalc_face_normals(bm, faces=bm.faces)\nme = bpy.data.meshes.new(\"Mug\"); bm.to_mesh(me); bm.free()",
+   "caption": "Excerpt of the bpy script we wrote to make the GLB; the studio script only receives mug.glb.",
+   "elided": true
+  }
+ ],
+ "cover": 0,
+ "limitations": "CPU-only renders at draft sample counts (no GPU here). The cyclorama is too narrow for a pure 90° side view; the script's ANGLES or cyc scale would need a tweak for that shot."
+}

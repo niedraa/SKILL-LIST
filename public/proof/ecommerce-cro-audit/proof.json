@@ -1,0 +1,85 @@
+{
+ "slug": "ecommerce-cro-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Sized 3 A/B test designs and read out 3 tests — one win, one inconclusive, one invalid",
+ "summary": "On a synthetic funnel, the bundled scripts sized test designs (rejecting a 23-week one) and read out three tests, catching a sample ratio mismatch; Claude wrote the diagnosis and decisions.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled ab_sample_size.py + ab_readout.py · matplotlib",
+ "input": "Demo store Fernhill Tea Co.: synthetic 30-day device funnel and visitor/order counts for 3 finished A/B tests, one with a planted 52/48 traffic split.",
+ "stats": [
+  {
+   "label": "Winning lift (T1)",
+   "value": "+13.0%"
+  },
+  {
+   "label": "T1 95% CI",
+   "value": "+3.1% to +23.9%"
+  },
+  {
+   "label": "SRM caught",
+   "value": "1 test"
+  },
+  {
+   "label": "Rejected design",
+   "value": "23 weeks"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Funnel by device (demo store)",
+   "caption": "Synthetic 30-day funnel for a fictional tea shop: mobile converts at less than half of desktop.",
+   "filename": "funnel.csv",
+   "lang": "csv",
+   "content": "segment,sessions,product_view,add_to_cart,checkout_start,orders,cr\ndesktop,31200,21840,2496,1435,1030,3.30%\nmobile,78400,51744,2587,1630,1176,1.50%\ntablet,4100,2870,263,158,116,2.83%\nall devices,113700,76454,5346,3223,2322,2.04%"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Sizing the test: 5% vs 12% MDE",
+   "caption": "Sample size is computed, not guessed: a 5% MDE would take 23 weeks and is rejected; a bolder +12% change fits in 5.",
+   "command": "python scripts/ab_sample_size.py --baseline 0.021 --mde 0.05 --daily-visitors 3800 && echo && python scripts/ab_sample_size.py --baseline 0.021 --mde 0.12 --daily-visitors 3800",
+   "output": "Baseline 2.1000% -> target 2.2050% (relative MDE 5%)\nVisitors needed per variant: 299,882\nTotal visitors: 599,764\nEstimated duration: 157.8 days -> run 23 full week(s)\nWARNING: longer than ~6 weeks. Test a bolder change, a higher-traffic page, or an upstream metric.\n\nBaseline 2.1000% -> target 2.3520% (relative MDE 12%)\nVisitors needed per variant: 53,800\nTotal visitors: 107,600\nEstimated duration: 28.3 days -> run 5 full week(s)",
+   "durationMs": 68
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Readout: T1 sticky add-to-cart",
+   "caption": "Sample-ratio check first, then lift with confidence intervals.",
+   "command": "python scripts/ab_readout.py --control 39870 838 --variant 40112 953",
+   "output": "Traffic split: control 49.85% / variant 50.15% (planned 50%)\nSRM check p = 0.3922 -> OK\n\nControl: 2.102% (838/39870)   Variant: 2.376% (953/40112)\nAbsolute difference: +0.274 pp  (95% CI +0.069 to +0.479 pp)\nRelative lift: +13.04%  (95% CI +3.12% to +23.90%)\nTwo-sided p-value: 0.0088\nVerdict: Variant wins: the plausible range of lift is +3.1% to +23.9%. Check guardrails (AOV, refunds) before shipping.",
+   "durationMs": 35
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Readout: T3 free-shipping bar",
+   "caption": "A +14.7% 'win' that the script refuses to call, because the traffic split is broken.",
+   "command": "python scripts/ab_readout.py --control 41020 861 --variant 37480 902",
+   "output": "Traffic split: control 52.25% / variant 47.75% (planned 50%)\nSRM check p = 0.0000 -> SAMPLE RATIO MISMATCH: investigate assignment/tracking before reading results\n\nControl: 2.099% (861/41020)   Variant: 2.407% (902/37480)\nAbsolute difference: +0.308 pp  (95% CI +0.100 to +0.516 pp)\nRelative lift: +14.66%  (95% CI +4.54% to +25.75%)\nTwo-sided p-value: 0.0037\nVerdict: INVALID - fix the sample ratio mismatch and rerun.",
+   "durationMs": 30
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Lift intervals and test-duration curves",
+   "caption": "Left: the three readouts' 95% intervals as printed by ab_readout.py. Right: weeks needed by MDE, computed with the bundled sample-size function.",
+   "src": "/proof/ecommerce-cro-audit/ab-readouts.webp",
+   "width": 1600,
+   "height": 640,
+   "alt": "Left: three horizontal confidence intervals — T1 entirely above zero, T2 crossing zero, T3 marked invalid for sample ratio mismatch. Right: step curves of test duration falling as MDE grows, with a 6-week ceiling line."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis and readout memo by Claude",
+   "caption": "Claude's write-up from the funnel and the script output: where the leak is, which tests to run, and what each result means.",
+   "filename": "readout_memo.md",
+   "lang": "markdown",
+   "content": "## Diagnosis (demo store Fernhill Tea Co., last 30 days)\nThe leak is mobile add-to-cart: 5.0% of mobile product views add to cart vs 11.4% on desktop (2,587/51,744 vs 2,496/21,840). Checkout steps after add-to-cart are similar (mobile 45.5% vs desktop 41.3% cart→order), so the problem sits on the product page, not checkout. Tracking was checked first: no tag or consent change in the period.\n\n## Test plan\n| Test | Hypothesis (short) | MDE | Per arm | Duration | Decision |\n|---|---|---|---|---|---|\n| T1 | Sticky add-to-cart on mobile PDP recovers mobile ATC (ATC below the fold on 390 px screens) | +12% | 53,800 | 5 weeks | Run |\n| — | Same idea at a +5% MDE | +5% | 299,882 | 23 weeks | Rejected: too long |\n| — | T1 + a second challenger (A/B/C, Bonferroni) | +12% | 65,152 | 8 weeks | Rejected: run A/B only |\n\n## Readouts\n1. **T1 sticky mobile add-to-cart — ship.** SRM OK (p = 0.39). +13.0% relative lift, 95% CI +3.1% to +23.9%, p = 0.009. The low end (+3%) still pays for a theme change. Guardrails to confirm before rollout: AOV and refund rate.\n2. **T2 reviews above the fold — inconclusive, log it.** +3.8%, CI −7.5% to +16.5%. The test could not detect anything under ~16%; do not re-run at this traffic. Keep the current layout.\n3. **T3 free-shipping bar — invalid, do not read the lift.** Traffic split 52.3/47.7 against a planned 50/50 (SRM p < 0.001). The +14.7% is uninterpretable. Likely cause: the bar's script redirects some variant visitors before the analytics tag fires. Fix assignment, A/A for one week, then rerun."
+  }
+ ],
+ "cover": 5
+}

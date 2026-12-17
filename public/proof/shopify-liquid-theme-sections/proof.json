@@ -1,0 +1,77 @@
+{
+ "slug": "shopify-liquid-theme-sections",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a Dawn 'Compare table' section that passes Shopify Theme Check with 0 offenses",
+ "summary": "Claude followed the skill for its example prompt: schema plan, a complete section with preset and blank states, install steps. Shopify's Theme Check linted it and we rendered 3 editor states as a static approximation.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md · @shopify/theme-check-node 4.2 · LiquidJS 10 (approximation) · Node 22 · Chromium",
+ "input": "Example prompt 'Add a comparison table section to my Dawn theme'; checked inside a minimal test theme folder with the skill's two bundled reference files.",
+ "stats": [
+  {
+   "label": "Theme Check offenses",
+   "value": "0 in sections"
+  },
+  {
+   "label": "Settings",
+   "value": "10"
+  },
+  {
+   "label": "Max rows",
+   "value": "8"
+  },
+  {
+   "label": "JavaScript",
+   "value": "none"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Request, schema plan and install steps",
+   "caption": "One of the skill's example prompts; Claude starts with the schema plan table the skill requires.",
+   "filename": "plan.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Add a comparison table section to my Dawn theme.\" · Theme: Dawn 15 (OS 2.0, JSON templates)\n\n| Setting / block | id | type | Label | Default |\n|---|---|---|---|---|\n| section | heading | text | Heading | Why customers switch |\n| section | heading_tag | select h2/h3 | Heading tag | h2 |\n| section | heading_size | select | Heading size | h1 (Medium) |\n| section | us_label / them_label | text | Column labels | Us / Typical brand |\n| section | highlight_color | color | Our column background | #F3F6F1 |\n| section | footnote | richtext | Footnote | — |\n| section | color_scheme | color_scheme | Color scheme | scheme-1 |\n| section | padding_top / padding_bottom | range 0–100 | Padding | 36 px |\n| block `row` (max 8) | feature | text | Feature | Free returns |\n| block `row` | us_value / them_value | checkbox | We / they offer this | true / false |\n\n**Install & test:** save as `sections/compare-table.liquid` on a duplicated theme → `shopify theme dev --store your-store.myshopify.com` → Customize → Add section → \"Compare table\". Editor-proofing: 0 rows (shows a hint only in the editor), 8 rows, a long heading, a richtext footnote with a list, reorder rows by drag (needs `block.shopify_attributes`), keyboard tab through, 375 px width (table scrolls horizontally). Requires OS 2.0; no JavaScript, no metafields."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "sections/compare-table.liquid written by Claude",
+   "caption": "Scoped CSS, blank states, accessible table with visually-hidden Yes/No, heading-tag setting, max_blocks and a preset.",
+   "filename": "sections/compare-table.liquid",
+   "lang": "liquid",
+   "content": "{%- comment -%}\n  sections/compare-table.liquid — \"Compare us\" table for Dawn (OS 2.0).\n  Up to 8 rows; each row has a check/cross for both columns. Works without JavaScript.\n{%- endcomment -%}\n{%- style -%}\n  #shopify-section-{{ section.id }} .compare {\n    padding-top: {{ section.settings.padding_top }}px;\n    padding-bottom: {{ section.settings.padding_bottom }}px;\n  }\n  #shopify-section-{{ section.id }} .compare__us {\n    background: {{ section.settings.highlight_color }};\n  }\n{%- endstyle -%}\n\n<div class=\"compare page-width color-{{ section.settings.color_scheme }}\">\n  {%- if section.settings.heading != blank -%}\n    <{{ section.settings.heading_tag }} id=\"CompareHeading-{{ section.id }}\" class=\"compare__heading {{ section.settings.heading_size }}\">\n      {{- section.settings.heading | escape -}}\n    </{{ section.settings.heading_tag }}>\n  {%- endif -%}\n\n  {%- if section.blocks.size > 0 -%}\n    <div class=\"compare__scroll\">\n      <table class=\"compare__table\"{% if section.settings.heading != blank %} aria-labelledby=\"CompareHeading-{{ section.id }}\"{% endif %}>\n        <thead>\n          <tr>\n            <td></td>\n            <th scope=\"col\" class=\"compare__us\">{{ section.settings.us_label | escape }}</th>\n            <th scope=\"col\">{{ section.settings.them_label | escape }}</th>\n          </tr>\n        </thead>\n        <tbody>\n          {%- for block in section.blocks -%}\n            <tr {{ block.shopify_attributes }}>\n              <th scope=\"row\">{{ block.settings.feature | escape }}</th>\n              <td class=\"compare__us\">\n                {%- if block.settings.us_value -%}\n                  <span aria-hidden=\"true\">✓</span><span class=\"visually-hidden\">Yes</span>\n                {%- else -%}\n                  <span aria-hidden=\"true\">✕</span><span class=\"visually-hidden\">No</span>\n                {%- endif -%}\n              </td>\n              <td>\n                {%- if block.settings.them_value -%}\n                  <span aria-hidden=\"true\">✓</span><span class=\"visually-hidden\">Yes</span>\n                {%- else -%}\n                  <span aria-hidden=\"true\">✕</span><span class=\"visually-hidden\">No</span>\n                {%- endif -%}\n              </td>\n            </tr>\n          {%- endfor -%}\n        </tbody>\n      </table>\n    </div>\n  {%- elsif request.design_mode -%}\n    <p class=\"compare__empty\">Add rows to build the comparison.</p>\n  {%- endif -%}\n\n  {%- if section.settings.footnote != blank -%}\n    <div class=\"compare__footnote rte\">{{ section.settings.footnote }}</div>\n  {%- endif -%}\n</div>\n\n{% stylesheet %}\n  .compare__scroll { overflow-x: auto; }\n  .compare__table { width: 100%; border-collapse: collapse; text-align: center; }\n  .compare__table th[scope='row'] { text-align: left; font-weight: 500; }\n  .compare__table th, .compare__table td { padding: 1.2rem 1.4rem; border-bottom: 0.1rem solid rgba(var(--color-foreground), 0.1); }\n  .compare__us { font-weight: 700; }\n  .compare__footnote { margin-top: 1.6rem; font-size: 1.3rem; opacity: 0.75; }\n{% endstylesheet %}\n\n{% schema %}\n{\n  \"name\": \"Compare table\",\n  \"tag\": \"section\",\n  \"class\": \"section\",\n  \"max_blocks\": 8,\n  \"settings\": [\n    { \"type\": \"text\", \"id\": \"heading\", \"label\": \"Heading\", \"default\": \"Why customers switch\" },\n    {\n      \"type\": \"select\", \"id\": \"heading_tag\", \"label\": \"Heading tag\", \"default\": \"h2\",\n      \"options\": [ { \"value\": \"h2\", \"label\": \"H2\" }, { \"value\": \"h3\", \"label\": \"H3\" } ],\n      \"info\": \"Use H2 unless this section sits under another H2.\"\n    },\n    {\n      \"type\": \"select\", \"id\": \"heading_size\", \"label\": \"Heading size\", \"default\": \"h1\",\n      \"options\": [ { \"value\": \"h2\", \"label\": \"Small\" }, { \"value\": \"h1\", \"label\": \"Medium\" }, { \"value\": \"h0\", \"label\": \"Large\" } ]\n    },\n    { \"type\": \"text\", \"id\": \"us_label\", \"label\": \"Our column label\", \"default\": \"Us\" },\n    { \"type\": \"text\", \"id\": \"them_label\", \"label\": \"Other column label\", \"default\": \"Typical brand\" },\n    { \"type\": \"color\", \"id\": \"highlight_color\", \"label\": \"Our column background\", \"default\": \"#F3F6F1\" },\n    { \"type\": \"richtext\", \"id\": \"footnote\", \"label\": \"Footnote\" },\n    { \"type\": \"color_scheme\", \"id\": \"color_scheme\", \"label\": \"Color scheme\", \"default\": \"scheme-1\" },\n    { \"type\": \"range\", \"id\": \"padding_top\", \"label\": \"Top padding\", \"min\": 0, \"max\": 100, \"step\": 4, \"unit\": \"px\", \"default\": 36 },\n    { \"type\": \"range\", \"id\": \"padding_bottom\", \"label\": \"Bottom padding\", \"min\": 0, \"max\": 100, \"step\": 4, \"unit\": \"px\", \"default\": 36 }\n  ],\n  \"blocks\": [\n    {\n      \"type\": \"row\",\n      \"name\": \"Row\",\n      \"settings\": [\n        { \"type\": \"text\", \"id\": \"feature\", \"label\": \"Feature\", \"default\": \"Free returns\" },\n        { \"type\": \"checkbox\", \"id\": \"us_value\", \"label\": \"We offer this\", \"default\": true },\n        { \"type\": \"checkbox\", \"id\": \"them_value\", \"label\": \"They offer this\", \"default\": false }\n      ]\n    }\n  ],\n  \"presets\": [\n    {\n      \"name\": \"Compare table\",\n      \"blocks\": [\n        { \"type\": \"row\", \"settings\": { \"feature\": \"Free returns for 60 days\", \"us_value\": true, \"them_value\": false } },\n        { \"type\": \"row\", \"settings\": { \"feature\": \"Plastic-free packaging\", \"us_value\": true, \"them_value\": false } },\n        { \"type\": \"row\", \"settings\": { \"feature\": \"Ships in 24 hours\", \"us_value\": true, \"them_value\": true } }\n      ]\n    }\n  ]\n}\n{% endschema %}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Shopify Theme Check on the new section and the bundled ones",
+   "caption": "Shopify's own linter (@shopify/theme-check-node 4.2) on a minimal theme folder: no offense in either section. The one warning is expected — the bundled snippet isn't rendered by any template in this test folder.",
+   "command": "node tc.mjs theme",
+   "output": "Theme Check: 6 files checked (sections/compare-table.liquid, sections/testimonials-scroll.liquid, snippets/metafield-ingredients.liquid)\nwarning  snippets/metafield-ingredients.liquid:1  [OrphanedSnippet] This snippet is not referenced by any other files\n1 offense(s)",
+   "durationMs": 1005
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Render three editor states",
+   "caption": "Our own harness (not part of the skill): LiquidJS with stubbed Shopify tags renders the preset, a stress test and the empty state.",
+   "command": "node render_section.mjs theme/sections/compare-table.liquid states.json states.html",
+   "output": "rendered 3 states -> states.html",
+   "durationMs": 157
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Editor-proofing states (static approximation)",
+   "caption": "Clearly an approximation: rendered with LiquidJS and stub tags, without Dawn's CSS or Shopify's renderer. It shows the markup holds up with 3 rows, 8 rows and 0 rows.",
+   "src": "/proof/shopify-liquid-theme-sections/compare-table-states.webp",
+   "width": 1400,
+   "height": 941,
+   "alt": "Three white panels: a 3-row comparison table with check and cross marks, an 8-row table under a long two-line heading with a footnote, and an empty state reading 'Add rows to build the comparison.'"
+  }
+ ],
+ "cover": 4,
+ "limitations": "Not installed on a live Shopify store: the render is a LiquidJS approximation without Dawn's CSS, so final spacing and fonts must be checked with shopify theme dev."
+}

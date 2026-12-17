@@ -1,0 +1,79 @@
+{
+ "slug": "faq-answer-block-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mined 21 real questions from 51 search queries and wrote 6 answer blocks of 46–53 words",
+ "summary": "We ran question_miner.py on a synthetic Search Console export for a fictional e-bike subscription, merged phrasings that share one answer, then wrote 40–60-word answer blocks per the SKILL.md using only the company's policy sheet.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · Chromium (render)",
+ "input": "Synthetic GSC queries export (51 rows, impressions) for a fictional UK e-bike subscription, “Spokeshare”, plus its policy sheet as the source of truth.",
+ "stats": [
+  {
+   "label": "Queries in",
+   "value": "51"
+  },
+  {
+   "label": "Distinct questions",
+   "value": "21"
+  },
+  {
+   "label": "Answer blocks",
+   "value": "6"
+  },
+  {
+   "label": "Core answer length",
+   "value": "46–53 words"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: Search Console queries",
+   "filename": "gsc_queries.csv",
+   "lang": "csv",
+   "content": "Top queries,Clicks,Impressions\nspokeshare cost per month,26,1502\nspokeshare price,5,1434\nspokeshare monthly fee,4,1514\npause spokeshare subscription,22,85\nhow to fix a flat tyre on spokeshare,234,390\nwhat is a bike subscription,4,481\nspokeshare charger not working,19,367\nspokeshare,546,10018\nspokeshare or buy ebike,11,618\nspokeshare reviews,215,14296\nspokeshare cargo bike,650,3846\n… (40 lines omitted)",
+   "elided": true,
+   "caption": "Questions mixed with brand and navigational queries, as in a real export."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Mine and classify the questions",
+   "command": "python scripts/question_miner.py gsc_queries.csv --text-col \"Top queries\" --demand-col Impressions --min-demand 10 --out questions.csv",
+   "output": "51 rows -> 23 question rows -> 21 distinct questions -> questions.csv\nformat\neligibility        7\nother              3\ncost               2\ncomparison         2\ndefinition         2\ntime               2\ntroubleshooting    2\nhow-to             1\n\nTop 15:\n     5400  [cost           ] how much does spokeshare cost\n     3967  [comparison     ] spokeshare vs buying an e-bike   (+1 variants)\n     3300  [definition     ] what is an e-bike subscription\n     3017  [eligibility    ] can i cancel spokeshare   (+1 variants)\n     1294  [other          ] how does an e-bike subscription work\n     1100  [time           ] how long does spokeshare delivery take\n      900  [eligibility    ] is spokeshare insured\n      800  [other          ] alternatives to spokeshare\n      782  [cost           ] how much is spokeshare\n      700  [eligibility    ] can i buy my spokeshare bike\n      547  [comparison     ] is spokeshare better than buying an ebike\n      481  [definition     ] what is a bike subscription\n      480  [how-to         ] how to pause spokeshare\n      390  [troubleshooting] how to fix a flat tyre on spokeshare\n      366  [eligibility    ] can you cancel spokeshare anytime",
+   "durationMs": 460,
+   "caption": "Keeps question-shaped rows, merges same-word phrasings, sums impressions and labels the answer format each one needs."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: source of truth",
+   "filename": "policies.md",
+   "lang": "markdown",
+   "content": "# Spokeshare source of truth (fictional e-bike subscription, UK)\n- Plans: City £39/month, Commuter £59/month, Cargo £89/month. Prices include VAT, updated Dec 2026.\n- Minimum term 1 month; cancel any time from the app with 30 days' notice; bike collected free.\n- Included: servicing, repairs, puncture call-out within 48 h, theft insurance (£75 excess) with a D-lock used.\n- Delivery: 3–5 working days in mainland UK cities served (London, Manchester, Bristol, Leeds, Edinburgh, Glasgow).\n- Pause: up to 2 months per year, £9/month while paused.\n- Buy-out: after 12 months, buy the bike at 50% of RRP minus 1% per extra month.\n- Battery not charging: check the charger LED; reseat the battery until it clicks; if no light, book a swap in the app (free).",
+   "caption": "Every number in the answers comes from here; no prices or policies were invented."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Answer blocks in the skill's format",
+   "filename": "faq-blocks.md",
+   "lang": "markdown",
+   "content": "## Summary\n| Question | Page | Priority | Format |\n|---|---|---|---|\n| How much does Spokeshare cost? (+ \"how much is spokeshare\") | /pricing | 1 | cost |\n| Is Spokeshare better than buying an e-bike? (2 phrasings merged) | /pricing (comparison block) | 2 | comparison |\n| What is an e-bike subscription? (+ \"how does it work\", \"bike subscription\") | /how-it-works | 3 | definition |\n| Can I cancel Spokeshare at any time? (2 phrasings merged) | /pricing FAQ | 4 | eligibility |\n| How long does Spokeshare delivery take? | /delivery | 5 | time |\n| Is my Spokeshare bike insured against theft? | /pricing FAQ | 6 | eligibility |\n\n### How much does Spokeshare cost?\nSpokeshare costs £39 a month for the City e-bike, £59 a month for the Commuter and £89 a month for the Cargo bike, VAT included. Every plan includes servicing, repairs, puncture call-outs and theft insurance, so servicing and repairs never cost extra; theft claims carry a £75 excess.\nPrices last checked December 2026. [Link: /pricing]\nMeta: intent=cost · stage=decision · page=/pricing · source=GSC (5,400 + 782 impressions) · review=2027-03\n\n### Is Spokeshare better than buying an e-bike?\nSpokeshare suits riders who want no upfront cost with servicing, repairs and theft insurance included; buying suits riders who will keep one bike for many years. A Spokeshare Commuter costs £708 a year (£59 × 12), all in, and you can cancel with 30 days' notice.\n| | Spokeshare Commuter | Buying a similar e-bike |\n|---|---|---|\n| Upfront | £0 | full price |\n| Servicing, repairs, insurance | included | paid separately |\n| Exit | cancel with 30 days' notice | resell |\nAfter 12 months you can also buy your Spokeshare bike at a reduced price. [Link: /buy-out]\nMeta: intent=comparison · stage=consideration · page=/pricing · source=GSC (3,967 + 547) · review=2027-03\n\n### What is an e-bike subscription?\nAn e-bike subscription is a monthly plan that gives you an electric bike plus servicing, repairs and insurance for one fee, instead of buying the bike. With Spokeshare you choose a plan, the bike is delivered in 3–5 working days, and you can cancel with 30 days' notice.\nUnlike leasing, there is no fixed multi-year term. [Link: /how-it-works]\nMeta: intent=definition · stage=awareness · page=/how-it-works · source=GSC (3,300 + 1,294 + 481) · review=2027-06\n\n### Can I cancel Spokeshare at any time?\nYes. You can cancel Spokeshare at any time in the app after the first month, with 30 days' notice. Spokeshare collects the bike from your address for free, and you stop paying at the end of the notice period. If you only need a break, you can pause instead for £9 a month.\n[Link: /help/cancel]\nMeta: intent=eligibility · stage=decision · page=/pricing (FAQ) · source=GSC (3,017 + 366) · review=2027-03\n\n### How long does Spokeshare delivery take?\nSpokeshare delivers in 3 to 5 working days to the six UK cities it currently serves: London, Manchester, Bristol, Leeds, Edinburgh and Glasgow. Delivery is not yet available outside those cities. Working days exclude weekends and bank holidays, so allow a full week when you order on a Friday.\n[Link: /delivery]\nMeta: intent=time · stage=decision · page=/delivery · source=GSC (1,100) · review=2027-03\n\n… (4 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part: summary table, then each block with question heading, direct first sentence, nuance, link and meta line."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The six core answers, rendered",
+   "src": "/proof/faq-answer-block-writer/answer-blocks.webp",
+   "width": 1280,
+   "height": 672,
+   "alt": "Six cards in a grid, each with a format tag such as cost or eligibility, a word count between 46 and 53, the question as a heading, the answer text and its target page.",
+   "caption": "Word counts measured on the core answer; each card names its target page so there is one canonical answer per question."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Queries and policies are synthetic. FAQ rich results are restricted by Google to authoritative government and health sites, so markup here is for clarity only."
+}

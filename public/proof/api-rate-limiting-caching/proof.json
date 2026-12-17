@@ -1,0 +1,68 @@
+{
+ "slug": "api-rate-limiting-caching",
+ "verifiedAt": "2026-12-17",
+ "headline": "Proved a shared Redis token bucket holds 5/s across 4 instances; stampede 50 loads → 1",
+ "summary": "The bundled rate-limit.ts (atomic Lua token bucket + cache-aside helper) ran in 4 Node processes against a local Redis. A test measured bursts, sustained load, 429 headers, a naive in-memory limiter for contrast, and a cold-key stampede; Claude wrote the policy and caching map.",
+ "method": "script+claude",
+ "environment": "Node 22 · tsx · Express 5 · ioredis · Redis 7.0 (local) · rate-limit.ts (bundled, unchanged)",
+ "input": "The skill's example setup scaled down: a demo public API on 4 instances with Redis, one product endpoint with a simulated 300 ms DB read, synthetic API keys.",
+ "stats": [
+  {
+   "label": "Burst of 15 → allowed",
+   "value": "10 (limit 10)"
+  },
+  {
+   "label": "Sustained 20/s → allowed",
+   "value": "5/s"
+  },
+  {
+   "label": "In-memory limiter",
+   "value": "40/40 let through"
+  },
+  {
+   "label": "Stampede DB loads",
+   "value": "50 → 1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "server.ts — one API instance",
+   "filename": "server.ts",
+   "lang": "typescript",
+   "content": "// One API instance. MODE=redis uses the bundled limiter + cache; MODE=memory uses a naive per-process limiter.\nimport express from \"express\";\nimport Redis from \"ioredis\";\nimport { createRateLimiter, cached } from \"./rate-limit\";\n\nconst port = Number(process.argv[2]);\nconst mode = process.env.MODE ?? \"redis\";\nconst redis = new Redis({ port: 6390 });\nconst app = express();\nconst key = (req: express.Request) => String(req.headers[\"x-api-key\"] ?? `ip:${req.ip}`);\n\nif (mode === \"redis\") {\n  const limiter = createRateLimiter(redis, { ratePerSec: 5, burst: 10, prefix: \"rl:api\" });\n  app.use(limiter.middleware(key));\n} else {\n  const buckets = new Map<string, { tokens: number; ts: number }>(); // the pitfall: state lives in this process only\n  app.use((req, res, next) => {\n    const now = Date.now(); const b = buckets.get(key(req)) ?? { tokens: 10, ts: now };\n    b.tokens = Math.min(10, b.tokens + ((now - b.ts) / 1000) * 5); b.ts = now; buckets.set(key(req), b);\n    if (b.tokens < 1) return res.status(429).json({ status: 429 });\n    b.tokens -= 1; next();\n  });\n}\n\n// Product endpoint: slow DB read behind cache-aside (single-flight + Redis lock + TTL jitter).\nasync function loadProduct(id: string) {\n  await redis.incr(`stats:db_loads:${process.env.CACHE ?? \"helper\"}`);\n  await new Promise((r) => setTimeout(r, 300)); // simulated 300 ms query\n  return { id, name: \"Trail Runner 3\", priceCents: 12900 };\n}\napp.get(\"/v1/products/:id\", async (req, res) => {\n  const id = req.params.id;\n  if (process.env.CACHE === \"naive\") {\n    const hit = await redis.get(`naive:product:${id}`);\n    if (hit) return res.json(JSON.parse(hit));\n    const v = await loadProduct(id); await redis.set(`naive:product:${id}`, JSON.stringify(v), \"EX\", 300); return res.json(v);\n  }\n  res.json(await cached(redis, `v2:product:${id}:en`, 300, () => loadProduct(id)));\n});\napp.listen(port, () => console.log(`instance ${port} (${mode}) ready`));",
+   "caption": "Uses the bundled createRateLimiter and cached() as documented; MODE=memory swaps in the naive per-process limiter the skill warns about."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the test against 4 instances",
+   "command": "npx tsx test.ts",
+   "output": "== Token bucket: rate 5/s, burst 10, shared through Redis by 4 instances\n15 concurrent requests (round-robin over 4 instances): {\"ok\":10,\"limited\":5}\n429 headers: Retry-After=1 X-RateLimit-Limit=10 X-RateLimit-Remaining=0\n429 body: {\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,\"detail\":\"Retry in 1s\"}\nafter 1 s, 15 more: {\"ok\":6,\"limited\":9}\nanother API key, 5 requests: {\"ok\":5,\"limited\":0}  (buckets are per key)\nsustained 20 req/s for 6 s → allowed per second: [14, 5, 5, 5, 5, 5]\n\n== Same test with a naive in-memory limiter in each instance (same 5/s, burst 10)\n15 concurrent requests: {\"ok\":15,\"limited\":0}\n40 concurrent requests: {\"ok\":40,\"limited\":0}  ← effective burst is 4 × 10\n\n== Cache stampede: 50 concurrent requests for a cold key across 4 instances (300 ms DB read)\nplain cache-aside : 50/50 OK, DB loads = 50, wall 320 ms, key TTL 300 s\ncached() helper   : 50/50 OK, DB loads = 1, wall 329 ms, key TTL 338 s",
+   "durationMs": 15780,
+   "caption": "Every line is a measurement: allowed vs 429 counts, the 429 headers and body, the in-memory contrast, and DB loads during a stampede."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What the numbers look like",
+   "src": "/proof/api-rate-limiting-caching/limiter-and-cache.webp",
+   "width": 1600,
+   "height": 512,
+   "alt": "Three bar charts: allowed requests per second settling at 5 under 20 per second of load; 40 of 40 burst requests allowed by in-memory limiters versus 10 by the Redis bucket; 50 database loads versus 1 for a cold key.",
+   "caption": "Plotted from test.ts output: the limit holds across processes only when the bucket lives in Redis."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Policy, caching map, findings",
+   "filename": "rate-limit-plan.md",
+   "lang": "markdown",
+   "content": "## Endpoint inventory (demo public API, 4 Node instances behind a CDN, Redis available)\n| Endpoint | Cost | Freshness | Cache class |\n|---|---|---|---|\n| `GET /v1/products/{id}` | 300 ms DB read | minutes | public-cacheable |\n| `GET /v1/search` | expensive | seconds | private, short |\n| `POST /v1/auth/login` | password hash | — | uncacheable |\n| `GET /v1/me` | cheap | live | private, no-store |\n\n## Rate-limit policy\n| Scope | Key | Rate | Burst | Quota | Failure mode |\n|---|---|---|---|---|---|\n| Edge (CDN rule) | client IP | 50 req/s | — | — | n/a |\n| Authenticated API | API key | 5 req/s *(demo value)* | 10 | 100k/day free | fail open + alert |\n| `POST /v1/auth/login` | account email **and** IP, separately | 5/min per account, 20/min per IP | 5 | — | fail closed |\n| `GET /v1/search` | API key | 2 req/s | 5 | — | fail open |\n\n## Caching map\n| Endpoint | Browser | CDN | App cache | TTL | Invalidation |\n|---|---|---|---|---|---|\n| `GET /v1/products/{id}` | `max-age=0` + `ETag` | `s-maxage=60, stale-while-revalidate=300` | Redis `v2:product:{id}:{locale}` via `cached()` | 300 s ±15% | delete key + CDN tag purge after the DB commit |\n| `GET /v1/me` | `private, no-store` | bypass | none | — | — |\n\n## What the run proved\n- **Atomic and shared:** 15 concurrent requests spread over 4 processes → exactly 10 allowed; sustained 20 req/s settles at exactly 5/s.\n- **429s are usable:** `Retry-After: 1`, `X-RateLimit-Limit: 10`, `X-RateLimit-Remaining: 0`, Problem Details body.\n- **Per key:** a second API key gets its own full bucket.\n- **The pitfall, measured:** an in-memory limiter in each instance let all 40 burst requests through — 4 × the intended limit.\n- **Stampede protection:** a cold key hit 50 times at once caused **1** database load with `cached()` versus **50** with plain cache-aside; the stored TTL was jittered (338 s for a 300 s target).\n- The refill after a 1 s pause allowed 6, not 5: the bucket refills continuously and the requests themselves took ~0.2 s — expected token-bucket behaviour.\n\n## Observability\nCount 429s by key, tier and endpoint; cache hit ratio per key prefix; Redis latency and memory. Alert on hit-ratio collapse and on 429 spikes for paying tenants.",
+   "caption": "Rate-limit table with keys and failure modes, the caching map with invalidation, and what the run proved — including the one number that differed from the naive expectation."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Single-machine test with a local Redis; the CDN layer and real network latency were not part of the run. No load-testing tool (k6) was used."
+}

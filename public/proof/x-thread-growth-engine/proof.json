@@ -1,0 +1,82 @@
+{
+ "slug": "x-thread-growth-engine",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a cold-email blog post into an 8-post thread; hook scored 12/12, all posts < 280",
+ "summary": "Claude followed the skill on one of its example prompts: one promise, story format, 3 hooks scored on the four tests, an 8-post thread with a re-hook and a single CTA, link kept out of post 1. Every number comes from the synthetic source post.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md · Python 3.13 for the character count · Chromium (Playwright) for the draft sheet",
+ "input": "Example prompt \"Turn this blog post about cold email into an X thread\" with a synthetic 175-word post by a fictional 4-person agency (1,800 emails, 1.2% → 6.4% replies).",
+ "stats": [
+  {
+   "label": "Posts",
+   "value": "8"
+  },
+  {
+   "label": "Longest post",
+   "value": "211 / 280 chars"
+  },
+  {
+   "label": "Hook score",
+   "value": "12 / 12"
+  },
+  {
+   "label": "Numbers not in source",
+   "value": "0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The source blog post",
+   "filename": "blog.md",
+   "lang": "markdown",
+   "content": "# What 1,800 cold emails taught us about replies (synthetic blog post, fictional agency)\nIn Q3 our 4-person agency sent 1,800 cold emails to heads of marketing at Series A startups. The first 600\nused our old template: a 140-word intro about us, a case study link and a \"15 minutes next week?\" ask.\nReply rate: 1.2% (7 replies). For the next 1,200 we changed three things. First, the email became one question\nabout their situation, under 60 words. Second, we removed every link, because our tracking showed links were\npushing emails into the promotions tab. Third, we wrote the first line from something the person had published\nin the last 30 days, which took about 4 minutes per email. Reply rate went to 6.4% (77 replies), and 19 of those\nbecame calls. The 4 minutes per email was the part we almost cut — it doubled the time per send. It was also\nthe part prospects quoted back to us on calls. We still don't use a CTA asking for time. We ask a question they\ncan answer in one line. If they answer, the conversation is already started.",
+   "caption": "Synthetic. The numbers here are the only numbers the thread may use."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The thread, post by post",
+   "src": "/proof/x-thread-growth-engine/cold-email-thread-draft.webp",
+   "width": 1280,
+   "height": 644,
+   "alt": "Eight numbered cards in two rows, each holding one post of the thread with a bar and count showing its length out of 280 characters; posts 1, 5 and 8 are tagged hook, re-hook and recap.",
+   "caption": "A draft sheet of Claude's thread (not an X screenshot), with lengths measured on the final text."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Hooks, thread and posting notes",
+   "filename": "thread.md",
+   "lang": "markdown",
+   "content": "## Hooks (pick one)\nA) We sent 1,800 cold emails. The reply rate went from 1.2% to 6.4% when we changed 3 things:   [Stranger 3, Specific 3, Tension 3, Payoff 3 = 12]\nB) Stop asking for 15 minutes in cold emails. Ask a question instead.   [2, 2, 3, 3 = 10]\nC) Our cold emails were too long. Here's what we learned:   [1, 1, 1, 2 = 5]\nRecommended: A — real numbers from the post, a clear before/after, and the body pays off all 3 changes.\n\n## Thread (8 posts)\n1/ We sent 1,800 cold emails to heads of marketing.\nThe reply rate went from 1.2% to 6.4% when we changed 3 things.\nHere's exactly what changed:\n\n2/ The first 600 used our old template:\n→ 140-word intro about us\n→ a case study link\n→ \"15 minutes next week?\"\n7 replies. 1.2%.\n\n3/ Change 1: one question, under 60 words.\nNot about us. About their situation, in a way they can answer in one line.\n\n4/ Change 2: zero links.\nOur tracking showed links were pushing emails into the promotions tab.\nNo case study, no calendar link, no logo.\n\n5/ Change 3 is the one we almost cut.\nWe wrote the first line from something the person had published in the last 30 days.\nIt took ~4 minutes per email and doubled the time per send.\n\n6/ It was also the line prospects quoted back to us on calls.\nFour minutes of reading their work, and they could tell.\n\n7/ Result on the next 1,200 emails:\n6.4% reply rate. 77 replies. 19 calls.\nSame 4-person team, same audience: heads of marketing at Series A startups.\n\n8/ Recap:\n→ one question, < 60 words\n→ no links\n→ first line from their recent work\nWe stopped asking for time. A one-line answer starts the conversation.\nFollow for more teardowns of what actually gets replies.\n\n## Reply to post 1\nFull write-up with the before/after emails: [link to the blog post]\n\n## Posting notes\n- Best visual for post 2: screenshot of the old 140-word template (blur names)\n- Re-hook at post 5 (\"the one we almost cut\")\n- Pin? yes, until the next thread outperforms it on follows per impression\n- Every number is from the blog post; none added.",
+   "caption": "In the skill's output format; hook B and C lose on specificity and stranger appeal."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Blog opening vs the first 3 posts",
+   "lang": "markdown",
+   "before": {
+    "label": "blog.md (first paragraph)",
+    "content": "In Q3 our 4-person agency sent 1,800 cold emails to heads of marketing at Series A startups. The first 600\nused our old template: a 140-word intro about us, a case study link and a \"15 minutes next week?\" ask.\nReply rate: 1.2% (7 replies)."
+   },
+   "after": {
+    "label": "thread posts 1–3",
+    "content": "1/ We sent 1,800 cold emails to heads of marketing.\nThe reply rate went from 1.2% to 6.4% when we changed 3 things.\nHere's exactly what changed:\n\n2/ The first 600 used our old template:\n→ 140-word intro about us\n→ a case study link\n→ \"15 minutes next week?\"\n7 replies. 1.2%.\n\n3/ Change 1: one question, under 60 words.\nNot about us. About their situation, in a way they can answer in one line."
+   },
+   "caption": "The payoff moves to line 1; the old template becomes a list you can screenshot."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check length, hashtags and links",
+   "command": "python count.py",
+   "output": "post  1: 144 chars OK\npost  2: 128 chars OK\npost  3: 117 chars OK\npost  4: 137 chars OK\npost  5: 182 chars OK\npost  6: 118 chars OK\npost  7: 150 chars OK\npost  8: 211 chars OK\nhashtags: 0 | links in post 1: 0",
+   "caption": "A 6-line check we wrote for this run, not a bundled script: the skill's checklist asks for ≤ 280 characters without Premium and 0–1 hashtags."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Claude produced the thread by following the skill; it was not posted, so reach and follows are unknown. The source post and agency are fictional."
+}

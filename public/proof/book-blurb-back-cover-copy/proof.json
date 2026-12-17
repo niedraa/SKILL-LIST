@@ -1,0 +1,86 @@
+{
+ "slug": "book-blurb-back-cover-copy",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned an 11-issue thriller blurb into 3 scored angles and a print-ready back cover",
+ "summary": "blurb_check.py linted the author's first blurb (clichés, 9 capitalised terms, 3 questions, a 'bestselling' claim). Claude followed the skill: 5 taglines, 3 angles, scoring, short blurb, ad hooks, bio; the linter re-ran and the winner was laid out as a back cover.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · blurb_check.py (bundled) · back cover rendered in headless Chromium",
+ "input": "Synthetic synopsis of a fictional psychological thriller ('The Night Crossing', ~88k words) plus the author's own first-draft blurb, taglines and ad hooks.",
+ "stats": [
+  {
+   "label": "Lint issues",
+   "value": "11 → 3 (justified)"
+  },
+  {
+   "label": "Blurb angles scored",
+   "value": "3"
+  },
+  {
+   "label": "Winner (B)",
+   "value": "162 words"
+  },
+  {
+   "label": "Real names per blurb",
+   "value": "9 → 2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The author's first blurb",
+   "filename": "blurbs-v1.md",
+   "lang": "markdown",
+   "content": "## Taglines\n- She came to scatter her sister's ashes on the sea but a stranger says he is the husband\n- One night. One ferry. One lie.\n- Nothing will ever be the same after this crossing.\n\n## Blurb A\nIn a world where nobody is who they seem, ICU nurse Leah Marsh boards the overnight ferry from Harwich to the Hook of Holland with her sister Anna's ashes. But when a man called Tom Brandt claims to be Anna's husband, everything she knows is turned upside down. Who is he? Why does the crew believe him? And what really happened to Anna? From the bestselling author of three previous novels comes a heart-pounding, unputdownable thriller that will keep you on the edge of your seat until the very last page.\n\n## Ad hooks\n- A grieving nurse boards an overnight ferry to scatter her sister's ashes and meets a man who claims to be her sister's husband, but she has never seen him.\n- What if your sister's husband was a stranger?",
+   "caption": "Starts with 'In a world where', stacks three questions, and claims 'bestselling' for a debut."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the first draft",
+   "command": "python scripts/blurb_check.py blurbs-v1.md --format back-cover",
+   "output": "\n[Taglines] 3 line(s)\n  !! She came to scatter her sister's ashes on the sea but a stranger says he is the husband (18 words > 12)\n  ok One night. One ferry. One lie. \n  ok Nothing will ever be the same after this crossing. \n\n[Blurb A] 91 words, ~36s aloud, 9 names, 3 question(s)\n  - 91 words (target 150-200 for back-cover)\n  - 9 capitalized names/terms (Anna, Brandt, Harwich, Holland, Hook, ICU, Leah, Marsh) — keep to 3 or fewer\n  - 3 questions — use one at most\n  - cliché: 'in a world where'\n  - cliché: 'unputdownable'\n  - cliché: 'edge of your seat'\n  - cliché: 'everything she knows'\n  - cliché: 'heart-pounding'\n  - claim 'bestselling' — keep only if verifiably true and attributed\n\n[Ad hooks] 2 line(s)\n  !! A grieving nurse boards an overnight ferry to scatter her sister's ashes and meets a man w… (155 chars > 125)\n  ok What if your sister's husband was a stranger? \n\n11 issue(s) found",
+   "durationMs": 97,
+   "caption": "11 issues: an 18-word tagline, five clichés, an unverifiable claim and a 155-character ad hook."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Three angles, short blurb and ad hooks",
+   "filename": "blurbs.md",
+   "lang": "markdown",
+   "content": "## Taglines\n- Her sister is dead. Her sister's husband is a stranger.\n- She was maid of honour. She has never seen the groom.\n- One night crossing. One man who knows too much.\n- The sea took her sister. Or did it?\n- Seven hours to dawn. Nobody believes her.\n\n## Blurb A — character-led\nLeah has not slept properly since the sea took her sister. An intensive-care nurse who keeps strangers alive for a living, she boards the overnight ferry across the sea with a brass urn in her rucksack, to scatter Anna's ashes where they swam as girls.\n\nIn the next cabin is a pleasant, tired man who introduces himself as Anna's husband.\n\nLeah was maid of honour at Anna's wedding. She has never seen him before. But he has Anna's wedding ring. Her phone. Six years of photographs of the two of them together. The crew believe him. By three in the morning, Leah's key card no longer opens her cabin, and the purser has her booked under a name she has never used.\n\nLeah has spent twelve years reading the faces of people who are lying about how much it hurts. Now she has seven hours, one ferry, and a man who seems to know her sister better than she did.\n\nHow do you prove you're the one telling the truth?\n\n## Blurb B — stakes-led\nSeven hours. One crossing. No way off.\n\nLeah boards the night ferry to scatter her sister's ashes on the sea where they swam as girls. She expects grief. She does not expect the man in the next cabin, who says he is Anna's husband — a husband Leah, the maid of honour, has never seen.\n\nHe has the ring. He has the phone. He has six years of photographs. And before the ship is halfway across, he has a video of Anna, alive, recorded a week after the funeral.\n\nNow Leah's key card doesn't work, the crew look at her the way she looks at confused patients at four in the morning, and the only person who can tell her what happened to her sister is the stranger who wants something from her.\n\nIf she gets off this ferry without the truth, she will never see Anna again — dead or alive.\n\nFor readers who like their twists earned and their narrators wide awake.\n\n## Blurb C — mystery-led\nThe urn in Leah's rucksack is heavier than it should be.\n\nShe noticed that in the car park, before she boarded the overnight ferry to scatter her sister's ashes. She stops noticing it when the man in the next cabin introduces himself as Anna's husband — the husband Leah, who stood beside Anna at the altar, has never seen in her life.\n\nHe is patient. He is kind to her. He has the ring, the phone, the photographs, six years of a marriage that never happened. Everyone on board believes him.\n\nBy three in the morning, the cabin that was booked in her name belongs to someone else, and the man has one more thing to show her: a video, timestamped a week after the funeral.\n\nLeah has always been the one who stays calm when everyone else is falling apart. Tonight, alone in the dark in the middle of the sea, she is about to find out what her sister was running from.\n\n## Short blurb\nLeah boards the night ferry to scatter her sister's ashes. In the next cabin is a man who says he is Anna's husband — a man Leah, the maid of honour, has never seen. He has the ring, the photos, and a video of Anna recorded after her funeral.\n\n## Ad hooks\n- She was maid of honour at her sister's wedding. She has never seen this husband before.\n- A night ferry, an urn, and a stranger who knows her dead sister better than she did.\n- He has the ring. He has the photos. He has a video recorded after the funeral.\n- Seven hours to dawn, and the crew believe him, not her.\n- For fans of psychological thrillers with a narrator who never stops watching.",
+   "caption": "Character-led, stakes-led and mystery-led versions of the same book, each with one concrete odd detail: the video of the sister, recorded after her funeral."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the new copy",
+   "command": "python scripts/blurb_check.py blurbs.md --format back-cover",
+   "output": "\n[Taglines] 5 line(s)\n  ok Her sister is dead. Her sister's husband is a stranger. \n  ok She was maid of honour. She has never seen the groom. \n  ok One night crossing. One man who knows too much. \n  ok The sea took her sister. Or did it? \n  ok Seven hours to dawn. Nobody believes her. \n\n[Blurb A — character-led] 170 words, ~68s aloud, 4 names, 1 question(s)\n  - 4 capitalized names/terms (Anna, By, Leah, Six) — keep to 3 or fewer\n\n[Blurb B — stakes-led] 162 words, ~65s aloud, 4 names, 0 question(s)\n  - 4 capitalized names/terms (Anna, Leah, No, Seven) — keep to 3 or fewer\n\n[Blurb C — mystery-led] 163 words, ~65s aloud, 5 names, 0 question(s)\n  - 5 capitalized names/terms (Anna, By, Everyone, Leah, Tonight) — keep to 3 or fewer\n\n[Short blurb] 48 words, ~19s aloud, 2 names, 0 question(s)\n  OK\n\n[Ad hooks] 5 line(s)\n  ok She was maid of honour at her sister's wedding. She has never seen this husband before. \n  ok A night ferry, an urn, and a stranger who knows her dead sister better than she did. \n  ok He has the ring. He has the photos. He has a video recorded after the funeral. \n  ok Seven hours to dawn, and the crew believe him, not her. \n  ok For fans of psychological thrillers with a narrator who never stops watching. \n\n3 issue(s) found",
+   "durationMs": 58,
+   "caption": "Taglines, short blurb and ad hooks pass; the three remaining flags are sentence openers ('Seven', 'By'), justified in the scoring notes."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Blurb B laid out as a back cover",
+   "src": "/proof/book-blurb-back-cover-copy/back-cover.webp",
+   "width": 700,
+   "height": 980,
+   "alt": "Dark navy book back cover: gold italic tagline, the stakes-led blurb in white serif, a dashed empty praise slot, a short author bio with a photo box, a genre line and a white barcode area.",
+   "caption": "The praise slot stays empty until a real quote exists — the skill never invents praise."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Scores, recommendation, bio",
+   "filename": "scores.md",
+   "lang": "markdown",
+   "content": "## Flags left after the lint — justified\n`blurb_check.py` counts every capitalised word: \"By\", \"Six\", \"No\", \"Seven\", \"Everyone\", \"Tonight\" are sentence openers, not names. Real proper nouns per blurb: **Leah, Anna** (2). \"Holland\" in Blurb A was a real one → replaced with \"across the sea\".\n\n## Scores (1–5)\n| | Genre clarity | Hook | Emotional stakes | Specificity | Curiosity gap | Voice match | Total |\n|---|---|---|---|---|---|---|---|\n| A — character-led | 4 | 4 | 5 | 4 | 4 | 5 | 26 |\n| **B — stakes-led** | 5 | 5 | 4 | 5 | 5 | 4 | **28** |\n| C — mystery-led | 4 | 5 | 4 | 4 | 5 | 4 | 26 |\n\n**Recommendation: B.** The clock and the closed setting signal \"thriller\" in the first line, and the video of Anna (the 25% turn) is the specific, odd detail that sells it. C's urn opening is stronger as an ad hook than as a back cover.\n\n## Back cover layout\nTagline: *She was maid of honour. She has never seen the groom.* → Blurb B (162 words) → praise slot (empty until a real review exists) → bio → comp line.\n\n**Bio (third person, 59 words):** R. K. Hale spent twelve years as an intensive-care nurse, where she learned that the calmest person in the room is usually the one hiding the most. The Night Crossing is her first novel. She still wakes at four every morning, which is when she writes. She lives in Ipswich with two whippets who are afraid of the sea. [CHECK with author: is this the first novel?]\n\n**Comp line:** the author's comps (*The Silent Patient*, *The Woman in the Window*) are megabestsellers — fine on a retailer page as \"for fans of\", but for an agent query pick two recent mid-list psychological thrillers shelved together.",
+   "caption": "Each angle scored on six criteria; B wins on genre clarity and the curiosity gap. Also flags the author's megabestseller comps for queries."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Scores are editorial judgement, not reader testing; A/B test the hooks in ads before committing. The fictional author bio still has a [CHECK] for the author."
+}

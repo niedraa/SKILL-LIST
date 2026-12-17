@@ -1,0 +1,67 @@
+{
+ "slug": "game-design-document-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a cozy fishing roguelite idea into a GDD and cut scope from 152% to 97% of capacity",
+ "summary": "Claude followed the skill for its example prompt: one-pager, three pillars, core/session/meta loops, two mechanics with parameter tables, FTUE, MoSCoW and risks; the scope check used the team's own production rates.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + gdd-template · Python 3.13 scope script · matplotlib",
+ "input": "Example prompt 'Turn my idea of a cozy fishing roguelite into a GDD' with a synthetic 3-person team, its 12-month window and its measured production rates.",
+ "stats": [
+  {
+   "label": "Pillars",
+   "value": "3"
+  },
+  {
+   "label": "Mechanics specified",
+   "value": "2, 8 parameters"
+  },
+  {
+   "label": "Scope before / after",
+   "value": "152% → 97%"
+  },
+  {
+   "label": "Planned content",
+   "value": "569 of 590 days"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Prompt and the team's answers",
+   "caption": "One of the skill's example prompts; the production rates come from the (synthetic) team's prototype, as the skill requires — never invented.",
+   "filename": "intake.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Turn my idea of a cozy fishing roguelite into a GDD.\"\n\n**Answers to the skill's questions (synthetic 3-person indie team):**\n- Team: 1 designer-programmer, 1 artist, 1 part-time audio (0.5) · 12 months to content complete · PC (Steam), Switch later\n- Idea: each day you sail out from a small harbour town, fish procedurally arranged waters, sell or cook the catch, upgrade the boat; storms end a run but you keep what you cooked\n- Measured from the prototype (per unit, all disciplines): fish species 2 team-days · fishing spot type 6 · biome 30 · boat upgrade 3 · townsperson with quest line 8 · music track 5\n- First content wish-list: 80 fish, 12 spot types, 6 biomes, 30 upgrades, 15 townspeople, 14 tracks\n- Team's own estimate: 590 team-days available for content production before content complete (systems work budgeted separately)"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "GDD v0.1 written by Claude",
+   "caption": "The skill's template: one-pager with 3 pillars, loops where every reward feeds something, mechanics with tunable-parameter tables and acceptance criteria, MoSCoW, risks, decision log.",
+   "filename": "gdd.md",
+   "lang": "markdown",
+   "content": "# Tidewake — Game Design Document\nLiving document · v0.1 · 17 Dec 2026 · status: one-pager + core systems drafted\n\n## 1. One-pager\n| Field | Value |\n|---|---|\n| Genre | Cozy fishing roguelite · single-player |\n| Platform | PC (Steam) at launch; Switch after |\n| Audience | Players of cozy sims who want light run-based tension |\n| Session | 20–30 min = one in-game day at sea |\n| Elevator pitch | Sail out each morning into waters that rearrange every day, fill your hold before the storm rolls in, and cook what you catch to keep the harbour town alive. |\n| Player fantasy | \"I'm the fisher the whole town depends on — and I read the sea better every day.\" |\n| Pillars | **1. The sea is a puzzle, not a threat** · **2. Every catch feeds something** · **3. Losing a run never loses a day's story** |\n| USPs | Daily procedural waters with readable signs (birds, colour, current) · Cooking turns fish into permanent town upgrades · Storm deadline instead of combat |\n| Comparables | Dredge (tone, boat upgrades) · Stardew Valley (town warmth) · Slay the Spire (run structure) |\n| Scope | 3 people (2.5 FTE), 12 months to content complete, then 3 months beta |\n\n## 2. Loops\n- **Core (≈ 40 s):** read the water (birds, colour, current) → cast at a spot → reel mini-game (tension vs line strength) → fish in the hold → read the water again. *Feeds:* hold capacity pressure, recipe ingredients.\n- **Session (one day, 20–30 min):** leave harbour at dawn → chart a route across 5–7 spots → storm meter fills → sail home before it peaks (or lose half of the uncooked hold) → sell or cook at dusk. *End condition:* storm peak or return.\n- **Meta (across days):** cooked dishes unlock town upgrades (new shop, lighthouse = longer storm warning) · boat upgrades (hold, line strength, engine) · fish journal completion · townsperson stories.\n- Reward check: every reward feeds a loop — money → boat (core), dishes → town (meta), journal → spot hints (core). No decorative rewards.\n\n## 3. Mechanics\n### 3.1 Reeling\nPurpose: Pillar 1 (skill expression without failure spikes). Input: hold to reel, release to ease; one button + stick for direction.\nRules: tension rises while reeling and when the fish pulls against the stick; line breaks at 100% tension for > 0.4 s. Feedback: line colour white→amber→red, controller rumble ramps with tension, reel click pitch rises.\nEdge cases: fish escapes at max distance → keep bait; line break → lose bait only, never the boat's progress.\n\n| Parameter | Default | Range | Unit | Notes |\n|---|---|---|---|---|\n| tension_gain_reeling | 22 | 10–40 | %/s | |\n| tension_decay_easing | 35 | 20–60 | %/s | |\n| break_grace | 0.4 | 0.2–0.8 | s | accessibility: assist mode 1.0 s |\n| fish_pull_strength | species table | 5–60 | %/s | rarer = stronger |\nAcceptance: a first-time tester lands 3 of their first 5 common fish without instructions.\n\n### 3.2 Storm meter\nPurpose: Pillar 3 — tension without punishment beyond the run. Rules: meter fills from 0 to 100 over the day; casting adds +2, each spot travelled +5; at 100 the storm peaks and the boat auto-returns with 50% of uncooked fish.\n\n| Parameter | Default | Range | Unit |\n|---|---|---|---|\n| base_fill | 3.0 | 2–5 | per minute |\n| cast_cost | 2 | 0–4 | points |\n| travel_cost | 5 | 2–8 | points |\n| storm_loss_share | 0.5 | 0.25–0.75 | of uncooked hold |\nAcceptance: median day length 20–30 min in playtests; < 1 in 4 days ends at storm peak.\n\n## 4. Progression & difficulty\nSkill grows by reading signs; power grows by boat upgrades (hold 8 → 30 slots, line strength 40 → 100). New biome every ~3 in-game weeks. Difficulty levers: fish pull strength, storm fill, sign clarity. Accessibility: remappable controls, hold-to-reel toggle, colour-blind-safe water signs (shape + colour), subtitles, assist mode (longer break grace, slower storm).\n\n## 5. Content plan (after the scope check below)\n| Content | Wish-list | Planned v1.0 | Production rate (team-days) |\n|---|---|---|---|\n| Fish species | 80 | 48 (16 base × 3 regional variants) | 2 |\n| Fishing spot types | 12 | 8 | 6 |\n| Biomes | 6 | 4 | 30 |\n| Boat upgrades | 30 | 20 | 3 |\n| Townspeople with quest lines | 15 | 8 | 8 |\n| Music tracks | 14 | 10 | 5 |\nScope check: wish-list = 692 content days + 30% integration = 900 vs 590 available (152%) → cut to 438 + 30% = 569 (97%). Cut order followed the skill: Won't-haves first (online leaderboards, crew), then counts (fish as palette/behaviour variants), keeping the reeling polish time intact.\n\n## 6. FTUE — first 5 minutes\n0:00 dawn harbour, one line from the harbour master · 0:30 first cast on a bird-marked spot (guaranteed bite) · 1:30 first catch, journal pops · 2:30 storm meter appears with the first cloud · 4:00 return and cook one dish → lighthouse lamp lights (first town upgrade).\n\n## 7. Art / audio / narrative direction\nLow-poly boats on a flat-shaded sea, 24-colour palette, silhouettes readable at thumbnail size; modular harbour kit. Audio: diegetic water and gulls, music by time of day. Narrative: short townsperson arcs told through orders and dishes.\n\n## 8. Technical\nGodot 4, 60 fps on Steam Deck, autosave at dawn and dusk, controller-first, English + 5 languages (strings externalised from day one).\n\n## 9. Business\nPremium, €17.99; Steam page at month 4, demo for Next Fest at month 9, release month 15.\n\n## 10. Scope\n**Must:** reeling, storm meter, 4 biomes, cooking → town upgrades, boat upgrades, journal. **Should:** townsperson quest lines, assist mode. **Could:** photo mode, aquarium. **Won't (v1.0):** online leaderboards, crew members, multiplayer.\nMilestones: prototype (month 2, gray-box reeling + storm) → vertical slice (month 5, biome 1 final quality) → alpha (month 9) → content complete (month 12) → beta → release.\n### Risks\n1. Procedural waters feel samey → hand-authored spot templates, procedural only in arrangement.\n2. Reeling too twitchy for cozy players → assist mode from the first playtest.\n3. Scope at 97% of capacity leaves no slack → biome 4 is the first cut if the vertical slice slips.\n4. Switch port performance → keep draw calls under budget from the slice onward.\n5. Cooking menu complexity → max 3 ingredients per recipe.\n\n## 11. Decision log\n| Date | Decision | Reason |\n|---|---|---|\n| 17 Dec 2026 | No combat; the storm is the only threat | Pillars 1 and 3 |\n| 17 Dec 2026 | Content cut to 97% of capacity | Scope check: wish-list was 152% |"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Scope reality check",
+   "caption": "Our script applies the skill's rule (count × team rate + 30% integration vs capacity): the wish-list needs 152% of the team's time; the planned content fits at 97%.",
+   "command": "python scope_check.py",
+   "output": "wishlist:\n  fish species     80 x  2 d =  160 team-days\n  spot types       12 x  6 d =   72 team-days\n  biomes            6 x 30 d =  180 team-days\n  boat upgrades    30 x  3 d =   90 team-days\n  townspeople      15 x  8 d =  120 team-days\n  music tracks     14 x  5 d =   70 team-days\n  content 692 d + 30% integration = 900 d vs 590 available -> OVER by 310 d (152%)\nplan:\n  fish species     48 x  2 d =   96 team-days\n  spot types        8 x  6 d =   48 team-days\n  biomes            4 x 30 d =  120 team-days\n  boat upgrades    20 x  3 d =   60 team-days\n  townspeople       8 x  8 d =   64 team-days\n  music tracks     10 x  5 d =   50 team-days\n  content 438 d + 30% integration = 569 d vs 590 available -> FITS (97%)",
+   "durationMs": 32
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Wish-list vs planned content",
+   "caption": "Plotted from scope.json: the wish-list overshoots capacity by 310 team-days; the cut keeps every system but fewer, more reusable content pieces.",
+   "src": "/proof/game-design-document-writer/gdd-scope-check.webp",
+   "width": 1600,
+   "height": 576,
+   "alt": "Two stacked horizontal bars of team-days by content type: the wish-list reaching 900 days well past a red 590-day capacity line, the planned v1.0 reaching 569 days just under it."
+  }
+ ],
+ "cover": 3
+}

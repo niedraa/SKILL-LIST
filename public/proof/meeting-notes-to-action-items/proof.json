@@ -1,0 +1,73 @@
+{
+ "slug": "meeting-notes-to-action-items",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a 15-line meeting transcript into 3 decisions, 5 actions and 2 flagged follow-ups",
+ "summary": "Claude followed the skill on a synthetic product-sync transcript: kept the final launch decision after a reversal, resolved relative dates, separated firm, soft and unowned commitments, and produced the recap, a send-ready message and a task CSV.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/meeting-recap.md",
+ "input": "Synthetic 10-minute product-sync transcript (fictional team, meeting on Tue 2026-12-15) with a date reversal, a corrected deadline, a soft and an unowned commitment, and an unnamed speaker.",
+ "stats": [
+  {
+   "label": "Decisions",
+   "value": "3"
+  },
+  {
+   "label": "Action items",
+   "value": "5 (3 firm)"
+  },
+  {
+   "label": "Relative dates resolved",
+   "value": "3"
+  },
+  {
+   "label": "Ideas kept out of tasks",
+   "value": "1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Transcript → action items",
+   "caption": "The hard parts: \"the 19th\" was rejected, \"end of month\" was corrected to 6 Jan, \"someone should\" stays UNASSIGNED instead of being pinned on the PM, and \"maybe\" is marked to confirm.",
+   "lang": "markdown",
+   "before": {
+    "label": "Transcript",
+    "content": "Product sync — Tuesday 2026-12-15 (demo transcript, fictional team)\nAttendees: Nadia (PM), Tom (Eng lead), Ines (Design), Speaker 4\n\n[00:02] Nadia: Main topic is the January launch of the shared-inbox feature. Tom, where are we?\n[00:45] Tom: Backend is done. Mobile push is the risk, the vendor SDK update broke our build.\n[02:10] Nadia: OK, do we launch on the 12th of January?\n[02:30] Tom: I'd rather the 19th, push won't be stable by the 12th.\n[03:05] Ines: The 19th clashes with the agency's campaign shoot though.\n[04:40] Nadia: Fine, let's say the 12th without mobile push, push follows on the 26th. Everyone OK? Tom: OK. Ines: Yes.\n[05:30] Tom: I'll pin the old SDK version and send a fix plan by Friday.\n[06:15] Ines: I can look into simplifying the onboarding modal, maybe.\n[07:02] Nadia: Someone should tell support about the push delay.\n[07:40] Speaker 4: We should probably revisit pricing for the inbox add-on at some point.\n[08:20] Nadia: I'll write the launch announcement draft by end of month. Actually no — it has to be out before the launch, so by January 6th.\n[09:05] Tom: Also, Ines, you'll need final empty-state illustrations from us — I mean from you — by next Wednesday.\n[09:20] Ines: Yes, I'll deliver those Wednesday.\n[10:00] Nadia: Let's also keep the beta flag on for the 40 pilot accounts until push ships."
+   },
+   "after": {
+    "label": "Recap (Claude)",
+    "content": "# Product sync — 2026-12-15\nAttendees: Nadia (PM), Tom (Eng lead), Ines (Design), Speaker 4 (unidentified) · Notes by: Claude\n\n## TL;DR\n- Outcome: shared inbox launches **12 Jan 2027 without mobile push**; push follows on 26 Jan.\n- Key decision: launch date kept at the 12th (19th rejected — clashes with the campaign shoot).\n- Most urgent action: Ines delivers empty-state illustrations by Wed 2026-12-23.\n\n## Decisions\n| # | Decision | Decided by | Notes / conditions |\n|---|---|---|---|\n| 1 | Launch shared inbox on 2027-01-12 without mobile push | Nadia; Tom and Ines agreed [04:40] | Replaces Tom's proposal of the 19th |\n| 2 | Mobile push ships 2027-01-26 | Nadia [04:40] | Depends on SDK fix plan |\n| 3 | Beta flag stays on for the 40 pilot accounts until push ships | Nadia [10:00] | No objection recorded |\n\n## Action items\n| # | Action | Owner | Due | Source (quote or timestamp) |\n|---|---|---|---|---|\n| 1 | Pin the old SDK version and send a push fix plan | Tom | Fri 2026-12-18 | \"I'll pin the old SDK version and send a fix plan by Friday.\" [05:30] |\n| 2 | Deliver final empty-state illustrations | Ines | Wed 2026-12-23 | \"Yes, I'll deliver those Wednesday.\" [09:20] |\n| 3 | Draft the launch announcement | Nadia | 2027-01-06 | Revised from \"end of month\" to \"by January 6th\" [08:20] |\n| 4 | Tell support about the push delay | UNASSIGNED | NO DATE | \"Someone should tell support…\" [07:02] |\n| 5 | Simplify the onboarding modal | Ines (to confirm) | NO DATE | \"I can look into… maybe.\" [06:15] — soft |\n\n## Open questions\n- Revisit pricing for the inbox add-on — raised by Speaker 4 [07:40], no commitment.\n\n## Risks / blockers\n- Vendor SDK update broke the build; push date of 26 Jan depends on Tom's fix plan.\n\n## Follow-ups needed\n- Action 4 has no owner → ask Nadia who informs support, and by when.\n- Action 5 is a soft commitment → ask Ines to confirm or decline.\n- Speaker 4 could not be identified from the transcript.\n- \"Next Wednesday\" read as Wed 23 Dec, not tomorrow (16 Dec) — Ines to confirm.\n\n## Recap message\nSubject: Recap — Product sync (15 Dec)\n\nHi all, thanks for today. We launch the shared inbox on **12 January without mobile push**; push follows on **26 January**, and the 40 pilot accounts keep the beta flag until then.\nNext steps: Tom — SDK pin + push fix plan by Fri 18 Dec · Ines — empty-state illustrations by Wed 23 Dec · Nadia — launch announcement draft by 6 Jan.\nTwo open points: Nadia, who tells support about the push delay? Ines, can you confirm whether you'll take the onboarding-modal simplification?"
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Task-tool import",
+   "caption": "The CSV the skill offers for task tools, with the source timestamp kept in notes.",
+   "filename": "tasks.csv",
+   "lang": "csv",
+   "content": "title,owner,due_date,project,notes\nPin old SDK version and send push fix plan,Tom,2026-12-18,Shared inbox launch,\"Quote [05:30]\"\nDeliver final empty-state illustrations,Ines,2026-12-23,Shared inbox launch,\"Quote [09:20]\"\nDraft launch announcement,Nadia,2027-01-06,Shared inbox launch,\"Revised from end of month [08:20]\"\nTell support about push delay,UNASSIGNED,,Shared inbox launch,\"Owner needed — ask Nadia\"\nSimplify onboarding modal,Ines (to confirm),,Shared inbox launch,\"Soft commitment [06:15]\""
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Recap message, ready to send",
+   "caption": "Soft and unowned items are phrased as direct questions so people confirm in writing.",
+   "filename": "recap-message.txt",
+   "lang": "text",
+   "content": "Subject: Recap — Product sync (15 Dec)\n\nHi all, thanks for today. We launch the shared inbox on **12 January without mobile push**; push follows on **26 January**, and the 40 pilot accounts keep the beta flag until then.\nNext steps: Tom — SDK pin + push fix plan by Fri 18 Dec · Ines — empty-state illustrations by Wed 23 Dec · Nadia — launch announcement draft by 6 Jan.\nTwo open points: Nadia, who tells support about the push delay? Ines, can you confirm whether you'll take the onboarding-modal simplification?"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The recap, rendered",
+   "caption": "What the team receives: scannable, every action traceable to a timestamp, gaps surfaced instead of guessed.",
+   "src": "/proof/meeting-notes-to-action-items/recap.webp",
+   "width": 1160,
+   "height": 1238,
+   "alt": "Rendered meeting recap: TL;DR with the 12 January launch, a decisions table, an action-items table with owners, due dates and source quotes including one UNASSIGNED and one to-confirm item, follow-ups and the recap message."
+  }
+ ],
+ "cover": 3
+}

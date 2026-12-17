@@ -1,0 +1,91 @@
+{
+ "slug": "agent-skill-author",
+ "verifiedAt": "2026-12-17",
+ "headline": "Fixed a skill that never triggered: 3 validator errors to OK, script tested",
+ "summary": "Claude followed the skill on a broken demo skill: rewrote the description and body, added the missing reference and a tested script; the bundled validate_skill.py went from 3 errors to OK.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library validator and script)",
+ "input": "Demo skill folder 'weekly-kpi-report' with an invalid name, a vague description containing angle brackets and a missing reference file; 14 weeks of demo KPIs.",
+ "stats": [
+  {
+   "label": "Validator errors",
+   "value": "3 → 0"
+  },
+  {
+   "label": "Description length",
+   "value": "43 → 414 chars"
+  },
+  {
+   "label": "Trigger tests",
+   "value": "5 + 3 negatives"
+  },
+  {
+   "label": "Script exit codes",
+   "value": "0 / 2 tested"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The skill that never activates",
+   "filename": "weekly-kpi-report/SKILL.md (before)",
+   "lang": "markdown",
+   "content": "---\nname: Weekly_KPI_Report\ndescription: Helps with <reports> and makes them better.\n---\n\n# Weekly KPI report\n\nYou are an expert analyst. Write clearly and professionally. Always do your best work.\n\nRead references/kpi-definitions.md for the metric definitions, then run scripts/build_table.py on the export.\nFormat the report nicely.",
+   "caption": "Demo draft with the classic defects: invalid name, vague description with angle brackets, a reference file that does not exist."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate before and after",
+   "command": "python scripts/validate_skill.py before/weekly-kpi-report && python scripts/validate_skill.py after/weekly-kpi-report",
+   "output": "$ python scripts/validate_skill.py before/weekly-kpi-report\nWARN: description should say WHEN to use the skill (e.g. 'Use when the user asks...')\nWARN: description is short; add trigger phrases and contexts\nWARN: body is very short; add workflow, output format and checklist\nERROR: name must be lowercase letters/numbers/hyphens, max 64 chars\nERROR: description must not contain angle brackets\nERROR: referenced file missing: references/kpi-definitions.md\n3 error(s)\nexit 1\n\n$ python scripts/validate_skill.py after/weekly-kpi-report\nOK\nexit 0\n\n$ python scripts/build_table.py export.csv   # the new skill's own script, on 14 weeks of demo data\nweek of 2026-12-07\n| metric | last week | this week | WoW |\n|---|---|---|---|\n| sessions | 6,141 | 6,488 | +5.7% |\n| orders | 239 | 214 | -10.5% |\n| net_revenue | 9,673 | 8,536 | -11.8% |\n| conversion | 3.89% | 3.30% | -15.2% ! |\n| aov | 40.47 | 39.89 | -1.5% |\nexit 0\n\n$ python scripts/build_table.py missing.csv\nfile not found: missing.csv\nexit 2",
+   "caption": "Verbatim. 3 errors and 3 warnings → OK; then the skill's bundled script is run once, as the skill's step 7 requires, including an error path."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Validator results before and after",
+   "src": "/proof/agent-skill-author/before-after.webp",
+   "width": 1440,
+   "height": 853,
+   "alt": "Two panels: the broken skill's frontmatter with 3 validator errors and 3 warnings, the rewritten frontmatter passing with OK, the new folder tree, and a table of 8 trigger-test prompts.",
+   "caption": "Rendered from the real files and validator runs; the trigger tests are the plan, not yet run in a live session."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Frontmatter: before → after",
+   "lang": "yaml",
+   "before": {
+    "label": "Before",
+    "content": "---\nname: Weekly_KPI_Report\ndescription: Helps with <reports> and makes them better.\n---"
+   },
+   "after": {
+    "label": "After (Claude, following the skill)",
+    "content": "---\nname: weekly-kpi-report\ndescription: Writes the Monday weekly KPI report for an online store from a metrics CSV export - a KPI table with week-over-week change, 3 to 5 plain-language highlights and the actions they trigger. Use when the user asks for the weekly report, the Monday numbers, a WoW summary or a KPI update for the team, or uploads a weekly metrics export and asks what happened. Not for monthly board decks or one-off deep-dive analyses.\n---"
+   },
+   "caption": "What + when + real phrasings + a 'Not for' clause, front-loaded nouns, 414 characters, no angle brackets."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The rewritten SKILL.md",
+   "filename": "weekly-kpi-report/SKILL.md",
+   "lang": "markdown",
+   "content": "---\nname: weekly-kpi-report\ndescription: Writes the Monday weekly KPI report for an online store from a metrics CSV export - a KPI table with week-over-week change, 3 to 5 plain-language highlights and the actions they trigger. Use when the user asks for the weekly report, the Monday numbers, a WoW summary or a KPI update for the team, or uploads a weekly metrics export and asks what happened. Not for monthly board decks or one-off deep-dive analyses.\n---\n\n# Weekly KPI report\n\nTurn last week's metrics export into the team's Monday report: one table, a few highlights that matter, and the actions they trigger. Readers spend two minutes on it, so every line must earn its place.\n\n## When to use\n- \"Write this week's KPI report\", \"what happened last week?\", \"Monday numbers\" + a CSV export.\n- A follow-up asking to explain one number in the report.\n\n## Inputs to gather\n1. The export (one row per ISO week; columns week, sessions, orders, net_revenue, refunds). Ask for it if missing.\n2. Targets for the quarter if they exist (otherwise write \"no target\").\n\n## Workflow\n1. Run `python scripts/build_table.py export.csv` — it prints the KPI table for the last two weeks with WoW change, and flags any change larger than 2 standard deviations of the previous 12 weekly changes with `!`.\n2. Read references/kpi-definitions.md before describing any metric, so conversion and AOV are computed the house way (orders ÷ sessions; net revenue ÷ orders).\n3. Write highlights only for `!` rows or metrics off target. A move inside the noise band is not a highlight, even if it looks large.\n4. For each highlight, name the owner and the next action.\n\n## Output format\n```\n# Weekly KPI report — week of <Monday date>\n<table from build_table.py>\n## Highlights\n- <metric>: <value> (<WoW change>, beyond normal variation) — <likely cause> → <owner>: <action>\n## No action needed\n<one line listing metrics that moved within normal variation>\n```\n\n## Quality checklist\n- Every highlight has a number, a comparison and an owner.\n- Metrics computed exactly as in references/kpi-definitions.md.\n- Nothing called a trend on fewer than 3 weeks.\n\n## Pitfalls to avoid\n- Highlighting a -10% that is within normal weekly noise; the `!` flag exists for this.\n- Averaging daily conversion rates instead of total orders ÷ total sessions.\n\n## Example\nInput: export.csv with 14 weeks. Output (beginning):\n```\n# Weekly KPI report — week of 2026-12-07\n| metric | last week | this week | WoW |\n| net_revenue | 9,673 | 8,536 | -11.8% |\n| conversion | 3.89% | 3.30% | -15.2% ! |\n## Highlights\n- Conversion: 3.30% (-15.2%, beyond normal variation) — checkout completion fell the same week → Founder: check the payment step today.\n```",
+   "caption": "Procedure with a noise rule, an exact output template and a worked example whose numbers come from the real script run."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis, tree and trigger tests",
+   "filename": "skill-tests.md",
+   "lang": "markdown",
+   "content": "## Skill tree\nweekly-kpi-report/\n  SKILL.md                    52 lines: when to use, workflow with a noise rule, exact output template\n  references/kpi-definitions.md   house formulas (loaded only before describing a metric)\n  scripts/build_table.py      KPI table + WoW + 2-SD flag, standard library, tested\n\n## Why it never activated\n1. `name: Weekly_KPI_Report` breaks the naming rule (lowercase, hyphens) and does not match the folder.\n2. \"Helps with <reports> and makes them better\" has no object, no trigger phrases, and angle brackets that are not allowed.\n3. The body points to references/kpi-definitions.md, which did not exist.\n\n## Trigger tests (run these in a fresh session)\n| # | Prompt | Should fire? |\n|---|---|---|\n| 1 | \"Write this week's KPI report\" + export.csv | yes |\n| 2 | \"What happened last week? Here are the Monday numbers\" | yes |\n| 3 | Uploads weekly_metrics.csv, \"summary for the team\" | yes |\n| 4 | \"Fais-moi le reporting hebdo des KPI\" (French) | yes |\n| 5 | Follow-up: \"why is conversion flagged?\" | yes |\n| 6 | \"Build the Q4 board deck\" (near miss: monthly/board) | no |\n| 7 | \"Deep-dive into why churn rose in October\" | no |\n| 8 | \"Write a weekly newsletter for customers\" (shares \"weekly\") | no |\n\n## Quality tests\n1. 14-week export with a real outlier → table + 1 highlight with owner and action.\n2. Export where everything moves within noise → no highlights, one \"No action needed\" line.\n3. Export with 4 weeks only → the script refuses (needs 6) and Claude asks for more history.",
+   "caption": "5 should-fire prompts (one in French, one follow-up) and 3 near-miss negatives, per the skill's trigger-test table."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Trigger tests are written, not run: they need fresh Claude sessions with the skill installed, which this offline run did not have."
+}

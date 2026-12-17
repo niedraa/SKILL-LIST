@@ -1,0 +1,67 @@
+{
+ "slug": "tam-sam-som-market-sizing",
+ "verifiedAt": "2026-12-17",
+ "headline": "Sized a physio-scheduling market: €26M SAM, €1.6M SOM derived from 2 reps' capacity",
+ "summary": "Claude followed the skill on its own example brief: built the inputs log, derived SOM from sales capacity (2,700 seats, 6% of SAM), ran the bundled low/base/high calculator, then wrote the market slide and rendered it.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (stdlib calculator) · Chromium (Playwright) for the slide render",
+ "input": "The skill's example brief (physio scheduling, €49/seat/month) plus a demo sales plan. Seat counts are illustrative assumptions, clearly labelled — no statistics were looked up.",
+ "stats": [
+  {
+   "label": "SAM (base)",
+   "value": "€26M"
+  },
+  {
+   "label": "SOM, year 3",
+   "value": "€1.6M"
+  },
+  {
+   "label": "SOM share of SAM",
+   "value": "6.0%"
+  },
+  {
+   "label": "SOM range",
+   "value": "€0.45M–3.7M"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Brief",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "Size the market for scheduling software for independent physiotherapists in Europe. We plan 49 EUR per practitioner per month.\nProduct is French-language only for now. Sales plan: 2 reps, about 15 practices closed per rep per month, 2.5 practitioner seats per practice on average.\n(Demo run: no browsing, so seat counts are illustrative assumptions, not looked-up statistics.)"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Low / base / high scenarios",
+   "caption": "The bundled calculator with shares taken from the capacity logic (1, 2 or 3 reps → 3%, 6%, 9% of SAM), not picked.",
+   "command": "python scripts/market_size.py --buyers-total 200000 --buyers-serviceable 45000 --price 588 --share-low 0.03 --share-base 0.06 --share-high 0.09 --range 0.25",
+   "output": "scenario             TAM           SAM           SOM   SOM % of SAM\nlow               66.15M        14.88M       446.51K          3.0%\nbase             117.60M        26.46M         1.59M          6.0%\nhigh             183.75M        41.34M         3.72M          9.0%\n\nFormula: TAM = total buyers x price; SAM = serviceable buyers x price; SOM = SAM x share\nLow/high flex buyers and price together by the --range factor.",
+   "durationMs": 60
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Market sizing write-up",
+   "caption": "Every number is a formula with its source or a labelled assumption, and the Low-confidence inputs are called out as the research gap.",
+   "filename": "market-sizing.md",
+   "lang": "markdown",
+   "content": "## Buyer definition\nIndependent physiotherapy practices with 1–10 practitioners. Unit sold: practitioner seat. Price: 49 × 12 = €588 per seat per year.\n\n## Inputs log\n| Input | Value | Source / assumption | Year | Confidence |\n|---|---|---|---|---|\n| Practitioner seats in independent practice, EU-27 | 200,000 | Illustrative assumption for this demo; replace with Eurostat health-personnel count × independent share | 2026 | L |\n| Serviceable seats (FR, BE, CH) | 45,000 | Illustrative: FR 30,000 · BE 9,000 · CH 6,000 | 2026 | L |\n| Price per seat per year | €588 | User pricing (49 × 12) | 2026 | H |\n| Sales capacity | 2 reps × 15 practices/mo × 2.5 seats | User plan | 2026 | M |\n\n## Calculations\nTAM = 200,000 × €588 = €117.6M → **€120M**\nSAM = 45,000 × €588 = €26.5M → **€26M**\nSOM = 2 × 15 × 2.5 × 36 months = 2,700 seats × €588 = €1.59M → **€1.6M ARR by year 3** (6.0% of SAM)\n\n## SAM by country (count × price)\n| Country | Seats (illustrative) | SAM |\n|---|---|---|\n| France | 30,000 | €17.6M |\n| Belgium | 9,000 | €5.3M |\n| Switzerland | 6,000 | €3.5M |\nFrance carries 67% of SAM: enter there first.\n\n## Sensitivity (calculator output, ±25% buyers and price)\n| | TAM | SAM | SOM | Share |\n|---|---|---|---|---|\n| Low (1 rep) | €66M | €15M | €0.45M | 3% |\n| Base | €120M | €26M | €1.6M | 6% |\n| High (3 reps) | €180M | €41M | €3.7M | 9% |\n\n## Triangulation\nNo published category size was checked in this run; a top-down number more than ~3× away from €120M would point to a definition mismatch (e.g. hospital physiotherapy included).\n\n## Slide copy\n\"A €26M serviceable market we can enter with two reps — and reach €1.6M ARR in year 3.\"\n\n## Caveats\nBoth seat counts have Low confidence and drive TAM and SAM linearly: they are the key research gap. Look them up (Eurostat, national physiotherapy associations) before the deck is shown to anyone."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Market slide rendered from the write-up",
+   "caption": "Step 8 of the skill: SAM-led headline, nested circles, formula in small text — and the assumption disclosed in the footer.",
+   "src": "/proof/tam-sam-som-market-sizing/market-slide.webp",
+   "width": 1280,
+   "height": 720,
+   "alt": "Slide with nested circles labelled TAM €120M, SAM €26M and SOM €1.6M, a headline about a €26M serviceable market and the formulas underneath."
+  }
+ ],
+ "cover": 3,
+ "limitations": "This run did not browse, so buyer counts are illustrative assumptions; the skill tells you to source them (Eurostat, associations) before use."
+}

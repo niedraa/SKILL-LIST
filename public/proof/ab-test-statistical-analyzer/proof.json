@@ -1,0 +1,68 @@
+{
+ "slug": "ab-test-statistical-analyzer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught a +37% conversion winner that more than doubled refunds (p = 0.042)",
+ "summary": "The bundled ab_test.py ran SRM, Holm-corrected proportion tests, a guardrail check, winsorized and CUPED revenue tests and a power plan on a synthetic 3-arm test; Claude wrote the ship/no-ship readout.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · numpy · scipy 1.18 · pandas 3.1 · matplotlib 3.11",
+ "input": "Synthetic 3-arm checkout experiment, 26,970 users (one row each) with conversion, revenue, refunds and 28-day pre-period revenue. Planted issues.",
+ "stats": [
+  {
+   "label": "SRM p",
+   "value": "0.83"
+  },
+  {
+   "label": "B conversion lift",
+   "value": "+37.5%"
+  },
+  {
+   "label": "B refund guardrail",
+   "value": "+125%, p=0.042"
+  },
+  {
+   "label": "C lift once winsorized",
+   "value": "-0.3%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Per-user experiment export (first 8 of 26,970 rows)",
+   "filename": "users.csv",
+   "lang": "csv",
+   "content": "user_id,variant,converted,revenue,refunded,revenue_prev_28d\nu000001,A,0,0.0,0,0.0\nu000002,A,0,0.0,0,0.0\nu000003,A,0,0.0,0,0.0\nu000004,A,0,0.0,0,0.0\nu000005,A,0,0.0,0,0.0\nu000006,A,0,0.0,0,0.0\nu000007,A,0,0.0,0,0.0\nu000008,A,0,0.0,0,383.56",
+   "caption": "Synthetic 3-arm checkout test. Planted: a refund problem in B and two outsized orders in C.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validity, primary, guardrail, revenue, planning",
+   "command": "python scripts/ab_test.py srm … && python scripts/ab_test.py proportions … && python scripts/ab_test.py users users.csv --arm variant --metric revenue --pre revenue_prev_28d --control A && python scripts/ab_test.py plan …",
+   "output": "$ python scripts/ab_test.py srm --n 8950 9032 8988 --split 1 1 1\nObserved [8950, 9032, 8988] expected [8990, 8990, 8990]\nchi2 = 0.375, p = 0.829179\nNo SRM detected\n\n$ python scripts/ab_test.py proportions --n 8950 9032 8988 --x 222 308 236\nControl: 222/8950 = 2.4804%\nVariant 1: 308/9032 = 3.4101%\n  abs diff +0.9297%  CI [+0.4358%, +1.4235%]\n  rel lift +37.48%  CI approx [+17.57%, +57.39%]\n  z = 3.685  p = 0.0002  Holm-adjusted p = 0.0005\n  -> significant at alpha=0.05\nVariant 2: 236/8988 = 2.6257%\n  abs diff +0.1453%  CI [-0.3164%, +0.6069%]\n  rel lift +5.86%  CI approx [-12.75%, +24.47%]\n  z = 0.617  p = 0.5374  Holm-adjusted p = 0.5374\n  -> not significant at alpha=0.05\n\n$ python scripts/ab_test.py proportions --n 8950 9032 8988 --x 11 25 9\nControl: 11/8950 = 0.1229%\nVariant 1: 25/9032 = 0.2768%\n  abs diff +0.1539%  CI [+0.0235%, +0.2843%]\n  rel lift +125.21%  CI approx [+19.10%, +231.32%]\n  z = 2.308  p = 0.0210  Holm-adjusted p = 0.0420\n  -> significant at alpha=0.05\nVariant 2: 9/8988 = 0.1001%\n  abs diff -0.0228%  CI [-0.1205%, +0.0749%]\n  rel lift -18.53%  CI approx [-98.02%, +60.96%]\n  z = -0.457  p = 0.6477  Holm-adjusted p = 0.6477\n  -> not significant at alpha=0.05\n\n$ python scripts/ab_test.py users users.csv --arm variant --metric revenue --pre revenue_prev_28d --control A\nArms: A=8950, B=9032, C=8988 | control = A\n\nB vs A — metric revenue (control mean 1.4891)\n  raw                                diff +0.5911  CI [+0.2136, +0.9687]  rel +39.70%  p = 0.0022\n  winsorized p99 (cap 61.87)         diff +0.3835  CI [+0.1428, +0.6242]  rel +32.90%  p = 0.0018\n  CUPED                              diff +0.5912  CI [+0.2157, +0.9668]  rel +39.75%  p = 0.0020\n  winsorized + CUPED                 diff +0.3852  CI [+0.1455, +0.6249]  rel +33.10%  p = 0.0016\n  CUPED variance reduction: 0.1% raw, 0.8% winsorized (theta = 0.0171, 0.0107).\n  The pre-period metric must be measured before assignment, or CUPED can bias the estimate.\n\nC vs A — metric revenue (control mean 1.4891)\n  raw                                diff +0.9235  CI [-0.4529, +2.3000]  rel +62.02%  p = 0.1885\n  winsorized p99 (cap 61.87)         diff -0.0032  CI [-0.2267, +0.2203]  rel -0.28%  p = 0.9773\n  CUPED                              diff +0.9283  CI [-0.4479, +2.3046]  rel +62.41%  p = 0.1861\n  winsorized + CUPED                 diff +0.0010  CI [-0.2219, +0.2238]  rel +0.08%  p = 0.9932\n  CUPED variance reduction: 0.1% raw, 0.8% winsorized (theta = 0.0171, 0.0107).\n  The pre-period metric must be measured before assignment, or CUPED can bias the estimate.\n\n$ python scripts/ab_test.py plan --baseline 0.0248 --mde 0.10 --arms 3 --daily 1930\nBaseline 0.0248 -> 0.0273 (relative MDE +10.0%)\nRequired sample per arm: 64,731  (total 194,193 for 3 arms)\nAt 1,930 eligible users/day: 101 days -> run 15 full week(s)",
+   "caption": "Five real runs of the bundled script, output verbatim. Note the refund guardrail for B: Holm-adjusted p = 0.042.",
+   "durationMs": 4451
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Every effect with its 95% interval",
+   "src": "/proof/ab-test-statistical-analyzer/lift-intervals.webp",
+   "width": 1600,
+   "height": 560,
+   "alt": "Three forest plots: B's conversion +37% (significant), B's refunds +125% in red (significant harm), revenue lifts where C's raw +62% collapses to -0.3% once winsorized.",
+   "caption": "Plotted from the numbers above (Holm-adjusted p for conversion and refunds). Filled dot = significant, red = guardrail harm."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Readout and decision (Claude, following the skill)",
+   "filename": "readout.md",
+   "lang": "markdown",
+   "content": "# Experiment readout — Checkout redesign (A = current, B = one-page checkout, C = new upsell block)\nValidity: SRM chi2 = 0.375, p = 0.83 (no mismatch) | duration = 2 full weeks | peeking: no | randomization and analysis unit = user\n\n| Metric | A | B | C | B vs A (rel., 95% CI) | C vs A (rel., 95% CI) |\n|---|---|---|---|---|---|\n| Conversion (primary) | 2.48% | 3.41% | 2.63% | +37.5% [+17.6, +57.4], Holm p = 0.0005 | +5.9% [-12.8, +24.5], Holm p = 0.54 |\n| Refunded users (guardrail) | 0.123% | 0.277% | 0.100% | **+125% [+19, +231], Holm p = 0.042** | -18.5% [-98, +61], p = 0.65 |\n| Revenue / user, raw | 1.49 | 2.08 | 2.41 | +39.7%, p = 0.002 | +62.0%, p = 0.19 |\n| Revenue / user, p99-winsorized (cap 61.87) | — | — | — | +32.9%, p = 0.002 | -0.3%, p = 0.98 |\n\nMultiple comparisons: Holm-Bonferroni across the two variants, per metric.\n\n## Decision\n**B: DO NOT SHIP — investigate.** B is a clear conversion winner, but the refund guardrail shows significant harm (25 refunded users vs 11, Holm-adjusted p = 0.042), and per the decision table a guardrail harm blocks shipping whatever the primary says. The one-page flow may be producing more accidental or regretted orders (wrong size, missed shipping cost). Pull the refund reasons for B before anything else.\n\n**C: STOP — no meaningful effect.** Conversion is flat, and the +62% raw revenue lift is driven by two orders of 4,890 and 3,720 in C; once capped at the p99 (61.87) the lift is -0.3% with a CI of roughly ±20%.\n\n## Caveats and follow-ups\n- Refunds are rare (45 users in total): the guardrail CI is wide (+19% to +231%). Treat the direction as real, the size as uncertain.\n- CUPED on 28-day pre-period revenue reduced variance by only 0.1% raw / 0.8% winsorized: with ~2.5% of users converting, pre-period spend barely predicts in-test spend. Don't plan the next test around CUPED savings on this metric.\n- To detect a +10% relative conversion lift on a 2.48% baseline across 3 arms you need 64,731 users per arm: 101 days, 15 full weeks at 1,930 eligible users/day (`ab_test.py plan`). That is past the ~6-week limit, so the B-fix retest should run 2 arms only, target a larger MDE, or use a more sensitive metric (checkout-step completion).",
+   "caption": "Mapped to the skill's decision table: the conversion winner is blocked by its guardrail, the revenue 'winner' is two whales."
+  }
+ ],
+ "cover": 2
+}

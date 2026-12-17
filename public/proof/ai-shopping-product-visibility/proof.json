@@ -1,0 +1,83 @@
+{
+ "slug": "ai-shopping-product-visibility",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a 30-product feed from 54 validity issues to none and every attribute to 100%",
+ "summary": "We audited a synthetic Merchant Center feed with feed_audit.py (bad GTINs, promo titles, empty attributes), wrote title and description templates per the SKILL.md, rebuilt the feed from the PIM data and re-audited it clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic 30-product Merchant Center feed (TSV) for a fictional outdoor brand, with planted invalid and all-zero GTINs, promo titles and price-format errors, plus its PIM export.",
+ "stats": [
+  {
+   "label": "Validity issues",
+   "value": "54 → 0"
+  },
+  {
+   "label": "Attributes at 100%",
+   "value": "7 → 21"
+  },
+  {
+   "label": "Invalid GTINs",
+   "value": "9 → 0"
+  },
+  {
+   "label": "Audit time",
+   "value": "0.6 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Audit the current feed",
+   "command": "python scripts/feed_audit.py feed.tsv --issues issues.csv",
+   "output": "30 products\nattribute                    fill%\nid                           100.0\ntitle                        100.0\ndescription                   50.0  <- fix\nlink                         100.0\nimage_link                   100.0\nprice                        100.0\navailability                 100.0\nbrand                         76.7  <- fix\ngtin                          80.0  <- fix\nmpn                            0.0  <- fix\ncondition                    100.0\ngoogle_product_category       46.7  <- fix\nproduct_type                  46.7  <- fix\ncolor                         23.3  <- fix\nsize                           0.0  <- fix\nmaterial                       0.0  <- fix\ngender                         0.0  <- fix\nage_group                      0.0  <- fix\nproduct_highlight              n/a  <- column missing\nproduct_detail                 n/a  <- column missing\nshipping                       n/a  <- column missing\nAvg title length: 25 chars; over 150: 0\nDuplicate titles: 5 titles shared by 12 products\n\nValidity issues:\ndescription: under 300 chars                30\ngtin: invalid GTIN check digit or length     9\nprice: use '12.99 EUR' format                6\ntitle: promotional text                      5\navailability: unsupported value              4\nWrote 54 issue rows -> issues.csv",
+   "durationMs": 616,
+   "caption": "Fill rate per attribute, then the checks that silently break matching: GTIN check digits, availability values, price format, promo titles."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "One product, before vs after (KO-001)",
+   "lang": "text",
+   "before": {
+    "label": "feed.tsv",
+    "content": "title: Ridgeline Hiking Boot - BEST HIKING BOOT - FREE SHIPPING\ndescription: The Ridgeline is perfect for the outdoors.\nprice: £22\navailability: out_of_stock\nbrand: Kestrel Outdoor\ngtin: (empty)\ncolor: (empty)\nsize: (empty)\nmaterial: (empty)\nproduct_highlight: (empty)"
+   },
+   "after": {
+    "label": "feed_fixed.tsv",
+    "content": "title: Kestrel Outdoor Ridgeline Hiking Boot – Men's – Brown\ndescription: A leather hiking boot for day hikes and light backpacking on rough trails. Specs: material leather; weight 580 g; sizes 40, 41, 42, 43, 44, 45; colour Brown. Best for day hikes and light backpacking on rough trails. Limits: not insulated; for 3-season use above -5 °C. Fit: true to size with a regular width; choose half a size up for thick socks. Care: brush off mud and re-wax the leather every few months.\nprice: 22.00 GBP\navailability: out_of_stock\nbrand: Kestrel Outdoor\ngtin: 5039082333039\ncolor: Brown\nsize: 42\nmaterial: leather\nproduct_highlight: For day hikes and light backpacking on rough trails"
+   },
+   "caption": "The rewrite states who it is for, the specs and the limits, so an assistant can match it to 'boots for day hikes, size 44'."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-audit the rebuilt feed",
+   "command": "python scripts/feed_audit.py feed_fixed.tsv --issues issues_fixed.csv",
+   "output": "30 products\nattribute                    fill%\nid                           100.0\ntitle                        100.0\ndescription                  100.0\nlink                         100.0\nimage_link                   100.0\nprice                        100.0\navailability                 100.0\nbrand                        100.0\ngtin                         100.0\nmpn                          100.0\ncondition                    100.0\ngoogle_product_category      100.0\nproduct_type                 100.0\ncolor                        100.0\nsize                         100.0\nmaterial                     100.0\ngender                       100.0\nage_group                    100.0\nproduct_highlight            100.0\nproduct_detail               100.0\nshipping                     100.0\nAvg title length: 52 chars; over 150: 0\nDuplicate titles: 0 titles shared by 0 products\n\nValidity issues:\nnone",
+   "durationMs": 703,
+   "caption": "Same script, same thresholds."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Fill rates and issues, before vs after",
+   "src": "/proof/ai-shopping-product-visibility/feed-audit.webp",
+   "width": 1600,
+   "height": 731,
+   "alt": "Left: dot plot of 21 feed attributes, grey dots at 0–80 percent before, black dots at 100 percent after. Right: issue bars, 30 short descriptions, 9 bad GTINs, 6 prices, 5 promo titles, 4 availability values, all zero after.",
+   "caption": "Plotted from the two audit outputs."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Feed and AI shopping plan",
+   "filename": "feed-plan.md",
+   "lang": "markdown",
+   "content": "# Feed & AI shopping plan · Kestrel Outdoor (fictional) · 30-product sample\n\n## 1. Feed audit (feed_audit.py)\n| Attribute | Fill rate before | Target | Fix |\n|---|---|---|---|\n| gtin | 80.0% (+ 9 invalid, incl. an all-zero 0000000000000) | 100%, 0 invalid | take GTINs from the PIM export, never invent them |\n| brand | 76.7% (\"kestrel\", blanks) | 100% | one exact brand string: Kestrel Outdoor |\n| description | 50.0% filled, 30/30 under 300 chars | 100%, ≥ 300 chars | description template below |\n| google_product_category / product_type | 46.7% / 46.7% | 100% | map per category |\n| color, size, material, gender, age_group, mpn | 0–23% | 100% where data exists | from PIM |\n| product_highlight, product_detail, shipping | column missing | add | use case line, weight detail, GB shipping |\nValidity: 9 GTIN, 6 price format, 5 promotional titles, 4 availability values, 5 titles shared by 12 products.\n\n## 2. Templates\n- **Title:** Brand + model + product type + gender + colour → \"Kestrel Outdoor Ridgeline Hiking Boot – Men's – Brown\" (52 chars avg, no promo words).\n- **Description:** what it is and who it is for → specs (material, weight, sizes, colour) → best for → **limits** → fit → care. Every value comes from the PIM; nothing invented.\n\n## 3. Schema / feed fixes\n- availability in the four allowed values; price as \"149.00 GBP\" in feed, markup and page — one source.\n- Next step not in this sample: one row per size variant with item_group_id and its own GTIN, so assistants can recommend \"size 44, brown\".\n- Product markup on each page mirrors the feed (Offer price, priceCurrency, availability, gtin13, brand).\n\n## 4. Off-site and prompt tests\n- Ask reviewers post-purchase \"What did you use it for? How was the fit?\" so reviews contain the constraints shoppers type.\n- Monthly test prompts (3 runs each): \"waterproof jacket for rainy hillwalking under £150\", \"hiking boots for wide feet in size 44\", \"merino hiking socks that are not too warm\", \"daypack with hip belt for 40 cm torso\". Record whether a Kestrel product appears, and with which facts.\n\nResult on the sample: re-audit of feed_fixed.tsv → every attribute 100%, **validity issues: none**.",
+   "caption": "Claude's part: audit table with targets, templates, schema fixes, constraint-rich prompt tests."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Synthetic sample; GTINs are made-up numbers with valid check digits. Sizes are one row per product here; a production feed needs one row per size variant with item_group_id."
+}

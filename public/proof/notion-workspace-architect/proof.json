@@ -1,0 +1,58 @@
+{
+ "slug": "notion-workspace-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Replaced per-client task lists with a 5-database Notion design, relations and role views",
+ "summary": "Claude followed the skill on its own example (15-person agency, a task list per client): sitemap, five databases with typed properties, rollups and formulas, a relation justified by a question for each link, role-based views, governance and a dated migration.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/notion-schema.md · map rendered in headless Chromium",
+ "input": "The skill's example prompt for a fictional 15-person agency that keeps one task list per client.",
+ "stats": [
+  {
+   "label": "Databases",
+   "value": "5"
+  },
+  {
+   "label": "Two-way relations",
+   "value": "3"
+  },
+  {
+   "label": "Role views",
+   "value": "5"
+  },
+  {
+   "label": "Migration",
+   "value": "4 weeks, 2 overlap"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Request",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "Design a Notion workspace for my 15-person agency: clients, projects, tasks, wiki. Today we have a task list per client and nobody finds anything.\n(Demo: fictional agency; the current setup is 23 per-client task pages and a loose wiki.)"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Workspace map",
+   "caption": "Rendered from the spec: one Tasks database for the whole agency instead of a list per client.",
+   "src": "/proof/notion-workspace-architect/workspace-map.webp",
+   "width": 1280,
+   "height": 559,
+   "alt": "Left: sitemap tree with Home dashboard and Company, Delivery and Sales teamspaces. Right: database cards for Clients, Projects, Tasks, Meetings and SOPs with their properties and orange two-way relation lines."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Workspace specification",
+   "caption": "The skill's output format; the Burn formula and the Over-budget view answer the agency's real question: which projects are past 80% of budget?",
+   "filename": "notion-workspace.md",
+   "lang": "markdown",
+   "content": "## Sitemap\n```\nHome — dashboard: My open tasks · Active projects · This week's meetings · Clients at risk\n├── Company (teamspace)\n│   ├── Wiki — Start here · Brand assets · Onboarding\n│   └── SOPs (database)\n├── Delivery (teamspace)\n│   ├── Projects (database)\n│   ├── Tasks (database — one for the whole agency)\n│   └── Meetings (database)\n└── Sales (teamspace)\n    └── Clients (database)\n```\n\n## Databases\n### Projects — every client engagement\n| Property | Type | Options / formula | Purpose |\n|---|---|---|---|\n| Name | Title | \"Client — Project — YYYY\" | |\n| Status | Status | Not started / Planning, In progress, Blocked / Done, Archived | Lifecycle |\n| Client | Relation → Clients | two-way | Which client |\n| Tasks | Relation → Tasks | two-way | Work items |\n| Progress | Rollup | Tasks → Status → Percent per group (Complete) | % done |\n| Hours budget | Number | | From the SOW |\n| Hours logged | Rollup | Tasks → Hours → Sum | Burn |\n| Burn | Formula | if(prop(\"Hours budget\") > 0, prop(\"Hours logged\") / prop(\"Hours budget\"), 0) | Alert at 0.8 |\n\n### Tasks — all work, all clients\n| Property | Type | Options / formula | Purpose |\n|---|---|---|---|\n| Task | Title | | |\n| Status | Status | To do / Doing, Review / Done | |\n| Assignee | Person | | |\n| Project | Relation → Projects | | |\n| Due | Date | | |\n| Hours | Number | | Feeds Burn |\n| Overdue | Formula | if(prop(\"Due\") < now() and prop(\"Status\") != \"Done\", \"Overdue\", \"\") | Flag |\n\n### Clients — accounts\nName (Title) · Projects (Relation → Projects) · Active projects (Rollup: Projects → Status → count \"In progress\") · Account lead (Person) · Health (Select: Green, Amber, Red)\n\n### Meetings — one page per meeting\nTitle \"YYYY-MM-DD — Meeting — Client\" · Date · Project (Relation) · Attendees (Person) · Type (Select)\n\n### SOPs — the wiki's procedures\nTitle · Owner (Person) · Last reviewed (Date) · Review due (Formula: dateAdd(prop(\"Last reviewed\"), 6, \"months\"))\n\n**Relation questions** (each relation must answer one): Which client projects are over 80% of budget? (Projects ↔ Tasks → Burn) · Which clients have no active project? (Clients ↔ Projects) · What did we agree with this client last time? (Meetings → Project)\n\n## Views\n| Database | View | Layout | Filter | Sort | Group |\n|---|---|---|---|---|---|\n| Tasks | My open tasks | Table | Assignee = Me; Status ≠ Done | Due ↑ | — |\n| Tasks | Team board | Board | Status ≠ Archived | Due ↑ | Status |\n| Projects | Over budget | Table | Burn ≥ 0.8; Status = In progress | Burn ↓ | Client |\n| Projects | Active timeline | Timeline | Status = In progress | Start ↑ | Owner |\n| Clients | At risk | Gallery | Health = Red or Active projects = 0 | Name ↑ | — |\n\n## Governance rules\n- Only 2 people create databases; everyone else uses linked views.\n- Archive = Status \"Archived\", hidden by default filters; never delete.\n- Quarterly cleanup: SOPs past \"Review due\", empty projects, unused properties.\n\n## Migration checklist\n- Week 1: export each per-client task list to CSV, add a Client column, import into the single Tasks database.\n- Week 2: relate tasks to projects; build the Home dashboard and \"Start here\" page.\n- Weeks 2–3: two-week overlap — old lists read-only.\n- Week 4: archive old lists after the overlap; announce cut-over."
+  }
+ ],
+ "cover": 1,
+ "limitations": "A design spec: it was not built inside a real Notion workspace in this run, so formulas were not executed there."
+}

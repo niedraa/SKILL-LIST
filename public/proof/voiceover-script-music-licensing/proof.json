@@ -1,0 +1,76 @@
+{
+ "slug": "voiceover-script-music-licensing",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut a 43 s client draft to a 30 s spot and wrote its music licensing checklist",
+ "summary": "Claude followed the skill on a fictional 30-second app spot: the bundled script_timing.py showed the draft runs 43 s; the rewrite lands at 0:30 with direction, pronunciation, music brief and a filled license log.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library timing script) · matplotlib 3.11",
+ "input": "Fictional client draft (107 words) for a 30-second coffee-subscription app ad on YouTube, Instagram and TikTok, including paid ads.",
+ "stats": [
+  {
+   "label": "Draft runtime",
+   "value": "42.8 s"
+  },
+  {
+   "label": "Final runtime",
+   "value": "29.9 s"
+  },
+  {
+   "label": "Words",
+   "value": "107 → 59"
+  },
+  {
+   "label": "CTAs",
+   "value": "2 → 1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Client draft for a 30-second spot",
+   "filename": "draft.md",
+   "lang": "markdown",
+   "content": "# Brewly app — 30 s spot (client draft)\n| TC | Visual | VO | Direction |\n|---|---|---|---|\n| | Phone on kitchen counter, 6:58 am | Are you tired of running out of coffee beans at the worst possible moment, like on a Monday morning before an important meeting? | |\n| | App screen: subscription setup | With Brewly, the smart coffee subscription app, you can set up personalized deliveries of freshly roasted specialty coffee from over 40 independent roasters across Europe in just a few taps. | |\n| | Delivery box at the door | Your beans arrive within 72 hours of roasting, and you can pause, skip or change your roast at any time, with no commitment and no hidden fees whatsoever. | |\n| | End card, logo, QR code | Download Brewly today from the App Store or Google Play and get 50% off your first box with code MORNING50. Brewly. Better mornings, delivered. | |",
+   "caption": "Fictional app and client. Written to be read, not spoken, and far too long for 30 s."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Time the draft, then the final",
+   "command": "python scripts/script_timing.py draft.md --wpm 150 --target 0:30 && python scripts/script_timing.py final.md --wpm 140 --target 0:30",
+   "output": "$ python scripts/script_timing.py draft.md --wpm 150 --target 0:30\n start  words    sec  line\n  0:00     23    9.2  Are you tired of running out of coffee beans at the worst possible moment, like \n  0:09     30   12.0  With Brewly, the smart coffee subscription app, you can set up personalized deli\n  0:21     28   11.2  Your beans arrive within 72 hours of roasting, and you can pause, skip or change\n  0:32     26   10.4  Download Brewly today from the App Store or Google Play and get 50% off your fir\n\nSections:\n    0:43  Brewly app — 30 s spot (client draft)\n\nTotal: 107 spoken words, about 0:43 at 150 wpm (pauses included)\nTarget 0:30: +43% -> too long: cut about 31 words\nWARN 0:09 line has 30 words — split it for breath and pacing\nWARN 0:21 line has 28 words — split it for breath and pacing\nWARN 0:32 line has 26 words — split it for breath and pacing\n\n$ python scripts/script_timing.py final.md --wpm 140 --target 0:30\n start  words    sec  line\n  0:00      8    4.5  Monday. / Six fifty-eight. // And the bag is EMPTY.\n  0:05      3    2.3  [beat] Not this week.\n  0:07      8    3.7  Brewly sends fresh beans / from forty independent roasters.\n  0:11      7    3.0  Roasted three days before they reach you.\n  0:14      8    3.7  Pause, skip, or switch roast / whenever you like.\n  0:17     12    5.7  No commitment. / No hidden fees. / Just good coffee, before you run out.\n  0:23      9    5.0  Half off your first box / with code MORNING fifty. //\n  0:28      4    2.0  Brewly. / Better mornings, delivered.\n\nSections:\n    0:07  Hook\n    0:16  Value\n    0:07  CTA\n\nTotal: 59 spoken words, about 0:30 at 140 wpm (pauses included)\nTarget 0:30: -0% -> within 10%",
+   "caption": "Verbatim. The draft overruns by 43% even at a brisk 150 wpm; the final fits 30 s at a relaxed 140 wpm, pauses and the music beat included."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Both scripts against the 30-second slot",
+   "src": "/proof/voiceover-script-music-licensing/vo-timeline.webp",
+   "width": 1600,
+   "height": 480,
+   "alt": "Two horizontal timelines: the client draft's four long lines run to 42.8 seconds, past the 30-second line; the final's eight short lines end at 29.9 seconds with music hit, duck and logo sting marked.",
+   "caption": "Plotted from the two timing runs; the music edit points come from the brief below."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "VO script, direction and licensing (Claude, following the skill)",
+   "filename": "vo-and-music.md",
+   "lang": "markdown",
+   "content": "## VO script — Brewly app (30 s, 59 words at 140 wpm; script_timing.py: 0:30)\n| TC | Visual | VO (with / pauses and emphasis) | Direction |\n|---|---|---|---|\n| 0:00 | Phone on kitchen counter, 6:58 am, empty bag | Monday. / Six fifty-eight. // And the bag is EMPTY. | Dry, knowing — you're telling a friend you've been there too |\n| 0:05 | Music hit: kettle click | [beat] Not this week. | Turn: confident |\n| 0:07 | App screen: three taps | Brewly sends fresh beans / from forty independent roasters. | Lighter, a small smile |\n| 0:11 | Roast date on the bag | Roasted three days before they reach you. | Matter-of-fact, proud |\n| 0:14 | Pause / skip buttons | Pause, skip, or switch roast / whenever you like. | Quick, easy |\n| 0:17 | \"Out for delivery\" notification | No commitment. / No hidden fees. / Just good coffee, before you run out. | Reassuring, unhurried |\n| 0:23 | End card, code MORNING50 | Half off your first box / with code MORNING fifty. // | Clear; the one CTA |\n| 0:28 | Logo lockup | Brewly. / Better mornings, delivered. | Warm, slower, land it |\n\nCuts from the client draft (107 → 59 words): \"App Store or Google Play\" moved to the end card (on screen, not narrated); \"over 40 independent roasters across Europe\" → \"forty independent roasters\"; \"72 hours\" → \"three days\" (easier to say); two CTAs (download + code) → one.\n\n## Pronunciation guide\nBrewly — BROO-lee | MORNING50 — \"morning fifty\" | six fifty-eight — read as a time, not \"six point five eight\"\n\n## Voice brief\nAdult, warm, conversational, mid-tempo; neutral British or European English accent; sounds like a colleague, not an announcer. 48 kHz / 24-bit WAV, 10 s room tone, two reads of the hook and the CTA. AI voice option: use the tool's commercial-use plan only, render line by line, write numbers phonetically as above; no cloning of any real person's voice without written consent.\n\n## Music brief\nUpbeat acoustic / light percussion, 100–110 BPM, major key. Edit points: first hit at 0:05 on \"Not this week\", music ducks −8 dB under the CTA at 0:23, 1.5 s logo sting at 0:28. No vocals.\n\n## Licensing checklist\n- Uses: YouTube + Instagram + TikTok, **paid ads**, app-store preview, EU + UK, client work (agency for Brewly).\n- Recommended source: a subscription library whose business/commercial tier explicitly covers paid social ads and client work, and keeps content published during the subscription licensed after it ends.\n- Not allowed: platform in-app sounds restricted to personal use; any commercial song unless both sync (publisher) and master (label) licenses are bought.\n- Record every track in license-log.csv with its certificate before delivery; whitelist the client's channels for Content ID.\n- General information, not legal advice: have the license terms reviewed for the paid campaign.",
+   "caption": "The skill's format: timed two-column script with direction, pronunciation guide, voice and music briefs, licensing checklist."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Music license log (from the bundled template)",
+   "filename": "music-license-log.csv",
+   "lang": "csv",
+   "content": "project,track_title,artist_or_composer,source,license_type,license_id_or_certificate,date_licensed,covered_platforms,paid_ads_covered,territory,term,client_work_covered,content_id_cleared,notes\nBrewly 30s spot,TBD after shortlist (upbeat acoustic 100-110 BPM),TBD,Subscription library (business plan),Subscription - business/commercial tier,pending - attach certificate on download,2026-12-17,YouTube; Instagram; TikTok; app store preview,must be yes - verify plan,EU + UK,perpetual for content published during subscription - verify,yes (agency producing for client Brewly) - verify,whitelist client channels,\"Do NOT use TikTok in-app commercial-restricted sounds; no commercial songs without sync + master licenses\"",
+   "caption": "templates/music-license-log.csv filled for this project; every 'verify' is a check to do before the paid campaign."
+  }
+ ],
+ "cover": 2,
+ "limitations": "No voice was recorded or synthesised here; timing is computed from words per minute. Licensing notes are general information, not legal advice."
+}

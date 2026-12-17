@@ -1,0 +1,69 @@
+{
+ "slug": "blender-pbr-material-library",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 14-material PBR library with previews, incl. 2 scanned-style texture sets",
+ "summary": "The bundled script created its 12 procedural materials, read two synthetic texture folders in ambientCG and Poly Haven naming, classified every map, wired colour spaces, a DirectX normal flip and a packed ARM map, then marked all 14 as assets and rendered a preview of each.",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · Cycles CPU, 256 samples per preview",
+ "input": "No assets for the procedural set. Two synthetic texture folders we generated with NumPy: Bricks075_1K-PNG (Color, Roughness, NormalDX, Displacement, AO) and worn_planks (diff, arm, nor_gl).",
+ "stats": [
+  {
+   "label": "Materials",
+   "value": "14 (12 + 2 sets)"
+  },
+  {
+   "label": "Maps classified",
+   "value": "8 / 8"
+  },
+  {
+   "label": "Images packed",
+   "value": "8"
+  },
+  {
+   "label": "Build + previews",
+   "value": "10 min 53 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The 14 preview renders",
+   "src": "/proof/blender-pbr-material-library/material-library-previews.webp",
+   "width": 1600,
+   "height": 490,
+   "alt": "Fourteen spheres on a grey floor: brushed steel, gold, oak, concrete, red plastic, clear and frosted glass, blue car paint, black rubber, glowing cyan, skin, velvet, a brick texture and a wood plank texture.",
+   "caption": "previews/*.png as written by the script (512 px each), tiled with ImageMagick. The last two come from the texture folders."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build the library from built-ins and texture folders",
+   "command": "blender -b -P scripts/pbr_library.py -- --textures ./textures --out materials.blend --preview previews/ --samples 256",
+   "output": "[pbr] Bricks075_1K-PNG: ao, color, height, normal_dx, rough\n[pbr] worn_planks: arm, color, normal\n01:30.937  render           | Saved: 'previews/Brushed_Steel.png'\n[pbr] preview previews/Brushed_Steel.png\n02:19.440  render           | Saved: 'previews/Polished_Gold.png'\n[pbr] preview previews/Polished_Gold.png\n… (23 lines omitted)\n[pbr] preview previews/worn_planks.png\nInfo: Packed 8 file(s)\nInfo: Saved as \"materials.blend\"\n[pbr] saved 14 materials to materials.blend",
+   "caption": "The first two lines are the classifier: it stripped the shared Bricks075_1K-PNG_ prefix before matching map names. Paths shortened.",
+   "durationMs": 652587
+  },
+  {
+   "kind": "image",
+   "role": "input",
+   "title": "The two input texture folders",
+   "src": "/proof/blender-pbr-material-library/input-texture-sets.webp",
+   "width": 1600,
+   "height": 214,
+   "alt": "Eight square texture maps in a row: brick colour, ambient occlusion, displacement, a purple DirectX normal map, roughness, then plank colour, a packed ARM map and an OpenGL normal map.",
+   "caption": "Synthetic maps we generated for the test, with the naming conventions of ambientCG (Bricks075) and Poly Haven (worn_planks)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "How the texture sets were wired, read back from materials.blend",
+   "filename": "inspect.txt",
+   "lang": "text",
+   "content": "15 materials; asset-marked: 14; fake user: 14; packed images: 8\n\nBricks075_1K-PNG  tags=['pbr']\n  image Bricks075_1K-PNG_Color.png               sRGB      -> Mix.A\n  image Bricks075_1K-PNG_AmbientOcclusion.png    Non-Color -> Mix.B\n  image Bricks075_1K-PNG_Roughness.png           Non-Color -> Principled BSDF.Roughness\n  image Bricks075_1K-PNG_NormalDX.png            Non-Color -> Separate Color.Color\n  image Bricks075_1K-PNG_Displacement.png        Non-Color -> Displacement.Height\n  other nodes: BsdfPrincipled, CombineColor, Displacement, Mapping, Math, Mix, NormalMap, OutputMaterial, SeparateColor, TexCoord\n\nworn_planks  tags=['pbr']\n  image worn_planks_diff_1k.png                  sRGB      -> Mix.A\n  image worn_planks_arm_1k.png                   Non-Color -> Separate Color.Color\n  image worn_planks_nor_gl_1k.png                Non-Color -> Normal Map.Color\n  other nodes: BsdfPrincipled, Mapping, Mix, NormalMap, OutputMaterial, SeparateColor, TexCoord",
+   "caption": "Colour maps sRGB, data maps Non-Color, the DirectX normal goes through Separate Color for the green flip, and the ARM map is split instead of plugged into one socket."
+  }
+ ],
+ "cover": 0,
+ "limitations": "Previews are Cycles CPU at 512 px. The 15th material listed is the preview floor the script uses; it is not asset-marked. Displacement is connected but true displacement needs adaptive subdivision, which previews don't use."
+}

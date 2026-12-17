@@ -1,0 +1,68 @@
+{
+ "slug": "product-hunt-launch-playbook",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a Product Hunt launch kit and caught a 1-hour gap in 24-hour comment coverage",
+ "summary": "We ran launch_schedule.py for a 3-person team across London, New York and Kolkata on a launch day just after US clocks change; it found no one on comment duty at 19:00 PT. One shift change closed it. Claude then wrote the listing, first comment and timeline.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (zoneinfo) · matplotlib 3.11",
+ "input": "Fictional launch: “Quillpad Handwriting Search”, Tue 16 Mar 2027 (US on daylight time, UK not yet), team of 3 with their local reply shifts.",
+ "stats": [
+  {
+   "label": "Time zones",
+   "value": "3 + PT"
+  },
+  {
+   "label": "Coverage gap found",
+   "value": "19:00–20:00 PT"
+  },
+  {
+   "label": "Final coverage",
+   "value": "24 / 24 h"
+  },
+  {
+   "label": "Tagline options",
+   "value": "5 (≤ 60 chars)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Convert the run sheet and check coverage",
+   "command": "python scripts/launch_schedule.py 2027-03-16 --team \"Maya=Europe/London:07-19\" \"Jon=America/New_York:08-22\" \"Ravi=Asia/Kolkata:09-18\" --csv run_sheet_v1.csv",
+   "output": "PT | action | Maya (Europe/London) | Jon (America/New_York) | Ravi (Asia/Kolkata)\n00:01 | Publish launch + post maker first comment | Tue 07:01 | Tue 03:01 | Tue 12:31\n00:15 | Personal DMs to closest supporters (ask for feedback, never for upvotes) | Tue 07:15 | Tue 03:15 | Tue 12:45\n02:00 | Post in communities where launch posts are allowed | Tue 09:00 | Tue 05:00 | Tue 14:30\n05:00 | Email list goes out (Europe morning) | Tue 12:00 | Tue 08:00 | Tue 17:30\n06:00 | LinkedIn + X posts from founders and team | Tue 13:00 | Tue 09:00 | Tue 18:30\n09:00 | Second email/DM wave for US audience | Tue 16:00 | Tue 12:00 | Tue 21:30\n12:00 | Second-wave content: demo clip, behind the scenes | Tue 19:00 | Tue 15:00 | Wed 00:30\n15:00 | Reply sweep: every unanswered comment | Tue 22:00 | Tue 18:00 | Wed 03:30\n18:00 | Thank-you post + recap of feedback | Wed 01:00 | Tue 21:00 | Wed 06:30\n23:59 | Day ends: final replies, note top questions for the follow-up | Wed 06:59 | Wed 02:59 | Wed 12:29\n\nComment coverage (PT hours with nobody on shift):\n  gaps at PT hours: 19:00  -> extend a shift or add someone\nWrote run_sheet_v1.csv",
+   "durationMs": 36,
+   "caption": "London is 7 hours ahead of PT that week, not 8: the script handles daylight saving and flags the hour nobody covers."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-check after moving one shift",
+   "command": "python scripts/launch_schedule.py 2027-03-16 --team \"Maya=Europe/London:07-19\" \"Jon=America/New_York:08-23\" \"Ravi=Asia/Kolkata:09-18\" --csv run_sheet.csv",
+   "output": "PT | action | Maya (Europe/London) | Jon (America/New_York) | Ravi (Asia/Kolkata)\n00:01 | Publish launch + post maker first comment | Tue 07:01 | Tue 03:01 | Tue 12:31\n00:15 | Personal DMs to closest supporters (ask for feedback, never for upvotes) | Tue 07:15 | Tue 03:15 | Tue 12:45\n02:00 | Post in communities where launch posts are allowed | Tue 09:00 | Tue 05:00 | Tue 14:30\n05:00 | Email list goes out (Europe morning) | Tue 12:00 | Tue 08:00 | Tue 17:30\n06:00 | LinkedIn + X posts from founders and team | Tue 13:00 | Tue 09:00 | Tue 18:30\n09:00 | Second email/DM wave for US audience | Tue 16:00 | Tue 12:00 | Tue 21:30\n12:00 | Second-wave content: demo clip, behind the scenes | Tue 19:00 | Tue 15:00 | Wed 00:30\n15:00 | Reply sweep: every unanswered comment | Tue 22:00 | Tue 18:00 | Wed 03:30\n18:00 | Thank-you post + recap of feedback | Wed 01:00 | Tue 21:00 | Wed 06:30\n23:59 | Day ends: final replies, note top questions for the follow-up | Wed 06:59 | Wed 02:59 | Wed 12:29\n\nComment coverage (PT hours with nobody on shift):\n  full 24-hour coverage\nWrote run_sheet.csv",
+   "durationMs": 63,
+   "caption": "Jon works until 23:00 New York instead of 22:00."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Who answers comments, hour by hour",
+   "src": "/proof/product-hunt-launch-playbook/coverage.webp",
+   "width": 1600,
+   "height": 901,
+   "alt": "Two 24-hour shift charts in Pacific Time for Maya in London, Jon in New York and Ravi in Kolkata; the first shows a shaded gap at 19:00, the second full coverage, with run sheet steps marked below.",
+   "caption": "Shifts converted with zoneinfo for 16 March 2027; matches the script's gap report."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Launch kit",
+   "filename": "launch-kit.md",
+   "lang": "markdown",
+   "content": "# Product Hunt launch kit — Quillpad Handwriting Search (fictional)\nLaunch: Tuesday 16 March 2027, 00:01 PT · Goal: qualified signups, not rank\n\n## Timeline\n| Week | Task | Owner | Status |\n|---|---|---|---|\n| −6 | Maker profiles active (comment on 3 launches/week); \"upcoming\" page live | Maya | todo |\n| −4 | Listing copy, gallery, 60 s demo video | Jon | todo |\n| −3 | Supporter list: 2,400 beta users (email), 3 communities that allow launch posts | Ravi | todo |\n| −2 | PH landing page with offer + UTM tags; onboarding load-tested | Jon | todo |\n| −1 | Run sheet final; coverage checked with launch_schedule.py | Maya | done |\n\n## Listing\nTagline options (≤ 60 chars): 1. \"Search your handwritten notes like typed text\" (45) · 2. \"Find any word you ever wrote by hand\" (36) · 3. \"Handwriting search for students and writers\" (43) · 4. \"Your notebook, searchable in 2 seconds\" — only if the speed is measured · 5. \"Ctrl+F for handwritten notes\" (28)\nDescription: Handwritten notes are impossible to search. Quillpad now reads your handwriting so a search finds the page, the line and the sketch. Works on iPad and Android, free plan up to 3 devices; PH community: 3 months of Plus free.\nGallery: (1) \"Search your handwritten notes like typed text\" + a search result highlighting a handwritten word · (2) writing on iPad · (3) search across notebooks · (4) offline on Android · (5) free plan details · Video: 0–5 s hook = typing \"mitochondria\" and a handwritten page lighting up.\n\n## Maker first comment\nHey Product Hunt! I'm Maya, co-founder of Quillpad. I wrote lecture notes by hand for four years and could never find anything again, so we built search that reads handwriting.\n- Search any word across every handwritten notebook\n- Works offline on iPad and Android\n- Free plan up to 3 devices\nFor the PH community: 3 months of Plus free with code PH27.\nQuestion for you: where do your handwritten notes end up when you need them again?\n\n## Supporter messages (feedback, never upvotes)\n- DM: \"Hey {name}, Handwriting Search is live on Product Hunt today. You were in the beta, so your honest take in the comments would mean a lot: {link}\"\n- Email subject: \"We're live on Product Hunt: search your handwriting\"\n- LinkedIn / X: \"Today we launch Quillpad Handwriting Search on Product Hunt — Ctrl+F for handwritten notes. We'd love your feedback: {link}\"\n\n## Run sheet\nSee run_sheet.csv (each step in London, New York and Kolkata time). First draft left 19:00–20:00 PT uncovered; Jon's shift moved to 08:00–23:00 New York → full 24-hour coverage.\n\n## Success metrics\nSignups from PH (UTM), activation = first handwritten search within 24 h, substantive comments answered < 15 min, top 3 feature requests logged — rank is reported, not targeted.",
+   "caption": "Claude's part, from templates/launch-kit.md: taglines with character counts, gallery plan, first comment with a specific question, supporter messages that ask for feedback, never votes."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Nothing was launched; supporter numbers and the offer are fictional. Product Hunt featuring and traffic cannot be predicted."
+}

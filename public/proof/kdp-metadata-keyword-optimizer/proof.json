@@ -1,0 +1,83 @@
+{
+ "slug": "kdp-metadata-keyword-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a thriller's KDP metadata from FAIL (5 errors, 12 warnings) to a clean PASS",
+ "summary": "The bundled checker audited an author's current metadata, Claude rewrote subtitle, 7 keyword boxes, 3 categories and the description HTML by following the skill, and the checker re-ran: 0 errors, 0 warnings.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · kdp_metadata_check.py (bundled) · preview rendered in headless Chromium",
+ "input": "Synthetic metadata for a fictional psychological thriller, 'The Glass Tide', with planted problems: banned terms, over-long box, other titles in the subtitle, <div> HTML.",
+ "stats": [
+  {
+   "label": "Errors",
+   "value": "5 → 0"
+  },
+  {
+   "label": "Warnings",
+   "value": "12 → 0"
+  },
+  {
+   "label": "Keyword boxes used",
+   "value": "3 → 7"
+  },
+  {
+   "label": "Hook length",
+   "value": "304 → 67 chars"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Audit the current metadata",
+   "command": "python scripts/kdp_metadata_check.py metadata.before.json",
+   "output": "ERROR   box 2: 71 chars (max 50): 'psychological thriller, suspense, mystery, twist, gripping, page turner'\nERROR   box 3: contains restricted term 'free'\nERROR   box 3: contains restricted term 'bestseller'\nERROR   box 3: contains restricted term 'kindle unlimited'\nERROR   description uses unsupported tags: ['div']\nWARNING only 3 of 7 keyword boxes used\nWARNING box 1: only 8 chars used — room for another phrase\nWARNING box 1: words already indexed via title/subtitle/series: ['thriller']\nWARNING box 2: quotes/commas are unnecessary\nWARNING box 2: words already indexed via title/subtitle/series: ['gripping', 'psychological', 'thriller', 'twist']\nWARNING box 3: words already indexed via title/subtitle/series: ['thriller']\nWARNING words repeated across boxes: thriller [1, 2, 3]\nWARNING only 1 of 3 categories chosen\nWARNING first sentence > 200 chars — hook may be cut by 'Read more'\nWARNING description mentions 'bestseller' — verify it is true and allowed\nWARNING description mentions 'free' — verify it is true and allowed\nWARNING description mentions 'kindle unlimited' — verify it is true and allowed\n\nTitle+subtitle: 142/200  Keywords: 3/7  Categories: 1/3  Description: 387/4000\nFAIL (5 error(s))",
+   "durationMs": 40,
+   "caption": "The author's live metadata: banned terms, a 71-char box, wasted title words and a hook that disappears behind 'Read more'."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "metadata.json, before and after",
+   "lang": "json",
+   "before": {
+    "label": "Before (author's)",
+    "content": "{\n  \"title\": \"The Glass Tide\",\n  \"subtitle\": \"A Gripping Psychological Thriller With a Twist You Won't See Coming From the Bestselling Author of Dark Water and The Quiet Room\",\n  \"series\": \"\",\n  \"keywords\": [\n    \"thriller\",\n    \"psychological thriller, suspense, mystery, twist, gripping, page turner\",\n    \"bestseller thriller kindle unlimited free\"\n  ],\n  \"categories\": [\"Fiction > Thrillers > Psychological\"],\n  \"description_html\": \"<div class=\\\"hook\\\">In a small coastal town in the north of England where the tide comes in twice a day and nothing ever happens and everyone knows everyone, a woman named Mara Quinn returns home after twelve years to bury her mother and discovers that the house she grew up in has been sold to a stranger who knows her name.</div><p>A bestseller you can read free in Kindle Unlimited.</p>\"\n}"
+   },
+   "after": {
+    "label": "After (Claude, following the skill)",
+    "content": "{\n  \"title\": \"The Glass Tide\",\n  \"subtitle\": \"A Psychological Thriller\",\n  \"series\": \"\",\n  \"keywords\": [\n    \"domestic suspense family secrets returns home\",\n    \"small town mystery northern england coastal\",\n    \"unreliable narrator twisty dark crime fiction\",\n    \"missing mother inheritance house sold stranger\",\n    \"atmospheric gothic noir novels for adults\",\n    \"page turner read in one sitting\",\n    \"estranged daughter grief buried past lies\"\n  ],\n  \"categories\": [\n    \"Kindle eBooks > Mystery, Thriller & Suspense > Thrillers > Psychological\",\n    \"Kindle eBooks > Mystery, Thriller & Suspense > Suspense > Domestic\",\n    \"Kindle eBooks > Literature & Fiction > Small Town & Rural\"\n  ],\n  \"description_html\": \"<h4>She came home to bury her mother. Someone else already lives there.</h4><p><b>Mara Quinn left Saltby at seventeen and never looked back.</b> Twelve years later she returns for the funeral and finds her childhood house sold, the locks changed, and a stranger at the door who greets her by name.</p><p>The new owner has her mother's diaries. He knows where Mara was the night the tide took her brother. And he wants her to stay for the reading of the will.</p><p>Inside you will find:</p><ul><li>a narrator who is not telling you everything</li><li>a coastal town where every neighbour has a version of that night</li><li>a final chapter that changes what you read in the first</li></ul><p><b>Open the door. The tide is coming in.</b></p>\"\n}"
+   },
+   "caption": "Keywords now describe how readers search (tropes, setting, premise) and never repeat a word Amazon already indexes from the title."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-run the checker",
+   "command": "python scripts/kdp_metadata_check.py metadata.json",
+   "output": "\nTitle+subtitle: 38/200  Keywords: 7/7  Categories: 3/3  Description: 740/4000\nPASS",
+   "durationMs": 35,
+   "caption": "Same script, rewritten file: PASS with zero warnings."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The new copy and keyword boxes",
+   "src": "/proof/kdp-metadata-keyword-optimizer/listing-copy.webp",
+   "width": 1180,
+   "height": 704,
+   "alt": "Two-column page: left, The Glass Tide with subtitle and the formatted description with a bold hook and three bullets; right, seven keyword boxes with character counts from 31 to 46 out of 50 and three categories.",
+   "caption": "Rendered from metadata.json: each box's bar is its real character count out of 50."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit notes",
+   "filename": "audit.md",
+   "lang": "markdown",
+   "content": "## What the script caught (5 errors, 12 warnings) — and what it can't see\n- **Subtitle names two other titles and claims \"Bestselling Author\".** Prohibited (other titles; unverifiable claim). The script passed it because those words aren't in its banned list → Claude flagged it by reading. New subtitle: *A Psychological Thriller* (38/200 chars).\n- **Boxes 1–3 spent characters on \"thriller\", \"psychological\", \"twist\", \"gripping\"** — already indexed via title/subtitle. Freed 3 boxes' worth of characters.\n- **Description hook was a 304-char first sentence in a `<div>`.** KDP strips unsupported tags; the hook would be cut at \"Read more\". New hook: 67 chars (two sentences) in `<h4>`.\n\n## Seed phrases (excerpt — relevance judged against the manuscript)\n| Phrase | Intent | Relevance 1-5 | Signal to check |\n|---|---|---|---|\n| domestic suspense | genre browse | 5 | autocomplete + top-5 BSR |\n| unreliable narrator | trope | 5 | autocomplete |\n| family secrets returns home | premise | 5 | results count |\n| small town mystery northern england | setting | 4 | top-5 relevance |\n| female detective | genre | 1 — dropped | the book has no detective |\n\n## Test plan\nChange one element at a time (subtitle first, then boxes), wait 2–4 weeks per change, and compare impressions and clicks in Amazon Ads search-term reports. Expect ranges, not promises.",
+   "caption": "What the script can't judge: Claude caught other books' titles in the subtitle and dropped a high-volume phrase that didn't fit the book."
+  }
+ ],
+ "cover": 3,
+ "limitations": "No search-volume data was used (no Publisher Rocket or Amazon Ads account here); categories must be confirmed in KDP's picker for each format."
+}

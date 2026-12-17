@@ -1,0 +1,68 @@
+{
+ "slug": "marketing-ab-test-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Showed a +10% test needed 9 weeks, re-scoped it to a 2-week test and read out +0.93 pts",
+ "summary": "We ran ab_sample_size.py in plan, feasibility and analyze modes for a fictional SaaS trial page (4.2% baseline, 9,000 visitors/week), then wrote the ICE backlog, test plan with stop rule and an honest readout with interval and SRM check.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · matplotlib 3.11",
+ "input": "Fictional trial page: 4.2% baseline trial-start rate, 9,000 eligible visitors a week, 4 test ideas; synthetic 2-week results for the chosen test.",
+ "stats": [
+  {
+   "label": "+10% lift needs",
+   "value": "37,513 / variant"
+  },
+  {
+   "label": "4-week floor",
+   "value": "+14.6% lift"
+  },
+  {
+   "label": "Readout",
+   "value": "+0.93 pts, p 0.003"
+  },
+  {
+   "label": "SRM check",
+   "value": "p = 0.88 (ok)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Size the test before building it",
+   "command": "python scripts/ab_sample_size.py --baseline 0.042 --mde 0.10 --weekly 9000 --variants 2; echo; python scripts/ab_sample_size.py --baseline 0.042 --weekly 9000 --weeks 4; echo; python scripts/ab_sample_size.py --baseline 0.042 --mde 0.25 --weekly 9000 --variants 2",
+   "output": "Baseline 4.20% -> 4.62% (MDE +10% relative)\nSample size per variant: 37,513  (total 75,026)\nDuration at 9,000/week: 9 week(s)\nToo long: test a bolder change, a higher-traffic page, or a higher-funnel metric.\n\n4 week(s) x 9,000/week -> 18,000 per variant\nSmallest detectable relative lift: +14.6% (4.20% -> 4.81%)\n\nBaseline 4.20% -> 5.25% (MDE +25% relative)\nSample size per variant: 6,409  (total 12,818)\nDuration at 9,000/week: 2 week(s)",
+   "durationMs": 148,
+   "caption": "Plan mode, then feasibility mode (what 4 weeks can detect), then a bolder MDE that fits in 2 full weeks."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What the traffic can detect, and the result",
+   "src": "/proof/marketing-ab-test-planner/power-and-readout.webp",
+   "width": 1600,
+   "height": 630,
+   "alt": "Left: curve of visitors needed per variant falling as the detectable lift grows, with dashed lines for 2, 4 and 6 weeks of traffic. Right: the measured difference of 0.93 points with a 95 percent interval from 0.32 to 1.55.",
+   "caption": "Left panel uses the script's own sample_size function; right panel is the --analyze output."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Analyze the finished test",
+   "command": "python scripts/ab_sample_size.py --analyze --n-a 9010 --x-a 374 --n-b 8990 --x-b 457",
+   "output": "A: 4.1509%  B: 5.0834%  diff: +0.9325% (+22.5% relative)\n95% CI of difference: [+0.3195%, +1.5455%]  z=2.98  p=0.0029\nSRM check (50%/50% planned): p=0.8815\nSignificant at alpha",
+   "durationMs": 43,
+   "caption": "Two-proportion z-test, interval of the difference and a sample ratio mismatch check before anything is read."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Backlog, test plan and readout",
+   "filename": "test-plan.md",
+   "lang": "markdown",
+   "content": "# A/B test plan · Backhaul trial page (fictional) · 9,000 eligible visitors/week · trial-start rate 4.2%\n\n## 1. Backlog (ICE, 1–10)\n| Idea | Evidence | I | C | E | Score |\n|---|---|---|---|---|---|\n| New hero: outcome headline + beta proof line + \"no card\" microcopy | copy audit (0:17 you:we, no CTA above the fold); 5-second test notes | 8 | 6 | 7 | 336 |\n| Exchanges section moved above pricing | 3 of 6 support chats ask \"do you do exchanges?\" | 5 | 5 | 8 | 200 |\n| CTA button colour | none | 2 | 2 | 10 | 40 |\n| Annual-plan toggle on pricing | no evidence of demand | 4 | 3 | 6 | 72 |\n\n## 2. Test plan — T1 \"outcome hero\"\n- Hypothesis: Because the current hero talks about us and has no CTA above the fold, we believe an outcome headline with proof and a risk reducer for ad visitors will raise trial starts. We'll know when the trial-start rate rises by at least **25% relative** (4.20% → 5.25%).\n- Why 25%: at 9,000 visitors/week a +10% MDE needs 37,513 per variant (9 weeks, rejected); in 4 weeks only +14.6% is detectable. A bold change targeting +25% needs **6,409 per variant → 2 full weeks**.\n- Variants: A current hero · B new hero (copy from the landing-page rewrite). 50/50 by visitor.\n- Primary: trial_started per visitor. Secondary: scroll to pricing, demo clicks. Guardrails: page load (LCP) not worse, trial-to-paid not lower at day 14.\n- QA: both variants on Chrome/Safari/Firefox mobile + desktop; trial_started fires in both; no flicker (server-side split).\n- Stop rule: stop after 2 full weeks (≥ 6,409 per variant), not earlier on a green dashboard; check SRM before reading.\n\n## 3. Readout (synthetic results, 2 weeks)\n| Variant | Visitors | Trial starts | Rate |\n|---|---|---|---|\n| A (current) | 9,010 | 374 | 4.15% |\n| B (outcome hero) | 8,990 | 457 | 5.08% |\n- Difference +0.93 pts (+22.5% relative), 95% CI [+0.32, +1.55] pts, p = 0.0029. SRM p = 0.88 → split is healthy.\n- Reading: the effect is real, but the interval runs from about +8% to +37% relative — the point estimate is slightly under the planned MDE and the low end is modest. Do not quote \"+22.5%\" as the expected gain; quote the interval.\n- **Decision: ship B with a 10% holdback on A for 3 weeks**, then confirm trial-to-paid (guardrail) before removing the holdback.\n- Learning logged: outcome + proof + risk reducer beats a company-story hero for problem-aware ad traffic; next test = exchanges section placement (needs a bolder variant or a higher-traffic page to be detectable).",
+   "caption": "Claude's part: ICE scores tied to evidence, a hypothesis with an MDE from the feasibility check, a stop rule, and a decision that quotes the interval, not the point estimate."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Traffic and results are synthetic; the readout shows how to report, it is not a real conversion lift."
+}

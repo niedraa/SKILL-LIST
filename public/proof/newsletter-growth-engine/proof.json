@@ -1,0 +1,69 @@
+{
+ "slug": "newsletter-growth-engine",
+ "verifiedAt": "2026-12-17",
+ "headline": "Scored 24 newsletter issues: pricing teardowns click at 6.4%, tool roundups at 2.3%",
+ "summary": "We mapped a synthetic Beehiiv export into issue_metrics.py, which flagged issues 30%+ above or below their trailing median. Claude turned the pattern into a sharper promise, the next issue with 5 subject/preview pairs, growth loops and a welcome email.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic 24-issue export (Beehiiv column names) for a fictional newsletter for freelance designers, 4,200 → 7,591 recipients, with format tags.",
+ "stats": [
+  {
+   "label": "Issues analysed",
+   "value": "24"
+  },
+  {
+   "label": "Issues flagged",
+   "value": "15"
+  },
+  {
+   "label": "Best vs worst format",
+   "value": "6.40% vs 2.08%"
+  },
+  {
+   "label": "Net growth, last 6",
+   "value": "+856 / −107"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: platform export",
+   "filename": "beehiiv_export.csv",
+   "lang": "csv",
+   "content": "Post,Sent at,Format,Recipients,Unique Opens,Unique Clicks,Unsubscribes,Spam Reports,Replies,New Subscribers\n#01 The scope-creep email,2026-06-02,client script,\"4,200\",2292,198,8,0,25,91\n\"#02 Freelance news, March\",2026-06-09,news recap,\"4,283\",2331,121,10,1,37,119\n#03 The 3-tier quote that wins,2026-06-16,pricing teardown,\"4,392\",2382,253,10,0,15,133\n#04 5 invoicing apps,2026-06-23,tool roundup,\"4,515\",2536,93,9,1,27,133\n#05 Saying no to spec work,2026-06-30,client script,\"4,639\",2267,234,10,1,34,174\n#06 Day rate vs project fee,2026-07-07,pricing teardown,\"4,803\",2780,292,9,1,29,174\n#07 Tax deadline roundup,2026-07-14,news recap,\"4,968\",2652,155,13,1,5,179\n… (17 lines omitted)",
+   "elided": true,
+   "caption": "Opens are present but never used for verdicts (Apple Mail Privacy Protection inflates them)."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Score every issue against its trailing median",
+   "command": "python scripts/issue_metrics.py beehiiv_export.csv --window 6 --map \"Post=issue,Sent at=date,Recipients=delivered,Unique Opens=unique_opens,Unique Clicks=unique_clicks,Unsubscribes=unsubscribes,Spam Reports=spam_reports,Replies=replies,New Subscribers=new_subscribers\"",
+   "output": "                           issue       date  delivered  click_rate%  ctor%  unsub_per_1k  spam_per_1k                                                                                                                        flags\n       #01 The scope-creep email 2026-06-02       4200         4.71    8.6          1.90        0.000                                                                                                                             \n       #02 Freelance news, March 2026-06-09       4283         2.83    5.2          2.33        0.233                                                                                                                             \n  #03 The 3-tier quote that wins 2026-06-16       4392         5.76   10.6          2.28        0.000                                                                                                                             \n            #04 5 invoicing apps 2026-06-23       4515         2.06    3.7          1.99        0.221                                                                   clicks -56% vs median: check subject promise and main link\n      #05 Saying no to spec work 2026-06-30       4639         5.04   10.3          2.16        0.216                                                                               clicks +34% vs median: reuse this topic/format\n     #06 Day rate vs project fee 2026-07-07       4803         6.08   10.5          1.87        0.208                                                                                                                             \n        #07 Tax deadline roundup 2026-07-14       4968         3.12    5.8          2.62        0.201                                                                   clicks -36% vs median: check subject promise and main link\n      #08 The late-payment nudge 2026-07-21       5134         4.79    9.0          1.56        0.195                                                                                                                             \n     #09 A word from our sponsor 2026-07-28       5301         2.08    3.8          4.72        0.189 clicks -58% vs median: check subject promise and main link; unsubscribes 1.5x+ median: off-promise topic or too promotional?\n           #10 Pricing a rebrand 2026-08-04       5376         7.11   13.0          1.86        0.186                                                                               clicks +80% vs median: reuse this topic/format\n              #11 Contract tools 2026-08-11       5544         2.36    4.8          2.16        0.180                                                                   clicks -52% vs median: check subject promise and main link\n         #12 Kickoff call agenda 2026-08-18       5687         5.05    9.5          1.58        0.176                                                                                                                             \n        #13 Platform fee changes 2026-08-25       5823         2.85    5.7          2.23        0.172                                                                                                                             \n           #14 The retainer math 2026-09-01       5977         6.79   13.5          1.51        0.167                                                                               clicks +78% vs median: reuse this topic/format\n#15 How to ask for a testimonial 2026-09-08       6113         4.74    8.8          2.13        0.164                                                                                                                             \n               #16 Time trackers 2026-09-15       6457         2.20    4.2          2.79        0.310                                                                   clicks -55% vs median: check subject promise and main link\n #17 Why my cheapest tier exists 2026-09-22       6779         6.40   12.0          1.62        0.295                                                                               clicks +69% vs median: reuse this topic/format\n #18 The feedback deadline email 2026-09-29       6886         4.26    8.4          2.18        0.145                                                                                                                             \n #19 Partner deals for designers 2026-10-06       6991         2.09    4.1          4.01        0.715 clicks -54% vs median: check subject promise and main link; unsubscribes 1.5x+ median: off-promise topic or too promotional?\n      #20 Freelance news, August 2026-10-13       7122         2.56    5.0          2.67        0.281                                                                   clicks -43% vs median: check subject promise and main link\n  #21 Raising prices mid-project 2026-10-20       7274         6.09   11.4          1.92        0.275                                                                               clicks +79% vs median: reuse this topic/format\n     #22 The final invoice email 2026-10-27       7383         5.13   10.3          1.76        0.271                                                                               clicks +50% vs median: reuse this topic/format\n           #23 Proposal software 2026-11-03       7495         2.48    4.7          2.80        0.267                                                                   clicks -47% vs median: check subject promise and main link\n     #24 Value pricing a website 2026-11-10       7591         6.48   13.4          1.58        0.000                                                                               clicks +90% vs median: reuse this topic/format\n\nLast 6 issues: median click rate 3.84%, median unsubscribes 2.29 per 1,000\nNet growth over last 6 issues: +856 new, -107 unsubscribed",
+   "durationMs": 466,
+   "caption": "The --map flag renames the platform's columns; flags say what to reuse and what to check."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Click rate by issue and format",
+   "src": "/proof/newsletter-growth-engine/issue-performance.webp",
+   "width": 1600,
+   "height": 695,
+   "alt": "Scatter of click rate by issue number with a dashed trailing median and a shaded ±30% band; black pricing-teardown dots sit above the band, tool-roundup triangles and sponsor crosses below it.",
+   "caption": "Plotted from the export with the script's baseline (previous 6 issues, ±30%)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Review, next issue and growth plan",
+   "filename": "growth-plan.md",
+   "lang": "markdown",
+   "content": "# The Quote Desk (fictional newsletter) · 24-issue review and growth plan\n\n## 1. What the export says (issue_metrics.py, window 6)\n- **Pricing teardowns**: median click rate 6.40%; 5 of 7 flagged +69% to +90% vs the trailing median → the core of the promise.\n- **Client scripts**: 4.79% median, 2 flagged positive → keep.\n- **Tool roundups** (2.28%) and **news recaps** (2.84%): 6 issues flagged −36% to −56% → drop roundups, fold news into a 3-line \"quick hits\".\n- **Sponsor specials**: 2.08% clicks and 4.01–4.72 unsubscribes per 1,000 (2× median) → no more sponsor-only issues; one labelled sponsor slot inside regular issues.\n- Spam reports stay under 1 per 1,000 (max 0.715); last 6 issues: +856 new vs −107 unsubscribed.\n\n## 2. Positioning card\nPromise: **Every Tuesday, freelance designers get one pricing or client tactic they can use this week — 4-minute read.** · Archetype: tactical how-to · CTA: reply with your situation · Forwardable element: one template or worked number per issue.\n\n## 3. Next issue (pricing teardown)\n| # | Subject (≤ 50 chars) | Preview |\n|---|---|---|\n| 1 | The quote that survives \"can you do it for less?\" (49) | Three answers that protect your rate, with the exact wording |\n| 2 | Discounting without lowering your rate (38) | Trade scope, not price: a worked example on a £3,000 project |\n| 3 | What to say when a client haggles (33) | Copy-paste replies for email, call and DM |\n| 4 | Never cut your day rate again (29) | The scope menu I send instead of a discount |\n| 5 | \"Can you do it cheaper?\" (24) | Yes — here is what we remove |\nHook: a client asked for 20% off a brand refresh; you can say yes without earning 20% less. Main section: the scope menu (3 removable items, each priced), the reply email, and when to walk away. Quick hits: 3 lines. CTA: \"Reply with the last discount request you got — I'll answer a few next week.\"\n\n## 4. Growth plan\n| Loop | Setup steps | Effort | KPI |\n|---|---|---|---|\n| Lead magnet: \"scope menu\" template | build from issue #24 + landing page | 1 day | subscribers from magnet / week |\n| Referral tiers | 3 refs = pricing calculator; 10 = 20-min quote review | 2 days | referral share of new subs |\n| Social repurposing | each teardown → 3 LinkedIn posts with subscribe link | 1 h / week | subs by source |\n| Recommendation swap | 2 design newsletters of similar size | 2 h / month | click rate of swapped subs after 30 days |\n| Public archive | publish the 7 teardowns as evergreen pages | 1 day | organic subs / month |\n\n## 5. Welcome email\nSubject: Your first pricing tactic is inside · Body: what arrives every Tuesday, the 3 best teardowns (#10, #14, #24), the scope-menu template, and one question: \"What's the hardest pricing conversation you have with clients?\" (replies help deliverability).",
+   "caption": "Claude's part, in the skill's output format: positioning card, subject/preview pairs with lengths, growth loops with KPIs, welcome email."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The export is synthetic; no subscriber revenue data, so paid acquisition is left out as the SKILL.md advises."
+}

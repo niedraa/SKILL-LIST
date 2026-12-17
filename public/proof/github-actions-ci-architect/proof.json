@@ -1,0 +1,91 @@
+{
+ "slug": "github-actions-ci-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Replaced an exploitable PR workflow; actionlint 2 errors + zizmor 11 → 0 findings",
+ "summary": "Claude reviewed the skill's example workflow (pull_request_target + PR-head checkout + title in shell + static AWS keys) with actionlint and zizmor, replaced it with the bundled CI/deploy templates, pinned all 26 action references to commit SHAs and re-linted to zero.",
+ "method": "script+claude",
+ "environment": "actionlint 1.7 · zizmor 1.33.1 (offline) · git ls-remote for SHA pins · ci.yml + deploy.yml (bundled templates)",
+ "input": "The skill's example pr.yml, extended with a preview-deploy job using static AWS secrets — written for this run in a scratch repo.",
+ "stats": [
+  {
+   "label": "zizmor findings",
+   "value": "11 → 0"
+  },
+  {
+   "label": "actionlint errors",
+   "value": "2 → 0"
+  },
+  {
+   "label": "Actions pinned to SHA",
+   "value": "26"
+  },
+  {
+   "label": "Static cloud keys",
+   "value": "2 → 0 (OIDC)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "pr.yml as found",
+   "filename": ".github/workflows/pr.yml",
+   "lang": "yaml",
+   "content": "name: PR checks\non: pull_request_target\njobs:\n  greet-and-test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with: { ref: \"${{ github.event.pull_request.head.sha }}\" }\n      - run: echo \"Thanks for ${{ github.event.pull_request.title }}\" && npm ci && npm test\n  deploy-preview:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}\n          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}\n          aws-region: eu-west-1\n      - run: npm install && npm run build && aws s3 sync out/ s3://previews/${{ github.head_ref }}",
+   "caption": "Secrets-context trigger, fork code executed, untrusted strings in shell, long-lived AWS keys."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the original",
+   "command": "actionlint .github/workflows/*.yml; zizmor --offline .github/workflows/",
+   "output": ".github/workflows/pr.yml:9:35: \"github.event.pull_request.title\" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions for more details [expression]\n  |\n9 |       - run: echo \"Thanks for ${{ github.event.pull_request.title }}\" && npm ci && npm test\n  |                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n.github/workflows/pr.yml:19:81: \"github.head_ref\" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions for more details [expression]\n   |\n19 |       - run: npm install && npm run build && aws s3 sync out/ s3://previews/${{ github.head_ref }}\n   |                                                                                 ^~~~~~~~~~~~~~~\nactionlint exit: 1\n INFO zizmor: 🌈 zizmor v1.33.1\n INFO audit: zizmor: 🌈 completed .github/workflows/pr.yml\nwarning[artipacked]: credential persistence through GitHub Actions artifacts\n --> .github/workflows/pr.yml:7:9\n  |\n7 |         - uses: actions/checkout@v4\n  |  _________^\n8 | |         with: { ref: \"${{ github.event.pull_request.head.sha }}\" }\n  | |__________________________________________________________________^ does not set persist-credentials: false\n  |\n  = note: audit confidence → Low\n  = note: this finding has an auto-fix\n  = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked\n\nwarning[artipacked]: credential persistence through GitHub Actions artifacts\n  --> .github/workflows/pr.yml:13:9\n   |\n13 |       - uses: actions/checkout@v4\n   |         ^^^^^^^^^^^^^^^^^^^^^^^^^ does not set persist-credentials: false\n   |\n   = note: audit confidence → Low\n   = note: this finding has an auto-fix\n   = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked\n\nwarning[excessive-permissions]: overly broad permissions\n  --> .github/workflows/pr.yml:1:1\n   |\n 1 | / name: PR checks\n 2 | | on: pull_request_target\n 3 | | jobs:\n 4 | |   greet-and-test:\n...  |\n18 | |           aws-region: eu-west-1\n19 | |       - run: npm install && npm run build && aws s3 sync out/ s3://previews/${{ github.head_ref }}\n   | |___________________________________________________________________________________________________^ default permissions used due to no permissions: block\n   |\n   = note: audit confidence → Medium\n   = help: audit documentation → https://docs.zizmor.sh/audits/#excessive-permissions\n\nwarning[excessive-permissions]: overly broad permissions\n --> .github/workflows/pr.yml:4:3\n  |\n4 | /   greet-and-test:\n5 | |     runs-on: ubuntu-latest\n6 | |     steps:\n7 | |       - uses: actions/checkout@v4\n8 | |         with: { ref: \"${{ github.event.pull_request.head.sha }}\" }\n9 | |       - run: echo \"Thanks for ${{ github.event.pull_request.title }}\" && npm ci && npm test\n  | |                                                                                           ^\n  | |                                                                                           |\n  | |___________________________________________________________________________________________this job\n  |                                                                                             default permissions used due to no permissions: block\n  |\n… (61 lines omitted)\n   |\n13 |       - uses: actions/checkout@v4\n   |               ^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)\n   |\n   = note: audit confidence → High\n   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses\n\nerror[unpinned-uses]: unpinned action reference\n  --> .github/workflows/pr.yml:14:15\n   |\n14 |       - uses: aws-actions/configure-aws-credentials@v4\n   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)\n   |\n   = note: audit confidence → High\n   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses\n\n16 findings (5 suppressed, 4 unsafe fixes): 0 informational, 0 low, 5 medium, 6 high\nzizmor exit: 14",
+   "durationMs": 159,
+   "caption": "actionlint flags both injections; zizmor adds the dangerous trigger, excessive permissions, credential persistence and unpinned actions."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "The templates as shipped",
+   "command": "zizmor --offline .github/workflows/   # bundled templates, as shipped",
+   "output": "\n49 findings (16 suppressed, 9 unsafe fixes): 3 informational, 0 low, 6 medium, 24 high\nzizmor exit: 14",
+   "durationMs": 204,
+   "caption": "The templates use readable tags on purpose; zizmor's strict pinning policy still counts 24 unpinned references — the next step pins them."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "ci.yml lint job: template → hardened",
+   "lang": "yaml",
+   "before": {
+    "label": "workflows/ci.yml (bundled)",
+    "content": "# Tags are shown for readability. Pin third-party actions to full commit SHAs\n# (e.g. uses: owner/action@<sha> # v4.1.0) and let Dependabot/Renovate update them.\nname: CI\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\nenv:\n  NODE_VERSION: \"22\"\n\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n      - uses: actions/checkout@v5\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v5\n        with:\n          node-version: ${{ env.NODE_VERSION }}\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm lint"
+   },
+   "after": {
+    "label": "ci.yml (delivered)",
+    "content": "# Tags are shown for readability. Pin third-party actions to full commit SHAs\n# (e.g. uses: owner/action@<sha> # v4.1.0) and let Dependabot/Renovate update them.\nname: CI\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\nenv:\n  NODE_VERSION: \"22\"\n\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5\n        with:\n          persist-credentials: false\n      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4\n      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5\n        with:\n          node-version: ${{ env.NODE_VERSION }}\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm lint"
+   },
+   "caption": "Same job graph and caching; every action resolved to its commit SHA with the tag as a comment, and checkout no longer persists the token."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the delivered workflows",
+   "command": "actionlint .github/workflows/*.yml; zizmor --offline .github/workflows/",
+   "output": "actionlint exit: 0\n INFO zizmor: 🌈 zizmor v1.33.1\n INFO audit: zizmor: 🌈 completed .github/workflows/ci.yml\n INFO audit: zizmor: 🌈 completed .github/workflows/deploy.yml\n INFO audit: zizmor: 🌈 completed .github/workflows/pr-greet.yml\nNo findings to report. Good job! (14 suppressed)\nzizmor exit: 0",
+   "durationMs": 243,
+   "caption": "actionlint exit 0, zizmor 'No findings to report'."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Findings, pipeline, OIDC",
+   "filename": "ci-review.md",
+   "lang": "markdown",
+   "content": "## Security review findings (pr.yml as found)\n| Severity | File:line | Issue | Fix |\n|---|---|---|---|\n| Critical | pr.yml:2–9 | `pull_request_target` runs with base-repo secrets and a write token, then checks out the fork's head and runs `npm ci` (install scripts = attacker code) | Build/test on `pull_request`; keep `pull_request_target` only for jobs that never check out PR code |\n| High | pr.yml:9, 19 | PR title and `head_ref` interpolated into shell → script injection (actionlint + zizmor `template-injection`) | pass through `env:` and quote: `echo \"Thanks for $TITLE\"` |\n| High | pr.yml:16–17 | Long-lived `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` secrets reachable from fork PRs | OIDC: `role-to-assume` + `id-token: write` on the deploy job only |\n| Medium | pr.yml | No `permissions:` block (zizmor `excessive-permissions` ×3) | top-level `permissions: contents: read` |\n| Medium | pr.yml:7, 13 | Tag-pinned actions; checkout persists the token (`artipacked`) | full-SHA pins + `persist-credentials: false` |\n\n## What replaced it\n`ci.yml` and `deploy.yml` from the skill (parallel lint / typecheck / test with Postgres / build, concurrency, OIDC deploy with environments, build once → promote the same image) plus a 6-line `pr-greet.yml` on `pull_request`.\n**Hardening on top of the templates:** the templates ship readable tags on purpose (\"pin to full commit SHAs\") — zizmor flagged 24 unpinned references, so all 26 were resolved to commit SHAs with `git ls-remote` (tag kept as a comment for Renovate); `persist-credentials: false` on every checkout; three `${{ }}` in `run:` moved to `env:`.\n\n## Pipeline\n```\npull_request ─┬─ lint ──────┐\n              ├─ typecheck ─┤\n              ├─ test (pg) ─┼─ build (artifact)\npush main ────┘             │\n                            └─ deploy: build image → staging (smoke) → production (approval, smoke)\n```\n\n## Cloud OIDC trust (AWS, condition excerpt)\n```json\n\"Condition\": { \"StringEquals\": { \"token.actions.githubusercontent.com:aud\": \"sts.amazonaws.com\",\n  \"token.actions.githubusercontent.com:sub\": \"repo:acme/web:environment:production\" } }\n```\n\n## Expected durations\nPR feedback ≈ the slowest of the four parallel jobs (target < 10 min), measured in the Actions UI after the first runs — not measured here.",
+   "caption": "Severity table with file:line and fix, the job graph, and the OIDC trust condition scoped to repo and environment."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Linted statically; the workflows were not executed on GitHub, so job durations are targets, not measurements. 'acme/web' in the OIDC snippet is a placeholder repo name."
+}

@@ -4,7 +4,7 @@ test("home page is the catalog", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills, written by specialists");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills that show their work");
   await expect(page.getByTestId("marketplace-search")).toBeVisible();
   await expect(page.getByTestId("skill-card").first()).toBeVisible();
   expect(errors).toEqual([]);

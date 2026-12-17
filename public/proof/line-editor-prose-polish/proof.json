@@ -1,0 +1,74 @@
+{
+ "slug": "line-editor-prose-polish",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut filter words 19 → 6 and adverbs 12 → 1 in a thriller scene, voice intact",
+ "summary": "prose_analyzer.py measured a 363-word thriller scene; Claude followed the skill's passes (clarity, concision, filter words, verbs, rhythm, dialogue), kept the author's benchmark rhythm, and the analyzer was re-run on the clean text.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · prose_analyzer.py (bundled) · line edit by Claude following SKILL.md",
+ "input": "Synthetic 363-word thriller scene with planted habits (filter words, She-openers, adverb tags, 'nodded his head') plus a 68-word 'most me' benchmark paragraph, both written for this demo.",
+ "stats": [
+  {
+   "label": "Filter words",
+   "value": "19 → 6"
+  },
+  {
+   "label": "-ly adverbs",
+   "value": "12 → 1"
+  },
+  {
+   "label": "\"She\" openers",
+   "value": "41% → 24%"
+  },
+  {
+   "label": "Length",
+   "value": "363 → 305 words"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Diagnose the draft",
+   "command": "python scripts/prose_analyzer.py chapter.txt",
+   "output": "Words: 363   Sentences: 37\nSentence length: mean 9.8, median 8, stdev 7.3, min 2, max 34\n     0-4 | #####\n     5-9 | #####################\n   10-14 | ####\n   15-19 | ###\n   20-24 | ##\n   25-29 | \n   30-34 | ##\n   35-39 | \n     40+ | \nMonotone runs (4+ consecutive sentences within ±3 words): 1\n\nClose repetitions (within 50 words):\n  door: 3\n  laugh: 2\n  parked: 1\n  outside: 1\n  still: 1\n  you're: 1\n  thought: 1\n  would: 1\n  looked: 1\n  really: 1\n  kind: 1\n  knew: 1\n  should: 1\n  last: 1\n  time: 1\n\nFilter words: 19\n  looked: 4\n  thought: 3\n  hear: 2\n  decided: 2\n  knew: 2\n  heard: 1\n  realized: 1\n  felt: 1\n  saw: 1\n  noticed: 1\n  wondered: 1\n\n-ly adverbs: 12\n  slowly: 3\n  really: 2\n  completely: 1\n  suddenly: 1\n  quickly: 1\n  quietly: 1\n  calmly: 1\n  angrily: 1\n  exactly: 1\n\nIntensifiers / weak words: 8\n  very: 2\n  really: 2\n  completely: 1\n  suddenly: 1\n  so: 1\n  just: 1\n\nDialogue tags: 6\n  smirked: 1\n… (3 lines omitted)\n  asked: 1\n  said: 1\n\nPassive-voice candidates: 2 (review manually)\n  ...been parked...\n  ...was opened...\n\nMost common sentence openers:\n  she: 15 (41%)  <- over 10%\n  he: 6 (16%)  <- over 10%\n  the: 2 (5%)\n  you're: 2 (5%)\n  i: 2 (5%)\n  mara: 1 (3%)\n  a: 1 (3%)\n  plans: 1 (3%)\n\nStock phrases / redundancies:\n  nodded his head: 1\n  stood up: 1\n  sat down: 1\n  in order to: 1",
+   "durationMs": 94,
+   "caption": "Data first: 19 filter words, 12 -ly adverbs, 41% of sentences opening with 'She', and a smirked dialogue tag."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The scene, before and after",
+   "lang": "text",
+   "before": {
+    "label": "Author's draft",
+    "content": "She heard the door slam downstairs. She sat up in bed and listened. She could hear footsteps on the stairs, slow and heavy, and she realized that she had not locked the back door after all. She felt her heart beating very fast in her chest.\n\nShe got up out of bed and walked slowly to the window. She looked out. She saw the car parked under the streetlight, the same grey car that had been parked outside the office on Tuesday. She noticed that the engine was still running.\n\nThe footsteps stopped outside her door. Mara stood completely still. She wondered if he could hear her breathing. She suddenly decided that she was not going to wait to find out, so she quickly grabbed the heavy torch from the bedside table and moved quietly behind the door.\n\nThe door was opened slowly. A man stepped into the room. He was tall and he was wearing a grey coat that was wet from the rain.\n\n\"You're late,\" she smirked.\n\n\"You're awake,\" he replied calmly. \"I thought you would be asleep.\"\n\n\"I thought you would be in Rotterdam,\" she retorted angrily.\n\nHe nodded his head and stood up straighter. \"Plans changed.\" He looked at the torch in her hand and then he looked at her. \"Are you really going to hit me with that?\"\n\n\"I'm really thinking about it.\"\n\nHe laughed. It was a very short laugh, the kind of laugh that had no laugh in it at all. He sat down on the edge of the bed in order to take off his wet shoes, which was exactly the kind of thing that he always did, as if he still lived there.\n\nShe lowered the torch slowly. She knew she should ask him to leave. She knew she should ask about the car. Instead she asked, \"Who's in the car, Daniel?\"\n\nHe just looked at her for a long moment. \"Nobody you need to worry about.\"\n\n\"That's what you said last time.\"\n\n\"And was I wrong last time?\"\n\nShe thought about the hospital, about the stitches, about the three weeks she had spent not answering the phone. She decided not to answer him."
+   },
+   "after": {
+    "label": "Line-edited (clean version)",
+    "content": "Downstairs, the door slammed. Mara sat up in bed and listened. Footsteps on the stairs, slow and heavy, the tread of someone who knew which step creaked and stepped on it anyway, and she hadn't locked the back door after all. Her heart went hard against her ribs.\n\nShe crossed to the window. The car was parked under the streetlight, the same grey car that had waited outside the office on Tuesday, wipers off, engine still running.\n\nThe footsteps stopped outside her door. Mara held her breath and wondered whether he could hear it anyway. She wasn't going to wait to find out. She took the heavy torch from the bedside table, weighed it once in her hand, and slid behind the door.\n\nThe door eased open. A tall man stepped into the room, his grey coat dark with rain.\n\n\"You're late,\" she said.\n\n\"You're awake.\" He didn't sound surprised. \"I thought you'd be asleep.\"\n\n\"I thought you'd be in Rotterdam.\"\n\nHe straightened. \"Plans changed.\" His eyes went to the torch, then to her. \"Are you really going to hit me with that?\"\n\n\"I'm thinking about it.\"\n\nHe laughed, a short laugh with nothing in it. Then he sat on the edge of the bed and took off his wet shoes, one and then the other, lining them up by the radiator the way he always had, as if he still lived there.\n\nShe lowered the torch. She should ask him to leave. She should ask about the car. Instead she said, \"Who's in the car, Daniel?\"\n\nHe held her gaze for a long moment. \"Nobody you need to worry about.\"\n\n\"That's what you said last time.\"\n\n\"And was I wrong last time?\"\n\nShe thought about the hospital, the stitches, the three weeks of letting the phone ring until it stopped. She didn't answer him."
+   },
+   "caption": "Shorter, but not homogenised: each paragraph keeps one long cumulative sentence, as in the author's benchmark."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Analyzer counts, before vs after",
+   "src": "/proof/line-editor-prose-polish/analyzer-before-after.webp",
+   "width": 1600,
+   "height": 736,
+   "alt": "Horizontal bar chart comparing before and after counts: filter words 19 to 6, -ly adverbs 12 to 1, intensifiers 8 to 1, fancy dialogue tags 4 to 1, She openers 15 to 8, stock phrases 4 to 0.",
+   "caption": "Both runs of the same script on the two versions of the scene."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Edit log, diagnostics and style sheet",
+   "filename": "line-edit.md",
+   "lang": "markdown",
+   "content": "## Voice note (3 lines)\nFrom the benchmark paragraph: short declaratives (median 7 words) broken by one long cumulative list sentence (36 words); concrete household nouns; Mara counts things when she's afraid.\nKeep the fragments. Give each paragraph one long sentence back instead of chopping everything short.\nDialogue is dry and clipped — keep it, but let \"said\" do the work.\n\n## Diagnostics (analyzer, before → after)\n| Metric | Before | After | What it meant |\n|---|---|---|---|\n| Words | 363 | 305 (−16%) | Slightly over the 5–15% medium target: the cuts were redundancies, not voice |\n| Filter words | 19 | 6 | Deep POV restored; the 3 \"thought\" left are inside dialogue or deliberate |\n| -ly adverbs | 12 | 1 | \"really\" kept — it's Daniel's word |\n| \"She\" as sentence opener | 15 (41%) | 8 (24%) | 5 in a row in para 1 → broken up |\n| Mean / stdev sentence length | 9.8 / 7.3 | 9.0 / 7.9 | More variation, closer to the benchmark rhythm |\n| Fancy dialogue tags | smirked, retorted, replied | said ×3 | You can't smirk words |\n\n## Edits (the 14 that matter most)\n| # | Original | Revised | Why |\n|---|---|---|---|\n| 1 | She heard the door slam downstairs. | Downstairs, the door slammed. | Filter word; deep POV |\n| 2 | She could hear footsteps on the stairs, slow and heavy, and she realized that she had not locked the back door after all. | Footsteps on the stairs, slow and heavy, the tread of someone who knew which step creaked and stepped on it anyway, and she hadn't locked the back door after all. | Two filters cut; one long cumulative sentence, as in the benchmark |\n| 3 | She felt her heart beating very fast in her chest. | Her heart went hard against her ribs. | Filter + intensifier; concrete |\n| 4 | She got up out of bed and walked slowly to the window. She looked out. She saw the car… | She crossed to the window. The car was parked… | Three \"She\" openers; adverb + filler |\n| 5 | She noticed that the engine was still running. | …wipers off, engine still running. | Filter word; folded into the list |\n| 6 | Mara stood completely still. She wondered if he could hear her breathing. | Mara held her breath and wondered whether he could hear it anyway. | Intensifier; action not state |\n| 7 | She suddenly decided that she was not going to wait… so she quickly grabbed… and moved quietly | She wasn't going to wait to find out. She took the heavy torch…, weighed it once in her hand, and slid behind the door. | \"suddenly\", \"decided\", 2 adverbs |\n| 8 | The door was opened slowly. | The door eased open. | Passive + adverb → precise verb |\n| 9 | \"You're late,\" she smirked. | \"You're late,\" she said. | You can't smirk words |\n| 10 | \"You're awake,\" he replied calmly. | \"You're awake.\" He didn't sound surprised. | Action beat shows the calm |\n| 11 | …she retorted angrily. | (tag cut) | Two speakers; the line carries the anger |\n| 12 | He nodded his head and stood up straighter. | He straightened. | Redundancy ×2 |\n| 13 | It was a very short laugh, the kind of laugh that had no laugh in it at all. | …a short laugh with nothing in it. | \"laugh\" ×3 in one sentence |\n| 14 | He sat down on the edge of the bed in order to take off his wet shoes, which was exactly the kind of thing that he always did | He sat on the edge of the bed and took off his wet shoes, one and then the other, lining them up by the radiator the way he always had | \"sat down\", \"in order to\"; a concrete habit instead of a comment |\n\n*Grouped:* 6 × \"that\" removed (8 → 2); \"door\" kept 4 times in 50 words — it's the scene's object, and the alternatives (\"entrance\", \"it\") read worse.\n*AQ:* the car \"parked outside the office on Tuesday\" — is this the first time Mara saw it? If the reader saw it in Ch 2, \"waited\" works; if not, plant it there.\n\n## Your style sheet (top 5 habits + fix pattern)\n1. **She + verb chains** — 3+ sentences opening with \"She\": start one with the object or the sound.\n2. **Perception verbs** (heard, saw, noticed, felt) — delete the verb, show the thing.\n3. **Adverb tags** (replied calmly, retorted angrily) — use \"said\" or an action beat.\n4. **Decision words** (decided, realized, suddenly) — show the action; the decision is implied.\n5. **Explaining habits** (\"which was exactly the kind of thing he always did\") — show the habit once, concretely.",
+   "caption": "Each change shows original → revised → reason, with an author query where intent was unclear and a 5-habit style sheet for self-editing."
+  }
+ ],
+ "cover": 1,
+ "limitations": "The analyzer's counts are prompts, not rules: three 'thought' remain on purpose (inside dialogue), and 'door' is repeated because it is the scene's object."
+}

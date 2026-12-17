@@ -1,0 +1,76 @@
+{
+ "slug": "excel-formula-expert",
+ "verifiedAt": "2026-12-17",
+ "headline": "Recalculated 3 formula versions in LibreOffice and fixed two silent errors in a SUMIFS",
+ "summary": "We recreated the user's sheet as a 9-row CSV with the awkward cases, then ran the bundled checker on the original formula and two fixes in one LibreOffice recalculation. It exposed a fill-down range shift and a trailing-space mismatch; Claude wrote the answer.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · openpyxl 3.1 · LibreOffice 24.2 (headless recalculation)",
+ "input": "Synthetic 9-row Sales sheet (region, date, amount) with a planted trailing space (\"North \") and a South sale in the first data row, plus the user's question.",
+ "stats": [
+  {
+   "label": "Formulas recalculated",
+   "value": "9 cells, 0 errors"
+  },
+  {
+   "label": "North, before → after",
+   "value": "1,460 → 1,860"
+  },
+  {
+   "label": "South, before → after",
+   "value": "975 → 1,175"
+  },
+  {
+   "label": "Recalc time",
+   "value": "0.8 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "User question",
+   "filename": "question.txt",
+   "lang": "text",
+   "content": "My March totals by region look wrong. In B2 I have this and I filled it down to B4 (A2:A4 = North, South, West):\n=SUMIFS(Sales!C2:C10,Sales!A2:A10,A2,Sales!B2:B10,\">=2026-03-01\",Sales!B2:B10,\"<=2026-03-31\")\nNorth should be higher and South is missing a sale."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Sample data recreated as CSV",
+   "caption": "Row 5 holds \"North \" with a trailing space; row 2 is the South sale the filled-down formula loses.",
+   "filename": "sales.csv",
+   "lang": "csv",
+   "content": "Region,Date,Amount\nSouth,2026-03-05,200\nNorth,2026-02-27,1200\nNorth,2026-03-02,850\nNorth ,2026-03-09,400\nSouth,2026-03-03,975\nNorth,2026-03-15,610\nWest,2026-03-31,300\nNorth,2026-04-01,700\nWest,2026-03-12,520"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check all three versions in one recalculation",
+   "caption": "The skill's verification step (formulas.sh holds the three formulas, echoed in the output): B = the user's formula, C = absolute ranges, D = TRIM-safe. B3 slides to C3:C11.",
+   "command": ". ./formulas.sh && python scripts/check_formula.py --data Sales=sales.csv --set A2=North --set A3=South --set A4=West --formula \"B2:B4=$ORIGINAL\" --formula \"C2:C4=$ABSOLUTE\" --formula \"D2:D4=$TRIM_SAFE\"",
+   "output": "cell                   result  formula\nB2                       1460  =SUMIFS(Sales!C2:C10,Sales!A2:A10,A2,Sales!B2:B10,\">=2026-03-01\",Sales!B2:B10,\"<=2026-03-31\")\nB3                        975  =SUMIFS(Sales!C3:C11,Sales!A3:A11,A3,Sales!B3:B11,\">=2026-03-01\",Sales!B3:B11,\"<=2026-03-31\")\nB4                        820  =SUMIFS(Sales!C4:C12,Sales!A4:A12,A4,Sales!B4:B12,\">=2026-03-01\",Sales!B4:B12,\"<=2026-03-31\")\nC2                       1460  =SUMIFS(Sales!$C$2:$C$100,Sales!$A$2:$A$100,A2,Sales!$B$2:$B$100,\">=\"&DATE(2026,3,1),Sales!$B$2:$B$100,\"<\"&DATE(2026,4,1))\nC3                       1175  =SUMIFS(Sales!$C$2:$C$100,Sales!$A$2:$A$100,A3,Sales!$B$2:$B$100,\">=\"&DATE(2026,3,1),Sales!$B$2:$B$100,\"<\"&DATE(2026,4,1))\nC4                        820  =SUMIFS(Sales!$C$2:$C$100,Sales!$A$2:$A$100,A4,Sales!$B$2:$B$100,\">=\"&DATE(2026,3,1),Sales!$B$2:$B$100,\"<\"&DATE(2026,4,1))\nD2                       1860  =SUMPRODUCT((TRIM(Sales!$A$2:$A$100)=A2)*(Sales!$B$2:$B$100>=DATE(2026,3,1))*(Sales!$B$2:$B$100<DATE(2026,4,1))*Sales!$C$2:$C$100)\nD3                       1175  =SUMPRODUCT((TRIM(Sales!$A$2:$A$100)=A3)*(Sales!$B$2:$B$100>=DATE(2026,3,1))*(Sales!$B$2:$B$100<DATE(2026,4,1))*Sales!$C$2:$C$100)\nD4                        820  =SUMPRODUCT((TRIM(Sales!$A$2:$A$100)=A4)*(Sales!$B$2:$B$100>=DATE(2026,3,1))*(Sales!$B$2:$B$100<DATE(2026,4,1))*Sales!$C$2:$C$100)\n\n9 cell(s) checked, 0 error(s).",
+   "durationMs": 827
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Results side by side",
+   "caption": "Each fix explained by a number the user can check by hand.",
+   "src": "/proof/excel-formula-expert/recalc-grid.webp",
+   "width": 1100,
+   "height": 392,
+   "alt": "Table of March totals for North, South and West under three formulas. The original gives 1,460 and 975 in red; SUMIFS with absolute ranges fixes South to 1,175; SUMPRODUCT with TRIM gives the correct 1,860 for North."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Answer in the skill's format",
+   "caption": "Formula, how it works, a fallback for older Excel or Sheets, and what to watch out for.",
+   "filename": "answer.md",
+   "lang": "markdown",
+   "content": "**Formula** (Excel 365, comma separators) — put in B2 and fill down to B4:\n=SUMPRODUCT((TRIM(Sales!$A$2:$A$100)=A2)*(Sales!$B$2:$B$100>=DATE(2026,3,1))*(Sales!$B$2:$B$100<DATE(2026,4,1))*Sales!$C$2:$C$100)\n\n**How it works**\n- TRIM(...)=A2 compares regions after removing stray spaces, so \"North \" (row 5) counts as North.\n- The two date tests keep 1 March ≤ date < 1 April — no time-of-day leak on 31 March.\n- Multiplying the three tests gives 1 or 0 per row; times Amount, summed.\n- $ on every range: filling down no longer slides the ranges (your B3 had become C3:C11 and lost row 2).\n\n**Recalculated in LibreOffice on your sample:** North 1,860 · South 1,175 · West 820 (your original formula: 1,460 · 975 · 820).\n\n**If you have older Excel / Google Sheets**\nClean the data once (=TRIM in a helper column) and use the faster\n=SUMIFS(Sales!$C$2:$C$100,Sales!$A$2:$A$100,A2,Sales!$B$2:$B$100,\">=\"&DATE(2026,3,1),Sales!$B$2:$B$100,\"<\"&DATE(2026,4,1))\n\n**Watch out for**\n- SUMIFS cannot trim: without cleaning, North stays 400 short (1,460).\n- If a total is 0, test the date column with =ISNUMBER(B2): dates stored as text match nothing silently."
+  }
+ ],
+ "cover": 3,
+ "limitations": "LibreOffice 24.2 lacks XLOOKUP/FILTER/LET, so only these classic functions were machine-checked; behaviour in Excel 365 was not run here."
+}

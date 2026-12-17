@@ -1,0 +1,76 @@
+{
+ "slug": "game-economy-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Simulated a 3-segment economy for 60 days and cut grinder hoarding from 421k to 141k",
+ "summary": "The bundled simulator ran a synthetic RPG economy per player segment; Claude added a wealth-scaling sink and re-priced the ladder by hours of play, and the v2 run shows what is fixed and what still needs a separate track.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled economy_sim.py · matplotlib",
+ "input": "Synthetic single-player RPG economy: casual / core / grinder segments (18, 75, 200 min a day), one soft currency, a 4–5 item price ladder.",
+ "stats": [
+  {
+   "label": "Grinder day-60 coins",
+   "value": "421,628 → 141,377"
+  },
+  {
+   "label": "Segment gap",
+   "value": "42.6× → 11.9×"
+  },
+  {
+   "label": "Casual first buy",
+   "value": "day 8 → day 1"
+  },
+  {
+   "label": "Casual mount",
+   "value": "day 55 → day 42"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "First economy config (v1)",
+   "caption": "Synthetic RPG soft currency: 3 player segments, quest income that grows daily, flat sinks and a 4-item price ladder bought as milestones.",
+   "filename": "economy_v1.json",
+   "lang": "json",
+   "content": "{\n  \"days\": 60,\n  \"segments\": {\n    \"casual\":   {\"share\": 0.6, \"sessions_per_day\": 1.5, \"minutes_per_session\": 12},\n    \"core\":     {\"share\": 0.3, \"sessions_per_day\": 3,   \"minutes_per_session\": 25},\n    \"grinder\":  {\"share\": 0.1, \"sessions_per_day\": 5,   \"minutes_per_session\": 40}\n  },\n  \"sources_per_minute\": [{\"name\": \"quests\", \"rate\": 18, \"growth_per_day\": 0.03}],\n  \"daily_sources\": [{\"name\": \"daily_login\", \"amount\": 150}],\n  \"sinks\": [\n    {\"name\": \"repairs\", \"type\": \"per_minute\", \"rate\": 3},\n    {\"name\": \"potions\", \"type\": \"fixed_daily\", \"amount\": 120}\n  ],\n  \"milestones\": [\n    {\"name\": \"Steel sword\", \"price\": 2500, \"buy\": true},\n    {\"name\": \"Chain armour\", \"price\": 9000, \"buy\": true},\n    {\"name\": \"Mount\", \"price\": 30000, \"buy\": true},\n    {\"name\": \"Guild hall share\", \"price\": 90000, \"buy\": true}\n  ]\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Simulate 60 days per segment (v1)",
+   "caption": "The bundled simulator flags inflation for core players and a 42.6× balance gap; casual players never afford the top item.",
+   "command": "python scripts/economy_sim.py economy_v1.json --csv balances_v1.csv",
+   "output": "\n== casual ==\nday   1: earned      474  spent      174  balance       300  cum sink/source 0.367\nday   7: earned      537  spent      174  balance      2315  cum sink/source 0.345\nday  14: earned      626  spent      174  balance      2700  cum sink/source 0.646\nday  30: earned      914  spent      174  balance      3194  cum sink/source 0.84\nday  60: earned     2003  spent      174  balance      9889  cum sink/source 0.84\n  Steel sword (2500): day 8\n  Chain armour (9000): day 26\n  Mount (30000): day 55\n  Guild hall share (90000): not affordable in window\n\n== core ==\nday   1: earned     1500  spent      345  balance      1155  cum sink/source 0.23\nday   7: earned     1762  spent      345  balance      6629  cum sink/source 0.418\nday  14: earned     2133  spent      345  balance      8986  cum sink/source 0.643\nday  30: earned     3331  spent      345  balance     17026  cum sink/source 0.752\nday  60: earned     7872  spent      345  balance     77072  cum sink/source 0.664\n  FLAG: balance more than doubled in the final week -> inflation risk, add scaling sinks\n  Steel sword (2500): day 2\n  Chain armour (9000): day 9\n  Mount (30000): day 24\n  Guild hall share (90000): day 48\n\n== grinder ==\nday   1: earned     3750  spent     3220  balance       530  cum sink/source 0.859\nday   7: earned     4449  spent      720  balance     12095  cum sink/source 0.578\nday  14: earned     5437  spent      720  balance     12031  cum sink/source 0.811\nday  30: earned     8634  spent      720  balance     23007  cum sink/source 0.869\nday  60: earned    20742  spent      720  balance    421628  cum sink/source 0.293\n  Steel sword (2500): day 1\n  Chain armour (9000): day 4\n  Mount (30000): day 12\n  Guild hall share (90000): day 27\n\nShare-weighted average balance on day 60: 71,218\n  FLAG: grinder holds 42.6x the balance of casual - prices tuned for one segment will be trivial or unreachable for the other\n\nwrote balances_v1.csv",
+   "durationMs": 44
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Simulate after Claude's changes (v2)",
+   "caption": "Wealth-scaling sink, first purchase on day 1, ladder re-priced in hours of play. The gap shrinks to 11.9× — the script still flags it, and the notes explain why one price list can't close it.",
+   "command": "python scripts/economy_sim.py economy_v2.json --csv balances_v2.csv",
+   "output": "\n== casual ==\nday   1: earned      474  spent      474  balance         0  cum sink/source 1.0\nday   7: earned      537  spent      242  balance       611  cum sink/source 0.827\nday  14: earned      626  spent      424  balance      2253  cum sink/source 0.705\nday  30: earned      914  spent      642  balance      4211  cum sink/source 0.789\nday  60: earned     2003  spent     1494  balance     11876  cum sink/source 0.808\n  Leather boots (300): day 1\n  Steel sword (1200): day 5\n  Chain armour (3500): day 18\n  Mount (8000): day 42\n  Guild hall share (30000): not affordable in window\n\n== core ==\nday   1: earned     1500  spent      730  balance       770  cum sink/source 0.487\nday   7: earned     1762  spent      653  balance      2776  cum sink/source 0.756\nday  14: earned     2133  spent      703  balance      3219  cum sink/source 0.872\nday  30: earned     3331  spent     2482  balance     19233  cum sink/source 0.72\nday  60: earned     7872  spent     5932  balance     50283  cum sink/source 0.781\n  Leather boots (300): day 1\n  Steel sword (1200): day 2\n  Chain armour (3500): day 5\n  Mount (8000): day 12\n  Guild hall share (30000): day 39\n\n== grinder ==\nday   1: earned     3750  spent     1293  balance      2457  cum sink/source 0.345\nday   7: earned     4449  spent     1539  balance      7375  cum sink/source 0.742\nday  14: earned     5437  spent     3374  balance     23889  cum sink/source 0.624\nday  30: earned     8634  spent     6007  balance     47580  cum sink/source 0.729\nday  60: earned    20742  spent    16429  balance    141377  cum sink/source 0.763\n  Leather boots (300): day 1\n  Steel sword (1200): day 2\n  Chain armour (3500): day 3\n  Mount (8000): day 5\n  Guild hall share (30000): day 16\n\nShare-weighted average balance on day 60: 36,348\n  FLAG: grinder holds 11.9x the balance of casual - prices tuned for one segment will be trivial or unreachable for the other\n\nwrote balances_v2.csv",
+   "durationMs": 34
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Coin balance per segment, v1 vs v2",
+   "caption": "Plotted from balances_v1.csv and balances_v2.csv; dots mark the days each segment bought a ladder item.",
+   "src": "/proof/game-economy-designer/coin-balances-v1-v2.webp",
+   "width": 1600,
+   "height": 626,
+   "alt": "Two log-scale line charts of coin balance over 60 days for casual, core and grinder players with purchase dots; in v1 the grinder line climbs past 400,000, in v2 it flattens near 140,000 and casual buys its first item on day 1."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Economy design notes by Claude",
+   "caption": "Currency table, the re-priced ladder, what changed and why, and the risks the simulation still shows.",
+   "filename": "economy_notes.md",
+   "lang": "markdown",
+   "content": "## Currency\n| Name | Role | Sources | Sinks | Tradeable | Cap |\n|---|---|---|---|---|---|\n| Coins | soft currency | quests (per minute, +3%/day as zones get harder), daily login 150 | repairs 3/min, potions 120/day, **upgrades 10% of balance/day (v2)**, gear ladder | no | none (see risks) |\n\n## Price ladder v2 (hours of play for a casual player, 18 min/day)\nBoots 300 (day 1 — first spend in the first session) → sword 1,200 (day 5) → armour 3,500 (day 18) → mount 8,000 (day 42). Guild hall share 30,000 is a core/grinder goal (core day 39, grinder day 16).\n\n## What changed v1 → v2\n1. **A wealth-scaling sink** (upgrades, 10% of balance per day): v1 had only flat sinks, so the grinder's balance ran to 421,628 and core players doubled their coins in the last week (inflation flag).\n2. **First purchase in session one:** a 300-coin item; v1's cheapest item took casual players 8 days.\n3. **Ladder re-priced by hours, not coins:** the v1 mount (30,000) took casuals 55 days and the guild hall was out of reach.\n\n## Risks still open\n- **Segment gap 11.9× (FLAG):** grinders play 11× longer per day than casuals, so no single price list fixes it. Give grinders their own track: a prestige cosmetic sink with uncapped depth (no power) and a weekly guild project that consumes coins.\n- Quest income still grows 3%/day: ship the next sink (housing décor) one update before any new coin source.\n- Telemetry to add: median balance at day 7/30/60 per cohort, coins earned vs spent per day, purchase day of each ladder item."
+  }
+ ],
+ "cover": 3
+}

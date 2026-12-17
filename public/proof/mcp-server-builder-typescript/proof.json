@@ -1,0 +1,69 @@
+{
+ "slug": "mcp-server-builder-typescript",
+ "verifiedAt": "2026-12-17",
+ "headline": "Compiled the MCP template and passed a 7-message JSON-RPC smoke test with 0 stray stdout",
+ "summary": "The bundled TypeScript template was built with tsc and driven over stdio with raw JSON-RPC against a local demo API: 3 tools listed, valid and invalid calls answered, errors returned as isError with guidance.",
+ "method": "script+claude",
+ "environment": "Node 22 · TypeScript 5.9 · @modelcontextprotocol/sdk 1.32.2 · zod 3.25",
+ "input": "The skill's templates/ (package.json, tsconfig.json, src/index.ts) unchanged, plus a 30-line demo REST API on localhost with 3 fictional customers.",
+ "stats": [
+  {
+   "label": "Build",
+   "value": "tsc, 3.0 s"
+  },
+  {
+   "label": "Tools exposed",
+   "value": "3"
+  },
+  {
+   "label": "Valid JSON-RPC lines",
+   "value": "6 / 6"
+  },
+  {
+   "label": "Error paths tested",
+   "value": "3"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The bundled template, as compiled (excerpt)",
+   "filename": "src/index.ts",
+   "lang": "typescript",
+   "content": "server.registerTool(\n  \"get_customer\",\n  {\n    title: \"Get customer\",\n    description: \"Fetch one customer's details and recent invoices by id (from search_customers). Read-only.\",\n    inputSchema: { id: z.string().describe(\"Customer id, e.g. 'cus_123'\") },\n    annotations: { readOnlyHint: true },\n  },\n  async ({ id }) => {\n    try {\n      return ok(await api(\"/customers/\" + encodeURIComponent(id)));\n    } catch (e) {\n      return fail(e);\n    }\n  },\n);\n\nserver.registerTool(\n  \"add_customer_note\",\n  {\n    title: \"Add customer note\",\n    description:\n      \"Append an internal note to a customer record. Writes data: only use when the user explicitly asks to record a note.\",\n    inputSchema: {\n      id: z.string().describe(\"Customer id\"),\n      note: z.string().min(1).max(2000).describe(\"Plain-text note\"),\n    },\n    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },\n  },\n  async ({ id, note }) => {\n    try {\n      return ok(await api(\"/customers/\" + encodeURIComponent(id) + \"/notes\", { method: \"POST\", body: JSON.stringify({ note }) }));\n    } catch (e) {\n      return fail(e);\n    }\n  },\n);",
+   "caption": "templates/src/index.ts copied unchanged: zod-validated inputs, read-only annotations, errors returned as isError with a next step.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build, then a headless JSON-RPC smoke test",
+   "command": "npm run build && ./smoke.sh && node show.mjs",
+   "output": "$ npm run build\n> my-mcp-server@0.1.0 build\n> tsc\n\n$ ./smoke.sh   # 7 JSON-RPC lines piped to node build/index.js, demo API on localhost\n--- stderr\nmy-mcp-server running on stdio\n--- stdout: 6 lines, 6 valid JSON-RPC\n--- missing env var\nMissing API_BASE_URL or API_KEY environment variable\nexit 1\n\n$ node show.mjs   # one line per reply captured on stdout\n#1 initialize  → my-mcp-server 0.1.0, protocol 2025-06-18\n#2 tools/list  → search_customers  params: query:string(min 2), limit:integer≤50  {\"readOnlyHint\":true}\n#2 tools/list  → get_customer  params: id:string  {\"readOnlyHint\":true}\n#2 tools/list  → add_customer_note  params: id:string, note:string(min 1)  {\"readOnlyHint\":false,\"destructiveHint\":false,\"idempotentHint\":false}\n#3 tools/call  → { \"count\": 2, \"items\": [ { \"id\": \"cus_101\", \"name\": \"Mara Quinn\", \"email\": \"mara@example.com\", \"company\": \"Northwind Labs (demo)\", \"plan\": \"pro\" }, { \n#4 tools/call  → isError MCP error -32602: Input validation error: Invalid arguments for tool search_customers: String must contain at least 2 character(s) at query\n#5 tools/call  → isError HTTP 404 on /customers/cus_999. The resource does not exist; search first to get a valid id.\n#6 tools/call  → { \"id\": \"cus_101\", \"notes\": [ \"Asked about annual billing\" ] }",
+   "caption": "Verbatim. The server compiled with SDK 1.32.2 / zod 3.25 / TypeScript 5.9, answered every request, and kept stdout clean.",
+   "durationMs": 6104
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The full stdio session",
+   "src": "/proof/mcp-server-builder-typescript/jsonrpc-session.webp",
+   "width": 1400,
+   "height": 761,
+   "alt": "Table of six JSON-RPC requests and the server's replies: initialize, tools/list with three tools, a successful search, a validation error, a 404 with guidance, and a stored note.",
+   "caption": "Rendered from the captured stdin/stdout. The two red rows are the failures an agent must recover from, and both tell it what to do next."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Tool design, config and test checklist (Claude, following the skill)",
+   "filename": "mcp-design.md",
+   "lang": "markdown",
+   "content": "## Tool design — \"Wrap our internal REST API as MCP tools\" (demo CRM API)\n| Tool | Purpose | Inputs | Output | Safety |\n|---|---|---|---|---|\n| search_customers | Find a customer id by name, email or company | query (string, min 2), limit (1–50, default 10) | count + items (id, name, email, plan) + \"refine\" note when the limit is hit | readOnlyHint |\n| get_customer | One customer's details and recent invoices | id (from search_customers) | customer + invoices | readOnlyHint |\n| add_customer_note | Append an internal note when the user explicitly asks | id, note (1–2,000 chars) | updated notes | writes; not destructive, not idempotent |\nWhy 3 tools and not one per endpoint: every agent task in the brief is \"find → read → (sometimes) annotate\"; search returns the id the other two need.\n\n## Environment\n`API_BASE_URL`, `API_KEY` — both required; missing → message on stderr and exit 1 (verified).\n\n## Claude Code\nclaude mcp add crm -e API_BASE_URL=https://crm.internal.example -e API_KEY=$CRM_KEY -- node /abs/path/build/index.js\nThen `/mcp` in Claude Code: status should be \"connected\", 3 tools.\n\n## Claude Desktop (claude_desktop_config.json)\n{\"mcpServers\": {\"crm\": {\"command\": \"node\", \"args\": [\"/abs/path/build/index.js\"],\n  \"env\": {\"API_BASE_URL\": \"https://crm.internal.example\", \"API_KEY\": \"<from your secret store>\"}}}}\n\n## Test checklist (run on 2026-12-17)\n| Check | Expected | Result |\n|---|---|---|\n| `npm run build` | tsc exits 0 | ✓ 3.0 s |\n| initialize | serverInfo + tools capability | ✓ protocol 2025-06-18 |\n| tools/list | 3 tools, every param described, limits in schema | ✓ min 2 / max 50 enforced |\n| valid search | ids returned for follow-up calls | ✓ 2 matches |\n| invalid input (`query: \"a\"`) | isError with the rule, no crash | ✓ -32602 \"at least 2 character(s)\" |\n| unknown id | isError with a next step | ✓ \"search first to get a valid id\" |\n| write tool | note stored | ✓ |\n| stdout hygiene | only JSON-RPC on stdout | ✓ 6/6 lines valid, log line on stderr |\n| missing env vars | clear stderr message, exit 1 | ✓ |",
+   "caption": "The skill's output format: tool table with safety, env vars, Claude Code and Desktop config, and a checklist filled from this run."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Not connected to a live Claude client here; the stdio protocol was exercised directly, which is what Claude Code and Desktop speak."
+}

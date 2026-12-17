@@ -1,0 +1,83 @@
+{
+ "slug": "childrens-picture-book-creator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a 317-word hedgehog picture book; turn hooks went from 1 of 11 to 11 of 11",
+ "summary": "Claude followed the skill on the example prompt (hedgehog scared of the dark, ages 3–5): draft, read-aloud check, revision, character sheet and AI prompt blocks. The bundled checker ran on both drafts.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · readaloud_check.py (bundled) · spread map rendered in headless Chromium",
+ "input": "The skill's example prompt: \"Write a picture book about a hedgehog who is scared of the dark, ages 3–5\". Original story and characters written for this demo.",
+ "stats": [
+  {
+   "label": "Words",
+   "value": "251 → 317"
+  },
+  {
+   "label": "Spreads with a turn hook",
+   "value": "1/11 → 11/11"
+  },
+  {
+   "label": "Heaviest spread",
+   "value": "79 → 41 words"
+  },
+  {
+   "label": "Read-aloud time",
+   "value": "~3.2 min"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the first draft",
+   "command": "python scripts/readaloud_check.py draft1.txt --band picture",
+   "output": "Spreads/pages with text: 12 | Total words: 251 (target 300-600 for picture, hard max ~1000)\nEstimated read-aloud time at 100 wpm: 2.5 min (plus page-turn pauses)\n\nWords per spread (avg 21):\n   1:  22 words  ####  no turn hook\n   2:  23 words  ####  no turn hook\n   3:   8 words  #  no turn hook\n   4:  15 words  ###  no turn hook\n   5:  17 words  ###  no turn hook\n   6:  79 words  ###############  heavy text block, no turn hook\n   7:  13 words  ##  no turn hook\n   8:  15 words  ###  no turn hook\n   9:  15 words  ###  \n  10:   3 words    no turn hook\n  11:  20 words  ####  no turn hook\n  12:  21 words  ####  \n\nRepeated phrases (refrain candidates; aim for one refrain used 3-5 times):\n  x4  not dark not\n  x3  the dark was\n… (6 lines omitted)",
+   "durationMs": 32,
+   "caption": "Too short for the band, a 79-word block on spread 6, and almost no spread makes you want to turn the page."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Spreads 6 and 12, before and after",
+   "lang": "text",
+   "before": {
+    "label": "Draft 1",
+    "content": "Then a small voice came from the burrow. It was Pip, her baby brother, and Pip was very, very scared of the dark too, because he was even smaller than Hattie and the dark felt even bigger to him, and he had heard an owl and a rustle and something that might have been a fox, and he wanted Hattie to make the dark go away right now, this minute, before it got any darker than it already was.\n///\nAnd so Hattie learned that being brave means facing your fears, and that the dark is nothing to be scared of."
+   },
+   "after": {
+    "label": "Final manuscript",
+    "content": "Then a tiny voice came from the corner of the burrow. \"Hattie? There's a big dark outside. And a hoo-hoo. And a swishy rustle. Make it go away?\"\n///\n[No words: Pip's huge eyes in the dark; Hattie's prickles standing straight up]\n///\n[Final page: Hattie and Pip asleep outside on the leaf blanket; the fireflies have come back to blink around them]\nThe next night, when the sun slid down behind the hill, Hattie didn't hide. Who do you think was holding the blanket?"
+   },
+   "caption": "The run-on becomes Pip's own words plus a wordless spread; the moral is replaced by a visual callback, as the skill requires."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the final manuscript",
+   "command": "python scripts/readaloud_check.py manuscript.txt --band picture",
+   "output": "Spreads/pages with text: 12 | Total words: 317 (target 300-600 for picture, hard max ~1000)\nEstimated read-aloud time at 100 wpm: 3.2 min (plus page-turn pauses)\n\nWords per spread (avg 26):\n   1:  29 words  #####  \n   2:  26 words  #####  \n   3:  30 words  ######  \n   4:  36 words  #######  \n   5:  24 words  ####  \n   6:  29 words  #####  \n   7:  27 words  #####  \n   8:  35 words  #######  \n   9:  15 words  ###  \n  10:   3 words    \n  11:  41 words  ########  \n  12:  22 words  ####  \n\nRepeated phrases (refrain candidates; aim for one refrain used 3-5 times):\n  x6  not dark not\n  x3  dark not dark not tonight\n  x3  not dark not dark not\n  x3  click click click\n  x3  the dark was\n  x2  slid down behind the hill\n  x2  the sun slid down behind\n  x2  sun slid down behind the",
+   "durationMs": 46,
+   "caption": "317 words, every spread before the last ends on a hook, and the refrain shows up in the repeated-phrase list."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The spread map",
+   "src": "/proof/childrens-picture-book-creator/spread-map.webp",
+   "width": 1400,
+   "height": 780,
+   "alt": "Grid of 13 cream cards, one per spread, each with the read-aloud text, art notes marked by a red rule, a word count and a turn-hook check; spread 7 is wordless; a row of five colour swatches with hex codes runs below.",
+   "caption": "Rendered from manuscript.txt: text, art notes, word count and hook per spread, plus the character palette used in every image prompt."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Character sheet, refrain and image prompts",
+   "filename": "picture-book-package.md",
+   "lang": "markdown",
+   "content": "## Concept & theme (for author only)\nHattie wants to stay brave after sunset, but the dark keeps \"sliding her brave away\", so she tries a candle, a firefly jar and Grandpa's nightlight — until her baby brother Pip needs her, and she leads him outside to discover the stars only appear when it's dark.\n*Theme, never stated in the text:* the dark has things in it worth seeing. (Draft 1 ended on \"And so Hattie learned that being brave means facing your fears\" → cut: didactic ending.)\n\n## Character sheet\n- **Hattie** — hedgehog, age-equivalent 5. Round pear silhouette, prickles in umber `#8a5a3b`, face/belly `#e9c9a2`, **red scarf `#c84b31`** (signature item, on every spread). Expressions: proud, wobbly, determined, amazed.\n- **Pip** — half Hattie's height, no scarf, always holding a pinecone. Huge eyes.\n- **Night palette:** sky `#3d5a80`, stars and fireflies `#f2d16b`.\n\n## Refrain\n\"Not dark, not dark, not tonight!\" — spreads 2, 5, 8 (Pip's turn: as a question) → evolves on spread 11: **\"Not dark… just night.\"** (4 uses, last one changed.)\n\n## AI image prompts (same character + style block on every spread; vary only action, setting, camera)\n**Character block:** a small round hedgehog girl with soft umber prickles (#8a5a3b), cream face (#e9c9a2), shiny black button nose, wearing a knitted red scarf (#c84b31); her baby brother, half her size, no scarf, holding a pinecone.\n**Style block:** gouache and coloured-pencil picture-book illustration, visible paper texture, soft edges, warm limited palette, no text in the image.\n- Spread 2: *[character block]* Hattie at sunset on a garden lawn, her long shadow stretching behind her, looking back at the setting sun, low camera. *[style block]*\n- Spread 7 (wordless): *[character block]* close-up inside a dark burrow, only Pip's huge eyes and Hattie's raised prickles lit by a sliver of moonlight. *[style block]*\n- Spread 10: *[character block]* two tiny hedgehogs at a burrow door, the black garden enormous around them, wide shot from behind. *[style block]*\nKeep one reference image of Hattie and use the tool's reference/consistency feature on every spread. KDP requires disclosure of AI-generated images.\n\n## Read-aloud check (readaloud_check.py, final text)\n317 words (picture-book target 300–600) · 12 spreads with text + 1 wordless spread · ~3.2 min at 100 wpm · every spread before the last ends on a turn hook · heaviest spread 41 words (draft 1 had a 79-word block).",
+   "caption": "Hex colours, a signature red scarf and a fixed character + style block keep AI illustrations consistent from spread to spread."
+  }
+ ],
+ "cover": 3,
+ "limitations": "No illustrations were generated here; the prompts are ready for the illustrator or image tool of your choice. Syllable/meter checks were not needed (prose, not rhyme). We fixed the checker so a hook inside closing quotes counts."
+}

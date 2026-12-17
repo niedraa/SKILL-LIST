@@ -1,0 +1,85 @@
+{
+ "slug": "blender-scene-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Audited a heavy scene (10 issues), auto-fixed 5 and cut texture memory 320 → 32 MB",
+ "summary": "We built a synthetic showroom .blend with planted problems. The bundled audit found all 10; fix mode merged a duplicate material, capped subdivision, linked 23 copies, downscaled 2 textures and wrote an optimized copy. A re-audit confirmed 5 issues left, all manual.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · matplotlib for the chart",
+ "input": "Synthetic showroom.blend with planted issues: 8K + 4K textures, a roughness map in sRGB, a missing texture, subdivision 3/5, 24 unlinked copies, a ×400 array, a .001 material, 4,096 samples.",
+ "stats": [
+  {
+   "label": "Issues found",
+   "value": "10"
+  },
+  {
+   "label": "Fixed automatically",
+   "value": "5 classes"
+  },
+  {
+   "label": "Texture memory",
+   "value": "320 → 32 MB"
+  },
+  {
+   "label": "Stool meshes",
+   "value": "24 → 1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Read-only audit",
+   "command": "blender -b showroom.blend -P scripts/scene_audit.py -- --report audit.json --max-tex 2048 --max-subdiv 2",
+   "output": "[audit] showroom.blend: 459,172 object tris, 459,172 incl. 0 instances, 10 issue(s)\n[audit] HIGH   Missing texture: floor_diffuse -> //textures/floor_diffuse.png\n[audit] MEDIUM HeroStatue: Subdivision levels 3/5 (viewport/render)\n[audit] MEDIUM Ornament: Array count 400 - consider geometry-nodes instances\n[audit] MEDIUM wall_albedo_8k: 8192x8192 exceeds 2048px\n[audit] MEDIUM wall_roughness_4k: 4096x4096 exceeds 2048px\n[audit] MEDIUM wall_roughness_4k: data map uses sRGB - should be Non-Color\n[audit] MEDIUM 24 objects are identical copies with separate mesh data (link them with Ctrl+L > Link Object Data): [['Stool_00', 'Stool_01', 'Stool_02', 'Stool_03', 'Stool_04', 'Stool_05', 'Stool_06', 'Stool_07', 'Stool_08', 'Stool_09', 'Stool_10', 'Stool_11', 'Stool_12', 'Stool_13', 'Stool_14', 'Stool_15', 'Stool_16', 'Stool_17', 'Stool_18', 'Stool_19', 'Stool_20', 'Stool_21', 'Stool_22', 'Stool_23']]\n[audit] MEDIUM Cycles 4096 samples without adaptive sampling\n[audit] LOW    1 identical duplicate materials (.001 copies, safe to merge): ['Paint.001']\n[audit] LOW    1 '.001' materials that DIFFER from their base (not merged - rename them): ['Metal.001']\n[audit]      384,000  Ornament  ['ARRAY:Array']\n[audit]       62,976  HeroStatue  ['SUBSURF:Subdivision']\n[audit]          508  Stool_00  []\n[audit]          508  Stool_01  []\n[audit]          508  Stool_02  []\n[audit]          508  Stool_03  []\n[audit]          508  Stool_04  []\n[audit]          508  Stool_05  []\n[audit]          508  Stool_06  []\n[audit]          508  Stool_07  []\n[audit] report written to audit.json",
+   "caption": "Ranked HIGH / MEDIUM / LOW with the heaviest objects listed after modifiers. Note it refuses to call Metal.001 a duplicate: it looks different.",
+   "durationMs": 2003
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Fix mode, writing a new file",
+   "command": "blender -b showroom.blend -P scripts/scene_audit.py -- --fix --max-tex 2048 --max-subdiv 2 --out showroom_optimized.blend --report audit_fix.json",
+   "output": "Info: Saved as \"showroom_optimized.blend\"\nInfo: Total files 3 | Changed 2 | Failed 0\nInfo: Saved \"showroom_optimized.blend\"\n[audit] fixes: {'merged_material_slots': 12, 'subdiv_capped': 2, 'linked_duplicate_meshes': 23, 'downscaled_images': 2, 'purged': 24} -> showroom_optimized.blend (400,132 render tris)\n[audit] report written to audit_fix.json",
+   "caption": "The source file is never overwritten; downscaled textures go to textures_optimized/. Repeated issue lines trimmed.",
+   "durationMs": 3891
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-audit the optimized file",
+   "command": "blender -b showroom_optimized.blend -P scripts/scene_audit.py -- --report audit_after.json --max-tex 2048 --max-subdiv 2",
+   "output": "[audit] showroom_optimized.blend: 400,132 object tris, 400,132 incl. 0 instances, 5 issue(s)\n[audit] HIGH   Missing texture: floor_diffuse -> //textures/floor_diffuse.png\n[audit] MEDIUM Ornament: Array count 400 - consider geometry-nodes instances\n[audit] MEDIUM wall_roughness_4k: data map uses sRGB - should be Non-Color\n[audit] MEDIUM Cycles 4096 samples without adaptive sampling\n[audit] LOW    1 '.001' materials that DIFFER from their base (not merged - rename them): ['Metal.001']\n[audit]      384,000  Ornament  ['ARRAY:Array']\n[audit]        3,936  HeroStatue  ['SUBSURF:Subdivision']\n[audit]          508  Stool_00  []\n[audit]          508  Stool_01  []\n[audit]          508  Stool_02  []\n[audit]          508  Stool_03  []\n[audit]          508  Stool_04  []\n[audit]          508  Stool_05  []\n[audit]          508  Stool_06  []\n[audit]          508  Stool_07  []\n[audit] report written to audit_after.json",
+   "caption": "What's left is what needs a human: the missing file, the colour-space change, the array, the render settings."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Before and after, from the two JSON reports",
+   "src": "/proof/blender-scene-optimizer/before-after-metrics.webp",
+   "width": 1600,
+   "height": 400,
+   "alt": "Four small bar charts comparing before and after: object triangles 459,172 to 400,132, texture memory 320 MB to 32 MB, stool meshes 24 to 1, audit issues 10 to 5.",
+   "caption": "Plotted from audit.json and audit_after.json; texture memory is width × height × 4 bytes, the skill's own estimate."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Report and manual next steps",
+   "filename": "optimizer-report.md",
+   "lang": "text",
+   "content": "File: showroom.blend | Object tris: 459,172 → 400,132 after fixes | Incl. instances: same (0 instances)\nHIGH   Missing texture: floor_diffuse → //textures/floor_diffuse.png (still missing: find the file, then Make Paths Relative)\nMEDIUM HeroStatue: Subdivision 3/5 → capped to 1/2 (viewport 62,976 → 3,936 tris; render level 5 would have been ~1M)\nMEDIUM wall_albedo_8k: 8192² → 2048 px, wall_roughness_4k: 4096² → 2048 px (≈ 320 MB → 32 MB uncompressed)\nMEDIUM wall_roughness_4k: data map in sRGB → set Non-Color by hand (changes the look: confirm first)\nMEDIUM 24 identical stools → 23 linked to one mesh datablock\nLOW    Paint.001 merged into Paint (12 slots); Metal.001 differs from Metal (blue vs grey) → rename, not merged\nOptimized: showroom_optimized.blend + textures_optimized/ (source untouched)\n\nManual next steps, ranked by benefit:\n1. Ornament: Array ×400 = 384,000 tris, 96% of what's left. Replace with a Geometry Nodes\n   instance line (one 960-tri sphere instanced 400×) or lower the sphere to 16×8 segments.\n2. Cycles 4,096 samples without adaptive sampling: turn adaptive on, start at 256 + denoise.\n3. Re-render one frame at final resolution and compare with the original before delivery.",
+   "caption": "Claude's write-up in the skill's output format, with the remaining fixes ranked by cost and benefit."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "How the heavy scene was built",
+   "filename": "mk_heavy.py",
+   "lang": "python",
+   "content": "# Synthetic \"heavy\" product-showroom scene with planted problems for the audit.\nimport bpy, os, math\nbpy.ops.wm.read_factory_settings(use_empty=True)\nos.makedirs(\"textures\", exist_ok=True)\ndef img(name, px, cs=\"sRGB\"):\n    i = bpy.data.images.new(name, px, px); i.generated_type = \"UV_GRID\"\n    i.filepath_raw = os.path.abspath(f\"textures/{name}.png\"); i.file_format = \"PNG\"; i.save()\n    i.filepath = \"//textures/\" + name + \".png\"; i.colorspace_settings.name = cs; return i\nalbedo = img(\"wall_albedo_8k\", 8192); rough = img(\"wall_roughness_4k\", 4096)          # roughness left in sRGB\nmissing = bpy.data.images.new(\"floor_diffuse\", 64, 64); missing.source = \"FILE\"; missing.filepath = \"//textures/floor_diffuse.png\"\ndef mat(name, col, tex=None, rtex=None):\n    m = bpy.data.materials.new(name); nt = m.node_tree; b = nt.nodes[\"Principled BSDF\"]\n    b.inputs[\"Base Color\"].default_value = (*col, 1)\n    if tex: t = nt.nodes.new(\"ShaderNodeTexImage\"); t.image = tex; nt.links.new(t.outputs[\"Color\"], b.inputs[\"Base Color\"])\n    if rtex: r = nt.nodes.new(\"ShaderNodeTexImage\"); r.image = rtex; nt.links.new(r.outputs[\"Color\"], b.inputs[\"Roughness\"])\n    return m\nwall = mat(\"Wall\", (0.8, 0.8, 0.8), albedo, rough)\npaint = mat(\"Paint\", (0.7, 0.1, 0.1)); paint2 = mat(\"Paint.001\", (0.7, 0.1, 0.1))     # identical copy\nmetal = mat(\"Metal\", (0.6, 0.6, 0.6)); metal2 = mat(\"Metal.001\", (0.1, 0.2, 0.7))    # same name, different look\nfloor = mat(\"Floor\", (0.5, 0.5, 0.5), missing)\nbpy.ops.mesh.primitive_plane_add(size=20); f = bpy.context.active_object; f.name = \"Floor\"; f.data.materials.append(floor)\nbpy.ops.mesh.primitive_plane_add(size=20, location=(0, 10, 10), rotation=(math.radians(90), 0, 0)); w = bpy.context.active_object; w.name = \"Wall\"; w.data.materials.append(wall)\nbpy.ops.mesh.primitive_monkey_add(location=(0, 0, 1)); h = bpy.context.active_object; h.name = \"HeroStatue\"\ns = h.modifiers.new(\"Subdivision\", \"SUBSURF\"); s.levels = 3; s.render_levels = 5; h.data.materials.append(metal)\nfor i in range(24):                                                                    # 24 separate copies of one stool\n    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.3, depth=0.8, location=(-6 + (i % 6) * 2.4, -4 - (i // 6) * 2, 0.4))\n    o = bpy.context.active_object; o.name = f\"Stool_{i:02d}\"; o.data.materials.append(paint if i % 2 else paint2)\nbpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, location=(5, 0, 1)); sp = bpy.context.active_object; sp.name = \"Ornament\"; sp.data.materials.append(metal2)\narr = sp.modifiers.new(\"Array\", \"ARRAY\"); arr.count = 400; arr.relative_offset_displace = (0, 0, 1.05)\nsc = bpy.context.scene; sc.render.engine = \"CYCLES\"; sc.cycles.samples = 4096; sc.cycles.use_adaptive_sampling = False\nbpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(\"showroom.blend\"))",
+   "caption": "Our synthetic input; every problem in it is planted on purpose."
+  }
+ ],
+ "cover": 3,
+ "limitations": "The scene is synthetic and small on disk (generated UV-grid textures). We did not render before/after frames to compare visually, which the skill recommends before delivery."
+}

@@ -1,0 +1,76 @@
+{
+ "slug": "survey-data-analysis",
+ "verifiedAt": "2026-12-17",
+ "headline": "Weighted 1,035 clean survey answers: true NPS −39.7, not the raw −22.5",
+ "summary": "The bundled survey_stats.py flagged 165 bad responses, post-stratified to the plan mix (effective n 731), and produced NPS with MOE and significance-tested cross-tabs; Claude coded 641 comments and wrote the report.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · numpy · scipy 1.18 · matplotlib 3.11",
+ "input": "Synthetic 1,200-response NPS survey (free/pro/team plans, Likert, multi-select, open text) with planted duplicates, speeders and plan skew.",
+ "stats": [
+  {
+   "label": "Responses excluded",
+   "value": "165 of 1,200"
+  },
+  {
+   "label": "Weighted NPS",
+   "value": "−39.7 ±5.4"
+  },
+  {
+   "label": "Free vs team",
+   "value": "−54.5 vs +14.7"
+  },
+  {
+   "label": "Comments coded",
+   "value": "641"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Survey export (first 5 of 1,200 rows)",
+   "filename": "responses.csv",
+   "lang": "csv",
+   "content": "respondent_id,duration_s,plan,nps,q5_a,q5_b,q5_c,q5_d,q5_e,q7,features,comment\nR00000,346,free,9,3,4,2,5,4,Satisfied,none,\nR00001,58,team,10,5,5,5,5,3,Very satisfied,reports;mobile app,\nR00002,383,free,5,2,3,4,2,4,Neutral,reports;templates,Too expensive for what I use\nR00003,274,pro,9,2,3,3,3,3,Neutral,reports,Fine overall\nR00004,330,team,6,4,3,4,4,3,Neutral,integrations;mobile app;API;templates,Too expensive for what I use",
+   "caption": "Synthetic NPS survey. Planted: 12 duplicates, speeders, straight-liners, paid plans over-represented, open-text comments.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "quality → weights → nps → crosstab",
+   "command": "python scripts/survey_stats.py quality … && python scripts/survey_stats.py weights … && python scripts/survey_stats.py nps … && python scripts/survey_stats.py crosstab …",
+   "output": "$ python scripts/survey_stats.py quality responses.csv --id respondent_id --duration duration_s --grid q5_a q5_b q5_c q5_d q5_e --out flagged.csv\nResponses: 1200\n  flag_duplicate: 12\n  flag_speeder: 47\n  flag_straightliner: 111\n  excluded (any flag): 165 -> analysable n = 1035\n  speeder threshold: under 108 (one third of the median)\nWrote flagged.csv (filter on exclude == False; review flags before dropping)\n\n$ python scripts/survey_stats.py weights flagged.csv --var plan --population {\"free\": 0.72, \"pro\": 0.22, \"team\": 0.06} --out weighted.csv\n(dropping 165 rows flagged exclude by the quality step)\n| cell | sample share | population share | weight |\n|---|---|---|---|\n| free | 40.4% | 72.0% | 1.783 |\n| pro | 45.1% | 22.0% | 0.488 |\n| team | 14.5% | 6.0% | 0.414 |\nn = 1035, effective n = 731 (design effect 1.42)\nWrote weighted.csv\n\n$ python scripts/survey_stats.py nps weighted.csv --score nps --by plan --weight weight\n| group | n | promoters | passives | detractors | NPS | 95% MOE |\n|---|---|---|---|---|---|---|\n| All | 1035 | 15.9% | 28.6% | 55.5% | -39.7 | ±5.4 |\n| free | 418 | 9.6% | 26.3% | 64.1% | -54.5 | ±6.4 |\n| pro | 467 | 30.4% | 33.4% | 36.2% | -5.8 | ±7.4 |\n| team | 150 | 38.0% | 38.7% | 23.3% | +14.7 | ±12.3 |\n\nPairwise NPS differences (z-test on NPS, Holm-adjusted):\n  free vs pro: -48.8 pts  p = 0.0000  adj p = 0.0000  *\n  free vs team: -69.2 pts  p = 0.0000  adj p = 0.0000  *\n  pro vs team: -20.4 pts  p = 0.0052  adj p = 0.0052  *\n\n$ python scripts/survey_stats.py nps weighted.csv --score nps\n| group | n | promoters | passives | detractors | NPS | 95% MOE |\n|---|---|---|---|---|---|---|\n| All | 1035 | 23.1% | 31.3% | 45.6% | -22.5 | ±4.9 |\n\n$ python scripts/survey_stats.py crosstab weighted.csv --row q7 --col plan --weight weight --order Very satisfied,Satisfied,Neutral,Dissatisfied,Very dissatisfied\nColumn % of plan; ▲/▼ = differs from all other respondents (two-proportion z-test, Holm-adjusted p < 0.05)\n| answer | free (n=418) | pro (n=467) | team (n=150) | total |\n|---|---|---|---|---|\n| Very satisfied | 13.9%▼ | 30.2%▲ | 31.3%▲ | 18.5% |\n| Satisfied | 29.4% | 32.8% | 39.3% | 30.8% |\n| Neutral | 32.1%▲ | 24.6% | 19.3% | 29.7% |\n| Dissatisfied | 18.2%▲ | 11.3% | 8.7% | 16.1% |\n| Very dissatisfied | 6.5%▲ | 1.1%▼ | 1.3% | 5.0% |\nChi-square test of independence (unweighted counts): chi2 = 72.86, df = 8, p = 0.0000 (some expected counts < 5: merge small answers)\n\n$ python scripts/survey_stats.py crosstab weighted.csv --row features --col plan --weight weight --multi-sep ;\nColumn % of plan; ▲/▼ = differs from all other respondents (two-proportion z-test, Holm-adjusted p < 0.05)\n| answer | free (n=418) | pro (n=467) | team (n=150) | total |\n|---|---|---|---|---|\n| API | 5.7%▼ | 33.8%▲ | 62.7%▲ | 15.3% |\n| integrations | 21.5%▼ | 50.3%▲ | 76.0%▲ | 31.1% |\n| mobile app | 38.5% | 39.2% | 31.3% | 38.2% |\n| none | 11.0%▲ | 3.4%▼ | 0.7%▼ | 8.7% |\n| reports | 48.3%▼ | 69.4%▲ | 76.0%▲ | 54.6% |\n| templates | 56.9%▲ | 41.1%▼ | 24.7%▼ | 51.5% |\nMulti-select: column percentages sum to more than 100%.",
+   "caption": "Six real runs of the bundled script, verbatim. Margins of error use the effective n (731), so weighting never fakes precision.",
+   "durationMs": 8539
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Open-text coding with Claude's codebook",
+   "command": "python code_text.py   # 6-theme codebook drafted by Claude after reading the comments, applied to all 641",
+   "output": "answered the open question: 641 of 1035 analysable respondents\ntheme                   all  detractors  promoters\nPrice / value         22.2%       35.9%      13.1%\nSync reliability      19.3%       29.5%      12.4%\nReports (praise)      20.1%        4.4%      31.7%\nSupport               11.4%       12.5%       7.6%\nOnboarding / setup     7.3%       11.2%       3.4%\nMobile app            16.8%       20.7%      10.3%\nother / unclear       33.2%\nn detractors / promoters with a comment: 295 / 145",
+   "caption": "Real run. Themes split by detractors vs promoters, as the skill asks."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Satisfaction, NPS and themes",
+   "src": "/proof/survey-data-analysis/survey-results.webp",
+   "width": 1600,
+   "height": 491,
+   "alt": "Three panels: diverging satisfaction bars by plan, NPS by segment with margins of error showing weighted -39.7 vs unweighted -22.5, and themes where price and sync dominate detractor comments.",
+   "caption": "Plotted from the outputs above: weighted Q7 cross-tab, NPS with 95% MOE, theme shares."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Survey report (Claude, following the skill)",
+   "filename": "survey_report.md",
+   "lang": "markdown",
+   "content": "# Customer NPS survey — results (n = 1,035 after exclusions, weighted to plan mix, effective n = 731)\n## Executive summary\n- **NPS is −39.7 (±5.4)** once responses are weighted to the real customer base (72% free / 22% pro / 6% team). The raw, unweighted figure (−22.5) flatters us because paid users were twice as likely to answer.\n- **Free users are the problem: NPS −54.5 (±6.4)** vs pro −5.8 (±7.4) and team +14.7 (±12.3); all pairwise gaps significant (z-test, Holm-adjusted p ≤ 0.005).\n- **Price/value and sync reliability dominate detractor comments**: 35.9% and 29.5% of detractors who commented (n = 295) vs 13.1% and 12.4% of promoters (n = 145).\n- **Reports are the reason promoters stay**: 31.7% of promoter comments praise them vs 4.4% of detractors.\n- **Q7 satisfaction confirms the split**: 24.7% of free users are dissatisfied or very dissatisfied vs 12.4% of pro (▲/▼ significant, Holm-adjusted).\n\n## Methodology & sample\n| Step | Flagged | Remaining |\n|---|---|---|\n| Raw responses | — | 1,200 |\n| Duplicate respondent_id (kept latest) | 12 | |\n| Speeders (< 108 s, one third of the median) | 47 | |\n| Straight-liners on the Q5 grid (5 items) | 111 | |\n| Any flag (flags overlap) | 165 | 1,035 |\n\nWeighting: post-stratified on plan; weights free 1.78 / pro 0.49 / team 0.41; design effect 1.42. All margins of error use the effective n.\nJudgement call to review: 111 straight-liners is high for a 5-item grid whose items all measure satisfaction; consistent answers may be genuine. Re-running without that flag is a sensitivity check worth doing before publishing.\n\n## Topline\n| Metric | Value | 95% MOE |\n|---|---|---|\n| NPS (weighted) | −39.7 | ±5.4 |\n| NPS (unweighted, for reference only) | −22.5 | ±4.9 |\n| Q7 top-2 box \"Satisfied + Very satisfied\" (weighted) | 49.3% | — |\n\n## Segment differences\n| Q7 \"How satisfied are you with the product?\" | free (n=418) | pro (n=467) | team (n=150) |\n|---|---|---|---|\n| Very satisfied | 13.9% ▼ | 30.2% ▲ | 31.3% ▲ |\n| Dissatisfied + very dissatisfied | 24.7% | 12.4% | 10.0% |\nFeatures used (multi-select, sums exceed 100%): integrations 21.5% free vs 50.3% pro vs 76.0% team; templates the reverse (56.9% / 41.1% / 24.7%).\n\n## What people said (641 of 1,035 commented; codebook of 6 themes + other, multiple codes allowed)\n| Theme | % of commenters | Detractors | Promoters | Example (anonymized) |\n|---|---|---|---|---|\n| Price / value | 22.2% | 35.9% | 13.1% | \"Price is hard to justify for a small team\" |\n| Reports (praise) | 20.1% | 4.4% | 31.7% | \"Custom reports are the reason we stay\" |\n| Sync reliability | 19.3% | 29.5% | 12.4% | \"Calendar sync breaks every few days\" |\n| Mobile app | 16.8% | 20.7% | 10.3% | \"The app crashes on Android\" |\n| Support | 11.4% | 12.5% | 7.6% | \"Support took 4 days to reply\" |\n| Onboarding / setup | 7.3% | 11.2% | 3.4% | \"Setup was confusing for my team\" |\n| Other / unclear | 33.2% | | | \"Fine overall\" |\n\n## Recommendations\n| Action | Evidence | Owner |\n|---|---|---|\n| Fix sync before adding features | #2 detractor theme (29.5%), hits all plans | Engineering |\n| Test a cheaper entry tier or usage-based pro for small teams | price is #1 detractor theme; free NPS −54.5 | Pricing |\n| Put reports in front of free users (trial of custom reports) | top promoter theme; free users use templates, not reports | Product |\n| Report weighted NPS only, with its MOE | unweighted overstates by 17 points | Insights |",
+   "caption": "Skill format: exclusions table, weighting and effective n, topline with MOE, significant segments only, theme table, owned recommendations."
+  }
+ ],
+ "cover": 3
+}

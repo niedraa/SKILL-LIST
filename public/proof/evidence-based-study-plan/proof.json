@@ -1,0 +1,87 @@
+{
+ "slug": "evidence-based-study-plan",
+ "verifiedAt": "2026-12-17",
+ "headline": "Scheduled a 49-day exam plan: 123 sessions, 85.9 h, 56% retrieval, 2 timed mocks",
+ "summary": "From a 7-topic inventory, the bundled scheduler built a priority-weighted 49-day plan with spaced reviews and mocks; Claude wrote the summary and catch-up rules and we rendered the CSV as a calendar.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled build_schedule.py · Chromium for the calendar render",
+ "input": "Synthetic statistics student: 7 topics with weights, confidence ratings and prerequisites; 2 h weekdays, 4 h weekends, lighter Sundays, exam 20 Apr 2026.",
+ "stats": [
+  {
+   "label": "Sessions scheduled",
+   "value": "123"
+  },
+  {
+   "label": "Hours scheduled",
+   "value": "85.9 h"
+  },
+  {
+   "label": "Retrieval/practice",
+   "value": "56%"
+  },
+  {
+   "label": "Timed mocks",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Topic inventory (synthetic student)",
+   "caption": "Exam weight, self-rated confidence 1–5 and prerequisites — the only input the script needs.",
+   "filename": "topics.csv",
+   "lang": "csv",
+   "content": "topic,weight,confidence,hours_needed,after\nStatistics basics,10,4,,\nProbability,15,3,,\nSampling distributions,10,3,,Probability\nHypothesis tests,20,2,,Sampling distributions\nRegression,25,2,,Statistics basics\nTime series,15,1,,Regression\nExperimental design,5,3,,"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build the 49-day schedule",
+   "caption": "Priority-weighted hours, a 12% buffer, prerequisite ordering, spaced reviews and two mocks — with a feasibility verdict.",
+   "command": "python scripts/build_schedule.py topics.csv --start 2026-03-02 --exam 2026-04-20 --weekday-hours 2 --weekend-hours 4 --rest-day sun --out study_plan.csv --gcal study_plan_gcal.csv",
+   "output": "Days: 49  capacity after 12% buffer: 98.1 h  scheduled: 85.9 h\nMinutes by block: ERROR-LOG 90, LEARN 2280, MOCK 240, PRACTICE 1896, REVIEW 650\nRetrieval/practice share: 56% (target >= 50%)\nMocks scheduled: 2 (target >= 2)\n\nTopic | priority | planned h | first LEARN | unfinished min\nStatistics basics | 10.0 | 1.4 | 2026-03-02 | 0\nRegression | 75.0 | 10.8 | 2026-03-03 | 0\nProbability | 30.0 | 4.3 | 2026-03-09 | 0\nSampling distributions | 20.0 | 2.9 | 2026-03-12 | 0\nHypothesis tests | 60.0 | 8.6 | 2026-03-14 | 0\nTime series | 60.0 | 8.6 | 2026-03-20 | 0\nExperimental design | 10.0 | 1.4 | 2026-03-25 | 0\n\nFeasible: all topics get a first pass before the consolidation phase.\n\nwrote study_plan.csv and study_plan_gcal.csv",
+   "durationMs": 52
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The plan as a calendar",
+   "caption": "Every chip is a row of the generated study_plan.csv: learning first, interleaved practice next, mocks and error logs at the end, then the exam.",
+   "src": "/proof/evidence-based-study-plan/study-calendar.webp",
+   "width": 1440,
+   "height": 974,
+   "alt": "Seven-week calendar grid from 2 March to the 20 April exam with black Learn chips in March, grey Practice chips in April, orange Mock chips on two Saturdays."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "study_plan.csv (first 16 of 123 sessions)",
+   "caption": "Concrete task per block; the Google Calendar import file is written alongside it.",
+   "filename": "study_plan.csv",
+   "lang": "csv",
+   "content": "date,weekday,block,topic,minutes,start,end,task\n2026-03-02,mon,LEARN,Statistics basics,50,18:00,18:50,New material + 5-10 min retrieval check at the end\n2026-03-02,mon,LEARN,Statistics basics,36,19:00,19:36,New material + 5-10 min retrieval check at the end\n2026-03-03,tue,REVIEW,Statistics basics,20,18:00,18:20,\"Blank-page recall, then check notes; make cards for gaps\"\n2026-03-03,tue,LEARN,Regression,50,18:30,19:20,New material + 5-10 min retrieval check at the end\n2026-03-03,tue,LEARN,Regression,35,19:30,20:05,New material + 5-10 min retrieval check at the end\n2026-03-04,wed,REVIEW,Regression,20,18:00,18:20,\"Blank-page recall, then check notes; make cards for gaps\"\n2026-03-04,wed,LEARN,Regression,50,18:30,19:20,New material + 5-10 min retrieval check at the end\n2026-03-04,wed,LEARN,Regression,35,19:30,20:05,New material + 5-10 min retrieval check at the end\n2026-03-05,thu,REVIEW,Statistics basics,20,18:00,18:20,\"Blank-page recall, then check notes; make cards for gaps\"\n2026-03-05,thu,LEARN,Regression,50,18:30,19:20,New material + 5-10 min retrieval check at the end\n2026-03-05,thu,LEARN,Regression,35,19:30,20:05,New material + 5-10 min retrieval check at the end\n2026-03-06,fri,REVIEW,Regression,20,18:00,18:20,\"Blank-page recall, then check notes; make cards for gaps\"\n2026-03-06,fri,LEARN,Regression,50,18:30,19:20,New material + 5-10 min retrieval check at the end\n2026-03-06,fri,LEARN,Regression,35,19:30,20:05,New material + 5-10 min retrieval check at the end\n2026-03-07,sat,LEARN,Regression,50,18:00,18:50,New material + 5-10 min retrieval check at the end\n2026-03-07,sat,LEARN,Regression,50,19:00,19:50,New material + 5-10 min retrieval check at the end",
+   "elided": true
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Google Calendar import file (excerpt)",
+   "caption": "MM/DD/YYYY dates and 12-hour times, as Google Calendar's CSV import expects.",
+   "filename": "study_plan_gcal.csv",
+   "lang": "csv",
+   "content": "Subject,Start Date,Start Time,End Date,End Time,Description\nLEARN: Statistics basics,03/02/2026,06:00 PM,03/02/2026,06:50 PM,New material + 5-10 min retrieval check at the end\nLEARN: Statistics basics,03/02/2026,07:00 PM,03/02/2026,07:36 PM,New material + 5-10 min retrieval check at the end\nREVIEW: Statistics basics,03/03/2026,06:00 PM,03/03/2026,06:20 PM,\"Blank-page recall, then check notes; make cards for gaps\"\nLEARN: Regression,03/03/2026,06:30 PM,03/03/2026,07:20 PM,New material + 5-10 min retrieval check at the end\nLEARN: Regression,03/03/2026,07:30 PM,03/03/2026,08:05 PM,New material + 5-10 min retrieval check at the end\nREVIEW: Regression,03/04/2026,06:00 PM,03/04/2026,06:20 PM,\"Blank-page recall, then check notes; make cards for gaps\"\nLEARN: Regression,03/04/2026,06:30 PM,03/04/2026,07:20 PM,New material + 5-10 min retrieval check at the end",
+   "elided": true
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Plan summary written by Claude",
+   "caption": "Claude's write-up from the script's numbers, in the skill's output format: verdict, inventory, phases and catch-up rules.",
+   "filename": "plan_summary.md",
+   "lang": "markdown",
+   "content": "## Summary\nStatistics exam, Mon 20 Apr 2026 · 49 days from Mon 2 Mar · 98.1 h available after a 12% buffer (Sundays lighter) · **feasible**: every topic gets its first pass by Wed 25 Mar · 2 full timed mocks (Sat 4 and Sat 11 Apr, error-log review the next day) · retrieval/practice = 56% of 85.9 scheduled hours · last 2 days light review only.\n\n| Topic | Weight | Confidence | Priority | First-pass hours | First LEARN |\n|---|---|---|---|---|---|\n| Regression | 25% | 2 | 75 | 10.8 | Tue 3 Mar |\n| Hypothesis tests (after Sampling dist.) | 20% | 2 | 60 | 8.6 | Sat 14 Mar |\n| Time series (after Regression) | 15% | 1 | 60 | 8.6 | Fri 20 Mar |\n| Probability | 15% | 3 | 30 | 4.3 | Mon 9 Mar |\n| Sampling distributions (after Probability) | 10% | 3 | 20 | 2.9 | Thu 12 Mar |\n| Statistics basics | 10% | 4 | 10 | 1.4 | Mon 2 Mar (prerequisite, pulled forward) |\n| Experimental design | 5% | 3 | 10 | 1.4 | Wed 25 Mar |\n\n## Phases\n- **Learn** 2–27 Mar: first pass in dependency order, each LEARN block ends with a 5-question self-quiz; reviews at +1/+3/+7/+14 days.\n- **Consolidate** 28 Mar–12 Apr: interleaved PRACTICE (2–3 topics per set, past-paper questions by topic), mock 1 on Sat 4 Apr.\n- **Perform** 13–19 Apr: weakest topics from the error log, mock 2 already done on Sat 11 Apr, 45-min light review on 18–19 Apr, no new material.\n\n## Catch-up rules\n1. Missed day → don't double up. Push the LEARN block into the buffer (12% of each day, ≈ 14 min on weekdays, is left free), keep the REVIEW blocks.\n2. More than 2 days behind → drop the remaining LEARN time of Experimental design (lowest priority, 5% weight).\n3. Sunday checkpoint, 30 min: re-rate confidence 1–5, read the error log, rerun the script with the new ratings."
+  }
+ ],
+ "cover": 2
+}

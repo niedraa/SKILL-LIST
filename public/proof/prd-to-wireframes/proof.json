@@ -1,0 +1,59 @@
+{
+ "slug": "prd-to-wireframes",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned an 8-story PRD into 5 screens, 15 states, full traceability and 5 PM questions",
+ "summary": "Given a short synthetic PRD for a habit-tracker MVP, Claude followed the skill end to end: numbered requirements with gaps flagged, actors, a Mermaid flow, a screen inventory with states, annotated wireframes, a traceability matrix and open questions.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md · wireframes drawn as HTML and captured with Chromium (Playwright)",
+ "input": "Example prompt \"Create user flows and wireframes for a habit tracker MVP\" with a synthetic 8-story PRD for a fictional app, Tally.",
+ "stats": [
+  {
+   "label": "Requirements",
+   "value": "8 (7 ambiguous)"
+  },
+  {
+   "label": "Screens / states",
+   "value": "5 / 15"
+  },
+  {
+   "label": "Unmapped requirements",
+   "value": "0"
+  },
+  {
+   "label": "Questions for the PM",
+   "value": "5"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The PRD",
+   "filename": "prd.md",
+   "lang": "markdown",
+   "content": "# PRD — \"Tally\" habit tracker MVP (fictional, written for this test)\nGoal: help people keep 1–5 daily habits for 30 days. Success metric: % of new users who check in on 5 of their first 7 days.\nPlatform: mobile app (iOS + Android), most usage on phones.\nStories\n1. As a new user, I can create a habit with a name and the days of the week it applies to.\n2. I can check a habit off for today with one tap.\n3. I see my current streak for each habit.\n4. I get a reminder at a time I choose.\n5. I can see a 30-day history per habit.\n6. I can edit or delete a habit.\n7. Free users can have up to 3 habits; Plus users unlimited.\n8. My data syncs across my devices when I'm signed in.",
+   "caption": "Synthetic, deliberately short: it says nothing about limits at habit #4, permissions, undo or streak rules."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Low-fi wireframes with annotations",
+   "src": "/proof/prd-to-wireframes/habit-tracker-wireframes.webp",
+   "width": 1500,
+   "height": 820,
+   "alt": "Five greyscale phone wireframes: an empty Today screen, Today with three habits and an undo toast, a New habit form with an error and a notifications notice, a habit detail with a 30-day grid, and an upgrade sheet.",
+   "caption": "Drawn by Claude as greyscale HTML: real labels and button copy, error and permission states, requirement IDs under every frame."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The deliverable (skill output format)",
+   "filename": "prd-to-wireframes.md",
+   "lang": "markdown",
+   "content": "## 1. Requirements\n| ID | Requirement | Note |\n|---|---|---|\n| R1 | Create a habit: name + days of week | ⚠ name length? duplicate names? |\n| R2 | One-tap check-off for today | ⚠ undo? check off a past day? |\n| R3 | Current streak per habit | ⚠ does a non-scheduled day break the streak? |\n| R4 | Reminder at a chosen time | ⚠ one time per habit or per app? OS permission denied? |\n| R5 | 30-day history per habit | |\n| R6 | Edit / delete a habit | ⚠ delete keeps history? confirm? |\n| R7 | Free: max 3 habits; Plus: unlimited | ⚠ what happens at habit #4? |\n| R8 | Sync across devices when signed in | ⚠ is sign-in required to start? offline? |\n\n## 2. Actors & permissions\n| Actor | Can | Cannot |\n|---|---|---|\n| Guest (not signed in) | create ≤ 3 habits, check in, reminders (local) | sync (R8) |\n| Free (signed in) | same + sync | 4th habit (R7) |\n| Plus | unlimited habits + sync | — |\n\n## 3. Flow (Mermaid)\n```\nflowchart TD\n  A[First launch] --> B[S01 Today · empty]\n  B -->|Add habit| C[S02 New habit]\n  C -->|Save| D[S01 Today · list]\n  D -->|tap ✓| D\n  D -->|tap habit| E[S03 Habit detail · 30 days]\n  C -->|4th habit, Free| F[S04 Upgrade sheet]\n  C -->|reminder on| G{OS permission?}\n  G -- denied --> H[Inline notice + Settings link]\n  G -- granted --> D\n```\n\n## 4. Screen inventory\n| ID | Screen | Purpose | Reqs | States |\n|---|---|---|---|---|\n| S01 | Today | check off today's habits | R2 R3 | empty · ideal · all done · offline |\n| S02 | New / edit habit | name, days, reminder | R1 R4 R6 | default · validation error · permission denied |\n| S03 | Habit detail | 30-day history, streak, edit/delete | R3 R5 R6 | ideal · new habit (< 7 days) · delete confirm |\n| S04 | Upgrade sheet | limit reached | R7 | Free limit |\n| S05 | Sign in / sync | keep data across devices | R8 | signed out · syncing · conflict |\n5 screens, 15 states. Today (S01) state matrix: 4 of 7 designed (empty, ideal, all done, offline); loading, error and \"too many\" (Plus user, 20 habits) still open → 4/7.\n\n## 5. Wireframe — S01 Today (mobile 390)\n```\n┌──────────────────────────────┐\n│ Today · Tue 14              ⚙ │\n│ 3 of 4 done                   │\n│ ┌──────────────────────────┐ │\n│ │ (✓) Read 10 pages   🔥 12 │ │  1 tap = check off (R2), streak (R3)\n│ │ ( ) Walk 20 min     🔥 4  │ │\n│ │ (✓) No phone in bed 🔥 9  │ │\n│ └──────────────────────────┘ │\n│        [ + Add habit ]        │  primary; opens S02 or S04 at the limit (R7)\n└──────────────────────────────┘\n```\nAnnotations: 1. checking off shows an Undo toast for 5 s (answers the R2 question, suggestion) 2. habits not scheduled today are hidden, with a \"2 more not today\" link.\n\n## 6. Traceability\n| | S01 | S02 | S03 | S04 | S05 |\n|---|---|---|---|---|---|\n| R1 | | ● | | | |\n| R2 | ● | | | | |\n| R3 | ● | | ● | | |\n| R4 | | ● | | | |\n| R5 | | | ● | | |\n| R6 | | ● | ● | | |\n| R7 | | | | ● | |\n| R8 | | | | | ● |\nEvery requirement maps to a screen; no screen without a requirement.\n\n## 7. Figma structure\n00 Cover · 01 Flows · 02 Wireframes (S01–S05 / Mobile 390, auto layout, 8-px scale) · 03 Hi-fi · 99 Archive\n\n## 8. Open questions for the PM\n- Q1 (R3) Does a day the habit isn't scheduled break the streak? (We assume no.)\n- Q2 (R2) Can users check off yesterday? Until when?\n- Q3 (R7) At the limit, can a Free user archive a habit to make room?\n- Q4 (R8) Is sign-in required before the first habit, or only for sync?\n- Q5 (R4) One reminder per habit or one daily digest?",
+   "caption": "Gaps surfaced as questions tied to requirement IDs, a 4/7 state count for estimation, and a suggestion (undo toast) marked as such."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Claude produced this by following the skill; the frames are HTML stand-ins for the Figma file structure it specifies, not a Figma export. The PRD is synthetic."
+}

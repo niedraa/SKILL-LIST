@@ -1,0 +1,69 @@
+{
+ "slug": "unity-csharp-gameplay-systems",
+ "verifiedAt": "2026-12-17",
+ "headline": "Compiled all 7 bundled Unity C# scripts with 0 errors and ran the AI FSM for 721 ticks",
+ "summary": "We compiled the skill's 7 scripts with the real C# compiler against UnityEngine signature stubs, then ran the bundled Health and StateMachine classes in a .NET harness with a simulated clock.",
+ "method": "script",
+ "environment": ".NET SDK 8.0.428 · C# 9 (LangVersion 9.0, as Unity 2021.3+) · UnityEngine signature stubs · matplotlib",
+ "input": "The skill's 7 bundled scripts, unmodified, plus our stubs of the UnityEngine types they use and a console test harness.",
+ "stats": [
+  {
+   "label": "Scripts compiled",
+   "value": "7, 0 errors"
+  },
+  {
+   "label": "Hits landed",
+   "value": "3 of 6 (i-frames)"
+  },
+  {
+   "label": "FSM ticks",
+   "value": "721"
+  },
+  {
+   "label": "State transitions",
+   "value": "6"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Bundled Health component (excerpt)",
+   "caption": "One of the 7 bundled scripts: IDamageable, UnityEvents, invulnerability window, optional event-channel broadcast.",
+   "filename": "Scripts/Health.cs",
+   "lang": "csharp",
+   "content": "    public class Health : MonoBehaviour, IDamageable\n    {\n        [SerializeField, Min(1)] private int maxHealth = 100;\n        [SerializeField, Tooltip(\"Seconds of invulnerability after taking damage. 0 = none.\")]\n        [Min(0f)] private float invulnerabilityDuration = 0.25f;\n        [SerializeField] private bool destroyOnDeath;\n        [SerializeField, Tooltip(\"Optional: broadcast current health to UI/audio without them referencing this object.\")]\n        private IntEventChannel healthChangedChannel;\n\n        [Header(\"Events\")]\n        public UnityEvent<int, int> onHealthChanged = new UnityEvent<int, int>(); // current, max\n        public UnityEvent onDeath = new UnityEvent();\n\n        /// <summary>Raised with (amount, source) after damage is applied.</summary>\n        public event Action<int, GameObject> Damaged;\n\n        public int Current { get; private set; }\n        public int Max => maxHealth;\n        public bool IsDead => Current <= 0;\n\n        private float _invulnerableUntil;\n\n        private void Awake()\n        {\n            Current = maxHealth;\n        }\n\n        private void OnValidate()\n        {\n            if (maxHealth < 1) maxHealth = 1;\n        }\n\n        public void TakeDamage(int amount, GameObject source)\n        {\n            if (IsDead || amount <= 0 || Time.time < _invulnerableUntil) return;\n\n            Current = Mathf.Max(0, Current - amount);\n            _invulnerableUntil = Time.time + invulnerabilityDuration;\n            Damaged?.Invoke(amount, source);\n            NotifyChanged();\n\n            if (Current == 0) Die();\n        }\n\n        public void Heal(int amount)\n        {\n            if (IsDead || amount <= 0) return;",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compile all 7 scripts with the C# 9 compiler",
+   "caption": "dotnet build against signature stubs of UnityEngine (no Unity Editor here). 0 errors; the 6 CS0649 warnings are Inspector-assigned [SerializeField] fields, normal in Unity.",
+   "command": "dotnet build UnityScripts.csproj --no-incremental -nologo -v q 2>&1 | sed \"s#$PWD/##g\"",
+   "output": "Assets/Scripts/Health.cs(21,33): warning CS0649: Field 'Health.healthChangedChannel' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/HealthBarListener.cs(13,41): warning CS0649: Field 'HealthBarListener.slider' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/HealthBarListener.cs(12,50): warning CS0649: Field 'HealthBarListener.healthChanged' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/ProjectileSpawner.cs(10,44): warning CS0649: Field 'ProjectileSpawner.muzzle' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/ProjectileSpawner.cs(9,45): warning CS0649: Field 'ProjectileSpawner.projectilePrefab' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/Health.cs(19,39): warning CS0649: Field 'Health.destroyOnDeath' is never assigned to, and will always have its default value false [UnityScripts.csproj]\n\nBuild succeeded.\n\nAssets/Scripts/Health.cs(21,33): warning CS0649: Field 'Health.healthChangedChannel' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/HealthBarListener.cs(13,41): warning CS0649: Field 'HealthBarListener.slider' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/HealthBarListener.cs(12,50): warning CS0649: Field 'HealthBarListener.healthChanged' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/ProjectileSpawner.cs(10,44): warning CS0649: Field 'ProjectileSpawner.muzzle' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/ProjectileSpawner.cs(9,45): warning CS0649: Field 'ProjectileSpawner.projectilePrefab' is never assigned to, and will always have its default value null [UnityScripts.csproj]\nAssets/Scripts/Health.cs(19,39): warning CS0649: Field 'Health.destroyOnDeath' is never assigned to, and will always have its default value false [UnityScripts.csproj]\n    6 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.38",
+   "durationMs": 1704
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Drive Health and StateMachine with a simulated clock",
+   "caption": "Our harness: six hits in 0.9 s (only 3 land because of the 0.25 s invulnerability), then an enemy AI ticked 721 times against a scripted player distance.",
+   "command": "dotnet run --project Tests -v q 2>&1 | sed \"s#$PWD/##g\"",
+   "output": "Health (max 100, 0.25 s invulnerability):\n  t=0.00s  health 70/100\n  t=0.30s  health 40/100\n  t=0.60s  health 0/100\n  hits sent: 6 · applied: 3 · dead: True · onDeath fired 1x\nStateMachine (enemy AI, 60 Hz, 12 s):\n  t= 0.00s  -> Patrol\n  t= 1.02s  -> Chase\n  t= 4.75s  -> Attack\n  t= 5.38s  -> Chase\n  t= 6.02s  -> Attack\n  t= 6.65s  -> Chase\n  t= 9.98s  -> Patrol\n  ticks: 721 · final state: Patrol",
+   "durationMs": 2158
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Enemy state timeline",
+   "caption": "Plotted from the harness's log: the 1.2× hysteresis keeps Attack from flickering at the range edge, and the enemy gives up exactly 3 s after losing sight.",
+   "src": "/proof/unity-csharp-gameplay-systems/enemy-state-machine.webp",
+   "width": 1600,
+   "height": 672,
+   "alt": "Line of player distance over 12 seconds with shaded bands Patrol, Chase, Attack, Chase, Attack, Chase, Patrol; dashed thresholds at 2.0 and 2.4 m and an arrow marking 3 s of memory after the player hides."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Unity itself is proprietary and not installed here: the scripts were compiled against stubs that mirror UnityEngine signatures, so Editor-only behaviour (Inspector, prefabs, physics queries, pooling) was not exercised."
+}

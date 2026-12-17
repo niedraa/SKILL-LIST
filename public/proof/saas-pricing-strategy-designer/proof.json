@@ -1,0 +1,69 @@
+{
+ "slug": "saas-pricing-strategy-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found two non-overlapping price ranges (€10–17 vs €23–39) in a 122-answer WTP survey",
+ "summary": "The bundled Van Westendorp analyser ran on a synthetic two-segment survey, dropped 4 planted inconsistent rows, and returned each segment's acceptable range. Claude then built the value-metric scorecard, packaging matrix and margin check from those numbers.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · numpy · matplotlib 3.11",
+ "input": "Skill example (AI meeting-notes tool, inference €0.006/min, heavy users 2,500 min) + a synthetic survey: 64 freelancers, 58 team leads, 4 swapped answers planted.",
+ "stats": [
+  {
+   "label": "Valid responses",
+   "value": "118 of 122"
+  },
+  {
+   "label": "Freelancer range",
+   "value": "€9.98–17.04"
+  },
+  {
+   "label": "Team-lead range",
+   "value": "€23.15–39.09"
+  },
+  {
+   "label": "Worst-case tier margin",
+   "value": "63%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Survey export (one row per respondent)",
+   "caption": "Four Van Westendorp answers per respondent. Fictional respondents from a seeded generator; row r006 is one of the planted swapped answers.",
+   "filename": "wtp.csv",
+   "lang": "csv",
+   "content": "respondent,segment,too_cheap,cheap,expensive,too_expensive\nr001,freelancer,7,14,20,32\nr002,freelancer,5,8,17,28\nr003,freelancer,8,16,23,40\nr004,freelancer,8,15,31,46\nr005,freelancer,8,15,22,31\nr006,freelancer,38,17,27,10\nr007,freelancer,6,15,24,38\n…",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled analyser by segment",
+   "caption": "Exactly the SKILL.md command. Inconsistent answers are caught and counted, and each segment gets its own PMC/OPP/IPP/PME.",
+   "command": "python scripts/van_westendorp.py --input wtp.csv --segment segment --out curves.csv",
+   "output": "\n== freelancer: 62 valid responses (2 inconsistent dropped)\n   Point of marginal cheapness (PMC):      9.98\n   Optimal price point (OPP):              11.96\n   Indifference price point (IPP):         15.01\n   Point of marginal expensiveness (PME):  17.04\n   Acceptable price range: 9.98 to 17.04\n   Median answers: too_cheap=7.00, cheap=12.50, expensive=21.00, too_expensive=31.00\n\n== team_lead: 56 valid responses (2 inconsistent dropped)\n   Point of marginal cheapness (PMC):      23.15\n   Optimal price point (OPP):              31.02\n   Indifference price point (IPP):         34.14\n   Point of marginal expensiveness (PME):  39.09\n   Acceptable price range: 23.15 to 39.09\n   Median answers: too_cheap=15.00, cheap=29.00, expensive=49.00, too_expensive=77.50\n\n== all respondents: 118 valid responses (4 inconsistent dropped)\n   Point of marginal cheapness (PMC):      17.16\n   Optimal price point (OPP):              20.20\n   Indifference price point (IPP):         22.26\n   Point of marginal expensiveness (PME):  29.77\n   Acceptable price range: 17.16 to 29.77\n   Median answers: too_cheap=8.50, cheap=16.50, expensive=27.00, too_expensive=43.00\n\nWrote curves.csv\n\nStated-preference data overstates real willingness to pay; validate with live price tests.",
+   "durationMs": 772
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Price-sensitivity curves per segment",
+   "caption": "Plotted straight from curves.csv. The gap between the two shaded ranges is the argument for separate Solo and Team tiers.",
+   "src": "/proof/saas-pricing-strategy-designer/van-westendorp-curves.webp",
+   "width": 1600,
+   "height": 640,
+   "alt": "Two Van Westendorp charts. Freelancers: acceptable range shaded from 9.98 to 17.04 euros. Team leads: acceptable range shaded from 23.15 to 39.09 euros. The ranges do not overlap."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Pricing proposal",
+   "caption": "Claude's deliverable in the skill's 6-part output format; every price is tied to a number from the run and marked as a hypothesis to test.",
+   "filename": "pricing-proposal.md",
+   "lang": "markdown",
+   "content": "## 1. Value metric scorecard\n| Metric | Value alignment | Grows with success | Predictable | Tracks cost | Total |\n|---|---|---|---|---|---|\n| Per seat | 4 | 3 | 5 | 2 | 14 |\n| Per minute | 3 | 4 | 2 | 5 | 14 |\n| Seat + included minutes + overage | 4 | 4 | 4 | 4 | **16** |\n\n## 2. Packaging matrix\n| | Solo | Team (recommended) | Business | Enterprise |\n|---|---|---|---|---|\n| Target segment | Freelancers | Team leads, 3–20 seats | Ops-heavy teams 20+ | Regulated orgs |\n| Price (monthly, per seat) | €15 | €35 | €69 | Contact |\n| Price (annual, per month) | €12.50 | €29 | €57 | Custom |\n| Included minutes / seat | 600 | 1,000 | 2,000 | Custom |\n| Headline differentiators | Notes + summaries | Shared workspace, CRM & Slack sync, action-item export | SSO, admin roles, retention rules | SAML, audit log, DPA, SLA |\n| Overage | €1.50 / 100 min | €1.50 / 100 min | €1.50 / 100 min | Negotiated |\n\n## 3. Price points and margin check\n- Solo €15 sits inside the freelancer acceptable range (€9.98–17.04), just under the IPP (€15.01).\n- Team €35 sits inside the team-lead range (€23.15–39.09), above the OPP (€31.02): the tier carries the collaboration features that segment values.\n- The two ranges do not overlap at all, which is the survey's evidence for two tiers instead of one compromise price (the pooled range, €17.16–29.77, would fit neither segment well).\n- Ratios: Team 2.3× Solo, Business 2.0× Team.\n\n| Tier | Price | Cost to serve at 2,500 min | Gross margin % |\n|---|---|---|---|\n| Solo | €15 + €28.50 overage | 2,500 × €0.006 + €1 = €16.00 | 63% |\n| Team | €35 + €22.50 overage | €16.00 | 72% |\n| Business | €69 + €7.50 overage | €15 + €2 (SSO/admin) = €17.00 | 78% |\nHosting/support per seat (€1, €2 on Business) is an assumption to confirm.\n\n## 4. WTP validation\nSurvey: 118 valid answers (4 inconsistent dropped). Next: 5–10 budget interviews per segment and a 50/50 new-visitor split of Team at €29 vs €35, because stated willingness to pay overstates real payment.\n\n## 5. Rollout\nWeek 1–2 pricing page with Team highlighted and the overage price visible; weeks 3–8 price split; decide on conversion × ARPA, not conversion alone.\n\n## 6. Risks\nIf Team trial-to-paid at €35 falls more than 20% below €29, drop to €29 and fence CRM sync harder. Competitor prices: none checked here (verify current before launch). Consumer-protection, VAT display and auto-renewal rules differ by country; have the page and terms reviewed."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Survey answers are synthetic and stated-preference only; no live price test was run. Competitor prices were not checked."
+}

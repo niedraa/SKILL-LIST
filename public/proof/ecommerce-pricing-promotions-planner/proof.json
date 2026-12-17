@@ -1,0 +1,76 @@
+{
+ "slug": "ecommerce-pricing-promotions-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 2 SKUs that lose money under discount and that no free-shipping threshold paid back",
+ "summary": "The bundled calculators ran on a 5-SKU catalogue and 2,400 synthetic orders: break-even uplift per discount depth and four free-shipping thresholds; Claude turned the numbers into offers and a test plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3 · bundled pricing_calc.py + shipping_threshold.py · matplotlib",
+ "input": "Demo store Kettle & Grind: 5 synthetic SKUs with full cost stack and 2,400 synthetic orders (AOV €44.89).",
+ "stats": [
+  {
+   "label": "SKUs analysed",
+   "value": "5"
+  },
+  {
+   "label": "Orders analysed",
+   "value": "2,400"
+  },
+  {
+   "label": "Lowest margin SKU",
+   "value": "1.7% CM"
+  },
+  {
+   "label": "Best threshold need",
+   "value": "119% of zone"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "SKU costs (demo store)",
+   "caption": "Synthetic catalogue for a fictional coffee-gear shop: price, COGS, fees, fulfilment, packaging, shipping subsidy and returns.",
+   "filename": "skus.csv",
+   "lang": "csv",
+   "content": "sku,price,cogs,payment_fee_pct,payment_fee_fixed,fulfillment,packaging,shipping_subsidy,return_rate,return_cost\nCeramic pour-over set,48,15.5,0.029,0.30,3.2,1.4,2.0,0.04,9\nSingle-origin beans 250g,16,5.8,0.029,0.30,1.8,0.6,1.5,0.01,4\nCold-brew bottle,29,9.0,0.029,0.30,2.6,1.0,2.0,0.03,7\nBurr grinder,139,82,0.029,0.30,5.5,2.8,4.0,0.06,22\nPaper filters x100,6.5,2.9,0.029,0.30,1.2,0.3,1.5,0.00,0"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Unit economics and discount break-even",
+   "caption": "For each discount depth: contribution per unit and the extra units needed to earn the same total — LOSS where a discount sells at a loss.",
+   "command": "python scripts/pricing_calc.py skus.csv --discounts 0.1 0.2 0.3",
+   "output": "                     sku  price  cogs gross_margin_pct contribution contribution_pct contrib_at_10% uplift_needed_10% contrib_at_20% uplift_needed_20% contrib_at_30% uplift_needed_30%\n   Ceramic pour-over set  48.00 15.50            67.7%        23.85            49.7%          19.19             24.3%          14.53             64.2%           9.87            141.7%\nSingle-origin beans 250g  16.00  5.80            63.7%         5.50            34.4%           3.94             39.4%           2.39            130.1%           0.84            558.0%\n        Cold-brew bottle  29.00  9.00            69.0%        13.05            45.0%          10.23             27.5%           7.42             75.9%           4.60            183.6%\n            Burr grinder 139.00 82.00            41.0%        39.05            28.1%          25.55             52.8%          12.06            223.9%          -1.44              LOSS\n      Paper filters x100   6.50  2.90            55.4%         0.11             1.7%          -0.52              LOSS          -1.15              LOSS          -1.78              LOSS\n\nuplift_needed = extra units required for equal total contribution; LOSS = negative contribution per unit at that discount.",
+   "durationMs": 584
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Free-shipping thresholds on 2,400 orders",
+   "caption": "Tests four thresholds against the store's own order-value distribution.",
+   "command": "python scripts/shipping_threshold.py orders.csv --value-col subtotal --ship-cost 6.5 --margin 0.6 --thresholds 35 45 50 60",
+   "output": "Orders: 2400  AOV: 44.89  median: 35.09  P75: 51.16  P90: 77.49\nAssumed add-on item: 22.68 (customers top up with whole items, so added value = max(gap, add-on))\n\nthreshold already>=T reach zone median gap ship cost/100 orders top-ups needed/100\n    35.00      50.0%      16.0%       4.98               325.27 45.8 (287% of zone)\n    45.00      33.4%      18.3%       5.17               217.21 30.6 (167% of zone)\n    50.00      26.2%      20.2%       6.75               170.62 24.0 (119% of zone)\n    60.00      19.0%      14.5%       9.95               123.23 17.3 (120% of zone)\n\nRead: prefer the threshold where the reach zone is large, the median gap is about one add-on item, and the top-ups needed are a realistic share of the zone. 'never pays back' = the added margin cannot cover shipping at that gap.",
+   "durationMs": 473
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where discounts and free shipping break",
+   "caption": "Plotted from both runs: the grinder and filters lose money under discount, and every threshold needs more top-ups than there are orders in reach.",
+   "src": "/proof/ecommerce-pricing-promotions-planner/discounts-and-shipping.webp",
+   "width": 1600,
+   "height": 600,
+   "alt": "Three panels: contribution per unit falling with discount for five SKUs, two dropping below zero; a histogram of order values with lines at €35, €45, €50, €60; bars showing 287%, 167%, 119%, 120% of reach-zone orders needed."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Pricing and promotion recommendations by Claude",
+   "caption": "Claude's reading of the two runs, in the skill's output format: verdict per SKU, offers that protect margin, threshold decision, legal note.",
+   "filename": "pricing_plan.md",
+   "lang": "markdown",
+   "content": "## Unit economics verdicts (demo store Kettle & Grind)\n| SKU | CM% at full price | Max discount before loss | Verdict |\n|---|---|---|---|\n| Ceramic pour-over set | 49.7% | > 30% | Promo hero: a 10% offer needs +24% units to break even — realistic for a gifting window |\n| Cold-brew bottle | 45.0% | > 30% | Use as gift-with-purchase (COGS €9 vs €29 perceived value) instead of discounting |\n| Single-origin beans 250 g | 34.4% | ~30% (€0.84 left) | Never discount more than 10%; use Subscribe & Save 10% for retention |\n| Burr grinder | 28.1% | < 30% (loss of €1.44 at −30%) | Below the 30% CM line: exclude from sitewide promos; −10% needs +52.8% units |\n| Paper filters ×100 | **1.7%** | none (loss at −10%) | Not a stand-alone product: raise to €7.50 or sell only in bundles |\n\n## Offer designs\n- **Brew Starter bundle:** pour-over set + beans + filters, sum of parts €70.50 → bundle €62 (−12%). Recompute contribution in the pricing calculator before launch; the bundle carries the filters' margin problem.\n- **Spend tiers instead of a sitewide %:** spend €75 → free cold-brew bottle; spend €150 → 10% off (grinder buyers).\n\n## Free-shipping threshold\nAt a €6.50 average shipping cost, **no tested threshold pays for itself from basket top-ups alone**: €50 needs 119% and €60 needs 120% of the reach-zone orders to top up, which is impossible. Free shipping would only pay back through a conversion-rate lift the script does not model.\nRecommendation: keep paid shipping at €4.95, test \"free shipping over €60\" against it as an A/B test on conversion rate and gross profit per visitor; €60 is the least costly option (only 19.0% of orders already qualify).\n\n## Legal note\nFor any announced reduction in the EU, show the lowest price of the previous 30 days (Omnibus Directive). Check local rules before publishing."
+  }
+ ],
+ "cover": 3
+}

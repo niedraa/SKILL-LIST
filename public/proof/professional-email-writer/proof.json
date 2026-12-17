@@ -1,0 +1,62 @@
+{
+ "slug": "professional-email-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote a defensive scope refusal into a 119-word reply with two options and a deadline",
+ "summary": "Claude followed the skill on its own example prompt (politely decline extra scope): applied the playbook's \"saying no\" move order, BLUF structure and phrase swaps, removed blame and hedging, and delivered the email, a more direct variant, a short version and pre-send checks.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and references/email-playbook.md",
+ "input": "Synthetic client thread (fictional company, @….example address) asking for an out-of-scope feature, plus the user's facts and their own defensive draft.",
+ "stats": [
+  {
+   "label": "Hedges and blame removed",
+   "value": "10 phrases"
+  },
+  {
+   "label": "Options offered",
+   "value": "2 + fallback"
+  },
+  {
+   "label": "Main email",
+   "value": "119 words"
+  },
+  {
+   "label": "Variants",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Thread, facts and the user's draft",
+   "filename": "thread.md",
+   "lang": "markdown",
+   "content": "**Thread (fictional client, demo)**\nFrom: laura.mendes@northwind-retail.example — Subject: Re: Atlas dashboard — phase 1\n\"Hi Sam, while you're at it, could you also add the store-level forecasting tab we discussed in the kickoff? It would be great to have it for the 28 May board meeting. Thanks! Laura\"\n\nFacts from the user: forecasting was explicitly listed as out of scope (SOW section 4). Phase 1 delivers 28 May. Forecasting would need ~12 days and new data from their ERP. A paid change request or phase 2 (starting 2 June) are both possible.\n\n**User's own draft**\n\"Hi Laura, I just wanted to quickly say that unfortunately I'm afraid we really can't do the forecasting tab, as per the SOW it was never part of phase 1 and honestly our team is already stretched very thin with the CRM export delays which were not on our side. Sorry for the inconvenience, please advise how you'd like to proceed. Sam\""
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "User's draft → final email",
+   "caption": "\"I just wanted to quickly… unfortunately I'm afraid… honestly… not on our side… please advise\" becomes a clear no, one reason, two concrete options and a dated question.",
+   "lang": "text",
+   "before": {
+    "label": "User's draft",
+    "content": "Hi Laura, I just wanted to quickly say that unfortunately I'm afraid we really can't do the forecasting tab, as per the SOW it was never part of phase 1 and honestly our team is already stretched very thin with the CRM export delays which were not on our side. Sorry for the inconvenience, please advise how you'd like to proceed. Sam"
+   },
+   "after": {
+    "label": "Final (Claude)",
+    "content": "Subject: Re: Atlas dashboard — phase 1\n\nHi Laura,\n\nThanks for raising the store-level forecasting tab — I know it would help for the 28 May board meeting.\n\nWe won't be able to include it in phase 1: it was scoped out of this phase (SOW, section 4), and it needs about 12 days of work plus a new data feed from your ERP.\n\nTwo ways to get it:\n- **Phase 2**, starting Tuesday 2 June, with forecasting as the first deliverable.\n- **A paid change request** now; we would send the estimate and the revised delivery date by Friday 15 May.\n\nWhich option would you prefer? If the board needs a forecast view on 28 May, a static one-page projection is also possible.\n\nBest,\nSam\n"
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Variants and pre-send checks",
+   "caption": "The skill always ships an alternative tone, a short version and a checklist of facts to verify before sending.",
+   "filename": "variants.md",
+   "lang": "markdown",
+   "content": "Variant B (more direct): \"Forecasting is out of scope for phase 1 (SOW §4). We can deliver it in phase 2 from 2 June, or as a paid change request — which do you prefer by Friday 15 May?\"\nShort version: \"Hi Laura — forecasting isn't in phase 1 (SOW §4). Options: phase 2 from 2 June, or a change request we'd estimate by Fri 15 May. Which works? Sam\"\nBefore sending: confirm the 2 June phase-2 start internally; check that 15 May is a Friday and that a static projection is something the team can really offer."
+  }
+ ],
+ "cover": 1
+}

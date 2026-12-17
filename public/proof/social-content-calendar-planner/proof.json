@@ -1,0 +1,78 @@
+{
+ "slug": "social-content-calendar-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Planned a 31-post launch month across 3 platforms that fits 5.4 h of a 6 h week",
+ "summary": "We gave the bundled generator a launch config for a demo cold-brew brand. It placed 31 slots with pillar balance per platform, teasers before the launch and a blackout day; Claude then wrote a topic, hook and CTA for every row and checked capacity.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · Chromium via Playwright for the week view",
+ "input": "Example prompt \"We launch a product on March 10. Build the social plan around it.\" Demo brand Brewline (fictional cold-brew subscription), 6 h/week, Instagram + TikTok + LinkedIn.",
+ "stats": [
+  {
+   "label": "Posts planned",
+   "value": "31 in 28 days"
+  },
+  {
+   "label": "Teaser slots",
+   "value": "6"
+  },
+  {
+   "label": "Weekly workload",
+   "value": "5.4 h of 6 h"
+  },
+  {
+   "label": "Generation",
+   "value": "76 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "config.json",
+   "filename": "config.json",
+   "lang": "json",
+   "content": "{\n  \"start_date\": \"2027-02-22\",\n  \"days\": 28,\n  \"platforms\": {\n    \"instagram\": {\"weekdays\": [0, 2, 4], \"formats\": [\"reel\", \"carousel\", \"reel\"], \"time\": \"18:30\"},\n    \"tiktok\": {\"weekdays\": [1, 3, 5], \"formats\": [\"talking head\", \"behind the scenes\", \"talking head\"], \"time\": \"19:00\"},\n    \"linkedin\": {\"weekdays\": [1, 3], \"formats\": [\"text\", \"carousel\"], \"time\": \"08:15\"}\n  },\n  \"pillars\": {\"educate\": 35, \"prove\": 25, \"connect\": 20, \"convert\": 20},\n  \"series\": {\"0\": {\"name\": \"Brew Lab Monday\", \"platforms\": [\"instagram\"]}, \"4\": {\"name\": \"Farm Friday\", \"platforms\": [\"instagram\"]}},\n  \"key_dates\": {\"2027-03-10\": \"Single-origin box launch\"},\n  \"lead_up_days\": 2,\n  \"skip_dates\": [\"2027-03-19\"],\n  \"repurpose_from\": \"instagram\"\n}",
+   "caption": "Hero platform Instagram, recurring series on Monday and Friday, launch on 10 March, one blackout day."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Generate the calendar",
+   "command": "python scripts/build_calendar.py config.json calendar.csv --md calendar.md",
+   "output": "Wrote 31 slots to calendar.csv and calendar.md\n  instagram   11 posts (~2.8/week)  prove 4 (36%), educate 3 (27%), convert 3 (27%), connect 1 (9%)\n  linkedin     8 posts (~2.0/week)  prove 4 (50%), educate 2 (25%), connect 2 (25%)\n  tiktok      12 posts (~3.0/week)  educate 4 (33%), prove 4 (33%), connect 2 (17%), convert 2 (17%)",
+   "caption": "The per-platform mix printout is what feeds the capacity check.",
+   "durationMs": 76
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The month as a week view",
+   "src": "/proof/social-content-calendar-planner/launch-calendar-week-view.webp",
+   "width": 1400,
+   "height": 1131,
+   "alt": "A four-week calendar grid with coloured post cards per day for Instagram, TikTok and LinkedIn, a highlighted launch day on Wednesday 10 March and a hatched blackout day on 19 March.",
+   "caption": "Rendered from calendar_filled.csv: slots and notes from the script, topics from Claude. Colour = pillar."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "calendar_filled.csv (launch fortnight)",
+   "filename": "calendar_filled.csv",
+   "lang": "csv",
+   "content": "date,weekday,time,platform,pillar,format,topic,hook,cta,notes\n2027-03-04,Thursday,19:00,tiktok,educate,behind the scenes,How we pick roast dates for cold brew,Fresh roast isn't always better for cold brew.,Follow for launch day,\n2027-03-05,Friday,18:30,instagram,prove,reel,Farm Friday: the Huila harvest in 30 seconds,From cherry to bottle in 30 seconds.,\"Launch is Wednesday, link in bio\",Teaser for Single-origin box launch (5 d before)\n2027-03-06,Saturday,19:00,tiktok,prove,talking head,Customer taste test: blind single-origin vs our classic,We gave 6 regulars two unlabelled bottles.,Which would you pick? Comment A or B,Teaser for Single-origin box launch (4 d before)\n2027-03-08,Monday,18:30,instagram,prove,reel,Brew Lab: tasting notes you'll actually notice in the new box,\"Citrus, cacao, panela: here's how to taste each one.\",\"Launch is Wednesday, link in bio\",Teaser for Single-origin box launch (2 d before)\n2027-03-09,Tuesday,08:15,linkedin,prove,text,What 6 months of sourcing taught us about small-lot coffee,Small lots broke every spreadsheet we had.,Ask us anything about sourcing,Teaser for Single-origin box launch (1 d before)\n2027-03-09,Tuesday,19:00,tiktok,prove,talking head,Behind the label: 3 things on the box most people miss,Read the back of the box first.,Set a reminder for tomorrow,Teaser for Single-origin box launch (1 d before)\n2027-03-10,Wednesday,18:30,instagram,convert,carousel,LAUNCH: the Single-origin box is live,\"It's here: 3 origins, 12 bottles, one box.\",Order the launch box (link in bio),Single-origin box launch (day of)\n2027-03-11,Thursday,08:15,linkedin,prove,carousel,Launch day numbers we'll share next week (and the ones we won't),Launch day is done. Here's what we're measuring.,Follow for the week-1 recap,",
+   "caption": "8 of 31 rows. Every row has a specific topic, a hook and one CTA.",
+   "elided": true
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Capacity, pillars and launch ramp",
+   "filename": "plan.md",
+   "lang": "markdown",
+   "content": "## Capacity check (team: founder + 1 marketer, 6 h/week)\n| Format | Per week | Hours each | Hours/week |\n|---|---|---|---|\n| Instagram reel (original) | 2 | 1.5 | 3.0 |\n| Instagram carousel (original) | 1 | 1.0 | 1.0 |\n| TikTok (re-edit of the latest reel) | 3 | 0.25 | 0.75 |\n| LinkedIn text / carousel (adapted) | 2 | 0.33 | 0.67 |\n| **Total** | 8 | | **5.4 h of 6 h** (10% buffer for reactive posts) |\n\n## Pillars\n| Pillar | Target | In this plan | Purpose |\n|---|---|---|---|\n| educate | 35% | 9 (29%) | brewing ratios, tasting, storage |\n| prove | 25% | 12 (39%) | packing, tasting panel, reviews; boosted by 6 teaser slots |\n| connect | 20% | 5 (16%) | farm co-op, hiring, roastery |\n| convert | 20% | 5 (16%) | launch day + 2 follow-up sales posts |\n\n## Launch ramp\n- T−6 to T−1 (4–9 Mar): 6 teaser slots the script marked, all \"prove\" (tasting panel, harvest, box details)\n- T0 (Wed 10 Mar): Instagram carousel \"LAUNCH: the Single-origin box is live\"\n- T+1 to T+10: proof (unboxings with permission, week-1 reviews) and 2 convert posts\n## Fixes to make before scheduling\n- LinkedIn has no Wednesday slot, so it gets no launch-day post: move Thu 11 Mar to \"launch recap + link in first comment\".\n- Fri 19 Mar is blacked out; Farm Friday moves to the following week rather than Saturday.\n- Every row: content finished 3 working days before its date (status Idea → Drafted → Filmed → Scheduled).",
+   "caption": "Claude's part of the deliverable, including two problems found in the generated plan and how to fix them."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Posting times are assumptions: the skill says to take them from the account's own analytics, which a demo brand doesn't have. Nothing was scheduled or published."
+}

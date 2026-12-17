@@ -1,0 +1,67 @@
+{
+ "slug": "premiere-pro-editing-checklist",
+ "verifiedAt": "2026-12-17",
+ "headline": "QC'd 3 exports: caught a cutdown 2 s too long with a frozen shot and a dead gap",
+ "summary": "Claude followed the skill to build the testimonial project checklist; the bundled export_qc.sh then checked every deliverable: master PASS, vertical cutdown v01 FAIL (32 s, freeze, silence), v02 PASS.",
+ "method": "script+claude",
+ "environment": "FFmpeg 6.1.1 · Bash 5 · Chromium (QC render)",
+ "input": "Demo client testimonial job: synthetic 90 s 16:9 master and two 30 s 9:16 cutdown exports made with ffmpeg, one with planted errors.",
+ "stats": [
+  {
+   "label": "Deliverables checked",
+   "value": "3"
+  },
+  {
+   "label": "Failures caught",
+   "value": "1 FAIL, 2 WARN"
+  },
+  {
+   "label": "Loudness",
+   "value": "−14.8 / −14.9 LUFS"
+  },
+  {
+   "label": "Fixed cutdown",
+   "value": "30.0 s, PASS"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt:** \"Checklist for editing 6 client testimonial videos (2-3 min each, Sony FX3 S-Log3 4K 25p, two lav mics) plus 30-second vertical cutdowns for Instagram.\"\n\n- Demo client; one synthetic 90 s master and two exports of its 30 s vertical cutdown stand in for Media Encoder output",
+   "caption": "Demo scenario. Cutdown v01 carries planted export mistakes: 2 s too long, a held frame, a muted clip."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Tailored checklist and QC sheet (Claude, following the skill)",
+   "filename": "premiere-checklist.md",
+   "lang": "markdown",
+   "content": "## Project setup\nPROJECT/01_Footage/FX3_A_Day1 · 02_Audio · 03_Music · 04_GFX · 05_Project · 06_Exports\nSequences: Client_Testimonials_<Name>_16x9_v01 and _9x16_v01 (separate 1080×1920 sequence, Auto Reframe as a start only)\nProxies: ProRes Proxy ¼ res at ingest (4K 10-bit long-GOP) · Log: Lumetri input LUT S-Log3/S-Gamut3.Cine → Rec.709 on the source clip, then correct per clip\n\n## Editing passes (per video)\n- [ ] Selects: Text-Based Editing → mark the 3 strongest quotes (result, emotion, recommendation)\n- [ ] Assembly: problem → turning point → result → recommendation\n- [ ] Rough cut at ~2:45 for a 2:30 target; one uninterrupted watch, marker at every attention drift\n- [ ] Fine cut: J/L cuts on both lavs, B-roll over jump cuts, titles placeholder\n- [ ] Picture lock signed (name, date) before sound and colour\n\n## Audio and colour\n- [ ] Essential Sound: tag Dialogue; Enhance Speech only where needed (listen for artifacts); Auto Ducking for music\n- [ ] Loudness Meter on the mix: −14 LUFS integrated, true peak ≤ −1 dBTP\n- [ ] Lumetri: correct per clip, match with Comparison View, look on an adjustment layer; check waveform + vectorscope\n\n## Deliverables and QC\n| Deliverable | Format | QC command | This run |\n|---|---|---|---|\n| 16:9 master | H.264 1920×1080 25p, AAC 320 kbps, −14 LUFS | `export_qc.sh f.mp4 --res 1920x1080 --fps 25 --lufs -14 --tp -1 --duration 90` | PASS |\n| 9:16 cutdown v01 | H.264 1080×1920 25p | `export_qc.sh f.mp4 --res 1080x1920 --fps 25 --lufs -14 --tp -1 --duration 30` | **FAIL**: 32.0 s; WARN freeze 0:10–0:13, WARN silence 0:18–0:20.6 |\n| 9:16 cutdown v02 | same | same | PASS |\n\n## QC sheet (manual, after the script)\n- [ ] Watch every export at 100%; step through each edit point for flash frames\n- [ ] Captions proofread against the name list; inside title-safe and the platform UI zones\n- [ ] Music and stock licences logged · file names carry the version",
+   "caption": "The skill's output format: folder tree, editing passes with ticks, export table and QC sheet, filled with this run's results."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "QC every deliverable in the batch",
+   "command": "bash scripts/export_qc.sh cutdown_9x16_v01.mp4 --res 1080x1920 --fps 25 --lufs -14 --tp -1 --duration 30",
+   "output": "$ bash scripts/export_qc.sh testimonial_master_v01.mp4 --res 1920x1080 --fps 25 --lufs -14 --tp -1 --duration 90\nQC: testimonial_master_v01.mp4\nPASS  video          h264 1920x1080 @ 25.000 fps, yuv420p\nPASS  resolution     1920x1080\nPASS  frame-rate     25.000\nPASS  audio          aac 48000 Hz, 1 ch\nPASS  loudness       -14.8 LUFS integrated (target -14 ±1)\nPASS  true-peak      -1.4 dBTP (max -1)\nPASS  silence        no gaps over 2s\nPASS  black          no black segments over 0.5s\nPASS  freeze         no frozen frames over 2 s\nPASS  duration       90.000000s\n---\nRESULT: PASS (still watch the full export once)\nexit 0\n\n$ bash scripts/export_qc.sh cutdown_9x16_v01.mp4 --res 1080x1920 --fps 25 --lufs -14 --tp -1 --duration 30\nQC: cutdown_9x16_v01.mp4\nPASS  video          h264 1080x1920 @ 25.000 fps, yuv420p\nPASS  resolution     1080x1920\nPASS  frame-rate     25.000\nPASS  audio          aac 48000 Hz, 1 ch\nPASS  loudness       -14.9 LUFS integrated (target -14 ±1)\nPASS  true-peak      -1.4 dBTP (max -1)\nWARN  silence        1 silence(s) over 2s — intended?\nPASS  black          no black segments over 0.5s\nWARN  freeze         1 frozen segment(s) over 2 s (stills are fine if intended)\nFAIL  duration       32.000000s (expected 30s)\n---\nRESULT: 1 FAIL(s)\nexit 1\n\n$ bash scripts/export_qc.sh cutdown_9x16_v02.mp4 --res 1080x1920 --fps 25 --lufs -14 --tp -1 --duration 30\nQC: cutdown_9x16_v02.mp4\nPASS  video          h264 1080x1920 @ 25.000 fps, yuv420p\nPASS  resolution     1080x1920\nPASS  frame-rate     25.000\nPASS  audio          aac 48000 Hz, 1 ch\nPASS  loudness       -14.8 LUFS integrated (target -14 ±1)\nPASS  true-peak      -1.4 dBTP (max -1)\nPASS  silence        no gaps over 2s\nPASS  black          no black segments over 0.5s\nPASS  freeze         no frozen frames over 2 s\nPASS  duration       30.000000s\n---\nRESULT: PASS (still watch the full export once)\nexit 0",
+   "caption": "Verbatim, all three files. Loudness and specs pass everywhere; the cutdown v01 fails on duration and flags the frozen shot and the dead gap."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What the warnings look like in the file",
+   "src": "/proof/premiere-pro-editing-checklist/cutdown-qc.webp",
+   "width": 1360,
+   "height": 984,
+   "alt": "Two cutdown exports: v01 with a filmstrip where the clock stops for three seconds and a waveform with a flat gap, failing on duration; v02 with continuous frames and audio, passing.",
+   "caption": "Filmstrips (every 2.5 s) and waveforms extracted from the two exports, next to the script's verdicts."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Premiere Pro itself was not run; the exports are synthetic files made with ffmpeg so the QC script has real media to measure."
+}

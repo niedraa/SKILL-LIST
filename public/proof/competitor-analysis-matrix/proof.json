@@ -1,0 +1,67 @@
+{
+ "slug": "competitor-analysis-matrix",
+ "verifiedAt": "2026-12-17",
+ "headline": "Traced 6 of 12 lost deals to the status quo and mapped the gap a gestoría export closes",
+ "summary": "Claude followed the skill on a fictional Spanish expense-app market: derived buyer criteria from 12 synthetic closed-lost notes, scored 4 competitors (status quo included), drew the positioning map and wrote a battlecard and three Q1 moves.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/competitor-matrix.md · matplotlib 3.11 for the map",
+ "input": "Synthetic CRM closed-lost export (12 deals) and founder notes on competitors in a fictional market; competitor names are invented. No web browsing in this run.",
+ "stats": [
+  {
+   "label": "Lost deals analysed",
+   "value": "12"
+  },
+  {
+   "label": "Lost to status quo",
+   "value": "6 (50%)"
+  },
+  {
+   "label": "Buyer criteria",
+   "value": "6, weighted"
+  },
+  {
+   "label": "Unknowns logged",
+   "value": "6 matrix cells"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Closed-lost notes",
+   "caption": "Synthetic deal notes. The repeated \"gestoría needs its own export format\" is the signal the skill is built to surface.",
+   "filename": "closed_lost.csv",
+   "lang": "csv",
+   "content": "deal,employees,lost_to,stated_reason\nD-101,18,Excel + gestoría,\"Gestoría already does it, no budget\"\nD-102,42,SpendGrid,\"Needed approval flows by department\"\nD-103,12,Excel + gestoría,\"Too much setup for 12 people\"\nD-104,35,Gastofácil,\"Cheaper at 35 users\"\nD-105,27,Excel + gestoría,\"Gestoría needs its own export format\"\nD-106,48,SpendGrid,\"Bundled corporate cards\"\nD-107,22,Bank card receipt capture,\"Bank card already captures receipts\"\nD-108,15,Excel + gestoría,\"Gestoría needs its own export format\"\nD-109,31,Gastofácil,\"Spanish invoice fields (NIF) handled\"\nD-110,19,Excel + gestoría,\"Did not want another tool\"\nD-111,44,SpendGrid,\"Sales rep did onboarding for them\"\nD-112,26,Excel + gestoría,\"Gestoría needs its own export format\""
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder's competitor notes",
+   "filename": "competitors.md",
+   "lang": "text",
+   "content": "Founder's notes on competitors (fictional market, names invented for this demo):\n- Gastofácil — local expense app, homepage says \"Tus gastos, sin papeles\". Self-serve, €6/user/month (founder checked 2026-12-01). Handles NIF/Spanish invoice fields. No gestoría export.\n- SpendGrid — pan-European spend platform, \"Spend management for growing companies\". Sales-led, contact sales, targets 50-1,000 employees, bundles corporate cards.\n- Bank card receipt capture — free with a business card; no approvals.\n- Excel + gestoría — what most <50-employee prospects do today.\nOur product: self-serve expense app, €5/user/month, mobile capture, approval flows, no gestoría export yet.\nDecision needed: what to build in Q1 to win the 10-50 employee segment."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Positioning map",
+   "caption": "Drawn from the coordinates in the matrix. The empty quadrant is backed by deal data, not wishful thinking.",
+   "src": "/proof/competitor-analysis-matrix/positioning-map.webp",
+   "width": 1440,
+   "height": 960,
+   "alt": "Positioning map with buying motion on the x-axis and gestoría-ready output on the y-axis. The top-left gap is shaded; only the manual Excel plus gestoría status quo sits there. An arrow shows the Q1 move upward from Us."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Competitor matrix, battlecard and moves",
+   "caption": "Template format; every claim is labelled as founder input and gaps are written as \"unknown\" rather than guessed.",
+   "filename": "competitor-matrix.md",
+   "lang": "markdown",
+   "content": "# Competitor Matrix — Expense apps, 10–50-employee firms, Spain — 2026-12-17\n\n## Competitive set\n| Competitor | Group | Positioning (verbatim) | Target | Entry price | Source |\n|---|---|---|---|---|---|\n| Gastofácil | Direct | \"Tus gastos, sin papeles\" | SMB Spain | €6/user/mo (checked 2026-12-01) | founder notes |\n| SpendGrid | Direct | \"Spend management for growing companies\" | 50–1,000 employees | contact sales | founder notes |\n| Bank card receipt capture | Indirect | — | SMB | free with card | founder notes |\n| Excel + gestoría | Status quo | — | under 50 employees | gestoría fee | 6 of 12 lost deals |\n\n## Scoring (1–5), criteria from the 12 closed-lost notes\n| Criterion (weight) | Us | Gastofácil | SpendGrid | Excel + gestoría |\n|---|---|---|---|---|\n| Gestoría-ready export (30%) | 1 | 2 | unknown | 4 |\n| Spanish invoice fields / NIF (20%) | 2 | 5 | unknown | 4 |\n| Price at 25 users (15%) | 4 | 3 | unknown | 4 |\n| Time to set up (15%) | 4 | 4 | 2 | 5 |\n| Approval flows (10%) | 4 | unknown | 5 | 1 |\n| Mobile receipt capture (10%) | 5 | unknown | unknown | 1 |\n\nJustification notes:\n- Gestoría export: 3 of 12 deals were lost on \"gestoría needs its own export format\" — the single most repeated reason.\n- Gastofácil / NIF: won D-109 on Spanish invoice fields (founder notes).\n- SpendGrid / setup: D-111 needed a sales rep to onboard; approval flows won D-102.\n- \"unknown\" = not in the founder's notes; to verify on public pages before any external use.\n\n## Positioning map\nX: buying motion (self-serve 1 → sales-led 10) — Y: output a gestoría can use (none 1 → native 10)\n| Player | X | Y |\n|---|---|---|\n| Us (today) | 2 | 2 |\n| Gastofácil | 2.5 | 4 |\n| SpendGrid | 8.8 | 5.5 (Y not known, mid-scale) |\n| Bank card capture | 1.2 | 1.2 |\n| Excel + gestoría | 1.3 | 8.2 (manual) |\nGap: self-serve and gestoría-native. Only the manual status quo sits there — that is where 50% of losses went.\n\n## Battlecard — Excel + gestoría\n- When we win: firms whose gestoría charges extra for messy receipts.\n- When we lose: \"the gestoría already does it\" (D-101, D-110) and the export format (D-105, D-108, D-112).\n- Their claim → Our response: \"No new tool needed\" → \"Your gestoría receives the same file it asks for today, without the month-end receipt chase.\"\n- Landmine question: \"How many hours does your team spend each month getting receipts to the gestoría?\"\n- Proof points: none yet — collect from the first 5 export users.\n\n## Moves (Q1)\n1. Product: native gestoría export (CSV in the 3 formats prospects named). Metric: win rate vs status quo from 0/6 to 2/6.\n2. Messaging: \"Keep your gestoría, drop the receipt chase.\" Metric: demo-to-trial on 10–30-employee leads.\n3. Channel: 5 calls with gestorías to confirm they would recommend it. Metric: 2 referring gestorías by March.\n\n## Evidence log and unknowns\nAll competitor facts are the founder's input (fictional demo market); SpendGrid pricing, export and capture features are unknown. Comparative claims need review by counsel before publishing."
+  }
+ ],
+ "cover": 2,
+ "limitations": "No browsing in this run, so verbatim positioning and pricing come from the (fictional) founder notes; the skill's evidence-gathering step would replace them with dated public sources."
+}

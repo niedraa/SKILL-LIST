@@ -1,0 +1,69 @@
+{
+ "slug": "blender-procedural-buildings",
+ "verifiedAt": "2026-12-17",
+ "headline": "Generated a 4-building Haussmann-style block, 5,299 faces, in 35 s headless",
+ "summary": "We ran the bundled generator with the classic style, 5–7 floors and seed 12. It wrote a .blend with 4 buildings and 6 materials, plus a Cycles preview; we then rendered a facade close-up from the same file.",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · Cycles CPU · headless Linux",
+ "input": "One command-line brief: classic style, 5–7 floors, 4 buildings, 22 m spacing, seed 12. No assets, no textures.",
+ "stats": [
+  {
+   "label": "Buildings",
+   "value": "4"
+  },
+  {
+   "label": "Faces",
+   "value": "5,299"
+  },
+  {
+   "label": "Materials",
+   "value": "6"
+  },
+  {
+   "label": "Run time",
+   "value": "35 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Generate the block",
+   "caption": "The bundled script, run exactly as the skill instructs (pip bpy stands in for the blender binary).",
+   "command": "blender -b -P scripts/procedural_building.py -- --style classic --floor-range 5-7 --count 4 --spacing 22 --seed 12 --out haussmann_block.blend --render haussmann_block.png",
+   "output": "[building] Building_00: 6 floors, 1308 faces, height 19.2 m\n[building] Building_01: 7 floors, 1530 faces, height 22.4 m\n[building] Building_02: 5 floors, 1116 faces, height 16.0 m\n[building] Building_03: 7 floors, 1344 faces, height 22.4 m\n00:20.079  render           | Saved: 'haussmann_block.png'\nInfo: Saved as \"haussmann_block.blend\"\n[building] saved haussmann_block.blend",
+   "durationMs": 34746
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Preview render written by the script",
+   "caption": "haussmann_block.png — Cycles preview the script renders after building the scene. Unedited, only converted to WebP.",
+   "src": "/proof/blender-procedural-buildings/haussmann-block.webp",
+   "width": 1280,
+   "height": 720,
+   "alt": "Four cream-coloured six-to-seven storey buildings in a row on a grey ground plane, with framed windows, cornices and rooftop boxes."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Facade close-up from the generated .blend",
+   "caption": "Same file, camera moved to Building_03: window bays, sills, floor cornices and corner pilasters are real geometry.",
+   "src": "/proof/blender-procedural-buildings/facade-closeup.webp",
+   "width": 1280,
+   "height": 720,
+   "alt": "Close-up of a cream facade with four columns of dark glass windows, black sills and horizontal cornices between floors."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Scene inventory",
+   "caption": "Read back from haussmann_block.blend with bpy after the run.",
+   "filename": "inventory.txt",
+   "lang": "text",
+   "content": "5 mesh objects (4 buildings + ground)\n5,299 faces\n6 materials: Facade, Frame, Glass, Ground, Roof, Trim\nBuilding heights: 16.0 m – 22.4 m (floor height 3.2 m)"
+  }
+ ],
+ "cover": 1,
+ "limitations": "Rendered with Cycles on CPU at preview quality; final lighting and textures are up to you. EEVEE was not tested (no GPU here)."
+}

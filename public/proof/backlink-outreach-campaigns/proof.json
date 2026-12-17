@@ -1,0 +1,94 @@
+{
+ "slug": "backlink-outreach-campaigns",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 30 warm link prospects across 3 competitors, qualified 8, wrote a 3-touch sequence",
+ "summary": "We ran link_intersect.py on four synthetic referring-domain exports (one UTF-16, tab-separated like Ahrefs for Excel), then followed the SKILL.md: scored the top prospects on the 10-point card, rejected a paid-post farm and wrote a personalised broken-link sequence.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0",
+ "input": "Synthetic referring-domain exports for a fictional invoicing SaaS and 3 competitors (100 .example domains, planted link farms and social noise) plus synthetic notes on the top 8 prospects.",
+ "stats": [
+  {
+   "label": "Warm prospects found",
+   "value": "30"
+  },
+  {
+   "label": "Qualified (6+/10)",
+   "value": "6 of 8 scored"
+  },
+  {
+   "label": "Farms excluded",
+   "value": "4"
+  },
+  {
+   "label": "Run time",
+   "value": "0.5 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: a competitor's referring domains",
+   "filename": "competitor_b.csv",
+   "lang": "csv",
+   "content": "Referring domain,Domain rating,Links to target\naccountingdigest.example,19,12\naccountingtools.example,57,31\nbest-links-4u.example,17,15\nbookkeepingdigest.example,15,40\nbookkeepingguide.example,43,20\nbookkeepingjournal.example,49,26\nbookkeepingtools.example,31,39\ncreatorblog.example,37,16\ncreatordigest.example,13,32\n… (31 lines omitted)",
+   "elided": true,
+   "caption": "Same shape as an Ahrefs/Semrush export; competitor_a.csv is UTF-16 with tabs and is read the same way."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Link intersect",
+   "command": "python scripts/link_intersect.py --you you.csv --competitors competitor_a.csv competitor_b.csv competitor_c.csv --min-overlap 2 --exclude exclude.txt --out prospects.csv",
+   "output": "30 prospects link to 2+ competitors but not to you -> prospects.csv\n                    domain  overlap                                 links_to  authority qualification_score_0_10\n remote-workreview.example        3 competitor_a, competitor_b, competitor_c         44                         \n         taxdigest.example        3 competitor_a, competitor_b, competitor_c         44                         \n  bookkeepingguide.example        3 competitor_a, competitor_b, competitor_c         43                         \n        startuphub.example        3 competitor_a, competitor_b, competitor_c         37                         \n   smallbizjournal.example        3 competitor_a, competitor_b, competitor_c         32                         \n  bookkeepingtools.example        3 competitor_a, competitor_b, competitor_c         31                         \n    creatorjournal.example        3 competitor_a, competitor_b, competitor_c         30                         \nsolopreneurjournal.example        3 competitor_a, competitor_b, competitor_c         26                         \n  freelanceacademy.example        3 competitor_a, competitor_b, competitor_c         16                         \n     creatordigest.example        3 competitor_a, competitor_b, competitor_c         13                         \n      creatornotes.example        3 competitor_a, competitor_b, competitor_c         11                         \n           taxblog.example        2               competitor_a, competitor_c         78                         \n  invoicingjournal.example        2               competitor_a, competitor_c         76                         \n  solopreneurtools.example        2               competitor_b, competitor_c         76                         \n     startupdigest.example        2               competitor_b, competitor_c         67                         ",
+   "durationMs": 461,
+   "caption": "Domains linking to 2+ competitors but not to us; listed farms and social domains are dropped before ranking."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: what we know about the top 8",
+   "filename": "prospect_notes.csv",
+   "lang": "csv",
+   "content": "domain,page_that_fits,page_topic,author,traffic_trend_12m,write_for_us_prices,outbound_niches,broken_links_on_page\nremote-workreview.example,/tools/best-invoicing-apps,invoicing app roundup,Priya (editor),stable,no,saas/productivity,0\ntaxdigest.example,/guides/self-assessment-checklist,tax checklist for sole traders,Tom (author),growing,no,tax/finance,1 (dead invoice template link)\nbookkeepingguide.example,/resources,bookkeeping resource list,Aisha (owner),stable,no,accounting,0\nstartuphub.example,/blog/guest-post-guidelines,guest posts on anything,—,down 60%,yes (£150/post),casino/loans/crypto,0\nsmallbizjournal.example,/how-to-invoice-clients,how to invoice clients,Marcus (staff writer),growing,no,small business,2 (dead template tools)\nbookkeepingtools.example,/free-templates,free templates hub,Lena (editor),stable,no,accounting,0\ncreatorjournal.example,/getting-paid-as-a-creator,getting paid as a creator,Jo (author),stable,no,creator economy,0\ntaxblog.example,/news,tax news,newsdesk,stable,no,tax,0",
+   "caption": "Synthetic page-level notes: the fit, traffic trend and farm signals the scorecard needs."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Prospects and the scorecard",
+   "src": "/proof/backlink-outreach-campaigns/prospects.webp",
+   "width": 1600,
+   "height": 655,
+   "alt": "Left: scatter of 30 prospects by domain rating and number of competitors linked, 6 black qualified dots, 2 crosses for skipped or rejected. Right: scorecard bars from 10/10 down to 0/10 with a contact threshold at 6.",
+   "caption": "Plotted from prospects.csv and the hand-scored card: the highest-DR prospect is skipped because no page fits."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Template vs the email actually written",
+   "lang": "markdown",
+   "before": {
+    "label": "templates/outreach-sequences.md",
+    "content": "Subject: Broken link on your {topic} page\nHi {first_name},\nI was reading your \"{their_article_title}\" — the section on {specific_section} was genuinely useful.\nOne link there ({broken_url}) now returns a 404. If you're looking for a replacement, we published {asset_title}, which covers {what it covers in one line}: {our_url}\nEither way, thought you'd want to know about the dead link.\n{signature}\n\nFollow-up 1 (+4 days): Quick bump — happy to send other replacement options if ours isn't a fit.\nFollow-up 2 (+8 days): Last note from me. The broken link is still live in \"{their_article_title}\". Thanks for the great resource!"
+   },
+   "after": {
+    "label": "Email to smallbizjournal.example",
+    "content": "**Subject:** Two dead template links in \"How to invoice clients\"\nHi Marcus,\nYour \"How to invoice clients\" piece is the clearest explanation of payment terms I've seen — the Net 14 vs Net 30 table especially.\nTwo of the template tools linked in the \"Free templates\" section now return 404. If you want a replacement, we built a free invoice generator with presets for 16 professions, no signup: https://ledgerkit.example/tools/invoice-template-generator\nEither way, thought you'd want to know about the dead links.\n— Sam, founder, Ledgerkit\n*(72 words)*\n\n**Follow-up 1 (+4 days):** Quick bump, Marcus — here's a screenshot of the plumber preset with VAT turned on, in case it helps you judge fit.\n**Follow-up 2 (+8 days):** Last note from me: the two dead links are still live in the \"Free templates\" section. Thanks for a great guide."
+   },
+   "caption": "The filled email names their article, their section and the two dead links: it could not be sent to anyone else."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Campaign plan",
+   "filename": "campaign.md",
+   "lang": "markdown",
+   "content": "# Outreach campaign · free Invoice Template Generator (demo SaaS, fictional)\n\n## 1. Brief\n- Target page: /tools/invoice-template-generator · Asset: free generator, no signup, 16 profession presets\n- Tactics: link intersect (this run) → resource pages + broken-link replacement; reclamation first (export our 404s with referring domains)\n- Goal: 10 relevant referring domains in 8 weeks · Sender: named founder mailbox, ≤ 30 personalised emails/week\n\n## 2. Qualification (top 8 of 30 intersect prospects; contact at 6+/10)\n| Domain | Overlap | DR | Relevance 0–3 | Traffic 0–2 | Editorial 0–2 | Page fit 0–3 | Score | Decision |\n|---|---|---|---|---|---|---|---|---|\n| smallbizjournal.example | 3 | 32 | 3 | 2 | 2 | 3 | **10** | pitch: broken-link replacement |\n| taxdigest.example | 3 | 44 | 3 | 2 | 2 | 3 | **10** | pitch: broken-link replacement |\n| bookkeepingtools.example | 3 | 31 | 3 | 1 | 2 | 3 | **9** | pitch: resource page |\n| bookkeepingguide.example | 3 | 43 | 3 | 1 | 2 | 2 | **8** | pitch: resource page |\n| remote-workreview.example | 3 | 44 | 2 | 1 | 2 | 2 | **7** | pitch: roundup inclusion |\n| creatorjournal.example | 3 | 30 | 2 | 1 | 2 | 2 | **7** | pitch: resource mention |\n| taxblog.example | 2 | 78 | 2 | 1 | 2 | 0 | 5 | skip — newsdesk only, no fitting page (high DR alone is not a reason) |\n| startuphub.example | 3 | 37 | 0 | 0 | 0 | 0 | 0 | **reject** — paid guest posts, casino/loans outbound, traffic −60% |\n\n## 3. Sequence (example: smallbizjournal.example)\n**Subject:** Two dead template links in \"How to invoice clients\"\nHi Marcus,\n… (12 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part: brief, scorecard with reasons (high DR alone is not enough), sequence and tracking columns."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Exports and prospect notes are synthetic; no emails were sent. Real use needs your SEO tool's exports and a manual check of each site."
+}

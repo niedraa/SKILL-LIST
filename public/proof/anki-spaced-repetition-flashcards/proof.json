@@ -1,0 +1,91 @@
+{
+ "slug": "anki-spaced-repetition-flashcards",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught 7 card-quality problems, then exported a 20-note Anki deck with zero lint warnings",
+ "summary": "We linted a 6-card draft with the bundled script (6 warnings, 1 error), rewrote the cards by the skill's rules, and exported 20 notes into Anki import files.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled make_anki_import.py · Chromium for the preview",
+ "input": "Synthetic renal-physiology notes (10 lines) and a 6-card draft deck with planted problems (list-all, yes/no, long answers, missing tags).",
+ "stats": [
+  {
+   "label": "Problems caught in draft",
+   "value": "7"
+  },
+  {
+   "label": "Notes exported",
+   "value": "20"
+  },
+  {
+   "label": "Import files",
+   "value": "3"
+  },
+  {
+   "label": "Lint warnings after",
+   "value": "0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Source: synthetic Week 3 renal notes",
+   "caption": "Ten dense lines of study notes — the kind of material users paste in.",
+   "filename": "notes.md",
+   "lang": "markdown",
+   "content": "# Week 3 — Renal physiology (synthetic study notes)\n\nThe nephron is the functional unit of the kidney; each kidney has roughly one million.\nGlomerular filtration rate (GFR) is normally about 125 mL/min, around 180 L/day.\nAbout 65% of filtered sodium is reabsorbed in the proximal convoluted tubule.\nThe loop of Henle builds the medullary concentration gradient (countercurrent multiplier).\nThe thick ascending limb is impermeable to water and actively pumps Na+, K+ and 2Cl- (NKCC2).\nLoop diuretics such as furosemide block NKCC2.\nADH (vasopressin) inserts aquaporin-2 channels into collecting-duct cells, so more water is reabsorbed.\nAldosterone acts on principal cells to increase Na+ reabsorption and K+ secretion.\nRenin is released by juxtaglomerular cells when renal perfusion pressure falls.\nCreatinine clearance approximates GFR because creatinine is filtered and barely secreted."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint a naive first-pass deck",
+   "caption": "Six typical bad cards (planted on purpose) go through the bundled script: every rule violation is caught, including a cloze with no deletion.",
+   "command": "python scripts/make_anki_import.py draft_cards.jsonl --deck \"Physiology::Week 3 Renal\" --out-dir draft_out/",
+   "output": "wrote    4 'Basic' notes -> draft_out/basic.txt\nwrote    1 'Cloze' notes -> draft_out/cloze.txt\nLINT line 1: answer has 14 words (>12) - split or move detail to extra\nLINT line 1: 'list all' style prompt - use overlapping clozes instead\nLINT line 2: yes/no prompt - ask for retrieval of the fact itself\nLINT line 3: answer has 22 words (>12) - split or move detail to extra\nLINT line 4: no tags\nLINT line 5: more than 3 deletions share one cloze number (hard to recall together)\nERROR line 6: cloze card has no {{c1::...}} deletion\n5 notes written, 6 lint warnings, 1 errors",
+   "durationMs": 123
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Rewriting the flagged cards",
+   "caption": "'List all parts' becomes overlapping clozes, the yes/no prompt asks for the fact, the 22-word ADH answer splits into two atomic cards.",
+   "lang": "text",
+   "before": {
+    "label": "Draft cards (flagged)",
+    "content": "[basic] List all the parts of the nephron\n   → Glomerulus, Bowman's capsule, proximal convoluted tubule, loop of Henle, distal convoluted tubule, collecting duct   #renal\n[basic] Is the thick ascending limb permeable to water?\n   → No   #renal\n[basic] What does ADH do?\n   → ADH, also called vasopressin, inserts aquaporin-2 channels into the collecting duct cells so that more water is reabsorbed and urine becomes concentrated   #renal\n[cloze] The thick ascending limb transporter {{c1::NKCC2}} moves {{c1::Na+}}, {{c1::K+}} and {{c1::2Cl-}} and is blocked by loop diuretics.   #renal"
+   },
+   "after": {
+    "label": "Rewritten by Claude (0 lint)",
+    "content": "[cloze] Nephron sequence: glomerulus → {{c1::proximal tubule}} → loop of Henle → distal tubule → collecting duct.   #renal #wk3_structure\n[cloze] Nephron sequence: glomerulus → proximal tubule → {{c1::loop of Henle}} → distal tubule → collecting duct.   #renal #wk3_structure\n[cloze] Nephron sequence: glomerulus → proximal tubule → loop of Henle → {{c1::distal tubule}} → collecting duct.   #renal #wk3_structure\n[basic] (Renal) Water permeability of the thick ascending limb?\n   → Impermeable to water   #renal #wk3_tubule\n[basic] (Renal) Channel ADH inserts into collecting-duct cells?\n   → Aquaporin-2   #renal #wk3_hormones\n[basic] (Renal) Net effect of ADH on urine?\n   → More water reabsorbed → concentrated urine   #renal #wk3_hormones\n[cloze] The thick ascending limb co-transporter is {{c1::NKCC2}}.   #renal #wk3_tubule\n[cloze] NKCC2 moves Na+, {{c1::K+}} and 2Cl- into the cell.   #renal #wk3_tubule"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Export the final deck",
+   "caption": "20 rewritten notes, zero warnings: one import file per Anki note type.",
+   "command": "python scripts/make_anki_import.py cards.jsonl --deck \"Physiology::Week 3 Renal\" --out-dir out/",
+   "output": "wrote   10 'Basic' notes -> out/basic.txt\nwrote    2 'Basic (and reversed card)' notes -> out/reversed.txt\nwrote    8 'Cloze' notes -> out/cloze.txt\n20 notes written, 0 lint warnings, 0 errors",
+   "durationMs": 112
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Generated Anki import file (cloze.txt)",
+   "caption": "Headers preselect note type, deck and tag column in Anki 2.1.55+.",
+   "filename": "out/cloze.txt",
+   "lang": "text",
+   "content": "#separator:tab\n#html:true\n#notetype:Cloze\n#deck:Physiology::Week 3 Renal\n#tags column:3\nNormal GFR is about {{c1::125}} mL/min.\t≈ 180 L/day\trenal wk3_filtration\nAbout {{c1::65}}% of filtered sodium is reabsorbed in the {{c2::proximal convoluted tubule}}.\t\trenal wk3_tubule\nThe thick ascending limb co-transporter is {{c1::NKCC2}}.\tMoves Na+, K+, 2Cl-\trenal wk3_tubule\nNKCC2 moves Na+, {{c1::K+}} and 2Cl- into the cell.\t\trenal wk3_tubule\nAldosterone increases Na+ {{c1::reabsorption}} and K+ {{c2::secretion}}.\t\trenal wk3_hormones\nNephron sequence: glomerulus → {{c1::proximal tubule}} → loop of Henle → distal tubule → collecting duct.\tOverlapping clozes replace the 'list all parts' card\trenal wk3_structure\nNephron sequence: glomerulus → proximal tubule → {{c1::loop of Henle}} → distal tubule → collecting duct.\t\trenal wk3_structure\nNephron sequence: glomerulus → proximal tubule → loop of Henle → {{c1::distal tubule}} → collecting duct.\t\trenal wk3_structure"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Preview of the exported cards",
+   "caption": "Each tile is one card read back from the three generated files, so you can check fronts, backs and tags before importing.",
+   "src": "/proof/anki-spaced-repetition-flashcards/deck-preview.webp",
+   "width": 1280,
+   "height": 840,
+   "alt": "Grid of 16 flashcards with a bold question, an answer below a dashed line, and tags like renal and wk3_tubule; cloze cards show a black [...] gap."
+  }
+ ],
+ "cover": 5
+}

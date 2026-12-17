@@ -15,6 +15,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { formatPrice, PRICE_CENTS, PRICE_LABEL } from "@/lib/config";
 import { categoryBySlug } from "@/content/categories";
+import { TrustList } from "@/components/skills/trust-list";
 
 export function CartView() {
   const cart = useCart();
@@ -84,6 +85,7 @@ export function CartView() {
                   {s.title}
                 </Link>
                 <div className="meta">{categoryBySlug[s.category].name}</div>
+                {s.proof && <div className="mt-1 line-clamp-1 text-[12px] text-muted">✓ {s.proof.headline}</div>}
               </div>
               {owned.has(s.slug) ? <span className="meta text-fg">Already owned</span> : <span className="font-mono text-sm">{PRICE_LABEL}</span>}
               <button onClick={() => cart.remove(s.slug)} className="meta hover:text-fg" aria-label={`Remove ${s.title}`}>
@@ -107,7 +109,7 @@ export function CartView() {
         )}
       </div>
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="border border-fg p-5">
+        <div className="border border-fg bg-bg-elev p-5 shadow-[6px_6px_0_0_var(--fg)]">
           <h2 className="meta text-fg">Order summary</h2>
           <dl className="mt-5 space-y-2.5 text-sm">
             <div className="flex justify-between text-fg-soft">
@@ -131,8 +133,22 @@ export function CartView() {
             <span>Checkout</span>
             <span className="font-mono">{formatPrice(total)}</span>
           </Button>
-          <p className="mt-4 text-xs leading-relaxed text-muted">Instant access after payment · 14-day refund guarantee · Payments by Stripe</p>
+          <TrustList compact className="mt-5 border-t border-border pt-4 sm:grid-cols-2" />
         </div>
+        <ol className="mt-6 space-y-3 text-[12.5px]">
+          {[
+            ["Pay securely", "Stripe checkout, about 30 seconds."],
+            ["Download", "Your skills appear in your library instantly."],
+            ["Drop into Claude", "Unzip into ~/.claude/skills or upload in Claude.ai."],
+          ].map(([t, d], i) => (
+            <li key={t} className="flex gap-3">
+              <span className="font-display text-muted">0{i + 1}</span>
+              <span>
+                <span className="font-medium">{t}</span> <span className="text-muted">— {d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </aside>
     </div>
   );

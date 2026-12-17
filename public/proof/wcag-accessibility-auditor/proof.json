@@ -1,0 +1,83 @@
+{
+ "slug": "wcag-accessibility-auditor",
+ "verifiedAt": "2026-12-17",
+ "headline": "Logged 15 WCAG 2.2 issues on a demo site: axe caught 6 rules, manual pass 9 more",
+ "summary": "The skill's Playwright + axe spec scanned 3 pages and a mobile-menu state (4 of 5 tests failed). Claude ran the manual keyboard and forms pass the skill prescribes, wrote the issue log with SC numbers and code fixes, fixed the site, and the same spec passed 5/5.",
+ "method": "script+claude",
+ "environment": "Node 22 · @playwright/test 1.63 · @axe-core/playwright 4.14 · Chromium headless · tests/a11y.spec.ts (bundled, unchanged)",
+ "input": "A demo yoga-studio site (3 static pages) built for this run with planted issues: div buttons, missing alt and lang, grey-on-cream text, unlabeled inputs, paste blocked on the password.",
+ "stats": [
+  {
+   "label": "Issues logged",
+   "value": "15"
+  },
+  {
+   "label": "Found only manually",
+   "value": "9"
+  },
+  {
+   "label": "axe violations",
+   "value": "19 elements → 0"
+  },
+  {
+   "label": "Spec result",
+   "value": "1/5 → 5/5 pass"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Automated scan, before",
+   "command": "npx playwright test tests/a11y.spec.ts --reporter=list --workers=1",
+   "output": "Running 5 tests using 1 worker\n\n┌─────────┬──────────────────┬────────────┬──────────────────────────────────────────────────────────────┬───────┬─────────────────────────────────────────────────────────────────────────────────────────────────┐\n│ (index) │ id               │ impact     │ help                                                         │ nodes │ targets                                                                                         │\n├─────────┼──────────────────┼────────────┼──────────────────────────────────────────────────────────────┼───────┼─────────────────────────────────────────────────────────────────────────────────────────────────┤\n│ 0       │ 'button-name'    │ 'critical' │ 'Buttons must have discernible text'                         │ 3     │ [ '.card:nth-child(1) > button', '.card:nth-child(2) > button', '.card:nth-child(3) > button' ] │\n│ 1       │ 'color-contrast' │ 'serious'  │ 'Elements must meet minimum color contrast ratio thresholds' │ 6     │ [ '.lede', '.cta', '.card:nth-child(1) > .tag' ]                                                │\n│ 2       │ 'html-has-lang'  │ 'serious'  │ '<html> element must have a lang attribute'                  │ 1     │ [ 'html' ]                                                                                      │\n│ 3       │ 'image-alt'      │ 'critical' │ 'Images must have alternative text'                          │ 2     │ [ 'img[src$=\"hero.svg\"]', 'img[src$=\"mail.svg\"]' ]                                              │\n│ 4       │ 'link-name'      │ 'serious'  │ 'Links must have discernible text'                           │ 1     │ [ 'a[href$=\"contact\"]' ]                                                                        │\n└─────────┴──────────────────┴────────────┴──────────────────────────────────────────────────────────────┴───────┴─────────────────────────────────────────────────────────────────────────────────────────────────┘\nhome: 5 violations, 1 need manual review\n  ✘  1 tests/a11y.spec.ts:50:3 › a11y: home (1.4s)\n┌─────────┬──────────────────┬───────────┬──────────────────────────────────────────────────────────────┬───────┬───────────────────┐\n│ (index) │ id               │ impact    │ help                                                         │ nodes │ targets           │\n├─────────┼──────────────────┼───────────┼──────────────────────────────────────────────────────────────┼───────┼───────────────────┤\n│ 0       │ 'color-contrast' │ 'serious' │ 'Elements must meet minimum color contrast ratio thresholds' │ 2     │ [ 'p', 'footer' ] │\n│ 1       │ 'html-has-lang'  │ 'serious' │ '<html> element must have a lang attribute'                  │ 1     │ [ 'html' ]        │\n└─────────┴──────────────────┴───────────┴──────────────────────────────────────────────────────────────┴───────┴───────────────────┘\npricing: 2 violations, 0 need manual review\n  ✘  2 tests/a11y.spec.ts:50:3 › a11y: pricing (1.5s)\n┌─────────┬──────────────────┬────────────┬──────────────────────────────────────────────────────────────┬───────┬─────────────────────────────────────────────────────┐\n│ (index) │ id               │ impact     │ help                                                         │ nodes │ targets                                             │\n├─────────┼──────────────────┼────────────┼──────────────────────────────────────────────────────────────┼───────┼─────────────────────────────────────────────────────┤\n│ 0       │ 'color-contrast' │ 'serious'  │ 'Elements must meet minimum color contrast ratio thresholds' │ 1     │ [ 'button' ]                                        │\n│ 1       │ 'html-has-lang'  │ 'serious'  │ '<html> element must have a lang attribute'                  │ 1     │ [ 'html' ]                                          │\n│ 2       │ 'label'          │ 'critical' │ 'Form elements must have labels'                             │ 2     │ [ 'input[type=\"email\"]', 'input[type=\"password\"]' ] │\n└─────────┴──────────────────┴────────────┴──────────────────────────────────────────────────────────────┴───────┴─────────────────────────────────────────────────────┘\nlogin: 3 violations, 0 need manual review\n  ✘  3 tests/a11y.spec.ts:50:3 › a11y: login (1.7s)\n┌─────────┬──────────────────┬────────────┬──────────────────────────────────────────────────────────────┬───────┬─────────────────────────────────────────────────────────────────────────────────────────────────┐\n│ (index) │ id               │ impact     │ help                                                         │ nodes │ targets                                                                                         │\n├─────────┼──────────────────┼────────────┼──────────────────────────────────────────────────────────────┼───────┼─────────────────────────────────────────────────────────────────────────────────────────────────┤\n│ 0       │ 'button-name'    │ 'critical' │ 'Buttons must have discernible text'                         │ 3     │ [ '.card:nth-child(1) > button', '.card:nth-child(2) > button', '.card:nth-child(3) > button' ] │\n│ 1       │ 'color-contrast' │ 'serious'  │ 'Elements must meet minimum color contrast ratio thresholds' │ 6     │ [ '.lede', '.cta', '.card:nth-child(1) > .tag' ]                                                │\n│ 2       │ 'html-has-lang'  │ 'serious'  │ '<html> element must have a lang attribute'                  │ 1     │ [ 'html' ]                                                                                      │\n│ 3       │ 'image-alt'      │ 'critical' │ 'Images must have alternative text'                          │ 2     │ [ 'img[src$=\"hero.svg\"]', 'img[src$=\"mail.svg\"]' ]                                              │\n│ 4       │ 'link-name'      │ 'serious'  │ 'Links must have discernible text'                           │ 1     │ [ 'a[href$=\"contact\"]' ]                                                                        │\n└─────────┴──────────────────┴────────────┴──────────────────────────────────────────────────────────────┴───────┴─────────────────────────────────────────────────────────────────────────────────────────────────┘\nmobile-menu-open: 5 violations, 1 need manual review\n  ✘  4 tests/a11y.spec.ts:59:3 › a11y state: mobile-menu-open (952ms)\nFirst focused element: \"Classes\"\n  ✓  5 tests/a11y.spec.ts:67:1 › keyboard: first Tab reaches a skip link or main navigation (386ms)\n\n… (1939 lines omitted: Playwright's expect() diffs with the full axe JSON)\n  4 failed\n    tests/a11y.spec.ts:50:3 › a11y: home ───────────────────────────────────────────────────────────\n    tests/a11y.spec.ts:50:3 › a11y: pricing ────────────────────────────────────────────────────────\n    tests/a11y.spec.ts:50:3 › a11y: login ──────────────────────────────────────────────────────────\n    tests/a11y.spec.ts:59:3 › a11y state: mobile-menu-open ─────────────────────────────────────────\n  1 passed (11.3s)",
+   "durationMs": 12420,
+   "caption": "The bundled spec, untouched: axe's WCAG A/AA rules on every page and on the mobile-menu state."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What axe flagged, and the fixed page",
+   "src": "/proof/wcag-accessibility-auditor/axe-before-after.webp",
+   "width": 1800,
+   "height": 657,
+   "alt": "Two screenshots of a yoga studio homepage. Left: red boxes labelled color-contrast, image-alt and button-name around the grey intro text, coral button, hero image and tiny save buttons. Right: fixed page with a focused skip link.",
+   "caption": "Boxes are drawn at the exact selectors axe returned. The div-based menu and CTA aren't boxed — axe can't see them; the keyboard pass did."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Login form, before and after",
+   "lang": "html",
+   "before": {
+    "label": "before/login.html",
+    "content": "<h2>Log in</h2><span>Email</span><input type=\"email\"><span>Password</span><input type=\"password\" onpaste=\"return false\">\n<button class=\"submit\" type=\"submit\">Go</button>"
+   },
+   "after": {
+    "label": "after/login.html",
+    "content": "<h1 style=\"font-size:26px;margin-top:0\">Log in</h1>\n<label for=\"email\">Email</label><input id=\"email\" type=\"email\" autocomplete=\"email\" required>\n<label for=\"pw\">Password</label><input id=\"pw\" type=\"password\" autocomplete=\"current-password\" required>\n<button class=\"submit\" type=\"submit\">Log in</button>"
+   },
+   "caption": "axe caught the unlabeled inputs; only the manual pass caught the blocked paste (3.3.8, new in WCAG 2.2) and the vague 'Go' button."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same spec, after the fixes",
+   "command": "npx playwright test tests/a11y.spec.ts --reporter=list --workers=1",
+   "output": "\nRunning 5 tests using 1 worker\n\nhome: 0 violations, 2 need manual review\n  ✓  1 tests/a11y.spec.ts:50:3 › a11y: home (1.4s)\npricing: 0 violations, 0 need manual review\n  ✓  2 tests/a11y.spec.ts:50:3 › a11y: pricing (1.2s)\nlogin: 0 violations, 0 need manual review\n  ✓  3 tests/a11y.spec.ts:50:3 › a11y: login (1.3s)\nmobile-menu-open: 0 violations, 2 need manual review\n  ✓  4 tests/a11y.spec.ts:59:3 › a11y state: mobile-menu-open (927ms)\nFirst focused element: \"Skip to content\"\n  ✓  5 tests/a11y.spec.ts:67:1 › keyboard: first Tab reaches a skip link or main navigation (258ms)\n\n  5 passed (6.2s)",
+   "durationMs": 7084,
+   "caption": "0 violations on every page and state; the first Tab now lands on 'Skip to content'."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The issue log",
+   "filename": "a11y-issue-log.md",
+   "lang": "markdown",
+   "content": "# Accessibility Audit — Brightwater Yoga (demo site)\n\n**Standard:** WCAG 2.2 AA · **Pages:** home, pricing, login + mobile-menu state · **Tested with:** axe-core 4.14 via Playwright (Chromium), keyboard-only pass · **Not tested:** screen readers (none available in this environment)\n\n> Not a legal certification of compliance.\n\n## Summary\n| Severity | Count | Found by |\n|---|---|---|\n| Critical | 5 | 3 axe, 2 manual |\n| Serious | 5 | 3 axe, 2 manual |\n| Moderate | 3 | manual |\n| Minor | 2 | manual |\n\nTop themes: (1) controls built from `div`s or without names, (2) low-contrast greys and coral, (3) a login form with unlabeled fields that also blocks password managers.\n\n## Issue log\n| ID | Page / component | WCAG SC | Severity | Users affected | Problem | Fix | Found by |\n|---|---|---|---|---|---|---|---|\n| A11Y-001 | Home · save buttons | 4.1.2 Name, Role, Value (A) | Critical | Screen reader | 3 icon-only `<button>`s with no name | `aria-label=\"Save Morning Flow\"` + visible ♡ glyph | axe `button-name` |\n| A11Y-002 | Home · hero image | 1.1.1 Non-text Content (A) | Critical | Screen reader | `<img>` without `alt` | Descriptive `alt`; decorative mail icon `alt=\"\"` | axe `image-alt` |\n| A11Y-003 | Header · menu | 2.1.1 Keyboard (A) | Critical | Keyboard, switch | Menu toggle is a `<div onclick>` — unreachable by Tab | `<button aria-expanded aria-controls=\"nav\" aria-label=\"Open menu\">` | manual (axe can't see it) |\n| A11Y-004 | Home · \"Book your free class\" | 2.1.1 Keyboard (A) | Critical | Keyboard | Main CTA is a `<div>` with `onclick` | Real `<a href=\"/pricing\">` | manual |\n| A11Y-005 | All · lede, tags, footer, CTA, submit | 1.4.3 Contrast (AA) | Serious | Low vision | #a3a69d / #b5b8ae on #fbfaf6; white on coral #e07a5f | Text #5b6159; buttons #b4482d | axe `color-contrast` (9 nodes) |\n| A11Y-006 | All pages | 3.1.1 Language of Page (A) | Serious | Screen reader | `<html>` has no `lang` | `lang=\"en\"` | axe `html-has-lang` |\n| A11Y-007 | Footer · contact link | 2.4.4 Link Purpose (A) | Serious | Screen reader | Link contains only an image without alt | Visible text \"Contact us\" | axe `link-name` |\n| A11Y-008 | All · focus | 2.4.7 Focus Visible (AA) | Serious | Keyboard | `outline: none` on inputs, links | `:focus-visible { outline: 3px solid #1d4ed8 }` | manual |\n| A11Y-009 | Login | 1.3.1 Info and Relationships / 4.1.2 (A) | Critical | Screen reader, voice control | \"Email\" and \"Password\" are loose `<span>`s next to unnamed inputs | `<label for>` + `autocomplete=\"email\"` / `\"current-password\"` | axe `label` |\n| A11Y-010 | Login · password | 3.3.8 Accessible Authentication (AA, new in 2.2) | Serious | Cognitive, password-manager users | `onpaste=\"return false\"` blocks pasting | Remove; `autocomplete=\"current-password\"` | manual |\n| A11Y-011 | Home · class status | 1.4.1 Use of Color (A) | Moderate | Colour-blind | Red/green dot is the only signal for full vs open | Text \"Full\" / \"4 spaces left\" | manual |\n| A11Y-012 | Pricing · table | 1.3.1 Info and Relationships (A) | Moderate | Screen reader | Header row uses `<td><b>` | `<th scope=\"col\">` + caption | manual |\n| A11Y-013 | All · structure | 2.4.1 Bypass Blocks (A) | Moderate | Keyboard | No skip link, no `<main>` | Skip link as first focusable + `<main id=\"main\">` | manual |\n| A11Y-014 | Home · save buttons | 2.5.8 Target Size (AA, new in 2.2) | Minor | Motor, touch | 18×18 px | 28×28 px | manual (measured) |\n| A11Y-015 | Login · submit | 2.4.6 Headings and Labels (AA) | Minor | All | Button says \"Go\" | \"Log in\" | manual |\n\n## New in WCAG 2.2 — explicit results\n| SC | Result |\n|---|---|\n| 2.4.11 Focus Not Obscured | Pass — no sticky header or footer |\n| 2.5.7 Dragging Movements | N/A — no drag interactions |\n| 2.5.8 Target Size | Fail → fixed (A11Y-014) |\n| 3.2.6 Consistent Help | Pass after fix — \"Contact us\" in the footer of every page |\n| 3.3.7 Redundant Entry | N/A — no multi-step form |\n| 3.3.8 Accessible Authentication | Fail → fixed (A11Y-010) |\n\n## CI setup\nKeep `tests/a11y.spec.ts` in CI; it fails the build on any new axe violation. After the fixes: 5/5 tests pass, first Tab lands on \"Skip to content\".",
+   "caption": "Every issue has a success criterion, severity, affected users and a code fix, plus explicit results for the six criteria new in WCAG 2.2."
+  }
+ ],
+ "cover": 1,
+ "limitations": "No screen-reader pass was possible here (no NVDA or VoiceOver), and the report says so; an audit is not a legal certification of compliance."
+}

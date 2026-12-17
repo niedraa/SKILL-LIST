@@ -1,0 +1,77 @@
+{
+ "slug": "three-statement-financial-model",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 5-year, 3-statement model that balances to 0 in all 6 periods and 7 scenarios",
+ "summary": "The bundled generator wrote a formula-driven workbook; we set the coffee-brand drivers from the skill's example, recalculated it in headless LibreOffice, ran ±10% sensitivities and wrote the key-outputs summary from the recalculated cells.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · openpyxl 3.1 · LibreOffice Calc (headless recalc) · matplotlib 3.11",
+ "input": "Demo brief from the skill: DTC coffee brand 'Northwind Coffee', €1.2M revenue, growth 35→20%, 42% COGS, 75 days inventory, €300k loan at 6%. Fictional.",
+ "stats": [
+  {
+   "label": "Balance check",
+   "value": "0 in 6 periods"
+  },
+  {
+   "label": "Scenarios recalculated",
+   "value": "7"
+  },
+  {
+   "label": "Year-5 ending cash",
+   "value": "€569,288"
+  },
+  {
+   "label": "Build + recalc",
+   "value": "1.2 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Generate, set drivers, recalculate",
+   "caption": "Generator run as the SKILL.md documents, drivers edited on the Assumptions sheet, then the live formulas recalculated by LibreOffice and the Checks sheet read back.",
+   "command": "python scripts/build_three_statement_model.py --out model.xlsx --company 'Northwind Coffee' --revenue 1200000 --years 5 && python edit_assumptions.py && soffice --headless --calc --convert-to xlsx --outdir recalc model.xlsx >/dev/null 2>&1 && python read_checks.py",
+   "output": "Wrote model.xlsx\nAssumptions edited: growth 35/30/25/20%, COGS 42%, DSO 5, DIO 75, DPO 30, debt 300k @ 6%, repay 60k/yr\nChecks!B4 status: OK | sum |balance diff|: 0\nBalance check row: [0, 0, 0, 0, 0, 0]\nMinimum ending cash: 345,925 | funding need: 0",
+   "durationMs": 1244
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Recalculated balance sheet",
+   "caption": "Read back from the recalculated workbook: cash comes only from the cash-flow sheet, and the check row is 0 in every column.",
+   "filename": "balance-sheet.csv",
+   "lang": "csv",
+   "content": "Line (EUR),Opening,Year 1,Year 2,Year 3,Year 4,Year 5\nCash,\"300,000\",\"345,925\",\"352,923\",\"389,890\",\"461,128\",\"569,288\"\nReceivables,\"100,000\",\"16,438\",\"22,192\",\"28,849\",\"36,062\",\"43,274\"\nInventory,\"80,000\",\"103,562\",\"139,808\",\"181,751\",\"227,188\",\"272,626\"\nNet PP&E,\"150,000\",\"162,000\",\"178,200\",\"199,260\",\"225,585\",\"257,175\"\nTotal assets,\"630,000\",\"627,925\",\"693,123\",\"799,750\",\"949,963\",\"1,142,363\"\nPayables,\"60,000\",\"41,425\",\"55,923\",\"72,700\",\"90,875\",\"109,050\"\nDebt,\"300,000\",\"240,000\",\"180,000\",\"120,000\",\"60,000\",0\nTotal liabilities,\"360,000\",\"281,425\",\"235,923\",\"192,700\",\"150,875\",\"109,050\"\nEquity,\"270,000\",\"346,500\",\"457,200\",\"607,050\",\"799,088\",\"1,033,312\"\nTotal liabilities + equity,\"630,000\",\"627,925\",\"693,123\",\"799,750\",\"949,963\",\"1,142,363\"\nBalance check (must be 0),0,0,0,0,0,0"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "±10% sensitivity, 7 full recalculations",
+   "caption": "Each variant is a copy of the workbook with one driver scaled, recalculated by LibreOffice — no numbers typed by hand.",
+   "command": "python sensitivity.py",
+   "output": "scenario     Y5 revenue  Y5 net inc    Y5 cash   min cash  check\nbase          3,159,000     234,225    569,288    345,925     OK\ngrowth+10     3,438,371     255,178    590,753    345,925     OK\ngrowth-10     2,896,869     214,565    548,518    345,925     OK\ncogs+10       3,159,000     134,716    215,329    209,404     OK\ncogs-10       3,159,000     333,734    923,247    389,938     OK\ndio+10        3,159,000     234,225    542,025    335,568     OK\ndio-10        3,159,000     234,225    596,551    356,281     OK",
+   "durationMs": 1723
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Outputs and sensitivity, plotted from the recalculated cells",
+   "caption": "COGS dominates: a 10% relative slip cuts year-5 cash from €569k to €215k, while growth ±10% moves it by only ±€21k.",
+   "src": "/proof/three-statement-financial-model/outputs-and-sensitivity.webp",
+   "width": 1600,
+   "height": 667,
+   "alt": "Left: revenue bars from 1.20M to 3.16M, EBITDA bars, ending cash rising from 346k to 569k and inventory to 273k. Right: tornado chart where COGS ±10% swings year-5 cash from 215k to 923k, far more than growth or DIO."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Key outputs and plain-English findings",
+   "caption": "The summary Claude writes from the model, following the skill's output format (key outputs, findings, sensitivities, disclaimer).",
+   "filename": "model-summary.md",
+   "lang": "markdown",
+   "content": "## Key outputs (EUR, recalculated in LibreOffice)\n| | Y1 | Y2 | Y3 | Y4 | Y5 |\n|---|---|---|---|---|---|\n| Revenue | 1,200,000 | 1,620,000 | 2,106,000 | 2,632,500 | 3,159,000 |\n| Gross margin % | 58.0% | 58.0% | 58.0% | 58.0% | 58.0% |\n| EBITDA | 156,000 | 210,600 | 273,780 | 342,225 | 410,670 |\n| Net income | 76,500 | 110,700 | 149,850 | 192,038 | 234,225 |\n| Ending cash | 345,925 | 352,923 | 389,890 | 461,128 | 569,288 |\n| Funding need | 0 | 0 | 0 | 0 | 0 |\n\n## What the model says\n- Inventory at 75 days absorbs 101,751 of cash by year 3 (80,000 opening → 181,751) and 192,626 by year 5.\n- Cash never goes negative: the low point is 345,925 at the end of year 1, so no funding line is needed on these assumptions.\n- Every 15 days of inventory cut in year 3 frees roughly 884,520 × 15 / 365 = 36,350 of cash.\n\n## Sensitivity (each driver ±10% relative, year-5 ending cash)\n| Driver | −10% | +10% | Swing |\n|---|---|---|---|\n| COGS % (37.8% / 46.2%) | 923,247 | 215,329 | 707,918 |\n| Revenue growth | 548,518 | 590,753 | 42,235 |\n| DIO (67.5 / 82.5 days) | 596,551 | 542,025 | 54,526 |\n\nCOGS is the assumption to defend: a 4.2-point margin slip costs more year-5 cash than every growth scenario combined.\n\nProjections are estimates based on stated assumptions, not financial advice; have an accountant review before submitting to lenders or investors."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Opex is a flat 45% of revenue (the generator default); a real plan would replace it with a hiring plan. Not financial advice."
+}

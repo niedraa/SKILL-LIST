@@ -1,0 +1,83 @@
+{
+ "slug": "schema-jsonld-generator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a product page from 4 JSON-LD errors to 0 and rebuilt it as an 8-node @graph",
+ "summary": "We linted a demo shoe page's theme markup with check_jsonld.py (bad price, no currency, non-ISO date, broken JSON), then wrote a connected @graph per the SKILL.md — ProductGroup with variants, return policy, breadcrumbs — and re-linted it clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · matplotlib 3.11",
+ "input": "Demo product page for a fictional store, fernhill.example, with typical theme bugs planted in its two JSON-LD blocks.",
+ "stats": [
+  {
+   "label": "Errors before",
+   "value": "4 (+3 warnings)"
+  },
+  {
+   "label": "Errors after",
+   "value": "0 (0 warnings)"
+  },
+  {
+   "label": "Graph nodes",
+   "value": "8 with @id"
+  },
+  {
+   "label": "Lint time",
+   "value": "0.1 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: the theme's product page",
+   "filename": "ridgeline-2.html",
+   "lang": "html",
+   "content": "<!doctype html>\n<html><head><title>Ridgeline 2 Trail Shoe – Fernhill Outdoor</title>\n<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Product\",\n  \"@id\": \"https://fernhill.example/products/ridgeline-2#product\",\n  \"name\": \"Ridgeline 2 Trail Shoe\",\n  \"image\": \"/cdn/ridgeline-2-moss.jpg\",\n  \"brand\": {\"@id\": \"https://fernhill.example/#organization\"},\n  \"offers\": {\n    \"@type\": \"Offer\",\n    \"price\": \"€129,00\",\n    \"availability\": \"InStock\",\n    \"priceValidUntil\": \"31/12/2026\",\n    \"url\": \"https://fernhill.example/products/ridgeline-2\"\n  },\n  \"aggregateRating\": {\"@type\": \"AggregateRating\", \"ratingValue\": \"4.6\", \"reviewCount\": \"212\"}\n}\n</script>\n<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"BreadcrumbList\",\n  \"itemListElement\": [\n    {\"@type\": \"ListItem\", \"position\": 1, \"name\": \"Home\", \"item\": \"https://fernhill.example/\"},\n    {\"@type\": \"ListItem\", \"position\": 2, \"name\": \"Trail shoes\", \"item\": \"https://fernhill.example/collections/trail\"},\n  ]\n}\n</script>\n</head><body>\n<h1>Ridgeline 2 Trail Shoe</h1><p>€129,00 · In stock · Sizes EU 39–46 · Colours: Moss, Slate</p>\n<p>★ 4.6 from 212 verified reviews (shown below)</p>\n<p>Free returns within 30 days.</p>\n</body></html>",
+   "caption": "Formatted price, bare InStock, dd/mm/yyyy date, relative image, dangling brand @id and a trailing comma in the breadcrumb block."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the original markup",
+   "command": "python scripts/check_jsonld.py before/ridgeline-2.html",
+   "output": "== before/ridgeline-2.html\n  ERROR block 2: invalid JSON at line 7 col 118: Illegal trailing comma before end of array\n  WARN  [Product https://fernhill.example/products/ridgeline-2#product] 'image' should be an absolute URL: /cdn/ridgeline-2-moss.jpg\n  WARN  [Product https://fernhill.example/products/ridgeline-2#product] 'brand' references @id https://fernhill.example/#organization not defined on this page\n  ERROR [Offer] 'priceValidUntil' is not ISO 8601: 31/12/2026\n  ERROR [Offer] price must be a number without symbols or commas: €129,00\n  ERROR [Offer] Offer missing priceCurrency (ISO 4217, e.g. EUR)\n  WARN  [Offer] availability should be a schema.org URL, e.g. https://schema.org/InStock (got InStock)\n  3 typed nodes: AggregateRating, Offer, Product\n\n4 error(s)",
+   "durationMs": 52,
+   "caption": "Bundled checker, run as documented; exits 1 on errors."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Offer markup, before vs after",
+   "lang": "json",
+   "before": {
+    "label": "Theme output",
+    "content": "{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Product\",\n  \"@id\": \"https://fernhill.example/products/ridgeline-2#product\",\n  \"name\": \"Ridgeline 2 Trail Shoe\",\n  \"image\": \"/cdn/ridgeline-2-moss.jpg\",\n  \"brand\": {\"@id\": \"https://fernhill.example/#organization\"},\n  \"offers\": {\n    \"@type\": \"Offer\",\n    \"price\": \"€129,00\",\n    \"availability\": \"InStock\",\n    \"priceValidUntil\": \"31/12/2026\",\n    \"url\": \"https://fernhill.example/products/ridgeline-2\"\n  },\n  \"aggregateRating\": {\"@type\": \"AggregateRating\", \"ratingValue\": \"4.6\", \"reviewCount\": \"212\"}\n}"
+   },
+   "after": {
+    "label": "Rewritten @graph (full file)",
+    "content": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Organization\",\n      \"@id\": \"https://fernhill.example/#organization\",\n      \"name\": \"Fernhill Outdoor\",\n      \"url\": \"https://fernhill.example/\",\n      \"logo\": \"https://fernhill.example/cdn/logo-512.png\"\n    },\n    {\n      \"@type\": \"WebSite\",\n      \"@id\": \"https://fernhill.example/#website\",\n      \"url\": \"https://fernhill.example/\",\n      \"name\": \"Fernhill Outdoor\",\n      \"publisher\": {\"@id\": \"https://fernhill.example/#organization\"}\n    },\n    {\n      \"@type\": \"WebPage\",\n      \"@id\": \"https://fernhill.example/products/ridgeline-2#webpage\",\n      \"url\": \"https://fernhill.example/products/ridgeline-2\",\n      \"name\": \"Ridgeline 2 Trail Shoe – Fernhill Outdoor\",\n      \"isPartOf\": {\"@id\": \"https://fernhill.example/#website\"},\n      \"breadcrumb\": {\"@id\": \"https://fernhill.example/products/ridgeline-2#breadcrumb\"},\n      \"mainEntity\": {\"@id\": \"https://fernhill.example/products/ridgeline-2#product\"}\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"@id\": \"https://fernhill.example/products/ridgeline-2#breadcrumb\",\n      \"itemListElement\": [\n        {\"@type\": \"ListItem\", \"position\": 1, \"name\": \"Home\", \"item\": \"https://fernhill.example/\"},\n        {\"@type\": \"ListItem\", \"position\": 2, \"name\": \"Trail shoes\", \"item\": \"https://fernhill.example/collections/trail\"},\n        {\"@type\": \"ListItem\", \"position\": 3, \"name\": \"Ridgeline 2 Trail Shoe\"}\n      ]\n    },\n    {\n      \"@type\": \"ProductGroup\",\n      \"@id\": \"https://fernhill.example/products/ridgeline-2#product\",\n      \"name\": \"Ridgeline 2 Trail Shoe\",\n      \"productGroupID\": \"RIDGE2\",\n      \"brand\": {\"@id\": \"https://fernhill.example/#organization\"},\n      \"variesBy\": [\"https://schema.org/color\"],\n      \"aggregateRating\": {\"@type\": \"AggregateRating\", \"ratingValue\": \"4.6\", \"reviewCount\": \"212\"},\n      \"hasVariant\": [\n        {\n          \"@type\": \"Product\",\n          \"@id\": \"https://fernhill.example/products/ridgeline-2?color=moss#variant\",\n          \"name\": \"Ridgeline 2 Trail Shoe – Moss\",\n          \"sku\": \"RIDGE2-MOSS\",\n          \"color\": \"Moss\",\n          \"brand\": {\"@id\": \"https://fernhill.example/#organization\"},\n          \"image\": \"https://fernhill.example/cdn/ridgeline-2-moss.jpg\",\n          \"offers\": {\n            \"@type\": \"Offer\",\n            \"url\": \"https://fernhill.example/products/ridgeline-2?color=moss\",\n            \"price\": \"129.00\",\n            \"priceCurrency\": \"EUR\",\n            \"priceValidUntil\": \"2026-12-31\",\n            \"availability\": \"https://schema.org/InStock\",\n            \"hasMerchantReturnPolicy\": {\"@id\": \"https://fernhill.example/#returns\"}\n          }\n        },\n        {\n          \"@type\": \"Product\",\n          \"@id\": \"https://fernhill.example/products/ridgeline-2?color=slate#variant\",\n          \"name\": \"Ridgeline 2 Trail Shoe – Slate\",\n          \"sku\": \"RIDGE2-SLATE\",\n          \"color\": \"Slate\",\n          \"brand\": {\"@id\": \"https://fernhill.example/#organization\"},\n          \"image\": \"https://fernhill.example/cdn/ridgeline-2-slate.jpg\",\n          \"offers\": {\n            \"@type\": \"Offer\",\n            \"url\": \"https://fernhill.example/products/ridgeline-2?color=slate\",\n            \"price\": \"129.00\",\n            \"priceCurrency\": \"EUR\",\n            \"priceValidUntil\": \"2026-12-31\",\n            \"availability\": \"https://schema.org/InStock\",\n            \"hasMerchantReturnPolicy\": {\"@id\": \"https://fernhill.example/#returns\"}\n          }\n        }\n      ]\n    },\n    {\n      \"@type\": \"MerchantReturnPolicy\",\n      \"@id\": \"https://fernhill.example/#returns\",\n      \"applicableCountry\": \"FR\",\n      \"returnPolicyCategory\": \"https://schema.org/MerchantReturnFiniteReturnWindow\",\n      \"merchantReturnDays\": 30,\n      \"returnFees\": \"https://schema.org/FreeReturn\"\n    }\n  ]\n}\n"
+   },
+   "caption": "Every fix maps to a checker line: numeric price + EUR, ISO date, schema.org availability URL, absolute images, defined Organization."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-lint the rewritten graph",
+   "command": "python scripts/check_jsonld.py after/ridgeline-2.jsonld.json",
+   "output": "== after/ridgeline-2.jsonld.json\n  14 typed nodes: AggregateRating, BreadcrumbList, ListItem, MerchantReturnPolicy, Offer, Organization, Product, ProductGroup, WebPage, WebSite\n\n0 error(s)",
+   "durationMs": 81,
+   "caption": "0 errors and 0 warnings across 14 typed nodes."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The fixed entity graph",
+   "src": "/proof/schema-jsonld-generator/entity-graph.webp",
+   "width": 1600,
+   "height": 867,
+   "alt": "Diagram of eight boxes: Organization, WebSite, WebPage, BreadcrumbList, a black ProductGroup, two Product variants and a MerchantReturnPolicy, linked by labelled arrows.",
+   "caption": "Drawn from the output file: every arrow is a real @id reference or nested node in the JSON-LD."
+  }
+ ],
+ "cover": 4,
+ "limitations": "check_jsonld.py is a pre-flight linter; Google's Rich Results Test and the Schema Markup Validator were not run (they need the page online). Rich results are never guaranteed."
+}

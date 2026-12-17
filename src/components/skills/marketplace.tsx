@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { categories } from "@/content/categories";
 import { SkillCard, SkillGrid } from "./skill-card";
+import { KitBanner, KitsRow } from "./kits";
 import { filterSkills, filtersToParams, paramsToFilters, type Filters, type SortKey } from "@/lib/search";
 import type { CategorySlug, SkillSummary } from "@/lib/skill-types";
 import { useCommunitySkills, useOwned, useStats } from "@/lib/client-data";
@@ -217,9 +218,11 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
                       <SkillCard key={s.slug} skill={s} stats={stats[s.slug]} owned={owned.has(s.slug)} layout="feature" priority />
                     ))}
                   </div>
-                  <h2 className="meta mb-3 mt-12 text-fg">The catalogue</h2>
                 </section>
               )}
+              {pristine && <KitsRow skills={skills} />}
+              {pristine && <h2 className="meta mb-3 text-fg">The catalogue</h2>}
+              {(activeCat ?? lockedCategory) && !f.q && <KitBanner category={(activeCat ?? lockedCategory)!} skills={skills} />}
               {layout === "grid" ? (
                 <SkillGrid>
                   {rest.slice(0, limit).map((s, i) => (

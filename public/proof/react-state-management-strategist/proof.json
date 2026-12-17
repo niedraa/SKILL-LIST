@@ -1,0 +1,77 @@
+{
+ "slug": "react-state-management-strategist",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut re-renders 40 → 10 by moving filters to the URL and the cart to Zustand selectors",
+ "summary": "Claude followed the skill on a demo product list whose single global Context held server data, filters, keystrokes and the cart: classified each piece, rebuilt it with the bundled Zustand cart store, URL params and local state, and measured renders per component in a test.",
+ "method": "claude",
+ "environment": "Node 22 · React 19 · Zustand 5 (bundled cart-store.ts) · Vitest 5 + Testing Library + jsdom",
+ "input": "A demo storefront written for this run: 40 products, search box, category filter, cart badge and footer, all reading one global Context — the classic \"filters reset on refresh\" setup.",
+ "stats": [
+  {
+   "label": "Renders (same actions)",
+   "value": "40 → 10"
+  },
+  {
+   "label": "Footer re-renders",
+   "value": "8 → 0"
+  },
+  {
+   "label": "Filters survive refresh",
+   "value": "no → yes (URL)"
+  },
+  {
+   "label": "Stored derived values",
+   "value": "1 → 0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Before: one Context for everything",
+   "filename": "before/App.tsx",
+   "lang": "tsx",
+   "content": "// \"Before\": one global context holds server data, URL-worthy filters, keystroke text and the cart.\nimport { createContext, useContext, useEffect, useState, type ReactNode } from \"react\";\nimport { PRODUCTS, count, type Product } from \"../products\";\n\ntype Item = { id: string; name: string; priceCents: number; qty: number };\ntype Store = {\n  products: Product[]; loading: boolean;\n  searchText: string; setSearchText: (s: string) => void;\n  category: string; setCategory: (c: string) => void;\n  cart: Item[]; cartCount: number; addToCart: (p: Product) => void;\n};\nconst StoreContext = createContext<Store | null>(null);\nconst useStore = () => useContext(StoreContext)!;\n\nfunction StoreProvider({ children }: { children: ReactNode }) {\n  const [products, setProducts] = useState<Product[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [searchText, setSearchText] = useState(\"\");\n  const [category, setCategory] = useState(\"all\");\n  const [cart, setCart] = useState<Item[]>([]);\n  const [cartCount, setCartCount] = useState(0);\n  useEffect(() => { setProducts(PRODUCTS); setLoading(false); }, []);            // server data copied into client state\n  useEffect(() => { setCartCount(cart.reduce((n, i) => n + i.qty, 0)); }, [cart]); // stored derived value\n  const addToCart = (p: Product) => setCart((c) => [...c, { ...p, qty: 1 }]);\n  return <StoreContext.Provider value={{ products, loading, searchText, setSearchText, category, setCategory, cart, cartCount, addToCart }}>{children}</StoreContext.Provider>;\n}\n\nfunction CartBadge() { count(\"CartBadge\"); const { cartCount } = useStore(); return <span aria-label=\"cart count\">{cartCount}</span>; }\nfunction SearchBox() { count(\"SearchBox\"); const { searchText, setSearchText } = useStore(); return <input aria-label=\"Search\" value={searchText} onChange={(e) => setSearchText(e.target.value)} />; }\nfunction Filters() { count(\"Filters\"); const { category, setCategory } = useStore(); return <select aria-label=\"Category\" value={category} onChange={(e) => setCategory(e.target.value)}><option>all</option><option>shoes</option><option>jackets</option></select>; }\nfunction ProductList() {\n  count(\"ProductList\"); const { products, searchText, category, addToCart } = useStore();\n  const shown = products.filter((p) => (category === \"all\" || p.category === category) && p.name.toLowerCase().includes(searchText.toLowerCase()));\n  return <ul>{shown.map((p) => <li key={p.id}>{p.name}<button onClick={() => addToCart(p)}>Add {p.name}</button></li>)}</ul>;\n}\nfunction Footer() { count(\"Footer\"); useStore(); return <footer>Free returns</footer>; }\n\nexport default function App() {\n  return <StoreProvider><header><CartBadge /></header><SearchBox /><Filters /><ProductList /><Footer /></StoreProvider>;\n}",
+   "caption": "Server data copied into state, a stored cart count synced by an effect, and keystrokes in the same provider value as the cart."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure renders, before vs after",
+   "command": "npx vitest run --reporter=verbose",
+   "output": "\n RUN  v5.1.2 .\n\nstdout | tests/renders.test.tsx > re-renders per component: 5 keystrokes + 1 add-to-cart + 1 filter change\ncomponent      before  after\nCartBadge           8      1\nSearchBox           8      6\nFilters             8      1\nProductList         8      2\nFooter              8      0\nTOTAL              40     10\ncart badge: before=1 after=1 · URL after filter: before=\"\" after=\"?q=trail&category=shoes\"\npersisted cart (localStorage cart-v1): {\"state\":{\"items\":[{\"id\":\"p0\",\"name\":\"Trail item 0\",\"priceCents\":1500,\"category\":\"shoes\",\"qty\":1}]},\"version\":1}\n\n ✓ tests/renders.test.tsx > re-renders per component: 5 keystrokes + 1 add-to-cart + 1 filter change 1039ms\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  12:36:00\n   Duration  1.79s (tests 62%, environment 26%, import 8%, transform 4%)",
+   "durationMs": 2267,
+   "caption": "Same user script on both apps: 5 keystrokes, 1 add-to-cart, 1 filter change. The after app also keeps the filter and query in the URL and persists the cart."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Renders per component",
+   "src": "/proof/react-state-management-strategist/rerenders-before-after.webp",
+   "width": 1600,
+   "height": 704,
+   "alt": "Grouped bar chart of renders per component, before versus after: CartBadge 8 to 1, SearchBox 8 to 6, Filters 8 to 1, ProductList 8 to 2, Footer 8 to 0.",
+   "caption": "Plotted from the test output: after the change, typing re-renders only the search box."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "After: state where it belongs",
+   "filename": "after/App.tsx",
+   "lang": "tsx",
+   "content": "// \"After\": server data via a query hook, filters + search in the URL, keystrokes local to SearchBox,\n// cart in the bundled Zustand store read through selectors.\nimport { useEffect, useState, useSyncExternalStore } from \"react\";\nimport { PRODUCTS, count, type Product } from \"../products\";\nimport { selectCount, useCart } from \"./cart-store\";\n\n// Server cache stand-in (TanStack Query / RSC in the real app): no copy in client state.\nconst useProducts = () => ({ data: PRODUCTS });\n\n// URL state, one param per subscriber: a component re-renders only when *its* param changes.\nconst subscribe = (cb: () => void) => { addEventListener(\"popstate\", cb); return () => removeEventListener(\"popstate\", cb); };\nfunction useSearchParam(name: string, fallback: string): [string, (v: string) => void] {\n  const value = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get(name) ?? fallback);\n  const set = (v: string) => { const u = new URL(location.href); u.searchParams.set(name, v); history.replaceState(null, \"\", u); dispatchEvent(new PopStateEvent(\"popstate\")); };\n  return [value, set];\n}\n\nfunction CartBadge() { count(\"CartBadge\"); const n = useCart(selectCount); return <span aria-label=\"cart count\">{n}</span>; }\nfunction SearchBox() {\n  count(\"SearchBox\"); const [q, setQ] = useSearchParam(\"q\", \"\"); const [text, setText] = useState(q);\n  useEffect(() => { const t = setTimeout(() => text !== q && setQ(text), 300); return () => clearTimeout(t); }, [text]); // debounce into the URL\n  return <input aria-label=\"Search\" value={text} onChange={(e) => setText(e.target.value)} />;\n}\nfunction Filters() { count(\"Filters\"); const [category, setCategory] = useSearchParam(\"category\", \"all\"); return <select aria-label=\"Category\" value={category} onChange={(e) => setCategory(e.target.value)}><option>all</option><option>shoes</option><option>jackets</option></select>; }\nfunction ProductList() {\n  count(\"ProductList\"); const { data } = useProducts(); const [q] = useSearchParam(\"q\", \"\"); const [category] = useSearchParam(\"category\", \"all\"); const add = useCart((s) => s.add);\n  const shown = data.filter((p: Product) => (category === \"all\" || p.category === category) && p.name.toLowerCase().includes(q.toLowerCase()));\n  return <ul>{shown.map((p) => <li key={p.id}>{p.name}<button onClick={() => add(p)}>Add {p.name}</button></li>)}</ul>;\n}\nfunction Footer() { count(\"Footer\"); return <footer>Free returns</footer>; }\n\nexport default function App() {\n  return <><header><CartBadge /></header><SearchBox /><Filters /><ProductList /><Footer /></>;\n}",
+   "caption": "URL params with one subscription per param, keystrokes local and debounced, the cart read through selectCount and a stable action selector."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "State inventory and migration plan",
+   "filename": "state-plan.md",
+   "lang": "markdown",
+   "content": "## State inventory\n| State | Kind | Current home | Proposed home | Issue |\n|---|---|---|---|---|\n| `products`, `loading` | Server cache | Global Context, copied in by `useEffect` | RSC read or `useQuery([\"products\",\"list\",filters])` | stale copy, manual loading flag |\n| `category` | URL | Global Context | `?category=` search param | lost on refresh, back button does nothing |\n| `searchText` | Local UI → URL | Global Context | `useState` in `SearchBox`, debounced 300 ms into `?q=` | every keystroke re-rendered every consumer, even the footer |\n| `cart` | Global client | Global Context | Zustand `useCart` (bundled `cart-store.ts`), persisted as `cart-v1` | — |\n| `cartCount` | Derived | stored + synced by an effect | `selectCount` selector | drifts for one render after each change |\n\n## Architecture decision\nZustand only for the cart; URL params for filters and search; the server cache stays with the data layer (RSC or TanStack Query). **Not used:** a single global Context for everything, Redux for API data.\n\n## Re-render findings (measured: 5 keystrokes + 1 add + 1 filter change)\n- Before: **8 renders in every component** — the provider value is a new object on each change, so `CartBadge` and `Footer` re-render while you type.\n- After: `CartBadge` 1 (only the add), `Filters` 1, `ProductList` 2 (debounced query + filter), `Footer` 0. Total **40 → 10**.\n- Each component subscribes to its own URL param (`useSyncExternalStore` returns that param's string), so a `q` change doesn't re-render `Filters`.\n\n## Migration steps (each ships alone)\n1. Move `category` to the URL behind the same `useFilters()` API — components don't change.\n2. Move `searchText` into `SearchBox`, debounced into `?q=`.\n3. Delete `cartCount` state; read `selectCount`.\n4. Replace the cart slice with `useCart`; keep the Context only for theme/locale.\n5. Serve products from the data layer; delete the `useEffect` copy.\n\n## Note on the bundled store\n`add(item)` spreads whatever it receives, so passing a full product stored `category` in `cart-v1` too (see the persisted JSON). Pass `{ id, name, priceCents }` — or pick the fields inside `add` — to keep the persisted shape stable.",
+   "caption": "Each piece of state classified into the skill's six kinds, with the decision, what is deliberately not used, measured findings and shippable steps."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Render counts come from a jsdom test, not a browser profiler session; the server cache is a stub standing in for TanStack Query or RSC."
+}

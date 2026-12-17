@@ -1,0 +1,67 @@
+{
+ "slug": "course-curriculum-backward-design",
+ "verifiedAt": "2026-12-17",
+ "headline": "Designed a 6-week wedding-photography course: 6 outcomes, GRASPS capstone, 55% practice",
+ "summary": "Claude followed the skill's backward-design stages for one of its example prompts and produced a complete course map; a check script then confirmed time budget, practice share and alignment.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + course-map template · Python 3.13 check script · matplotlib",
+ "input": "Example prompt 'Turn my 10 years of wedding photography experience into a paid course curriculum' with synthetic instructor answers (cohort, 6 weeks, 4 h/week).",
+ "stats": [
+  {
+   "label": "Course outcomes",
+   "value": "6 (all ≥ Apply)"
+  },
+  {
+   "label": "Practice share",
+   "value": "55%"
+  },
+  {
+   "label": "Weeks within budget",
+   "value": "6 / 6"
+  },
+  {
+   "label": "Alignment gaps found",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request and the instructor's answers",
+   "caption": "One of the skill's example prompts, plus synthetic answers to the skill's intake questions.",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Turn my 10 years of wedding photography experience into a paid course curriculum.\"\n\n**Follow-up answers (synthetic instructor):**\n- Learners: hobbyists and portrait shooters with a mirror-less camera who want to book their first paid weddings.\n- Format: cohort online, 6 weeks, 2 live critique calls; learners have ~4 h/week.\n- Platform: Teachable for video + Zoom for critiques.\n- Grading: no grades; a certificate if the capstone gallery passes the rubric.\n- Source: the instructor's shot lists, culling rules, contract checklist, 3 full sample weddings (RAW)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Course map produced by Claude",
+   "caption": "Built with the skill's template and stages: outcomes with Bloom tags, a GRASPS capstone with an observable rubric, a module map and an alignment audit that found two gaps.",
+   "filename": "course-map.md",
+   "lang": "markdown",
+   "content": "# From Guest to Pro: Shooting Your First Paid Wedding\n\n## 1. Snapshot\n| Field | Value |\n|---|---|\n| Learner | Hobbyist/portrait photographers with a mirror-less camera, no paid weddings yet |\n| Format | Cohort online: Teachable videos + 2 live Zoom critiques |\n| Duration | 6 weeks |\n| Weekly load | 4 hours (240 min) |\n| Transformation | After this course, learners can plan, shoot, cull, edit and sell a full wedding day so that they can book and deliver their first paid wedding with confidence. |\n| Assumptions | Learners own one body, a 24–70 mm-class zoom and one speedlight; practice subjects are friends or a styled shoot. |\n\n## 2. Enduring understandings\n1. A wedding is a timeline problem before it is a photography problem: missed moments are planned away, not reacted to.\n2. Light decides the shot; posing and gear adapt to it.\n3. Clients buy a consistent story, so selection and editing matter as much as capture.\n\n## 3. Course outcomes\n| ID | Outcome (verb + content + standard) | Bloom level | Assessed by |\n|---|---|---|---|\n| O1 | Build a wedding-day shot timeline from a couple's schedule that covers every must-have shot with ≥ 15 min buffer per location change | Apply | Wk 1 timeline task; capstone part A |\n| O2 | Set exposure and flash for backlit ceremony, dim church and dance-floor light, producing sharp, correctly exposed RAW files (histogram not clipped) | Apply | Wk 2 light lab; capstone part B |\n| O3 | Direct a couple and a 10-person group through 5 prompt-based posing sequences in under 10 minutes each | Apply | Wk 3 posing video; live critique 1 |\n| O4 | Cull a 2,000-frame wedding to ≤ 400 images using a written selection standard, keeping every must-have shot | Evaluate | Wk 4 culling task; capstone part C |\n| O5 | Edit a gallery to one consistent look across 3 lighting conditions, judged against a reference set | Apply | Wk 5 edit task; live critique 2 |\n| O6 | Design a wedding package (inclusions, price, contract clauses) that covers costs and a target hourly rate | Create | Wk 6 offer; capstone part D |\n\nApply or above: 6/6 outcomes (skills course target ≥ 60%).\n\n## 4. Capstone performance task (GRASPS)\n- **Goal:** win and deliver a first paid wedding.\n- **Role:** lead photographer.\n- **Audience:** a couple deciding between you and another photographer (played by a cohort peer).\n- **Situation:** a styled mini-wedding (ceremony, 10 guests, golden-hour portraits, dance floor) you organise with friends.\n- **Product:** A) timeline, B) 2,000 RAW frames shot on the day, C) culled 300–400 image gallery, D) package + contract checklist.\n- **Standards:** rubric below; certificate at Proficient or higher on every criterion.\n\n### Rubric\n| Criterion | Exemplary (4) | Proficient (3) | Developing (2) | Beginning (1) |\n|---|---|---|---|---|\n| Timeline | All must-haves scheduled with buffers ≥ 15 min and a rain plan | All must-haves scheduled, buffers ≥ 15 min | 1–2 must-haves missing or buffers < 15 min | No buffers or ≥ 3 must-haves missing |\n| Exposure & flash | 0 clipped highlights on faces across all 3 light scenes | ≤ 3 clipped or soft keepers | 4–10 clipped or soft keepers | > 10 clipped or soft keepers |\n| Culling | ≤ 400 images, every must-have present, no near-duplicates | ≤ 400 images, every must-have present | 1–2 must-haves missing or > 400 images | Story incomplete (≥ 3 must-haves missing) |\n| Editing consistency | Peer reviewers cannot spot the lighting change in skin tones | ≤ 5 images flagged as off-look | 6–15 images flagged | > 15 images flagged |\n| Offer | Price covers costs + target hourly rate; 8/8 contract clauses | Price covers costs; ≥ 6/8 clauses | Price below costs or 4–5 clauses | No pricing logic or < 4 clauses |\n\n## 5. Module map\n| Week | Module | Objectives | Key activities | Formative check | Instr. | Practice | Assess. | Est. min |\n|---|---|---|---|---|---|---|---|---|\n| 1 | The day on one page | O1.1, O1.2 | Quick win: turn a sample couple's schedule into a shot timeline; worked example from the instructor's 2019 wedding → completion task → own timeline | Timeline peer check (5-point list) | 70 | 130 | 40 | 240 |\n| 2 | Light lab | O2.1, O2.2, O2.3 | 3 × 8-min videos per light scene; shoot each scene at home (window backlight, dim room, party lights); review histograms | Upload 3 RAWs + histogram screenshot | 75 | 125 | 30 | 230 |\n| 3 | Directing people | O3.1, O3.2 | Prompt library; worked example video of a 10-min couple sequence; film yourself directing a friend; group-photo drill | Live critique 1 (Zoom) | 60 | 130 | 50 | 240 |\n| 4 | Culling the story | O4.1, O4.2 | Selection standard; cull the instructor's 2,000-frame RAW set (completion: first 500 pre-flagged); then the full set alone; interleaved: check timeline coverage from week 1 | Must-have checklist auto-check | 50 | 150 | 40 | 240 |\n| 5 | One look, any light | O5.1, O5.2 | Build a preset; match 3 lighting conditions to a reference set; re-edit 30 images from week 2 shoots | Live critique 2 (Zoom) | 65 | 130 | 50 | 245 |\n| 6 | Selling the day + capstone | O6.1, O6.2, capstone | Pricing worksheet (costs, hours, target rate); contract clause checklist; mock sales call with a peer; submit capstone | Peer role-play scorecard | 55 | 130 | 65 | 250 |\n\n## 6. Alignment matrix\n| Outcome | Modules teaching it | Formative evidence | Summative evidence | Gaps |\n|---|---|---|---|---|\n| O1 Timeline | 1 (+ interleaved in 4) | Wk 1 peer check | Capstone A | — |\n| O2 Exposure & flash | 2 | Wk 2 RAW upload | Capstone B | Flash on the dance floor only practised indoors at home → add a 15-min optional \"party lights\" drill |\n| O3 Directing | 3 | Live critique 1 | Capstone B (portraits) | Group posing not in rubric → covered by \"Exposure & flash\" only; add a group-shot line to the rubric |\n| O4 Culling | 4 | Must-have auto-check | Capstone C | — |\n| O5 Editing | 5 | Live critique 2 | Capstone C (edited gallery) | — |\n| O6 Offer | 6 | Peer role-play | Capstone D | — |\n\nCut during the audit: \"History of wedding photography\" (no outcome) → moved to an optional bonus video."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-checking the map against the skill's checklist",
+   "caption": "Our own verification script (not part of the skill): weekly time fits the 4 h budget, practice ≥ 40%, no banned verbs, every outcome assessed.",
+   "command": "python check_map.py",
+   "output": "week  instr pract assess  total  fits 240±10%  formative check\n1        70   130     40    240  yes          yes\n2        75   125     30    230  yes          yes\n3        60   130     50    240  yes          yes\n4        50   150     40    240  yes          yes\n5        65   130     50    245  yes          yes\n6        55   130     65    250  yes          yes\ntotal 1445 min · instruction 26% · practice 55% · assessment/reflection 19%\noutcomes: 6 · Apply or above: 6/6 · banned verbs: 0 · unassessed: 0\nweek 1 quick win: yes",
+   "durationMs": 37
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Weekly time budget",
+   "caption": "Plotted from the module map's minute columns: every week fits the learner's 240-minute budget and practice dominates.",
+   "src": "/proof/course-curriculum-backward-design/weekly-time-budget.webp",
+   "width": 1600,
+   "height": 736,
+   "alt": "Stacked bar chart of six course weeks, each about 240 minutes, mostly black practice time with grey instruction and orange assessment segments, inside a shaded 216–264 minute band."
+  }
+ ],
+ "cover": 3
+}

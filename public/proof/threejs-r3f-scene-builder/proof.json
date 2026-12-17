@@ -1,0 +1,84 @@
+{
+ "slug": "threejs-r3f-scene-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a glass 3D hero: 3 draw calls, 7,762 triangles, H1 kept as LCP, reduced motion still",
+ "summary": "Claude followed the skill on its example prompt: rendered the bundled HeroScene in Chromium, found the glass rendered black on a transparent canvas, delivered a fixed and re-framed component, and measured draw calls, triangles, the LCP element and reduced-motion behaviour.",
+ "method": "claude",
+ "environment": "Vite 8 · React 19 · R3F 9.8 · drei 10.7 · three 0.187 · Chromium with SwiftShader (software WebGL)",
+ "input": "The skill's example prompt: \"3D hero with floating glass shapes reacting to the mouse, Next.js 16, 60% mobile traffic\", on a demo landing page for a fictional product, Lumen.",
+ "stats": [
+  {
+   "label": "Draw calls (main pass)",
+   "value": "3"
+  },
+  {
+   "label": "Triangles",
+   "value": "7,762"
+  },
+  {
+   "label": "LCP element",
+   "value": "H1 @ 48 ms"
+  },
+  {
+   "label": "Reduced motion",
+   "value": "0.00% pixels move"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "First render: the template as-is",
+   "src": "/proof/threejs-r3f-scene-builder/template-first-render.webp",
+   "width": 1440,
+   "height": 810,
+   "alt": "Landing page with a headline on the left and, on the right, a black glossy torus knot cropped at the canvas's left edge plus a cyan icosahedron.",
+   "caption": "The bundled scene dropped into the page: transmission sampled a transparent canvas, so the glass came out black and cropped. The skill's checklist caught it on the first look."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "HeroScene.tsx: template → delivered",
+   "lang": "tsx",
+   "before": {
+    "label": "components/HeroScene.tsx (bundled)",
+    "content": "\"use client\";\n\n/**\n * Floating glass shapes hero for React Three Fiber v9 + drei v10 (React 19).\n * npm i three @react-three/fiber @react-three/drei\n * In Next.js, import this file with next/dynamic and { ssr: false } from a client component,\n * and render a static poster image as the loading fallback.\n */\nimport { Suspense, useMemo, useRef, useState, useEffect } from \"react\";\nimport * as THREE from \"three\";\nimport { Canvas, useFrame } from \"@react-three/fiber\";\nimport {\n  AdaptiveDpr,\n  ContactShadows,\n  Environment,\n  Float,\n  MeshTransmissionMaterial,\n  PerformanceMonitor,\n} from \"@react-three/drei\";\n\nfunction usePrefersReducedMotion(): boolean {\n  const [reduced, setReduced] = useState(false);\n  useEffect(() => {\n    const mq = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n    setReduced(mq.matches);\n    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);\n    mq.addEventListener(\"change\", onChange);\n    return () => mq.removeEventListener(\"change\", onChange);\n  }, []);\n  return reduced;\n}\n\nfunction Shapes({ reduced, quality }: { reduced: boolean; quality: number }) {\n  const group = useRef<THREE.Group>(null);\n  const torus = useMemo(() => new THREE.TorusKnotGeometry(0.7, 0.24, 160, 24), []);\n  const ico = useMemo(() => new THREE.IcosahedronGeometry(0.6, 1), []);\n\n  useEffect(() => () => { torus.dispose(); ico.dispose(); }, [torus, ico]);\n\n  useFrame((state, delta) => {\n    const g = group.current;\n    if (!g) return;\n    // Pointer parallax, frame-rate independent damping\n    const targetY = reduced ? 0 : state.pointer.x * 0.4;\n    const targetX = reduced ? 0 : -state.pointer.y * 0.25;\n    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, targetY, 4, delta);\n    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, targetX, 4, delta);\n  });\n\n  const samples = quality > 0.7 ? 8 : 4;\n\n  return (\n    <group ref={group}>\n      <Float speed={reduced ? 0 : 1.4} rotationIntensity={reduced ? 0 : 0.6} floatIntensity={reduced ? 0 : 0.8}>\n        <mesh geometry={torus} position={[-1.1, 0.2, 0]}>\n          <MeshTransmissionMaterial\n            samples={samples}\n            resolution={quality > 0.7 ? 512 : 256}\n            thickness={0.6}\n            roughness={0.08}\n            chromaticAberration={0.04}\n            anisotropy={0.2}\n            color=\"#c4b5fd\"\n          />\n        </mesh>\n      </Float>\n      <Float speed={reduced ? 0 : 1.1} rotationIntensity={reduced ? 0 : 0.4} floatIntensity={reduced ? 0 : 0.6}>\n        <mesh geometry={ico} position={[1.2, -0.1, -0.3]}>\n          <meshPhysicalMaterial color=\"#22d3ee\" roughness={0.15} metalness={0.1} clearcoat={1} />\n        </mesh>\n      </Float>\n    </group>\n  );\n}\n\nexport default function HeroScene({ className }: { className?: string }) {\n  const reduced = usePrefersReducedMotion();\n  const [quality, setQuality] = useState(1);\n  const [visible, setVisible] = useState(true);\n  const wrapper = useRef<HTMLDivElement>(null);\n\n  // Pause rendering when the canvas is off-screen\n  useEffect(() => {\n    const el = wrapper.current;\n    if (!el) return;\n    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0 });\n    io.observe(el);\n    return () => io.disconnect();\n  }, []);\n\n  return (\n    <div ref={wrapper} className={className} aria-hidden=\"true\">\n      <Canvas\n        dpr={[1, 2]}\n        frameloop={visible ? \"always\" : \"never\"}\n        camera={{ position: [0, 0, 4.2], fov: 40 }}\n        gl={{ antialias: true, powerPreference: \"high-performance\", alpha: true }}\n      >\n        <PerformanceMonitor onIncline={() => setQuality(1)} onDecline={() => setQuality(0.5)} />\n        <AdaptiveDpr pixelated={false} />\n        <ambientLight intensity={0.4} />\n        <directionalLight position={[3, 4, 5]} intensity={1.2} />\n        <Suspense fallback={null}>\n          <Shapes reduced={reduced} quality={quality} />\n          <Environment preset=\"city\" />\n        </Suspense>\n        <ContactShadows position={[0, -1.3, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />\n      </Canvas>\n    </div>\n  );\n}"
+   },
+   "after": {
+    "label": "HeroScene.tsx (delivered)",
+    "content": "\"use client\";\n\n/**\n * Lumen hero — floating glass shapes, React Three Fiber v9 + drei v10 (React 19).\n * Delivered for: \"3D hero with floating glass shapes reacting to the mouse, Next.js 16, 60% mobile traffic\".\n * Art direction: 40° FOV, camera z 4.2, shapes framed in the right ~55% so the H1 (the LCP element) stays clear;\n * city HDRI + one key light; transmission glass tinted to the page background; slow float + damped parallax; no post.\n * npm i three @react-three/fiber @react-three/drei\n * In Next.js, import this file with next/dynamic and { ssr: false } from a client component,\n * and render a static poster image as the loading fallback.\n */\nimport { Suspense, useMemo, useRef, useState, useEffect } from \"react\";\nimport * as THREE from \"three\";\nimport { Canvas, useFrame } from \"@react-three/fiber\";\nimport {\n  AdaptiveDpr,\n  ContactShadows,\n  Environment,\n  Float,\n  MeshTransmissionMaterial,\n  PerformanceMonitor,\n} from \"@react-three/drei\";\n\nfunction usePrefersReducedMotion(): boolean {\n  const [reduced, setReduced] = useState(false);\n  useEffect(() => {\n    const mq = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n    setReduced(mq.matches);\n    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);\n    mq.addEventListener(\"change\", onChange);\n    return () => mq.removeEventListener(\"change\", onChange);\n  }, []);\n  return reduced;\n}\n\nfunction Shapes({ reduced, quality }: { reduced: boolean; quality: number }) {\n  const group = useRef<THREE.Group>(null);\n  const torus = useMemo(() => new THREE.TorusKnotGeometry(0.7, 0.24, 160, 24), []);\n  const ico = useMemo(() => new THREE.IcosahedronGeometry(0.6, 1), []);\n  // Transmission samples what is behind the mesh; on a transparent canvas that is black.\n  // Feed it the page's background colour instead.\n  const pageBg = useMemo(() => new THREE.Color(\"#f3f1fb\"), []);\n\n  useEffect(() => () => { torus.dispose(); ico.dispose(); }, [torus, ico]);\n\n  useFrame((state, delta) => {\n    const g = group.current;\n    if (!g) return;\n    // Pointer parallax, frame-rate independent damping\n    const targetY = reduced ? 0 : state.pointer.x * 0.4;\n    const targetX = reduced ? 0 : -state.pointer.y * 0.25;\n    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, targetY, 4, delta);\n    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, targetX, 4, delta);\n  });\n\n  const samples = quality > 0.7 ? 8 : 4;\n\n  return (\n    <group ref={group}>\n      <Float speed={reduced ? 0 : 1.4} rotationIntensity={reduced ? 0 : 0.6} floatIntensity={reduced ? 0 : 0.8}>\n        <mesh geometry={torus} position={[0.95, 0.2, 0]} scale={0.85}>\n          <MeshTransmissionMaterial\n            samples={samples}\n            resolution={quality > 0.7 ? 512 : 256}\n            thickness={0.6}\n            roughness={0.08}\n            chromaticAberration={0.04}\n            anisotropy={0.2}\n            color=\"#c4b5fd\"\n            background={pageBg}\n          />\n        </mesh>\n      </Float>\n      <Float speed={reduced ? 0 : 1.1} rotationIntensity={reduced ? 0 : 0.4} floatIntensity={reduced ? 0 : 0.6}>\n        <mesh geometry={ico} position={[2.45, -0.45, -0.3]} scale={0.8}>\n          <meshPhysicalMaterial color=\"#22d3ee\" roughness={0.15} metalness={0.1} clearcoat={1} />\n        </mesh>\n      </Float>\n    </group>\n  );\n}\n\nexport default function HeroScene({ className }: { className?: string }) {\n  const reduced = usePrefersReducedMotion();\n  const [quality, setQuality] = useState(1);\n  const [visible, setVisible] = useState(true);\n  const wrapper = useRef<HTMLDivElement>(null);\n\n  // Pause rendering when the canvas is off-screen\n  useEffect(() => {\n    const el = wrapper.current;\n    if (!el) return;\n    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0 });\n    io.observe(el);\n    return () => io.disconnect();\n  }, []);\n\n  return (\n    <div ref={wrapper} className={className} aria-hidden=\"true\">\n      <Canvas\n        dpr={[1, 2]}\n        frameloop={visible ? \"always\" : \"never\"}\n        camera={{ position: [0, 0, 4.2], fov: 40 }}\n        gl={{ antialias: true, powerPreference: \"high-performance\", alpha: true }}\n      >\n        <PerformanceMonitor onIncline={() => setQuality(1)} onDecline={() => setQuality(0.5)} />\n        <AdaptiveDpr pixelated={false} />\n        <ambientLight intensity={0.4} />\n        <directionalLight position={[3, 4, 5]} intensity={1.2} />\n        <Suspense fallback={null}>\n          <Shapes reduced={reduced} quality={quality} />\n          <Environment preset=\"city\" />\n        </Suspense>\n        <ContactShadows position={[1.6, -1.3, 0]} opacity={0.3} scale={8} blur={2.5} far={3} />\n      </Canvas>\n    </div>\n  );\n}"
+   },
+   "caption": "Glass gets the page colour as its background, shapes move into the right 55%, the shadow follows them; everything else (DPR clamp, damping, pause off-screen) is kept."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure the delivered scene",
+   "command": "node shoot.mjs 2>&1 | grep -v 'GL Driver'",
+   "output": "default motion\n  renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\n  first frames after: 1893 ms   fps (software GL): 4.3\n  renderer.render() calls so far: 556 (main pass + transmission + contact-shadow passes)\n  main pass — draw calls: 3   triangles: 7,762   geometries: 4   textures: 7   dpr: 1\n  LCP element: H1: Ship interfaces that feel considered. @ 48 ms\n  pixels changed in the canvas over 1 s: 5.94%\nprefers-reduced-motion: reduce\n  renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\n  first frames after: 2359 ms   fps (software GL): 4.0\n  renderer.render() calls so far: 500 (main pass + transmission + contact-shadow passes)\n  main pass — draw calls: 3   triangles: 7,762   geometries: 4   textures: 7   dpr: 1\n  LCP element: H1: Ship interfaces that feel considered. @ 220 ms\n  pixels changed in the canvas over 1 s: 0.00%",
+   "durationMs": 38580,
+   "caption": "Read from the live renderer: 3 draw calls and 7,762 triangles in the main pass; the H1 is the LCP element; with reduced motion the canvas doesn't change at all."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The delivered hero",
+   "src": "/proof/threejs-r3f-scene-builder/glass-hero.webp",
+   "width": 1440,
+   "height": 810,
+   "alt": "Landing page for Lumen: headline, subcopy and two buttons on the left; a lilac glass torus knot and a cyan clearcoat icosahedron float on the right over a soft lilac gradient.",
+   "caption": "Rendered in headless Chromium from the delivered component — the headline area stays clear, so text and LCP aren't blocked by WebGL."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Art direction, budget, wrapper, fallbacks",
+   "filename": "hero-3d.md",
+   "lang": "markdown",
+   "content": "## Art direction (5 lines)\n- **Camera:** 40° FOV at z 4.2; the canvas is full-bleed but the shapes sit in the right ~55%, so the H1 — the LCP element — stays clear.\n- **Lighting:** `Environment preset=\"city\"` for reflections + one key light at (3, 4, 5).\n- **Materials:** `MeshTransmissionMaterial` lilac glass, fed the page colour `#f3f1fb` as its background; cyan clearcoat icosahedron.\n- **Motion:** `Float` drift + pointer parallax damped with `MathUtils.damp(…, 4, delta)` — frame-rate independent, no `setState` in `useFrame`.\n- **Post-processing:** none (every pass is a full-screen render).\n\n## What the first render showed\nDropped into the page as-is, the template's glass rendered **black**: transmission samples what is behind the mesh, and behind it was a transparent canvas. It was also cropped at the canvas edge. Fix: `background={pageBg}` on the material, shapes moved right, canvas full-bleed.\n\n## Asset plan\nNo GLB: both meshes are procedural (`TorusKnotGeometry(0.7, 0.24, 160, 24)`, `IcosahedronGeometry(0.6, 1)`), so the only download is the 1.5 MB city HDRI. For production, self-host a 512 px HDRI and preload it, instead of the default CDN fetch.\n\n## Performance budget & measured numbers (Chromium, SwiftShader software GL)\n| Budget item | Target | Measured |\n|---|---|---|\n| Draw calls (main pass) | < 100 | 3 |\n| Triangles on screen | < 300k | 7,762 |\n| DPR | clamped [1, 2], adaptive | 1 (AdaptiveDpr) |\n| LCP element | HTML, not canvas | `H1`, 48 ms |\n| Off-screen | paused | `frameloop=\"never\"` via IntersectionObserver |\nThe real cost is the transmission pass (the scene is rendered again into a buffer each frame); `PerformanceMonitor` drops samples 8 → 4 and resolution 512 → 256 on decline. FPS was not measurable here (software GL, ~4 fps); profile with `r3f-perf` on a mid-range phone.\n\n## Next.js wrapper\n```tsx\n\"use client\";\nimport dynamic from \"next/dynamic\";\nimport Image from \"next/image\";\nconst HeroScene = dynamic(() => import(\"./HeroScene\"), {\n  ssr: false,\n  loading: () => <Image src=\"/hero-poster.avif\" alt=\"\" fill priority sizes=\"100vw\" />,\n});\nexport function Hero3D() { return <HeroScene className=\"absolute inset-0\" />; }\n```\nThe poster uses the same framing as the scene, so the swap isn't visible.\n\n## Accessibility / fallback\n- `prefers-reduced-motion: reduce` → `Float` speed 0, parallax target 0: **0.00% of canvas pixels changed over 1 s** (vs 5.94% with motion).\n- Wrapper is `aria-hidden`; the meaning lives in the HTML copy. No WebGL → the poster stays.\n\n## Next steps (by cost)\n1. Self-host and preload the HDRI (cheap). 2. Bake the contact shadow into the poster for low-end devices (cheap). 3. Swap transmission for clearcoat when `PerformanceMonitor` declines twice (medium).",
+   "caption": "The skill's output format: 5-line art direction, measured budget, the next/dynamic wrapper with a poster fallback, and reduced-motion proof."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Rendered with software WebGL (no GPU here), so frame rate (~4 fps) isn't meaningful; profile on a real mid-range phone with r3f-perf before shipping."
+}

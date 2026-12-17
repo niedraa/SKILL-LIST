@@ -1,4 +1,5 @@
 import type { CategorySlug, Compatibility, SkillDefinition, SkillFile, SkillLevel } from "@/content/types";
+import type { ProofSummary } from "./proof-types";
 
 export type SkillSource = "official" | "community";
 
@@ -35,11 +36,13 @@ export interface SkillSummary {
   author: string;
   fileCount: number;
   wordCount: number;
+  /** Verified-run summary (official skills with a proof). */
+  proof?: ProofSummary;
 }
 
 export type { SkillFile, SkillLevel, CategorySlug, Compatibility };
 
-export function toSummary(s: Skill): SkillSummary {
+export function toSummary(s: Skill, proof?: ProofSummary): SkillSummary {
   return {
     no: s.no,
     slug: s.slug,
@@ -56,5 +59,6 @@ export function toSummary(s: Skill): SkillSummary {
     author: s.author.name,
     fileCount: 1 + s.filePaths.length,
     wordCount: s.words,
+    ...(proof ? { proof } : {}),
   };
 }

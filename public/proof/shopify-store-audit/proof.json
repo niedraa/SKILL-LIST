@@ -1,0 +1,68 @@
+{
+ "slug": "shopify-store-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found why a demo store converts at 0.4%: 9 ranked fixes, 8 backed by measurements",
+ "summary": "Claude followed the skill for its example prompt: funnel diagnosis from the owner's metrics, then a throttled mobile load of the demo product page as evidence, then a scored, sorted findings table with quick wins.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + audit checklist · Playwright/Chromium evidence script · Node 22",
+ "input": "Example prompt 'traffic but no sales' for a fictional ceramics shop: synthetic 30-day metrics and a demo product page built for this run with planted problems.",
+ "stats": [
+  {
+   "label": "Leaking step",
+   "value": "Product page"
+  },
+  {
+   "label": "Mobile LCP",
+   "value": "4.5 s"
+  },
+  {
+   "label": "Findings",
+   "value": "9 (8 measured)"
+  },
+  {
+   "label": "Top priority",
+   "value": "Popup · 25"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request and the owner's numbers",
+   "caption": "One of the skill's example prompts with synthetic 30-day metrics for a fictional ceramics shop.",
+   "filename": "metrics.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Audit my Shopify store and tell me why I'm getting traffic but no sales.\"\n\n**Supplied by the (fictional) owner of Kiln & Co., handmade stoneware, last 30 days:**\n| Metric | Value |\n|---|---|\n| Sessions | 9,800 (81% mobile) |\n| Add-to-cart rate | 3.1% |\n| Reached checkout | 1.9% |\n| Conversion rate | 0.4% |\n| AOV | €41 |\n| Top sources | Instagram 46% · Google organic 22% · direct 18% |\n| Theme / apps | Dawn-based · 6 apps (chat, legacy reviews, upsell popup, wishlist, currency converter, countdown) |\n\nPage reviewed: the best-selling product page, rebuilt for this demo as a static page and loaded as a throttled mobile visitor (390 px, 1.6 Mbps, 4× CPU slowdown)."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Collect evidence as a throttled mobile visitor",
+   "caption": "Our own evidence script (not part of the skill) loads the demo product page twice at 390 px on a slow connection and records what the skill's checklist asks about.",
+   "command": "node audit_pdp.mjs http://127.0.0.1:8971/product.html .",
+   "output": "{\n \"lcp_ms\": 4484,\n \"cls\": 0,\n \"long_task_ms\": 506,\n \"h1\": [\n  \"KILN & CO.\",\n  \"Stoneware Mug 350ml\"\n ],\n \"img_without_alt\": [\n  \"assets/mug-sage-hero.png\",\n  \"assets/mug-sage-thumb.jpg\",\n  \"assets/mug-black-thumb.jpg\"\n ],\n \"img_without_dimensions\": 3,\n \"atc_in_first_screen\": true,\n \"atc_top_px\": 763,\n \"atc_covered_by\": \"pop\",\n \"tap_targets_under_44px\": [\n  \"a \\\"Shop\\\" 28x14\",\n  \"a \\\"Mugs\\\" 29x14\",\n  \"a \\\"Bowls\\\" 32x14\",\n  \"a \\\"Plates\\\" 33x14\",\n  \"a \\\"Vases\\\" 32x14\",\n  \"a \\\"Gifts\\\" 25x14\",\n  \"a \\\"Sale\\\" 24x14\",\n  \"a \\\"Journal\\\" 39x14\",\n  \"a \\\"About\\\" 31x14\",\n  \"select \\\"SageCharcoalOat\\\" 358x36\",\n  \"button \\\"−\\\" 28x28\",\n  \"button \\\"+\\\" 28x28\",\n  \"input \\\"Email\\\" 316x35\",\n  \"button \\\"Get my 10%\\\" 109x33\",\n  \"a \\\"No thanks, I hate \\\" 328x12\"\n ],\n \"variant_picker\": \"dropdown <select>\",\n \"shipping_text_near_atc\": \"Shipping calculated at checkout.\",\n \"returns_text_near_atc\": false,\n \"review_count_text\": \"★★★★★ (0 reviews)\",\n \"countdown_text\": \"Sale ends in 09:55\",\n \"title_tag\": \"Product\",\n \"meta_description\": null,\n \"confirmshaming\": [\n  \"No thanks, I hate saving money\"\n ],\n \"transferred_kb\": 831,\n \"script_requests\": 6,\n \"countdown_on_reload\": \"Sale ends in 09:55\"\n}",
+   "durationMs": 14030
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What a mobile visitor actually sees",
+   "caption": "Left: the popup covers Add to cart on arrival. Middle: the same page with each finding outlined. Right: the measured numbers.",
+   "src": "/proof/shopify-store-audit/mobile-pdp-evidence.webp",
+   "width": 1300,
+   "height": 830,
+   "alt": "Two phone screenshots of a stoneware mug product page — one covered by a 'Wait! Don't go!' popup, one with seven red numbered outlines — next to a list of findings and tiles: LCP 4.5 s, 6 scripts, 15 small tap targets."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit report written by Claude",
+   "caption": "In the skill's format: funnel diagnosis from the owner's numbers, scorecard, findings scored Impact × Confidence ÷ Effort, verified vs to-verify, roadmap and measurement plan.",
+   "filename": "audit_report.md",
+   "lang": "markdown",
+   "content": "## Executive summary\n- **Biggest leak: the product page.** Only 3.1% of sessions add to cart, while 61% of carts reach checkout (1.9 ÷ 3.1) and 21% of checkouts complete (0.4 ÷ 1.9) — the visitor decides to leave on the product page.\n- Fix 1: stop the newsletter popup covering \"Add to cart\" on arrival (81% of sessions are mobile).\n- Fix 2: show the shipping cost and returns window next to the button instead of \"calculated at checkout\".\n- Fix 3: remove the fake restarting countdown and the empty five-star widget — both cost trust on a handmade brand.\n- Expected direction: more add-to-carts from mobile Instagram traffic; no numbers promised until measured.\n\n## Scorecard\n| Area | Score /10 | Verdict |\n|---|---|---|\n| Product page | 3 | Popup, hidden costs, fake urgency and empty reviews stack on one screen |\n| Speed | 4 | LCP 4.5 s on throttled mobile; 6 app scripts |\n| Trust & policies | 4 | Confirmshaming, no returns info near the button |\n| SEO | 5 | Generic title tag, two H1, missing alt text |\n| Cart & checkout | ? | Not loaded in this review — to verify |\n\n## Findings (sorted by priority = I × C ÷ E)\n| # | Area | Finding (element) | Why it matters | Fix | I | C | E | Priority | Verified |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Product page | Newsletter popup opens on load and covers 'Add to cart' (evidence: atc_covered_by = pop) | 81% of sessions are mobile; the buy button is hidden on arrival | Delay to exit-intent or 50% scroll; never on PDP first view | 5 | 5 | 1 | 25 **Quick win** | ✔ measured |\n| 2 | Product page | Shipping shown only as 'Shipping calculated at checkout.'; no returns info near the button | Unknown total cost is the classic reason to leave before buying | Put the real shipping fee (or free-shipping threshold) and the returns window under the button | 5 | 4 | 1 | 20 **Quick win** | ✔ measured |\n| 3 | Product page | 10-minute 'Sale ends in' timer restarts on every load (09:55 on two loads) | Fake urgency destroys trust and may breach consumer rules | Remove the countdown app; show a real end date only for real sales | 4 | 5 | 1 | 20 **Quick win** | ✔ measured |\n| 4 | Product page | Colour is a dropdown; quantity buttons 28×28 px | Hidden options and fiddly taps on mobile | Dawn variant picker as swatches; 44 px buttons | 3 | 4 | 1 | 12 **Quick win** | ✔ measured |\n| 5 | Trust | Popup link 'No thanks, I hate saving money' | Confirmshaming irritates exactly the visitors you want | Plain 'No thanks' | 2 | 5 | 1 | 10 **Quick win** | ✔ measured |\n| 6 | SEO | Two H1 (logo + title), title tag 'Product', no meta description, 3 images without alt | Weak organic listing for 22% of traffic | Logo as a div; product title tag + meta from the product SEO fields; alt text | 2 | 5 | 1 | 10 **Quick win** | ✔ measured |\n| 7 | Product page | '★★★★★ (0 reviews)' above the title | Five empty stars read as fake; zero social proof on a €34 mug | Hide the widget until 3+ reviews; send review requests to the last 90 days of buyers | 4 | 4 | 2 | 8 **Quick win** | ✔ measured |\n| 8 | Speed | LCP 4.5 s on throttled mobile; 2,600 px hero PNG (818 KB); 6 app scripts, 506 ms of long tasks | Slow first view on Instagram traffic that bounces fast | Serve the hero via image_url width 1100 (WebP); remove unused apps (legacy reviews, currency converter) | 4 | 4 | 2 | 8 **Quick win** | ✔ measured |\n| 9 | Checkout | Express checkout (Shop Pay / Apple Pay) not confirmed | Mobile buyers drop when typing card details | Check Settings → Payments | 3 | 2 | 1 | 6 **Quick win** | to verify |\n\n## 30/60/90 days\n- **30:** findings 1–7 (theme editor + app removal) · review-request email to past buyers.\n- **60:** hero image pipeline and app audit (finding 8); collection page and cart review on mobile.\n- **90:** with 9,800 sessions/month, A/B test only big changes (e.g. PDP layout with reviews and shipping block); compare the rest before/after.\n\n## Measurement\nWatch mobile add-to-cart rate (now 3.1%) and reached-checkout rate weekly, split by Instagram vs organic; note dates of each change; compare 4 weeks before/after with the seasonality caveat."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The store is a static demo page, not a live Shopify store: cart and checkout were not loaded and are marked 'to verify'. Speed figures come from Chromium throttling, not PageSpeed Insights field data."
+}

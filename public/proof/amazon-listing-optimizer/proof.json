@@ -1,0 +1,91 @@
+{
+ "slug": "amazon-listing-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cleared 15 listing-rule flags, cut backend from 287 to 122 bytes, indexed all 10 keywords",
+ "summary": "The bundled checker flagged a fictional seller's Amazon draft (backend over 249 bytes, promo words, stuffed title). Claude rewrote title, bullets and backend from the keyword map; the re-check passed every rule.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled backend_bytes.py · matplotlib",
+ "input": "Demo brand Oakhollow: a seller's draft listing for a 3-piece bamboo cutting-board set (planted rule breaks) and a synthetic 10-keyword research export.",
+ "stats": [
+  {
+   "label": "Checker flags",
+   "value": "15 → 0"
+  },
+  {
+   "label": "Backend bytes",
+   "value": "287 → 122"
+  },
+  {
+   "label": "Keywords indexed",
+   "value": "8 → 10 of 10"
+  },
+  {
+   "label": "Title chars",
+   "value": "139 / 200"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Keyword research export (synthetic)",
+   "caption": "10 terms for a fictional bamboo cutting-board set, tiered and assigned a placement as the skill's keyword map requires. Volumes are invented for the demo.",
+   "filename": "keywords.csv",
+   "lang": "csv",
+   "content": "keyword,est_monthly_searches,tier,placement\nbamboo cutting board,48000,Primary,title\ncutting board set,33000,Primary,title\ncutting boards for kitchen,21000,Secondary,title\njuice groove,6400,Secondary,bullets\ndishwasher safe cutting board,5200,Long-tail,bullets (care: hand wash → answer objection)\nnon slip cutting board,4100,Secondary,bullets\nmeat cutting board,3900,Long-tail,backend\nchopping board,3600,Backend,backend\ntabla para picar,1900,Backend,backend\nbutcher block,1300,Backend,backend"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the seller's current draft",
+   "caption": "Backend 38 bytes over the 249-byte limit and full of words already indexed elsewhere, a stuffed title with BEST and '!!!', promo and URL claims in bullets.",
+   "command": "python scripts/backend_bytes.py --title \"$(cat v1/title.txt)\" --primary \"bamboo cutting board\" --bullets v1/bullets.txt --terms \"$(cat v1/backend.txt)\" --front v1/front.txt",
+   "output": "[backend] 287 bytes (limit 249) -> TOO LONG\n[backend] punctuation not needed - spaces separate terms\n[backend] repeated words: bamboo, block, board, chopping, cutting, gift\n[backend] already in front-end copy (remove to save bytes): bamboo, best, board, boards, cheese, cutting, kitchen, meat, set\n[backend] suggested deduplicated terms: chopping wooden butcher block tabla para picar gift mom housewarming juice groove wood\n[backend] bytes after dedupe: 86\n[title] 117 chars (limit 200) -> OK\n[title] mobile preview (first 80): 'Oakhollow BEST Bamboo Cutting Board Set!!! Cutting Board, Cutting Boards for Kit'\n[title] words used more than twice: cutting, board\n[title] decorative special characters: ! (allowed only if part of the brand name)\n[title] ALL-CAPS words (allowed only for brand names/acronyms): BEST\n[title] promotional phrase: 'BEST'\n[title] primary keyword at char 15 -> OK\n[bullets] 5 bullets OK\n[bullets] 1: 129 chars - 'top-rated' (promo/price/shipping/URL); 'BEST' (promo/price/shipping/URL)\n[bullets] 2: 54 chars - 'FREE SHIPPING' (promo/price/shipping/URL); '20% off' (promo/price/shipping/URL); 'SHIPPING' (promo/price/shipping/URL)\n[bullets] 3: 14 chars OK\n[bullets] 4: 232 chars OK\n[bullets] 5: 68 chars - 'guarantee' (promo/price/shipping/URL); 'https://' (promo/price/shipping/URL)",
+   "durationMs": 111
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Title, bullets and backend: before and after",
+   "caption": "Benefit-led bullets in the skill's CAPS-benefit pattern, primary keyword at character 10, and a backend that only carries words not indexed elsewhere.",
+   "lang": "text",
+   "before": {
+    "label": "Seller draft (v1)",
+    "content": "Oakhollow BEST Bamboo Cutting Board Set!!! Cutting Board, Cutting Boards for Kitchen, Cutting Board Set of 3 - Bamboo\nBEST CUTTING BOARD EVER - our bamboo cutting board set is the best you will ever buy, top-rated by thousands of happy customers!!\nFREE SHIPPING on all orders and 20% off this week only\nMade of bamboo\n3 sizes: large, medium, small for all your cutting board needs, cutting board set for meat, cutting board set for vegetables, cutting board set for bread and cheese and fruit and everything else in your kitchen every day of the year\nLifetime guarantee - visit https://oakhollow.example.com for details\n\nBackend: bamboo cutting board, cutting board set, chopping board, chopping boards, kitchen, wooden board, butcher block, tabla para picar, board for meat, cheese board, best cutting board, cutting board bamboo, gift for mom, housewarming gift, cutting board with juice groove, wood chopping block"
+   },
+   "after": {
+    "label": "Claude rewrite (v2)",
+    "content": "Oakhollow Bamboo Cutting Board Set of 3 with Juice Groove and Non-Slip Feet, Large 45 x 30 cm, Medium and Small Chopping Boards for Kitchen\nTHREE SIZES FOR EVERY JOB — large 45 x 30 cm for carving, medium 38 x 25 cm for vegetables, small 30 x 20 cm for bread, cheese and fruit, so raw meat and ready-to-eat food stay on separate boards.\nNO SPILLS ON THE WORKTOP — a deep juice groove around the large board catches meat juices and tomato liquid before they run off the edge.\nSTAYS PUT WHILE YOU CHOP — silicone feet on every board stop sliding on wet or smooth counters, keeping your knife hand steady.\nGENTLE ON KNIFE EDGES — solid moso bamboo is hard enough to resist deep scoring yet kinder to blades than glass or stone boards.\nSIMPLE CARE — hand wash in warm soapy water and dry upright; oil monthly with food-safe mineral oil. Not dishwasher safe, as heat and soaking split any wooden board.\n\nBackend: butcher block tabla para picar serving platter charcuterie housewarming gift wedding registry tray wood poultry fish steak"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the rewrite",
+   "caption": "Every rule passes: 122 bytes of backend with nothing duplicated, primary keyword in the first 80 characters, five clean bullets.",
+   "command": "python scripts/backend_bytes.py --title \"$(cat v2/title.txt)\" --primary \"bamboo cutting board\" --bullets v2/bullets.txt --terms \"$(cat v2/backend.txt)\" --front v2/front.txt",
+   "output": "[backend] 122 bytes (limit 249) -> OK\n[backend] suggested deduplicated terms: butcher block tabla para picar serving platter charcuterie housewarming gift wedding registry tray wood poultry fish steak\n[backend] bytes after dedupe: 122\n[title] 139 chars (limit 200) -> OK\n[title] mobile preview (first 80): 'Oakhollow Bamboo Cutting Board Set of 3 with Juice Groove and Non-Slip Feet, Lar'\n[title] primary keyword at char 10 -> OK\n[bullets] 5 bullets OK\n[bullets] 1: 196 chars OK\n[bullets] 2: 137 chars OK\n[bullets] 3: 127 chars OK\n[bullets] 4: 128 chars OK\n[bullets] 5: 165 chars OK",
+   "durationMs": 111
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Keyword map coverage, v1 vs v2",
+   "caption": "Computed from the actual title, bullet and backend files: two searched terms the seller's draft never indexed are now covered, with no stuffing.",
+   "src": "/proof/amazon-listing-optimizer/keyword-coverage.webp",
+   "width": 1600,
+   "height": 669,
+   "alt": "Two dot grids of 10 keywords by title, bullets and backend. In the seller draft 'dishwasher safe cutting board' and 'non slip cutting board' are marked NOT indexed; in the rewrite every keyword is indexed."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Final listing pack by Claude",
+   "caption": "Title with two alternatives, bullets with character counts, backend byte count, image stack brief, compliance notes and a test plan.",
+   "filename": "listing.md",
+   "lang": "markdown",
+   "content": "## Title\nOakhollow Bamboo Cutting Board Set of 3 with Juice Groove and Non-Slip Feet, Large 45 x 30 cm, Medium and Small Chopping Boards for Kitchen  (139 chars)\n\nAlternatives:\n- Oakhollow Bamboo Cutting Boards for Kitchen, Set of 3 with Juice Groove, Non-Slip Feet, 45 x 30 cm Large Chopping Board  (119 chars)\n- Oakhollow Cutting Board Set of 3, Bamboo Chopping Boards with Juice Groove and Non-Slip Silicone Feet for Meat and Vegetables  (125 chars)\n\n## Bullets\n1. THREE SIZES FOR EVERY JOB — large 45 x 30 cm for carving, medium 38 x 25 cm for vegetables, small 30 x 20 cm for bread, cheese and fruit, so raw meat and ready-to-eat food stay on separate boards.  (196 chars)\n2. NO SPILLS ON THE WORKTOP — a deep juice groove around the large board catches meat juices and tomato liquid before they run off the edge.  (137 chars)\n3. STAYS PUT WHILE YOU CHOP — silicone feet on every board stop sliding on wet or smooth counters, keeping your knife hand steady.  (127 chars)\n4. GENTLE ON KNIFE EDGES — solid moso bamboo is hard enough to resist deep scoring yet kinder to blades than glass or stone boards.  (128 chars)\n5. SIMPLE CARE — hand wash in warm soapy water and dry upright; oil monthly with food-safe mineral oil. Not dishwasher safe, as heat and soaking split any wooden board.  (165 chars)\n\n## Backend search terms\nbutcher block tabla para picar serving platter charcuterie housewarming gift wedding registry tray wood poultry fish steak  (122 bytes of 249)\n\n## Image stack brief\n1. Main: 3 boards fanned out on pure white (RGB 255,255,255), product ≈ 85% of frame, no props or text\n2. Infographic: juice groove close-up with \"catches juices\" callout\n3. Dimensions: all three boards with cm measurements and a chef's knife for scale\n4. Lifestyle: carving a roast on the large board on a kitchen counter\n5. Close-up: silicone feet on a wet worktop\n6. Comparison vs a generic plastic board (no competitor brands): knife edge, grip, look\n7. What's in the box: 3 boards, care card\n8. Care: hand wash, dry upright, oil monthly — answers the dishwasher question\n\n## Compliance & risk notes\n- Removed: \"BEST\", \"top-rated\", \"FREE SHIPPING\", \"20% off\", \"Lifetime guarantee\" and the URL (promotional, shipping, price and link claims are not allowed in bullets).\n- \"Dishwasher safe\" is a searched term, but the boards are hand-wash only: the bullet says so plainly instead of claiming it.\n- No eco claims: the brand gave no certification for the bamboo source.\n\n## Test plan\nManage Your Experiments (if the brand is enrolled in Brand Registry): title A (current) vs alternative 1 for 8 weeks; then main image (fanned vs stacked)."
+  }
+ ],
+ "cover": 4
+}

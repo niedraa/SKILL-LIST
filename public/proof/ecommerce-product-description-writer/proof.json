@@ -1,0 +1,91 @@
+{
+ "slug": "ecommerce-product-description-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote 3 product pages from 3 errors and 12 warnings to 0 errors, all facts traceable",
+ "summary": "The bundled QA script flagged broken HTML, an unresolved CONFIRM marker, fake scarcity and unproven claims in demo supplier copy. Claude rewrote the CSV from the brand's facts; the re-check passed with one justified warning.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled check_copy.py · Chromium render",
+ "input": "Demo brand Northlake Outdoor: a 3-product Shopify CSV of weak supplier copy (planted problems) plus the brand's fact sheet and voice notes.",
+ "stats": [
+  {
+   "label": "Errors",
+   "value": "3 → 0"
+  },
+  {
+   "label": "Warnings",
+   "value": "12 → 1"
+  },
+  {
+   "label": "SEO titles ≤ 60",
+   "value": "3 / 3"
+  },
+  {
+   "label": "Unproven claims removed",
+   "value": "5"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Product facts and voice (demo brand)",
+   "caption": "Everything Claude may claim comes from this list; anything else is marked [CONFIRM: …] for the brand.",
+   "filename": "facts.md",
+   "lang": "markdown",
+   "content": "# Product facts supplied by the brand (demo brand Northlake Outdoor)\n- Merino beanie: 100% merino wool, 17.5 micron, 230 g/m² rib knit; one size (54–60 cm); machine wash 30 °C wool cycle; made in Portugal. Objection from reviews: \"does merino itch?\"\n- Insulated bottle 750 ml: double-wall 18/8 stainless steel, vacuum insulated; lab test: 24 h cold / 12 h hot at 20 °C ambient; leak test: lid held at 0.5 bar for 10 min, no leak; dishwasher-safe lid only; 410 g.\n- Trail daypack 22 L: 210D recycled nylon (68% of fabric weight), PU-coated; ventilated mesh back panel; hip belt with 2 zip pockets; 780 g; fits a 15\" laptop; 3-year warranty. Back-pain claims: none substantiated.\nVoice: calm, practical, outdoorsy; British spelling; no exclamation marks; no hype words (\"amazing\", \"premium quality\")."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "QA the existing supplier copy",
+   "caption": "The bundled checker on the current import file: 3 errors and 12 warnings, from broken HTML and an unresolved [CONFIRM: …] marker to fake scarcity and unproven claims.",
+   "command": "python scripts/check_copy.py products_before.csv",
+   "output": "merino-beanie: \n  WARN: SEO title 76 chars > 60\n  ERROR: HTML: tag <div> not in allowed list\n  WARN: 3 bullet(s) do not start with a bolded benefit\n  WARN: risky claim 'Eco-friendly' - substantiate or remove\n  WARN: risky claim 'sustainable' - substantiate or remove\n  WARN: risky claim 'Only 3 left' - substantiate or remove\ninsulated-bottle-750: \n  WARN: meta description empty\n  ERROR: placeholder left: [CONFIRM: tested pressure]\n  WARN: 1 bullet(s) do not start with a bolded benefit\n  WARN: risky claim 'non-toxic' - substantiate or remove\n  WARN: opening sentence shared with 1 other product(s)\ntrail-daypack-22: \n  ERROR: HTML: unclosed p\n  WARN: 2 bullet(s) do not start with a bolded benefit\n  WARN: risky claim 'Clinically proven' - substantiate or remove\n  WARN: opening sentence shared with 1 other product(s)\n\n3 products, 3 errors, 12 warnings",
+   "durationMs": 60
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Trail Daypack: before and after",
+   "caption": "Unclosed HTML fixed, the back-pain claim removed, a vague green claim replaced by a measured one, and bullets that lead with a benefit.",
+   "lang": "html",
+   "before": {
+    "label": "Supplier copy",
+    "content": "Body (HTML): <p>Introducing our amazing premium quality bottle that you will love.<ul><li>22 litres</li><li>Clinically proven to reduce back pain</li></ul>\nSEO Title: Trail Daypack 22L\nSEO Description: Daypack.\nImage Alt Text: bag"
+   },
+   "after": {
+    "label": "Rewritten by Claude",
+    "content": "Body (HTML): <p><strong>One pack for the trail and the commute.</strong></p><p>Room for a waterproof, lunch and a 15-inch laptop, with a mesh back that keeps air moving on the climb.</p><ul><li><strong>Less sweat on your back</strong> — ventilated mesh back panel</li><li><strong>Snacks without stopping</strong> — two zip pockets on the hip belt</li><li><strong>Made with recycled nylon</strong> — 68% of the fabric weight is recycled 210D nylon</li><li><strong>Covered for 3 years</strong> — repair or replace under our warranty</li></ul><table><tr><th>Volume</th><td>22 L</td></tr><tr><th>Weight</th><td>780 g</td></tr><tr><th>Laptop</th><td>Fits 15 inch</td></tr></table>\nSEO Title: Trail Daypack 22 L with Hip Belt Pockets | Northlake\nSEO Description: 22 L daypack with a ventilated mesh back, hip-belt zip pockets and a 15-inch laptop sleeve. 780 g, 68% recycled nylon, 3-year warranty.\nImage Alt Text: Grey 22-litre daypack with hip belt worn on a forest trail"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "QA the rewritten file",
+   "caption": "0 errors. The one warning is a colour name ('forest-green') matching the green-claims rule — justified in the notes rather than hidden.",
+   "command": "python scripts/check_copy.py products.csv",
+   "output": "merino-beanie: OK\ninsulated-bottle-750: \n  WARN: risky claim 'green' - substantiate or remove\ntrail-daypack-22: OK\n\n3 products, 0 errors, 1 warnings",
+   "durationMs": 40
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The rewritten copy, rendered",
+   "caption": "Exact Body (HTML) and SEO fields from products.csv rendered in Chromium, with title and meta lengths.",
+   "src": "/proof/ecommerce-product-description-writer/rewritten-copy.webp",
+   "width": 1400,
+   "height": 647,
+   "alt": "Three white product cards — Merino Beanie, Insulated Bottle 750 ml, Trail Daypack 22 L — each with a bold headline, four bullets starting with bold benefits, a specs table and SEO title and meta with character counts."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Positioning, counts and decisions",
+   "caption": "The per-product notes the skill asks for: positioning line, character counts, CONFIRM markers resolved and every warning justified.",
+   "filename": "copy_notes.md",
+   "lang": "text",
+   "content": "PRODUCT: Merino Beanie\nPositioning: For walkers who hate itchy hats, the Merino Beanie is the everyday winter hat that stays soft all day because it is knitted from 17.5-micron merino.\nHeadline: Warm on the summit, comfortable in the café.\nSEO title (56 chars): Merino Wool Beanie, Soft 17.5 Micron | Northlake Outdoor\nMeta description (148 chars): A fine 17.5-micron merino beanie that keeps you warm on cold walks without the itch. One size 54–60 cm, machine washable at 30 °C. Made in Portugal.\nObjection answered: \"does merino itch?\" → hook + bullet 1 (fibre diameter).\n\nPRODUCT: Insulated Bottle 750 ml\nPositioning: For day hikers who want cold water at the summit, the 750 ml bottle keeps drinks cold for 24 hours because it is double-wall vacuum insulated (lab-tested).\nSEO title (52) · Meta (143). Resolved the [CONFIRM: tested pressure] marker → 0.5 bar for 10 min (brand's leak test).\nRemoved: \"non-toxic\" (unsubstantiated) → replaced by the verifiable \"18/8 stainless steel\".\nWARN kept, justified: \"green\" in the alt text is the bottle's colour (forest-green), not an environmental claim.\n\nPRODUCT: Trail Daypack 22 L\nPositioning: For people who hike at weekends and commute on weekdays, the 22 L daypack carries a laptop and a waterproof because it combines a 15-inch sleeve with a ventilated back.\nSEO title (52) · Meta (135).\nRemoved: \"Clinically proven to reduce back pain\" (no evidence supplied). Green claim made specific instead of vague: \"68% of the fabric weight is recycled 210D nylon\".\n\nAll three: hype words removed (\"amazing\", \"premium quality\"), fake scarcity \"Only 3 left in stock!\" removed, each opening tied to a moment of use so the three products no longer share a sentence."
+  }
+ ],
+ "cover": 4
+}

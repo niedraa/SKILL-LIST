@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { AnnounceBar } from "@/components/layout/announce-bar";
+import { ArtDefs } from "@/components/art/art-defs";
 import { Archivo, Inter_Tight, IBM_Plex_Mono } from "next/font/google";
 import { site } from "@/lib/config";
 import { Header } from "@/components/layout/header";
@@ -39,10 +41,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh overflow-x-hidden">
+        <ArtDefs />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-fg focus:px-4 focus:py-2 focus:text-bg">
           Skip to content
         </a>
         <Providers>
+          <AnnounceBar />
           <Header />
           <main id="main" className="relative">
             {children}

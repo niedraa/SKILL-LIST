@@ -1,0 +1,86 @@
+{
+ "slug": "opentelemetry-observability-setup",
+ "verifiedAt": "2026-12-17",
+ "headline": "Traced 2 services through the bundled Collector: 200 orders → 45 traces kept, 0 secrets",
+ "summary": "Two demo Node services ran the skill's instrumentation.ts and sent OTLP to a real Collector using the bundled config unchanged. After 200 orders, what reached the backend was checked for propagation, redaction, tail sampling and spanmetrics; SLO burn rates were computed.",
+ "method": "script+claude",
+ "environment": "Node 22 · OpenTelemetry JS SDK + auto-instrumentations · otelcol-contrib 0.167.0 (Docker) · bundled instrumentation.ts + collector config",
+ "input": "Demo checkout-api and payment-service written for this run (≈8% declines, ≈5% slow), 200 synthetic orders with example.com emails and a planted Authorization attribute.",
+ "stats": [
+  {
+   "label": "Traces kept",
+   "value": "45 of 200"
+  },
+  {
+   "label": "Error traces kept",
+   "value": "18 of 18"
+  },
+  {
+   "label": "Secrets in spans",
+   "value": "0"
+  },
+  {
+   "label": "Error budget (99.9%)",
+   "value": "40.3 min / 28 d"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the bundled Collector config",
+   "command": "docker run --rm -e OTLP_BACKEND_ENDPOINT=http://127.0.0.1:5318 -e OTLP_BACKEND_AUTH=demo -v ./otel-collector.yaml:/etc/otelcol/config.yaml:ro otelcol-contrib validate --config=/etc/otelcol/config.yaml && echo 'config valid'; docker run --rm otelcol-contrib --version",
+   "output": "config valid\notelcol-contrib version 0.167.0",
+   "durationMs": 1440,
+   "caption": "The gateway config from the skill (redaction, spanmetrics, tail sampling) is valid on the current contrib release."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Send 200 orders through both services",
+   "command": "./load.sh",
+   "output": "orders: 182 created, 18 failed (payment declined); 20 health checks sent",
+   "durationMs": 21480,
+   "caption": "checkout-api calls payment-service over HTTP; about 1 in 11 payments is declined and 1 in 20 is slow."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check what reached the backend",
+   "command": "python analyze.py   # reads what the backend received",
+   "output": "traces received by the backend: 45 (of 200 orders sent) — 18 with errors, 6 slow (>1 s), 21 sampled at 10%\ntraces spanning both services: 45/45  (W3C traceparent propagated over fetch)\nexample trace 55e2f6541caf7713…:\n      checkout-api     middleware - jsonParser              0.3 ms\n    checkout-api     middleware - patched                 0.5 ms\n  checkout-api     POST /orders                        54.4 ms ERROR\n      checkout-api     request handler                     53.7 ms\n        checkout-api     request handler - /orders           53.6 ms\n    checkout-api     middleware - patched                53.7 ms\n          checkout-api     checkout.place_order                53.4 ms ERROR\n            checkout-api     POST                                51.4 ms ERROR\n                  payment-service  middleware - jsonParser              0.3 ms\n                payment-service  middleware - patched                 0.4 ms\n                payment-service  middleware - patched                49.3 ms\n              payment-service  POST /authorize                     49.9 ms ERROR\n                  payment-service  request handler                     49.2 ms\n                    payment-service  request handler - /authorize        49.2 ms\n                      payment-service  payment.authorize                   48.4 ms ERROR\ncheckout.place_order attributes (first span): tenant.id=t4, order.items_count=1, user.email=ebab80814679a750c8ddb1\nspans still carrying http.request.header.authorization: 0\nuser.email values that look like an email: 0  (hashed: 45)\nhealth-check spans: 0\nresource: service.version=2.31.1 deployment.environment.name=production\nspanmetrics (computed from ALL spans before tail sampling):\n  checkout-api     checkout.place_order   STATUS_CODE_ERROR  calls=18\n  checkout-api     checkout.place_order   STATUS_CODE_UNSET  calls=182\n  payment-service  payment.authorize      STATUS_CODE_ERROR  calls=18\n  payment-service  payment.authorize      STATUS_CODE_UNSET  calls=182",
+   "durationMs": 60,
+   "caption": "Context propagated across services, health checks dropped, Authorization deleted, emails hashed, errors and slow traces always kept, and RED metrics counted from all 200 spans."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "A kept trace and the error-budget burn",
+   "src": "/proof/opentelemetry-observability-setup/trace-and-burn.webp",
+   "width": 1600,
+   "height": 566,
+   "alt": "Left: waterfall of a 1.2-second trace across checkout-api and payment-service spans. Right: lines showing percent of a 28-day error budget spent over 10 hours at burn rates 90, 14.4, 6 and 1.",
+   "caption": "Left from traces.json (a slow trace kept by the latency policy); right from the SLO math below — this run's error ratio would burn the budget in 7.5 hours."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "SLO and burn-rate thresholds",
+   "command": "python slo.py",
+   "output": "SLO 99.9% over 28 days → error budget 0.1% = 40.3 min of full outage\npage (fast burn): spend 2% of a 30-day budget in 1 h → burn rate 14.4 → error ratio ≥ 1.44%\nticket (slow burn): spend 5% of a 30-day budget in 6 h → burn rate 6.0 → error ratio ≥ 0.60%\nthis run: 18/200 place_order errors = 9.0% error ratio → burn rate 90\n  at that rate the whole 28-day budget lasts 448 min → the fast-burn page fires (needs ≥ 14.4)",
+   "durationMs": 16,
+   "caption": "The skill's numbers, computed: 40.3 minutes of budget, page at burn 14.4, ticket at 6 — and this run would page."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Instrumentation plan, SLOs, alerts, verification",
+   "filename": "observability-plan.md",
+   "lang": "markdown",
+   "content": "## Instrumentation plan\n| Service | Auto | Manual spans | Key attributes |\n|---|---|---|---|\n| checkout-api (Node, Express) | HTTP server + client (fetch/undici), Express | `checkout.place_order` | `tenant.id`, `order.items_count` (and `user.email`, hashed by the Collector) |\n| payment-service (Node, Express) | HTTP server, Express | `payment.authorize` | `payment.provider`, `order.amount_cents` |\nBootstrap: the skill's `instrumentation.ts`, loaded with `node --require ./instrumentation.cjs` before the app; config only through `OTEL_SERVICE_NAME`, `APP_VERSION`, `OTEL_EXPORTER_OTLP_ENDPOINT`.\n\n## Collector\nThe bundled `otel-collector.yaml`, **unchanged**: `memory_limiter` → `attributes/redact` → `resource/env`, `spanmetrics` + `forward` into a tail-sampling pipeline (errors + > 1 s + 10%), exported to the backend.\n\n## SLO table\n| Journey | SLI | Target | Window | Error budget |\n|---|---|---|---|---|\n| Place order | share of `POST /orders` not 5xx | 99.9% | 28 days | 0.1% ≈ 40.3 min of full outage |\n| Place order latency | share of `POST /orders` under 800 ms at the edge | 99% | 28 days | 1% of requests may be slower |\n\n## Alerts (multi-window burn rate)\n- **Page:** 1 h burn rate > 14.4 (error ratio ≥ 1.44%) **and** 5 min burn rate > 14.4 — runbook `checkout-errors.md`.\n- **Ticket:** 6 h burn rate > 6 (≥ 0.60%) **and** 30 min > 6.\n- CPU > 80% becomes a dashboard panel, not a page.\nThis run's 9.0% error ratio = burn rate 90: the whole budget would last 448 minutes, so the page fires.\n\n## Verification checklist (results from this run)\n| Check | Result |\n|---|---|\n| One request → one trace across both services | ✅ 45/45 kept traces contain spans from both services |\n| `service.name`, `service.version`, `deployment.environment.name` on every signal | ✅ version from `APP_VERSION`, environment added by the Collector |\n| Health checks not traced | ✅ 0 health spans out of 20 calls |\n| Secrets scrubbed | ✅ 0 spans still carry `http.request.header.authorization` (the app set it by mistake) |\n| PII protected | ✅ `user.email` hashed on all 45 `place_order` spans |\n| Tail sampling keeps what matters | ✅ all 18 error traces + 6 slow + 21 sampled = 45 of 200 |\n| RED metrics computed before sampling | ✅ spanmetrics: 182 OK + 18 ERROR = 200 calls per operation |\n| Burn-rate alert fires on injected failures | ⚠ math verified here; the alert rule itself needs the metrics backend (not run) |\n\n## Dashboard layout\nRow 1: SLO status and remaining budget for both journeys · Row 2: RED per endpoint from spanmetrics (rate, errors, p50/p95/p99 heatmap) · Row 3: payment provider latency, Node event-loop lag and heap · Deploy markers on every panel.",
+   "caption": "The skill's output format with the verification checklist filled from real results, including the one item that couldn't be verified here."
+  }
+ ],
+ "cover": 3,
+ "limitations": "A second Collector writing JSON files stands in for Grafana/Tempo/Mimir, so dashboards and the alert rule itself were not exercised; numbers come from one short local run."
+}

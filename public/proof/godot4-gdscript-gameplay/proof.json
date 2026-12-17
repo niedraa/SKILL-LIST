@@ -1,0 +1,77 @@
+{
+ "slug": "godot4-gdscript-gameplay",
+ "verifiedAt": "2026-12-17",
+ "headline": "Ran the bundled Godot 4 scripts in real physics: 75.4 px apex vs 72 px designed",
+ "summary": "All 6 bundled GDScript files passed Godot 4.3's checker. Our harness then ran the bundled platformer and combat components headless: jump height, air time and reach measured, coyote and i-frames verified.",
+ "method": "script",
+ "environment": "Godot 4.3 stable (headless editor binary) · GDScript 2.0 · Python 3.13 + matplotlib for the plot",
+ "input": "The skill's 6 bundled scripts, unmodified, in a blank Godot 4.3 project with our own test harness (floor, ledge, scripted inputs).",
+ "stats": [
+  {
+   "label": "Scripts, script errors",
+   "value": "6, 0"
+  },
+  {
+   "label": "Apex: design vs real",
+   "value": "72 → 75.4 px"
+  },
+  {
+   "label": "Reach at full speed",
+   "value": "150.4 px"
+  },
+  {
+   "label": "Coyote window",
+   "value": "4 f yes, 8 f no"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Bundled controller (excerpt)",
+   "caption": "The skill's typed Godot 4 controller: jump physics derived from a designer's height and time-to-apex, coyote time, jump buffer, jump cut.",
+   "filename": "scripts/player_platformer.gd",
+   "lang": "gdscript",
+   "content": "class_name PlayerPlatformer\nextends CharacterBody2D\n## Tight 2D platformer controller. Requires Input Map actions: move_left, move_right, jump.\n\nsignal jumped\nsignal landed\n\n@export_group(\"Run\")\n@export var max_speed: float = 220.0\n@export var acceleration: float = 1800.0\n@export var air_acceleration: float = 1100.0\n@export var friction: float = 2200.0\n\n@export_group(\"Jump\")\n## When on, jump_velocity and gravity are derived from jump_height and time_to_apex\n## (designers think in tiles and seconds, not px/s and px/s^2).\n@export var derive_from_height: bool = false\n@export var jump_height: float = 72.0\n@export var time_to_apex: float = 0.36\n@export var jump_velocity: float = -420.0\n@export_range(0.0, 1.0) var jump_cut_multiplier: float = 0.5\n@export var coyote_time: float = 0.1\n@export var jump_buffer_time: float = 0.12\n@export var fall_gravity_multiplier: float = 1.6\n@export var max_fall_speed: float = 900.0\n\nvar _gravity: float = ProjectSettings.get_setting(\"physics/2d/default_gravity\")\nvar _coyote_timer: float = 0.0\nvar _jump_buffer_timer: float = 0.0\nvar _was_on_floor: bool = false\n\n\nfunc _ready() -> void:\n\tif derive_from_height and time_to_apex > 0.0:\n\t\t# Constant-gravity kinematics: h = v^2 / (2g), t_apex = v / g\n\t\t_gravity = 2.0 * jump_height / (time_to_apex * time_to_apex)\n\t\tjump_velocity = -2.0 * jump_height / time_to_apex\n\n\nfunc _physics_process(delta: float) -> void:",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Parse and type-check every bundled script",
+   "caption": "Real Godot 4.3 editor binary, headless: all six scripts load with zero script errors.",
+   "command": "for f in scripts/*.gd; do out=$(godot --headless --check-only --script \"res://$f\" 2>&1); rc=$?; echo \"$f  exit=$rc  script_errors=$(echo \"$out\" | grep -c \"SCRIPT ERROR\")\"; done",
+   "output": "scripts/health_component.gd  exit=0  script_errors=0\nscripts/hitbox.gd  exit=0  script_errors=0\nscripts/hurtbox.gd  exit=0  script_errors=0\nscripts/player_platformer.gd  exit=0  script_errors=0\nscripts/state.gd  exit=0  script_errors=0\nscripts/state_machine.gd  exit=0  script_errors=0",
+   "durationMs": 1065
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure the controller in real physics",
+   "caption": "Our test harness spawns the bundled player on a floor and a ledge, presses inputs frame by frame and measures the result against the skill's formulas.",
+   "command": "godot --headless --path . --script res://tests/jump_test.gd 2>&1 | grep -v \"^Godot Engine\\|^$\"",
+   "output": "derived: gravity=1111.1 px/s^2  jump_velocity=-400.0 px/s\ndesign apex 72.0 px | measured 75.4 px (60 Hz overshoot 3.4 px)\ndesign air time 0.645 s (t + t/sqrt(1.6)) | measured 0.683 s\nhorizontal reach at 220 px/s | measured 150.4 px = 9.4 tiles of 16 px\njump cut (release after 6 frames): apex 46.0 px, reach 110.0 px\ncoyote: jump pressed 4 frames (0.067 s) after leaving ledge -> JUMPED\ncoyote: jump pressed 8 frames (0.133 s) after leaving ledge -> no jump",
+   "durationMs": 4751
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Jump arcs recorded in Godot",
+   "caption": "Every dot is the player's position on one physics frame. The 3.4 px overshoot at 60 Hz is exactly what the skill warns about.",
+   "src": "/proof/godot4-gdscript-gameplay/jump-arc-godot.webp",
+   "width": 1600,
+   "height": 672,
+   "alt": "Two jump arcs on a pixel grid: a black full jump peaking at 75.4 px slightly above a dashed 72 px design line and landing at 150 px, and an orange cut jump peaking at 46 px landing at 110 px."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Hitbox → Hurtbox → HealthComponent",
+   "caption": "Seven jabs in 2.5 s, three damage events: the 0.5 s invulnerability window works. Note: the hurtbox still emits knockback after death, so the owner should disable it on died.",
+   "command": "godot --headless --path . --script res://tests/combat_test.gd 2>&1 | grep -v \"^Godot Engine\\|^$\\|ObjectDB\\|object.cpp\"",
+   "output": "t=0.17s health_changed 2/3\nt=0.17s knocked_back (250, 0)\nt=0.83s health_changed 1/3\nt=0.83s knocked_back (250, 0)\nt=1.50s health_changed 0/3\nt=1.50s died\nt=1.50s knocked_back (250, 0)\nt=2.17s knocked_back (250, 0)\njabs into the hurtbox: 7 · damage events: 3 · health left: 0",
+   "durationMs": 2697
+  }
+ ],
+ "cover": 3
+}

@@ -1,0 +1,86 @@
+{
+ "slug": "blender-batch-render-manager",
+ "verifiedAt": "2026-12-17",
+ "headline": "Ran a 3-job render queue, caught a camera typo, resumed and skipped 16 finished frames",
+ "summary": "We queued 3 jobs on a synthetic turntable scene with the bundled runner. Two rendered 16 frames; the third failed twice on a mistyped camera and the log listed the real names. After the fix, a re-run skipped existing frames and rendered only the missing still.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module, behind a `blender` CLI shim) · Cycles CPU",
+ "input": "Synthetic mug_tt.blend (the 300-frame turntable from our turntable test plus a second camera, CAM_close) and a jobs.json with a planted camera-name typo.",
+ "stats": [
+  {
+   "label": "Frames rendered",
+   "value": "17"
+  },
+  {
+   "label": "Failed job caught",
+   "value": "1 (2 attempts)"
+  },
+  {
+   "label": "Resume re-run",
+   "value": "30.4 s"
+  },
+  {
+   "label": "Full-res estimate",
+   "value": "≈ 65 h CPU"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "jobs.json (as first submitted)",
+   "filename": "jobs.json",
+   "lang": "json",
+   "content": "{\n  \"blender\": \"blender\",\n  \"defaults\": {\"engine\": \"cycles\", \"samples\": 16, \"res\": \"640x360\", \"skip_existing\": true},\n  \"jobs\": [\n    {\"name\": \"tt_preview\", \"blend\": \"shots/mug_tt.blend\", \"camera\": \"TurntableCam\", \"frames\": \"1-300x25\", \"out\": \"renders/tt/tt_####\"},\n    {\"name\": \"close_stills\", \"blend\": \"shots/mug_tt.blend\", \"camera\": \"CAM_close\", \"frames\": \"1,76,151,226\", \"samples\": 32, \"out\": \"renders/close/close_####\"},\n    {\"name\": \"hero_still\", \"blend\": \"shots/mug_tt.blend\", \"camera\": \"CAM_Close\", \"frames\": \"1\", \"res\": \"1280x720\", \"out\": \"renders/hero/hero_####\"}\n  ]\n}",
+   "caption": "Three jobs with explicit cameras, frames and outputs; every-25th-frame preview of the turntable; one camera name with a capital C."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the queue",
+   "command": "python scripts/batch_render.py jobs.json --retries 1",
+   "output": "[1/3] tt_preview\n   ok in 129.5s (code 0, attempt 1) log: logs/20261217-121448_tt_preview.log\n[2/3] close_stills\n   ok in 40.4s (code 0, attempt 1) log: logs/20261217-121448_close_stills.log\n[3/3] hero_still\n   failed in 0.6s (code 1, attempt 1) log: logs/20261217-121448_hero_still.log\n   failed in 0.6s (code 1, attempt 2) log: logs/20261217-121448_hero_still.log\nFinished 3 job(s) in 171.0s, 1 failed. Results: batch_results.csv\nexit=1",
+   "caption": "One Blender process per job, so the failing job never touched the others.",
+   "durationMs": 171098
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Log of the failed job",
+   "filename": "logs/20261217-121448_hero_still.log",
+   "lang": "text",
+   "content": "$ blender -b shots/mug_tt.blend -P scripts/render_job.py -- --camera CAM_Close --frames 1 --engine cycles --samples 16 --res 1280x720 --out 'renders/hero/hero_####' --skip-existing\n\n00:00.325  blend            | Read blend: \"shots/mug_tt.blend\"\n[job] camera 'CAM_Close' not found. Cameras: ['CAM_close', 'TurntableCam']",
+   "caption": "The job script lists the cameras that do exist, so the fix is obvious."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Fix the name and re-run everything",
+   "command": "python scripts/batch_render.py jobs.json",
+   "output": "[1/3] tt_preview\n   ok in 0.6s (code 0, attempt 1) log: logs/20261217-121822_tt_preview.log\n[2/3] close_stills\n   ok in 0.6s (code 0, attempt 1) log: logs/20261217-121822_close_stills.log\n[3/3] hero_still\n   ok in 29.2s (code 0, attempt 1) log: logs/20261217-121822_hero_still.log\nFinished 3 job(s) in 30.4s, 0 failed. Results: batch_results.csv\nexit=0",
+   "caption": "skip_existing makes the re-run safe: 16 frames already on disk are skipped, only the hero still renders.",
+   "durationMs": 30457
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Every frame the queue produced",
+   "src": "/proof/blender-batch-render-manager/queue-output-frames.webp",
+   "width": 1600,
+   "height": 505,
+   "alt": "Contact sheet of 17 renders of a sage mug: 12 turntable frames rotating 30 degrees apart, 4 tighter close-camera stills and one hero still.",
+   "caption": "renders/tt, renders/close and renders/hero tiled with ImageMagick. Each folder is one job, so nothing overwrote anything."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Queue report, ledger and time estimate",
+   "filename": "queue-report.md",
+   "lang": "markdown",
+   "content": "Queue: 3 jobs, 17 frames | Blender: blender (pip bpy shim) | GPU: none, Cycles CPU\n| Job | Status | Time | Frames | Log |\n|-----|--------|------|--------|-----|\n| tt_preview | ok | 129.5 s | 12 (1-300x25) | logs/20261217-121448_tt_preview.log |\n| close_stills | ok | 40.4 s | 4 | logs/20261217-121448_close_stills.log |\n| hero_still | failed ×2 | 0.6 s | 0 | camera 'CAM_Close' not found. Cameras: ['CAM_close', 'TurntableCam'] |\nNext: fixed the camera name in jobs.json and re-ran the whole queue: the two finished jobs skipped\ntheir 16 existing frames in 0.6 s each, hero_still rendered in 29.2 s.\n\nEstimate for the full turntable (from the ledger): 129.5 s / 12 frames ≈ 10.8 s per preview frame\nat 640×360, 16 samples. Final 1920×1080 (×9 pixels) at 128 samples (×8) ≈ 777 s/frame\n× 300 frames ≈ 65 h on this CPU: too long for one night. Options: 64 samples + denoise (≈ 32 h),\nrender on a GPU box, or 50% resolution for the client review cut (≈ 16 h at 128 samples).\n\nbatch_results.csv\ntimestamp,job,status,seconds,return_code,attempts,log\n20261217-121448,tt_preview,ok,129.5,0,1,logs/20261217-121448_tt_preview.log\n20261217-121448,close_stills,ok,40.4,0,1,logs/20261217-121448_close_stills.log\n20261217-121448,hero_still,failed,0.6,1,2,logs/20261217-121448_hero_still.log\n20261217-121822,tt_preview,ok,0.6,0,1,logs/20261217-121822_tt_preview.log\n20261217-121822,close_stills,ok,0.6,0,1,logs/20261217-121822_close_stills.log\n20261217-121822,hero_still,ok,29.2,0,1,logs/20261217-121822_hero_still.log",
+   "caption": "Claude's report in the skill's format, with the overnight-budget estimate worked from the ledger before any final run."
+  }
+ ],
+ "cover": 4,
+ "limitations": "No GPU here, so OPTIX/CUDA device selection and VRAM errors were not exercised; the `blender` command is a thin shim that runs the pip bpy module the way `blender -b file -P script --` does."
+}

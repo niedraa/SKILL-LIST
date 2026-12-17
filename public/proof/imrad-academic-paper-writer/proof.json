@@ -1,0 +1,91 @@
+{
+ "slug": "imrad-academic-paper-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Flagged 13 desk-reject problems in a cohort manuscript, then cleared all of them",
+ "summary": "The bundled checker found untraceable abstract numbers, spin, causal wording and bad p-values in a synthetic observational manuscript; Claude revised it without inventing data and the re-check came back clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled manuscript_check.py · Chromium for the annotated view",
+ "input": "Synthetic observational manuscript (fictional Harbourview Cohort, 1,240 adults) with planted errors: spin, causal verbs, p = 0.000, untraceable abstract numbers.",
+ "stats": [
+  {
+   "label": "Problems flagged",
+   "value": "13"
+  },
+  {
+   "label": "After revision",
+   "value": "0"
+  },
+  {
+   "label": "Abstract words",
+   "value": "101 → 113 / 120"
+  },
+  {
+   "label": "VALUE NEEDED requests",
+   "value": "5"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Pre-submission check on the draft",
+   "caption": "The bundled checker reads the IMRaD sections and reports every inconsistency an editor would desk-reject for.",
+   "command": "python scripts/manuscript_check.py manuscript.md --abstract-limit 120 --observational",
+   "output": "Sections found: abstract, introduction, methods, results, discussion\n- Abstract numbers not found in Results (check for mismatch): 12, 31, 40, 65, 1240\n- Abstract: 101 words (limit 120) -> OK\n- 'p = 0.000' -> report as p < 0.001\n- 'p < 0.05' near '...wer new cases than the bottom quartile,' -> give the exact p-value\n- Results 'p < 0.05' has no effect size/CI nearby\n- Results 'p = 0.07' has no effect size/CI nearby\n- Results 'p = 0.000' has no effect size/CI nearby\n- Spin: 'trend towards significance' -> report the estimate and CI without spin\n- Spin: 'prove' -> report the estimate and CI without spin\n- Causal wording in abstract: 'reduces' -> 'was associated with'\n- Causal wording in discussion: 'effect of' -> 'was associated with'\n- Abbreviation PA used 2 time(s) after definition -> spell out instead\n- Abbreviation WA used 0 time(s) after definition -> spell out instead\n- Abbreviation BMI used 1 time(s) after definition -> spell out instead",
+   "durationMs": 64
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where the problems are",
+   "caption": "Each orange span is a hit from the run above, placed back in the text: untraceable abstract numbers, spin, causal verbs in an observational study, p = 0.000.",
+   "src": "/proof/imrad-academic-paper-writer/flagged-draft.webp",
+   "width": 1400,
+   "height": 733,
+   "alt": "Manuscript draft with 14 orange highlights such as '31% fewer new cases', 'trend towards significance', 'prove' and 'p = 0.000', next to a numbered list of the checker's findings."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Abstract, before and after Claude's revision",
+   "caption": "Causal claims become associations, spin is removed, and a number with no source becomes a VALUE NEEDED request instead of being invented.",
+   "lang": "markdown",
+   "before": {
+    "label": "Draft abstract",
+    "content": "Background: Evidence on daily walking and depressive symptoms in midlife is mixed. Methods: We followed 1,240 adults aged 40–65 from the fictional Harbourview Cohort for four years. Physical activity (PA) was measured with wrist accelerometers (WA). Results: Each additional 2,000 steps per day was associated with a 12% lower risk of incident depression (HR 0.88, 95% CI 0.79 to 0.98). Participants in the top step quartile had 31% fewer new cases. Evening screen time showed a trend towards significance for poorer sleep (p = 0.07). Conclusions: Walking reduces depression in midlife and should be prescribed."
+   },
+   "after": {
+    "label": "Revised by Claude",
+    "content": "Background: Evidence on daily walking and depressive symptoms in midlife is mixed. Methods: We followed 1,240 adults aged 40–65 years from the fictional Harbourview Cohort for four years, with steps measured by wrist accelerometers. Results: Each additional 2,000 steps per day was associated with a 12% lower hazard of incident depression (HR 0.88, 95% CI 0.79 to 0.98). The top step quartile had a lower hazard than the bottom quartile ([VALUE NEEDED: HR, 95% CI]). Evening screen time was not clearly associated with sleep quality (p = 0.07). Conclusions: Higher daily step counts were associated with lower depression risk; trials should test whether raising steps prevents depression."
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Revised manuscript",
+   "caption": "Follows the skill's integrity rules: only the author's numbers, [VALUE NEEDED] where a value is missing, [CITATION NEEDED] where no source was given.",
+   "filename": "manuscript_revised.md",
+   "lang": "markdown",
+   "content": "# Abstract\nBackground: Evidence on daily walking and depressive symptoms in midlife is mixed. Methods: We followed 1,240 adults aged 40–65 years from the fictional Harbourview Cohort for four years, with steps measured by wrist accelerometers. Results: Each additional 2,000 steps per day was associated with a 12% lower hazard of incident depression (HR 0.88, 95% CI 0.79 to 0.98). The top step quartile had a lower hazard than the bottom quartile ([VALUE NEEDED: HR, 95% CI]). Evening screen time was not clearly associated with sleep quality (p = 0.07). Conclusions: Higher daily step counts were associated with lower depression risk; trials should test whether raising steps prevents depression.\n\n# Introduction\nDepression affects millions of adults in midlife. Physical activity has been linked to mood in trials, but cohort data with device-measured activity are scarce [CITATION NEEDED].\n\n# Methods\nWe analysed 1,240 adults aged 40–65 years recruited in 2019 and followed until 2023. Steps were recorded for 7 days at baseline. Body mass index was measured by nurses. Incident depression was defined as a PHQ-9 score of 10 or more at any follow-up visit. Cox models were adjusted for age, sex, body mass index and smoking.\n\n# Results\nOf the 1,240 participants (aged 40–65 years), 203 developed depression over 4,812 person-years. Each additional 2,000 steps per day was associated with a 12% lower hazard (HR 0.88, 95% CI 0.79 to 0.98; p = 0.02). Compared with the bottom quartile, the top quartile had fewer new cases ([VALUE NEEDED: HR, 95% CI and exact p]). Sleep quality differed little by evening screen time ([VALUE NEEDED: mean difference, 95% CI]; p = 0.07). Age was not associated with incident depression ([VALUE NEEDED: HR per 5 years, 95% CI]; [VALUE NEEDED: exact p]).\n\n# Discussion\nHigher step counts were associated with a lower hazard of depression, and the association was similar across subgroups. Because this is an observational cohort, residual confounding by baseline health remains possible."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-check after revision",
+   "caption": "Everything clears; the abstract stays under the 120-word limit we set.",
+   "command": "python scripts/manuscript_check.py manuscript_revised.md --abstract-limit 120 --observational",
+   "output": "Sections found: abstract, introduction, methods, results, discussion\n- Abstract: 113 words (limit 120) -> OK",
+   "durationMs": 36
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Author notes",
+   "caption": "What changed and what the author still has to supply, as the skill's output format requires.",
+   "filename": "author_notes.md",
+   "lang": "markdown",
+   "content": "## Author notes\n1. \"31% fewer new cases\" in the draft abstract has no source in Results — removed until the quartile HR is supplied.\n2. The draft reported \"p = 0.000\" for age next to \"no association\" — that is contradictory; take the exact p and HR from the model output.\n3. Screen-time result rewritten without \"trend towards significance\" (spin); keep it only if you choose to, per journal policy.\n4. Abbreviations PA, WA and BMI were used fewer than 3 times — spelled out.\n5. \"prove\", \"reduces\" and \"effect of\" replaced with associational wording (observational design, STROBE item 20).\n6. Follow your target journal's AI-use disclosure policy."
+  }
+ ],
+ "cover": 1
+}

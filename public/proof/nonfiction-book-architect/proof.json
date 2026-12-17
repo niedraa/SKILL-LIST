@@ -1,0 +1,68 @@
+{
+ "slug": "nonfiction-book-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Designed a 45,000-word, 10-chapter how-to book around a 6-step named method",
+ "summary": "Claude followed the skill on a fictional consultant's brief: reader avatar, promise, the 'Team Rhythm Stack' method, a TOC with word targets, a full chapter blueprint, proof plan and 10 titles. A helper script then checked the skill's structure rules.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md · Python 3.13 check script · TOC rendered in headless Chromium",
+ "input": "Synthetic brief: fictional ops consultant, 45,000-word prescriptive guide to remote team rituals, goal = workshop leads, 9 newsletters and one talk to reuse.",
+ "stats": [
+  {
+   "label": "Chapters",
+   "value": "10 + intro/outro"
+  },
+  {
+   "label": "Method starts at",
+   "value": "20% of book"
+  },
+  {
+   "label": "How-to share",
+   "value": "62.2%"
+  },
+  {
+   "label": "Title options",
+   "value": "10"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The author's brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Request (synthetic demo author)\n\n**Prompt:** \"Design a TOC for a 45,000-word practical guide to remote team rituals.\"\n\n- **Author (fictional):** Dana Okafor, operations consultant; has run rituals redesigns for 14 remote teams of 6–40 people (software, support, agencies).\n- **Reader:** a newly promoted engineering or ops manager leading a fully remote team across 3+ time zones.\n- **Desired outcome:** the team replaces status meetings with a small set of rituals that keep alignment without calendar overload.\n- **Book type:** prescriptive (how-to) · **Length:** 45,000 words\n- **Business goal:** leads for workshops — give away the method, sell the implementation.\n- **Existing material:** 9 newsletter issues, one conference talk (\"Kill the Standup\"), a retro template.",
+   "caption": "A fictional author, a reader, a length and a business goal — the inputs the skill asks for."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The table of contents, rendered",
+   "src": "/proof/nonfiction-book-architect/toc.webp",
+   "width": 1168,
+   "height": 1023,
+   "alt": "Book table of contents titled Fewer Meetings, Better Rituals: an introduction, Part 1 Why with 2 chapters, Part 2 How with six Step chapters, Part 3 Sustain with 2 chapters and a conclusion, each with a word-target bar.",
+   "caption": "Chapter titles state a benefit, not a topic; the bar above shows the how-to part taking 62% of the book, as the skill prescribes."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the skill's structure rules",
+   "command": "python check_toc.py",
+   "output": "Total target: 45,000 words (goal 45,000 → +0.0%, limit ±10%)\nIntroduction                               1 ch   2,500 w    5.6%\nPart 1 — Why                               2 ch   6,500 w   14.4%\nPart 2 — How: the Team Rhythm Stack        6 ch  28,000 w   62.2%\nPart 3 — Sustain                           2 ch   6,500 w   14.4%\nConclusion                                 1 ch   1,500 w    3.3%\n\nCHECK Part 1 (Why) under 20%: 14.4% -> PASS\nCHECK Part 2 (How) 50-65%: 62.2% -> PASS\nCHECK Part 3 (Sustain) 10-20%: 14.4% -> PASS\nCHECK method starts before 25%: word 9,000 = 20.0% -> PASS\nCHECK total within ±10%: PASS",
+   "durationMs": 48,
+   "caption": "Part 1 under 20%, method before 25%, total within ±10%: all five checks pass on the delivered TOC."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The blueprint Claude delivered",
+   "filename": "blueprint.md",
+   "lang": "markdown",
+   "content": "# Fewer Meetings, Better Rituals: How Remote Managers Keep Teams Aligned Across Time Zones Without Living in Video Calls\n\n## Reader & promise\n**Reader (120 words):** Priya-type reader, newly promoted to lead 8–20 people across 3+ time zones. Trigger moment: a Monday where she has 6 hours of calls and still learns about a blocked release from a customer. She already tried \"camera-on standups\" and a team Slack channel nobody reads. She says *\"we're drowning in meetings\"*, *\"nobody knows what anyone else is doing\"*, *\"half the team is asleep when we decide things\"* — the book uses those words, not \"synchronous overhead\".\n\n**Promise:** This book helps remote managers go from *a calendar of status calls and decisions nobody can find* to *a team that stays aligned on one live hour a week* using **the Team Rhythm Stack**, without forcing anyone onto calls at 11 p.m.\n\n## Positioning\nAuthor to supply 5 comparable titles from the last 7 years; for each, read 20 three-star reviews and log the recurring complaint. Nothing below is filled in until checked on Amazon — no sales figures or review counts are invented.\n| Title | Author | Year | Angle | Gaps from 3★ reviews |\n|---|---|---|---|---|\n| (to check on Amazon) | | | | |\n\n## The method — the Team Rhythm Stack (6 layers, one chapter each)\n1. **Weekly Brief** — written, async, 15 min to write; replaces the status meeting.\n2. **3-Line Check-in** — yesterday/today/blocked, posted in-thread at local start of day.\n3. **The Live Hour** — one weekly call, agenda built from the Brief's open questions only.\n4. **Decision Log** — every decision gets a link, an owner and a reversal date.\n5. **Retro Rotation** — async retro board + 30-min live sort, facilitator rotates.\n6. **Connection Rituals** — opt-in, time-zone fair, never mandatory fun.\n*Visual:* a stack diagram — async at the base, the single live hour near the top.\n\n## Chapter blueprint (Ch 4 shown; the other 9 follow the same template)\n**Ch 4 · Step 2 · Replace the Standup With a 3-Line Check-in (4,500 w)**\n- **Hook:** the 9:00 standup that is 6:00 for Lisbon and 18:00 for Manila — three people half-present, one asleep.\n- **Promise:** by the end you will run a check-in that takes 2 minutes per person and surfaces blockers faster.\n- **Teaching points:** (1) what a standup is actually for: blockers, not reporting; (2) the 3-line format; (3) thread etiquette and response windows; (4) how the manager reads 15 check-ins in 10 minutes; (5) when to escalate to a call.\n- **Story:** Dana's client support team (permission to be confirmed) moved from daily calls to check-ins; *before/after numbers [SOURCE NEEDED: client's own ticket data]*.\n- **Framework/visual:** the Blocker Triage grid (urgent × needs-a-human).\n- **Exercise:** run the check-in for 10 working days; tally blockers raised vs. last 10 standups.\n- **Common mistakes box:** turning check-ins into essays; managers replying to every line; no response window.\n- **Summary (3 bullets)** + **bridge:** \"Check-ins surface the questions. Chapter 5 gives them one place to be answered live.\"\n\n## Story & exercise per chapter (checklist: every chapter has both)\n| Ch | Primary story | Exercise |\n|---|---|---|\n| 1 | Calendar audit of a 12-person team (author's client, anonymised) | Colour-code your own last 2 weeks |\n| 2 | The \"office on Zoom\" team that hired a night-shift PM | List 5 office habits you copied online |\n| 3 | Agency that replaced Monday status with a written Brief | Write your first Weekly Brief from the template |\n| 4 | Support team's switch from standups | 10-day check-in trial |\n| 5 | The one live hour agenda that ended in 38 minutes | Build next week's agenda from open questions |\n| 6 | A reversed pricing decision nobody could trace | Back-fill the log with last month's 5 decisions |\n| 7 | Retro that surfaced a burnout signal early | Run one async retro board |\n| 8 | Opt-in \"show your desk\" ritual that stuck | Survey: which ritual would you join? |\n| 9 | Team with zero overlap (Auckland–Berlin) | Design a relay hand-off note |\n| 10 | Quarterly ritual audit that killed 2 meetings | Score each ritual: keep / change / kill |\n\n## Proof plan\n| Claim | Chapter | Source type | Status |\n|---|---|---|---|\n| Context-switching cost of meetings | 1 | Peer-reviewed study | [SOURCE NEEDED] |\n| Remote teams' time-zone spread | 2 | Official statistics / survey | [SOURCE NEEDED] |\n| Client before/after metrics | 3, 4, 6 | Author data (client permission) | to confirm |\n| Async writing reduces meeting time | 3 | Author data + case study | to confirm |\n\n## Title options (10)\n1. Fewer Meetings, Better Rituals — How Remote Managers Keep Teams Aligned Across Time Zones Without Living in Video Calls\n2. The Team Rhythm — Running a Remote Team on One Live Hour a Week\n3. Kill the Standup — Remote Rituals That Replace Status Meetings for Distributed Teams\n4. Async by Default — A Manager's Playbook for Remote Teams Across Time Zones\n5. One Live Hour — How Distributed Teams Stay Aligned Without Calendar Overload\n6. Write It Down First — The Remote Manager's Guide to Briefs, Check-ins and Decision Logs\n7. The Ritual Stack — Practical Habits That Keep Remote Teams Connected and Moving\n8. Out of Sync, In Step — Leading a Remote Team Across Time Zones\n9. Meeting-Light Leadership — Rituals for Remote and Hybrid Engineering Teams\n10. The Time-Zone-Proof Team — Simple Rituals for Alignment, Decisions and Trust\n\n## Reuse map and gaps\n| Existing material | Goes to | Gap |\n|---|---|---|\n| Talk \"Kill the Standup\" | Ch 4 | Needs the client data behind its claims |\n| Newsletters #2, #5, #7 | Ch 3, 6 | Rewrite as teaching points, add exercise |\n| Retro template | Ch 7 appendix | Add an async version |\n| — | Ch 9 | No material yet: interview a zero-overlap team |\n\n## Next steps\n1. Pick 5 comps and do the 3-star review pass before locking the angle.\n2. Confirm permissions for the 4 client stories.\n3. Draft Ch 3 first — it carries the method's foundation.",
+   "caption": "Reader avatar in the reader's own words, the promise, one full chapter blueprint, a story and an exercise for every chapter, and [SOURCE NEEDED] wherever a fact must be verified."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Comparable titles are left for the author to verify on Amazon — the skill forbids inventing review data. The check script is our helper, not part of the skill."
+}

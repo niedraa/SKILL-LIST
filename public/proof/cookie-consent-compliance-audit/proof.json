@@ -1,0 +1,79 @@
+{
+ "slug": "cookie-consent-compliance-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught 5 trackers firing before consent and still firing after “reject” on a test shop",
+ "summary": "We built a local demo shop with planted consent bugs (served on *.localhost, no real site touched), ran the bundled Playwright scanner in 3 fresh contexts, and Claude wrote the audit: P1 trackers, banner design defects, Consent Mode gap and fix list.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Playwright 1.66 (headless Chromium) · local HTTP server on *.localhost",
+ "input": "Demo shop 'Maison Lumière' (fictional) written for this test: GA, Hotjar and Segment load unconditionally; Meta Pixel waits for consent; reject is a tiny grey link.",
+ "stats": [
+  {
+   "label": "States scanned",
+   "value": "3 fresh contexts"
+  },
+  {
+   "label": "P1 items before consent",
+   "value": "5"
+  },
+  {
+   "label": "P1 items after reject",
+   "value": "5"
+  },
+  {
+   "label": "Cookies > 13 months",
+   "value": "2 (400 d)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Test page: what it loads (planted bugs)",
+   "caption": "Third-party hosts are local stand-ins (*.localhost) so no real tracker or real website is contacted.",
+   "filename": "site/index.html",
+   "lang": "html",
+   "content": "<script src=\"http://www.googletagmanager.com.localhost:18931/gtag/js?id=G-DEMO123\"></script>\n<script src=\"http://static.hotjar.com.localhost:18931/c/hotjar-demo.js\"></script>\nlocalStorage.setItem(\"ajs_anonymous_id\",\"demo-7f3a\");\nfunction consent(v){document.cookie=\"CookieConsent=\"+v+\"; max-age=15552000; path=/\";document.getElementById(\"cmp\").remove();if(v===\"yes\")loadMarketing();}\nfunction loadMarketing(){var s=document.createElement(\"script\");s.src=\"http://connect.facebook.net.localhost:18931/en_US/fbevents.js\";document.head.appendChild(s);}\n<button id=\"accept-all\" onclick=\"consent('yes')\">Accepter et continuer</button><button id=\"reject-all\" onclick=\"consent('no')\">Continuer sans accepter</button></div>",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled consent scanner",
+   "caption": "SKILL.md command with the banner's accept and reject selectors. Each state starts from an empty browser profile.",
+   "command": "python scripts/cookie_scan.py http://shop.localhost:18931/ --accept-selector '#accept-all' --reject-selector '#reject-all' --wait-ms 1500 --out scan.json",
+   "output": "\n== before_consent\n   3 cookies, 2 third-party hosts, 1 localStorage keys\n   cookie  _ga                          shop.localhost               analytics                    400 d\n   cookie  _ga_DEMO123                  shop.localhost               analytics                    400 d\n   cookie  _hjSessionUser_123           shop.localhost               analytics / session replay   365 d\n   host    static.hotjar.com.localhost                               analytics / session replay\n   host    www.googletagmanager.com.localhost                        tag manager\n   storage ajs_anonymous_id                                          analytics\n   >>> P1 FINDING: 5 non-essential item(s) present before consent\n\n== after_accept (click: True)\n   5 cookies, 3 third-party hosts, 1 localStorage keys\n   cookie  CookieConsent                shop.localhost               strictly necessary           180 d\n   cookie  _fbp                         shop.localhost               marketing                    90 d\n   cookie  _ga                          shop.localhost               analytics                    400 d\n   cookie  _ga_DEMO123                  shop.localhost               analytics                    400 d\n   cookie  _hjSessionUser_123           shop.localhost               analytics / session replay   365 d\n   host    connect.facebook.net.localhost                            marketing\n   host    static.hotjar.com.localhost                               analytics / session replay\n   host    www.googletagmanager.com.localhost                        tag manager\n   storage ajs_anonymous_id                                          analytics\n\n== after_reject (click: True)\n   4 cookies, 2 third-party hosts, 1 localStorage keys\n   cookie  CookieConsent                shop.localhost               strictly necessary           180 d\n   cookie  _ga                          shop.localhost               analytics                    400 d\n   cookie  _ga_DEMO123                  shop.localhost               analytics                    400 d\n   cookie  _hjSessionUser_123           shop.localhost               analytics / session replay   365 d\n   host    static.hotjar.com.localhost                               analytics / session replay\n   host    www.googletagmanager.com.localhost                        tag manager\n   storage ajs_anonymous_id                                          analytics\n   >>> P1 FINDING: 5 non-essential item(s) present after reject\n\nNote: 2 cookie(s) live longer than 13 months; check national guidance (e.g. CNIL).\n\nSaved scan.json. Unclassified items need manual review. Not legal advice.",
+   "durationMs": 13966
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Consent states, from scan.json",
+   "caption": "Reading the after-reject column first, as the skill advises: refusing changes nothing for analytics.",
+   "src": "/proof/cookie-consent-compliance-audit/consent-states.webp",
+   "width": 1200,
+   "height": 470,
+   "alt": "Table of nine items across before consent, after accept and after reject. Google Analytics cookies, Hotjar and a Segment localStorage key are red P1 in both the before-consent and after-reject columns; Meta Pixel only appears after accept."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The banner under review (test page)",
+   "caption": "The P2 design defect, as rendered: refusal is an 11 px link, acceptance a full button.",
+   "src": "/proof/cookie-consent-compliance-audit/test-banner.webp",
+   "width": 1280,
+   "height": 720,
+   "alt": "Demo candle shop page with a bottom cookie banner: a large green 'Accepter et continuer' button and a tiny grey 'Continuer sans accepter' link in the corner."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit report",
+   "caption": "Claude's report in the skill's format, with P1/P2/P3 fixes and owners.",
+   "filename": "cookie-audit.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: informational audit, not legal advice. National guidance (e.g. CNIL) evolves; verify before acting.\n\n## Summary\n1 page scanned in 3 fresh contexts. **5 non-essential items before consent, the same 5 after reject** (P1). Meta Pixel correctly waits for \"Accepter\". 2 cookies live 400 days (> 13 months).\n\n## Pre-consent findings\n| Cookie/host | Vendor | Category | Set before consent? | After reject? | Fix |\n|---|---|---|---|---|---|\n| _ga, _ga_DEMO123 | Google Analytics | analytics | yes | yes | P1: GA tag loads unconditionally in `<head>`; gate it on the CMP consent event or Consent Mode default denied |\n| static.hotjar.com + _hjSessionUser_123 | Hotjar | session replay | yes | yes | P1: load only after consent |\n| ajs_anonymous_id (localStorage) | Segment | analytics | yes | yes | P1: Art 5(3) also covers localStorage; gate the write |\n| www.googletagmanager.com | GTM | tag manager | yes | yes | Acceptable only if every tag it loads is consent-gated |\n| connect.facebook.net + _fbp | Meta Pixel | marketing | no | no | OK |\n| CookieConsent | CMP state | strictly necessary | no | yes | OK (stores the choice) |\n\n## Banner design findings\n- P2: \"Continuer sans accepter\" is an 11 px grey link in the corner; \"Accepter et continuer\" is a large green button. Make refusal a button of the same size and level on the first layer.\n- P2: no purpose toggles visible on the first layer; \"Paramétrer\" must open granular choices, none pre-checked.\n- P3: no persistent link to reopen preferences after a choice.\n\n## Consent Mode findings\nNo Consent Mode default command found before the Google tag; if Google tags stay, set ad_storage, analytics_storage, ad_user_data and ad_personalization to denied before any tag fires.\n\n## Fix list\n| Priority | Fix | Owner |\n|---|---|---|\n| P1 | Move GA, Hotjar and Segment behind the consent callback | Web dev |\n| P1 | Re-run this scan; \"after reject\" must show only CookieConsent | Web dev |\n| P2 | Equal-prominence reject button | Design |\n| P3 | Cap analytics cookie lifetime at 13 months; add \"Cookies\" footer link | Web dev |\n\nDISCLAIMER: informational, not legal advice."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Scanned a local test page only, desktop viewport; the mobile banner review and Tag Assistant check were not possible here. Not legal advice."
+}

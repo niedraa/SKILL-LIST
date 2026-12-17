@@ -1,0 +1,78 @@
+{
+ "slug": "product-photography-shot-list",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught 6 of 9 delivered product images that would fail Shopify or Amazon specs",
+ "summary": "Claude wrote an 8-shot list for a demo mug; we rendered the mug in Blender, exported a delivery folder with typical faults, and the bundled checker flagged colour space, ratio, size, naming and non-white Amazon borders.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Pillow · bundled check_images.py · Blender 5.3 (bpy) Cycles renders · ImageMagick · Chromium",
+ "input": "Demo product MUG-01 (fictional): two Blender renders exported as 9 files with planted faults (CMYK, P3 profile, 4:5 crop, 800 px, bad name, grey shadow edges).",
+ "stats": [
+  {
+   "label": "Images checked",
+   "value": "9"
+  },
+  {
+   "label": "Flagged FIX",
+   "value": "6"
+  },
+  {
+   "label": "Amazon mains passing",
+   "value": "1 of 3"
+  },
+  {
+   "label": "Shots planned",
+   "value": "8"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Shot list written by Claude",
+   "caption": "For a fictional ceramic mug, in the skill's template: every shot answers a buyer question, with angle, focal length, lighting, props, crops and priority.",
+   "filename": "shot-list.csv",
+   "lang": "csv",
+   "content": "shot_id,product_sku,variant,purpose_question_answered,angle,focal_length,lighting_setup,background,props,crops_needed,priority,status\nS01,MUG-01,Black + Sage,What does it look like? (hero / Amazon main),Front 20deg turn at rim height,85mm eq f/11,Two softboxes 45deg + background light blown to 255,Seamless white,None (coffee only),\"1:1 (2048), 4:5\",must,\nS02,MUG-01,Sage,How big is it?,45deg held in two hands,50mm eq f/5.6,Window light + white foam fill,Oak kitchen table,Hand model in knit sleeve,\"1:1, 9:16\",must,\nS03,MUG-01,Black,What is the glaze like?,Macro on rim and handle join,100mm macro f/8 stacked,Raking side light from left + black flag,Neutral grey card,None,1:1,must,\nS04,MUG-01,Sage,Will it fit my morning?,Lifestyle 30deg overhead,35mm eq f/4,Morning window light,Breakfast table,\"Pastry, folded newspaper, spoon\",4:5 and 9:16 (leave 15% headroom),must,\nS05,MUG-01,Black + Sage,Which colours exist?,Front row of both colours,70mm eq f/11,Same as S01 (do not move lights),Seamless white,None,\"1:1, 16:9 banner\",must,\nS06,MUG-01,Black,Dishwasher and microwave safe?,Top-down on rack,35mm eq f/8,Softbox overhead,Dishwasher rack,None,1:1,nice,\nS07,MUG-01,Sage,What is in the box?,Flat lay 90deg,50mm eq f/8,Overhead softbox + white fill both sides,Seamless white,Gift box + tissue,1:1,nice,\nS08,MUG-01,Black,How big exactly? (infographic base),Front 0deg,85mm eq f/11,Same as S01,Seamless white,Ruler card (removed in post),1:1,must,"
+  },
+  {
+   "kind": "image",
+   "role": "input",
+   "title": "The sample product renders",
+   "caption": "Generated for this run in headless Blender (Cycles, two softboxes, shadow catcher) so the checker had realistic photos to inspect.",
+   "src": "/proof/product-photography-shot-list/sample-renders.webp",
+   "width": 1600,
+   "height": 800,
+   "alt": "Two ceramic mugs on white: a charcoal mug turned slightly left and a pale sage mug filled with coffee, both with soft contact shadows."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Delivery QA for the Shopify set",
+   "caption": "We rendered the mug in Blender and exported a realistic delivery folder; the bundled checker finds the CMYK file, the P3 profile, the 4:5 crop and the badly named low-res detail.",
+   "command": "python scripts/check_images.py delivery/ --channel shopify",
+   "output": "OK  MUG-01_black_S01_v1.jpg (2048x2048)\nFIX MUG-01_black_S03_v1.jpg (2048x2048)\n     - CMYK - convert to sRGB for web\nFIX MUG-01_black_S04_v1.jpg (2048x2048)\n     - ICC profile 'sP3' - convert to sRGB\nOK  MUG-01_sage_S01_v1.jpg (2048x2048)\nFIX MUG-01_sage_S02_v1.jpg (1638x2048)\n     - shortest side 1638 px < 2048\n     - aspect 1638x2048 is not 1:1\nFIX mug sage detail FINAL.jpg (800x800)\n     - shortest side 800 px < 2048\n     - filename does not match naming convention\n\nMixed aspect ratios in folder: {'1:1': 5, '819:1024': 1} - collection grids will look uneven\n\n6 images, 4 need fixes",
+   "durationMs": 83
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Amazon main-image QA",
+   "caption": "The raw renders keep a soft shadow that reaches the frame edge, so the border is not pure white. The retouched v2 (shadow faded, background at 255, ~86% crop) passes.",
+   "command": "python scripts/check_images.py amazon_main/ --channel amazon-main",
+   "output": "FIX MUG-01_black_S01_v1.jpg (2048x2048)\n     - background not pure white at the edges (87% of border samples are 255)\nFIX MUG-01_sage_S01_v1.jpg (2048x2048)\n     - background not pure white at the edges (75% of border samples are 255)\nOK  MUG-01_sage_S01_v2.jpg (2000x2000)\n\n3 images, 2 need fixes",
+   "durationMs": 193
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Contact sheet of the checked files",
+   "caption": "Thumbnails of the actual files with the verdicts and notes from both runs.",
+   "src": "/proof/product-photography-shot-list/delivery-qa-contact-sheet.webp",
+   "width": 1400,
+   "height": 753,
+   "alt": "Grid of mug product photos with OK or FIX badges: CMYK, P3 profile, wrong aspect ratio and bad filename flagged in the Shopify set; two Amazon mains flagged for non-white edges, the retouched one OK."
+  }
+ ],
+ "cover": 4,
+ "limitations": "The sample photos are 3D renders, not camera files. The checker's fill estimate counts soft shadows as product, so a small product with a shadow reaching the edge is caught by the white-border rule, not the fill rule."
+}

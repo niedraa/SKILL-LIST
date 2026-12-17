@@ -1,0 +1,78 @@
+{
+ "slug": "time-series-forecasting",
+ "verifiedAt": "2026-12-17",
+ "headline": "Forecast 12 weeks of orders with a backtest MASE of 0.41 vs 1.04 for the baseline",
+ "summary": "The bundled forecast.py backtested seasonal naive vs damped Holt-Winters on 206 synthetic weeks and wrote a 12-week forecast with 80/95% bands; a coverage check and Claude's memo complete the skill's workflow.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · statsmodels 0.15 · matplotlib 3.11",
+ "input": "Synthetic 'weekly orders' export: 204 rows, Jan 2023–Dec 2026 with trend, winter seasonality, noise and 2 planted missing weeks.",
+ "stats": [
+  {
+   "label": "MASE, best model",
+   "value": "0.41"
+  },
+  {
+   "label": "MASE, seasonal naive",
+   "value": "1.04"
+  },
+  {
+   "label": "MAPE",
+   "value": "4.6%"
+  },
+  {
+   "label": "80% band coverage",
+   "value": "27 / 36"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Weekly orders export (excerpt of 204 rows)",
+   "filename": "weekly_orders.csv",
+   "lang": "csv",
+   "content": "week,orders\n2023-01-02,488\n2023-01-09,393\n2023-01-16,450\n2023-01-23,427\n2023-01-30,426\n2024-01-22,498\n2024-01-29,517\n2024-02-19,503\n2024-02-26,449\n2024-03-04,478\n2026-11-16,750\n2026-11-23,742\n2026-11-30,833\n2026-12-07,905",
+   "caption": "Synthetic: 4 years of weekly orders with trend, a winter peak and noise. Planted: two weeks missing in Feb 2024.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled forecaster",
+   "command": "python scripts/forecast.py weekly_orders.csv --date week --value orders --freq W --horizon 12 --season 52 --out forecast.csv --plot forecast.png",
+   "output": "model                        MAE      MAPE    MASE\nseasonal_naive             72.36     11.7%   1.043\nhw_additive                29.19      4.6%   0.421\nhw_multiplicative          28.34      4.6%   0.409\nBest model by MASE: hw_multiplicative\nWrote forecast.csv\nWrote forecast.png\n\n$ python backtest_check.py   # gap check + 80% interval coverage on the same folds\nmissing weeks in export: ['2024-02-05', '2024-02-12']\nbacktest 80% interval coverage: 27/36 = 75%",
+   "caption": "Verbatim. Seasonal naive, additive and multiplicative Holt-Winters compete on 3 rolling folds; the coverage check is the skill's calibration step.",
+   "durationMs": 19423
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Backtest folds and the final forecast",
+   "src": "/proof/time-series-forecasting/backtest-folds.webp",
+   "width": 1600,
+   "height": 698,
+   "alt": "Weekly orders from mid-2025: three backtest windows where the red Holt-Winters line tracks actuals and the dashed seasonal naive misses low, then the 12-week forecast with 80% and 95% bands.",
+   "caption": "Same model functions as the script, refit on each fold: the 80% band held 27 of 36 held-out weeks (75%), so the intervals are honest."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Chart written by the script",
+   "src": "/proof/time-series-forecasting/forecast-chart.webp",
+   "width": 1600,
+   "height": 720,
+   "alt": "Four years of weekly orders with yearly peaks rising from about 615 to 808, followed by a teal 12-week forecast fan.",
+   "caption": "forecast.png exactly as the script wrote it."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Forecast memo (Claude, following the skill)",
+   "filename": "forecast_memo.md",
+   "lang": "markdown",
+   "content": "# Forecast — weekly orders, horizon 12 weeks (14 Dec 2026 – 1 Mar 2027)\nData: 2023-01-02 to 2026-12-07, 206 weekly points after reindexing. **2 weeks were missing in the export (2024-02-05, 2024-02-12)** and were linearly interpolated by the script; no other adjustments.\n\n## Backtest (rolling origin, 3 folds × 12 weeks)\n| Model | MAE | MAPE | MASE |\n|---|---|---|---|\n| seasonal naive | 72.4 | 11.7% | 1.04 |\n| Holt-Winters additive (damped) | 29.2 | 4.6% | 0.42 |\n| Holt-Winters multiplicative (damped) | 28.3 | 4.6% | 0.41 |\n\nChosen model: **Holt-Winters multiplicative** — lowest MASE, about 40% of the seasonal-naive error. Multiplicative fits because the winter peak grows with the level (yearly highs 615 → 696 → 808 → 905). Additive is within 0.01 MASE, so the choice barely matters for the point forecast.\nCalibration: the 80% interval held 27 of 36 held-out actuals (75%) across the three folds — close to the nominal 80%, so the intervals are not widened.\n\n## Forecast table\n| Week of | Point | 80% | 95% |\n|---|---|---|---|\n| 2026-12-14 | 805 | 775–835 | 758–851 |\n| 2026-12-21 | 788 | 757–818 | 738–835 |\n| 2026-12-28 | 769 | 739–801 | 720–817 |\n| 2027-01-04 | 751 | 719–783 | 702–801 |\n| 2027-01-25 | 757 | 723–791 | 702–809 |\n| 2027-02-22 | 676 | 635–719 | 612–739 |\n| 2027-03-01 | 722 | 676–769 | 651–790 |\n(full 12 rows in forecast.csv)\n\n## Assumptions and risks\n- The 2027-02-22 dip (676) is the seasonal component replaying low late-February weeks from history (2025-02-24: 508 after 606 the week before). Unless that week has a cause that repeats every year, plan on ~730 for it.\n- The last actual (905, week of 2026-12-07) is the highest in the history; if it was a promotion, the first forecast weeks are slightly high.\n- No planned promotions or price changes were given; any campaign must be added as an explicit uplift, not left in the model.\n\n## Re-forecast trigger\nActuals outside the 80% band two weeks in a row, or any promotion not in the history. Re-run monthly otherwise.",
+   "caption": "Skill format: data notes (the 2 interpolated weeks), backtest table, chosen model and why, table with ranges, risks, re-forecast trigger."
+  }
+ ],
+ "cover": 2
+}

@@ -1,0 +1,93 @@
+{
+ "slug": "data-dictionary-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Documented 3 tables, 19 columns: 2 FKs verified, 2 PII columns and 4 traps flagged",
+ "summary": "The bundled profiler drafted types, keys, FKs (100% value match), PII flags, a dbt schema.yml and an ERD from 3 synthetic extracts; Claude then wrote the definitions, grain, traps and glossary.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · Mermaid 11 (ERD render) · Chromium",
+ "input": "Synthetic shop extracts: customers.csv (300 rows), orders.csv (2,000), order_items.csv (3,987), with planted traps (status codes, cents, 2 currencies, test accounts).",
+ "stats": [
+  {
+   "label": "Columns documented",
+   "value": "19"
+  },
+  {
+   "label": "FKs verified",
+   "value": "2 at 100%"
+  },
+  {
+   "label": "PII columns flagged",
+   "value": "2"
+  },
+  {
+   "label": "Run time",
+   "value": "0.5 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Three table extracts (first rows of orders.csv)",
+   "filename": "orders.csv",
+   "lang": "csv",
+   "content": "order_id,customer_id,status,total_cents,currency,coupon_code,created_at\n1000,c_162,1,17990,EUR,,2026-09-13 09:37:00\n1001,c_175,1,5913,EUR,,2026-10-04 16:06:00\n1002,c_146,1,4722,EUR,XMAS26,2026-02-02 15:30:00\n1003,c_39,1,2107,EUR,XMAS26,2026-03-06 04:56:00\n1004,c_210,1,9047,EUR,,2026-03-12 01:39:00\n1005,c_292,1,5503,EUR,,2026-04-04 03:25:00",
+   "caption": "Synthetic shop extracts: customers (300), orders (2,000), order_items (3,987). Planted traps: status codes, cents, two currencies, test and soft-deleted accounts.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Draft the mechanical fields",
+   "command": "python scripts/profile_to_dictionary.py extracts/customers.csv extracts/orders.csv extracts/order_items.csv --out dictionary.csv --dbt schema.yml --erd erd.md",
+   "output": "Wrote dictionary.csv: 19 columns across 3 tables\n  customers: 300 rows sampled, key = ['customer_id']\n  orders: 2,000 rows sampled, key = ['order_id']\n  order_items: 3,987 rows sampled, key = ['order_item_id']\n  relationship: orders.customer_id -> customers.customer_id (100.0% of values match)\n  relationship: order_items.order_id -> orders.order_id (100.0% of values match)\n  2 column(s) flagged PII/sensitive: customers.email, customers.phone\nWrote schema.yml (dbt 1.8+ 'data_tests:'; rename to 'tests:' for older projects)\nWrote erd.md",
+   "caption": "Verbatim. Keys, FKs (verified by value containment) and PII are detected from the data, every guess marked 'inferred - confirm'.",
+   "durationMs": 541
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "ERD written by the script",
+   "src": "/proof/data-dictionary-writer/erd.webp",
+   "width": 1440,
+   "height": 560,
+   "alt": "Entity-relationship diagram of customers, orders and order_items with primary and foreign keys and one-to-many links on customer_id and order_id.",
+   "caption": "erd.md from the run, rendered with Mermaid. Both relationships were verified on 100% of values, not guessed from names."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The part a script cannot do",
+   "lang": "text",
+   "before": {
+    "label": "Script draft (dictionary.csv)",
+    "content": "table,table_grain,column,data_type,nullable,null_meaning,definition,allowed_values_or_units,key_role,references,sensitivity,example,owner,status,last_reviewed\norders,one row per order_id (inferred - confirm),status,INTEGER,NO,,TBD (write in business terms; do not restate the name),1 (82%); 2 (9%); 3 (6%); 4 (3%),,,none (inferred),1,TBD,inferred - confirm,"
+   },
+   "after": {
+    "label": "Claude, following the skill",
+    "content": "status | INTEGER | NO | Payment state at export time. Codes are undocumented; the split suggests 1 = paid, 2 = refunded, 3 = partially refunded, 4 = cancelled (inferred — confirm with the backend team) | 1 82%, 2 9%, 3 6%, 4 3%"
+   },
+   "caption": "The script fills type, null % and the value split; Claude writes the meaning, and marks every guess for the owner to confirm."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Data dictionary (Claude, following the skill)",
+   "filename": "dictionary.md",
+   "lang": "markdown",
+   "content": "# Data dictionary — shop extracts (v0.1, 2026-12-17, drafted from samples; owners to confirm)\n\n## customers\nPurpose: one account per shopper who registered or checked out (inferred — confirm)  |  Grain: one row per customer  |  PK: customer_id  |  Owner: CRM team (TBD)  |  Refresh: TBD\nCaveats: 3% of rows are test accounts (`is_test = true`) and 5.7% are soft-deleted (`deleted_at` set) — exclude both from customer counts.\n| Column | Type | Null | Definition | Values / units | Key | Sensitivity |\n|---|---|---|---|---|---|---|\n| customer_id | STRING | NO | Internal customer identifier, `c_<n>` | c_1 … c_300 | PK | internal |\n| email | STRING | NO | Login and contact email; unique in the sample | masked: l***@example.com | natural key? (confirm) | **PII** — mask in shared extracts |\n| phone | STRING | YES (43.3%) | Mobile number given at checkout; NULL = not provided (optional field, inferred — confirm) | +33 format | | **PII** |\n| country | STRING | NO | Billing country, ISO 3166-1 alpha-2 (inferred — confirm) | FR 60%, DE 19%, BE 11%, ES 9% | | none |\n| created_at | TIMESTAMP | NO | When the account was created; timezone not stated in the export (assume UTC — confirm) | 2025-01 → 2026-07 | | none |\n| is_test | BOOLEAN | NO | Internal QA account; never count as a customer | true 3% | | internal |\n| deleted_at | TIMESTAMP | YES (94.3%) | Soft-delete time (GDPR erasure request or closed account); NULL = active | | | internal |\n\n## orders\nPurpose: checkout orders across all payment states (inferred — confirm)  |  Grain: one row per order  |  PK: order_id  |  Upstream: shop backend\nCaveats: **amounts are in cents and in two currencies** (EUR 93%, GBP 7%): never `SUM(total_cents)` without converting; `status` is a code, not a label.\n| Column | Type | Null | Definition | Values / units | Key | Sensitivity |\n|---|---|---|---|---|---|---|\n| order_id | INTEGER | NO | Order number shown to the customer | 1000–2999 | PK | none |\n| customer_id | STRING | NO | Customer who placed the order | | FK → customers.customer_id (100% match) | internal |\n| status | INTEGER | NO | Payment state at export time. Codes are undocumented; the split suggests 1 = paid, 2 = refunded, 3 = partially refunded, 4 = cancelled (**inferred — confirm with the backend team**) | 1 82%, 2 9%, 3 6%, 4 3% | | none |\n| total_cents | INTEGER | NO | Order total in minor units of `currency`, incl. tax and shipping (inferred — confirm) | 903–17,990 → €9.03–€179.90 | | none |\n| currency | STRING | NO | ISO 4217 currency of total_cents | EUR 93%, GBP 7% | | none |\n| coupon_code | STRING | YES (81.2%) | Promo code entered at checkout; NULL = no code used | WELCOME10, XMAS26 | | none |\n| created_at | TIMESTAMP | NO | When checkout was submitted (timezone TBD) | 2026-01 → 2026-11 | | none |\n\n## order_items\nPurpose: product lines inside each order  |  Grain: one row per order line  |  PK: order_item_id (`<order_id>-<line>`)\n| Column | Type | Null | Definition | Values / units | Key | Sensitivity |\n|---|---|---|---|---|---|---|\n| order_item_id | STRING | NO | Order id + line number | 1000-1 | PK | none |\n| order_id | INTEGER | NO | Parent order | | FK → orders.order_id (100% match) | none |\n| sku | STRING | NO | Product variant code | 5 SKUs | | none |\n| quantity | INTEGER | NO | Units of the SKU on this line | 1–3 | | none |\n| unit_price_cents | INTEGER | NO | Price per unit in minor units of the parent order's currency (inferred — confirm) | 700–4,199 | | none |\n\n## Traps\n1. Test accounts and soft-deleted customers are still in `customers` and their orders are still in `orders`.\n2. Two currencies in one amount column; GBP orders must be converted at the order-date rate.\n3. Cents everywhere: divide by 100 for display.\n4. `SUM(quantity * unit_price_cents)` per order should reconcile with `total_cents` minus shipping and tax — test it before trusting either.\n\n## Glossary\n- **Customer (countable)**: `customers` where `is_test = false AND deleted_at IS NULL`.\n- **Paid order**: `orders.status = 1` (pending confirmation of the code mapping).",
+   "caption": "Grain sentence per table, business definitions, units and currency, PII flags, a Traps section and a glossary."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "dbt schema.yml skeleton (script output, excerpt)",
+   "filename": "schema.yml",
+   "lang": "yaml",
+   "content": "version: 2\n\nmodels:\n  - name: customers\n    description: 'TBD: purpose. Grain: one row per customer_id.'\n    columns:\n      - name: customer_id\n        description: 'TBD'\n        data_tests:\n          - unique\n          - not_null\n      - name: email\n        description: 'TBD [PII]'\n      - name: phone\n        description: 'TBD [PII]'\n      - name: country\n        description: 'TBD'\n        data_tests:\n          - accepted_values:\n              values: ['FR', 'DE', 'BE', 'ES']\n      - name: created_at\n        description: 'TBD'\n      - name: is_test\n        description: 'TBD'\n      - name: deleted_at\n        description: 'TBD'\n  - name: orders\n    description: 'TBD: purpose. Grain: one row per order_id.'\n    columns:\n      - name: order_id\n        description: 'TBD'\n        data_tests:\n          - unique\n          - not_null\n      - name: customer_id\n        description: 'TBD'\n        data_tests:\n          - relationships:\n              to: ref('customers')\n              field: customer_id\n      - name: status\n        description: 'TBD'\n      - name: total_cents\n        description: 'TBD'",
+   "caption": "unique/not_null on keys, relationships on FKs, accepted_values on enums, ready for the descriptions above.",
+   "elided": true
+  }
+ ],
+ "cover": 2
+}

@@ -1,0 +1,75 @@
+{
+ "slug": "literature-review-synthesizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mapped 12 studies into 5 themes and found 4 contested, 1 dated and 1 uncoded source",
+ "summary": "Claude extracted 12 synthetic studies into the matrix, the bundled script built the theme map and flags, and Claude wrote the theme table, a synthesis paragraph that explains the contradictions, and a specific gap statement.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled theme_matrix.py · matplotlib",
+ "input": "12 fictional studies on retrieval practice in grade 7–10 maths (synthetic matrix), including one uncoded source and a theme with only 2012–2013 evidence.",
+ "stats": [
+  {
+   "label": "Sources",
+   "value": "12"
+  },
+  {
+   "label": "Themes",
+   "value": "5"
+  },
+  {
+   "label": "Contested themes",
+   "value": "4"
+  },
+  {
+   "label": "Dated themes",
+   "value": "1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Synthesis matrix: 12 extracted studies",
+   "caption": "Synthetic, fictional sources in the skill's matrix template — with a deliberately uncoded source and an old, split theme.",
+   "filename": "matrix.csv",
+   "lang": "csv",
+   "content": "id,citation,year,context_country,design,sample_n,population,key_constructs,main_findings,effect_direction,limitations,quality_rating,theme_codes,notes\nS01,Lindqvist & Oduya (2021),2021,Sweden,cluster RCT,1420,grade 8 maths,retrieval practice; delayed test,Weekly low-stakes quizzes raised delayed test scores (d = 0.31),positive,single district,high,T1-delayed-retention;T3-classroom-fidelity,\nS02,Marchetti (2019),2019,Italy,quasi-experiment,310,grade 9 algebra,retrieval vs restudy,Retrieval beat restudy at 1 week,positive,no randomisation,moderate,T1-delayed-retention,\nS03,Ferreira et al. (2022),2022,Brazil,RCT,640,grade 7 maths,spacing; retrieval,Spaced quizzes improved retention after 6 weeks,positive,short follow-up,high,T1-delayed-retention;T2-spacing,\nS04,Okonkwo (2020),2020,Nigeria,survey,880,secondary teachers,teacher beliefs,Teachers rate quizzes as useful but rarely space them,none,self-report,low,T3-classroom-fidelity,\nS05,Haas & Brenner (2023),2023,Germany,RCT,512,grade 10 geometry,retrieval; transfer,No effect on far-transfer problems,none,one unit only,high,T4-transfer,\nS06,Tanaka (2021),2021,Japan,quasi-experiment,276,grade 8 maths,retrieval; transfer,Small gains on near-transfer items,positive,teacher effects,moderate,T4-transfer,\nS07,Dubois (2012),2012,France,lab experiment,96,university students,test anxiety,Quizzing lowered self-reported test anxiety,positive,non-school sample,moderate,T5-anxiety,\nS08,Kowalczyk (2013),2013,Poland,survey,150,secondary students,test anxiety,Frequent quizzes linked to higher anxiety in low achievers,negative,cross-sectional,low,T5-anxiety,\nS09,Ruiz & Patel (2024),2024,Spain,cluster RCT,2100,grade 7-9 maths,spacing; retrieval; implementation,Effects halved when teachers skipped feedback,mixed,implementation varied,high,T2-spacing;T3-classroom-fidelity,\nS10,Nakamura (2022),2022,Japan,interviews,24,maths teachers,workload,Teachers cite marking load as the main barrier,none,small sample,moderate,T3-classroom-fidelity,\nS11,Abara (2023),2023,Ghana,RCT,730,grade 8 maths,retrieval; feedback,Feedback-rich quizzes outperformed plain quizzes,positive,one term,high,,\nS12,Sørensen (2018),2018,Denmark,meta-analysis,41 studies,K-12,retrieval practice,Pooled g = 0.41 for delayed tests in maths,positive,heterogeneity,high,T1-delayed-retention,"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Map themes to sources",
+   "caption": "The bundled script groups sources by theme and flags contested, dated, thin or weak themes, plus sources nobody coded.",
+   "command": "python scripts/theme_matrix.py matrix.csv --out theme_map.csv",
+   "output": "T1-delayed-retention n=4   2018-2022  effects=positive                     \n         sources: S01 S02 S03 S12 | designs: RCT; cluster RCT; meta-analysis; quasi-experiment\nT3-classroom-fidelity n=4   2020-2024  effects=mixed; none; positive        CONTESTED\n         sources: S01 S04 S09 S10 | designs: cluster RCT; interviews; survey\nT2-spacing n=2   2022-2024  effects=mixed; positive              CONTESTED\n         sources: S03 S09 | designs: RCT; cluster RCT\nT4-transfer n=2   2021-2023  effects=none; positive               CONTESTED\n         sources: S05 S06 | designs: RCT; quasi-experiment\nT5-anxiety n=2   2012-2013  effects=negative; positive           CONTESTED DATED\n         sources: S07 S08 | designs: lab experiment; survey\n\nSources with no theme code (1): S11\n\n12 sources, 5 themes -> theme_map.csv",
+   "durationMs": 48
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Theme × source map",
+   "caption": "Plotted from theme_map.csv and the matrix: dot colour is effect direction, size is study quality. The anxiety theme is both contested and a decade old.",
+   "src": "/proof/literature-review-synthesizer/theme-source-map.webp",
+   "width": 1600,
+   "height": 704,
+   "alt": "Grid of five themes against twelve studies S01–S12; delayed retention shows four black positive dots, transfer and anxiety show mixed colours, and S11 is shaded as having no theme code."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "theme_map.csv written by the script",
+   "filename": "theme_map.csv",
+   "lang": "csv",
+   "content": "theme,n_sources,sources,years,designs,quality,effects,flags\nT1-delayed-retention,4,S01 S02 S03 S12,2018-2022,RCT; cluster RCT; meta-analysis; quasi-experiment,high:3; moderate:1,positive,\nT3-classroom-fidelity,4,S01 S04 S09 S10,2020-2024,cluster RCT; interviews; survey,high:2; low:1; moderate:1,mixed; none; positive,CONTESTED\nT2-spacing,2,S03 S09,2022-2024,RCT; cluster RCT,high:2,mixed; positive,CONTESTED\nT4-transfer,2,S05 S06,2021-2023,RCT; quasi-experiment,high:1; moderate:1,none; positive,CONTESTED\nT5-anxiety,2,S07 S08,2012-2013,lab experiment; survey,low:1; moderate:1,negative; positive,CONTESTED DATED"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Theme map, synthesis paragraph and gap statement",
+   "caption": "Written by Claude from the script output, following the skill's paragraph pattern: claim, grouped evidence, contrast explained, evaluation, specific gap.",
+   "filename": "review_draft.md",
+   "lang": "markdown",
+   "content": "**Review question (PICO):** P = lower-secondary maths students (grades 7–10); I = classroom retrieval practice (low-stakes quizzing); C = restudy or business-as-usual; O = delayed retention, transfer, test anxiety.\n\n## Theme map\n| Theme | Sources | Consensus | Contestation | Gap |\n|---|---|---|---|---|\n| Delayed retention | S01, S02, S03, S12 | Consistent gains on delayed tests; two high-quality RCTs and a meta-analysis (g = 0.41) | — | Few follow-ups beyond one term |\n| Classroom fidelity | S01, S04, S09, S10 (+ S11) | Effects depend on how teachers run quizzes | S09 effects halved without feedback; S11 shows feedback-rich quizzes outperform plain ones | No study costs teacher time per effect gained |\n| Spacing | S03, S09 | Spacing helps when combined with retrieval | S09 mixed under real implementation | Optimal gap for school timetables untested |\n| Transfer | S05, S06 | — | Near transfer improves (S06), far transfer does not (S05) | Far-transfer measures in one unit only |\n| Test anxiety | S07, S08 | — | Lower anxiety in a lab sample (S07) vs higher anxiety in low achievers (S08) | **DATED**: newest study 2013, none in school maths since |\n\n## Draft section — Transfer and anxiety\nEvidence that retrieval practice reaches beyond the practised items is weaker than for retention. Gains appear on near-transfer problems (Tanaka, 2021), but a well-powered RCT found no effect on far-transfer geometry tasks (Haas & Brenner, 2023). The divergence plausibly reflects distance of transfer rather than conflict: Tanaka measured isomorphic items, Haas and Brenner novel problem structures, and the RCT is the stronger design. Claims about anxiety rest on thinner ground. A laboratory study with university students reported lower anxiety after quizzing (Dubois, 2012), whereas a cross-sectional survey linked frequent quizzes to higher anxiety among low achievers (Kowalczyk, 2013). Neither sampled lower-secondary maths classrooms, and both predate current low-stakes formats, so the question remains open.\n\n**Gap statement:** No randomised study since 2013 has measured test anxiety alongside retention when low-stakes quizzing is used in grade 7–10 maths, and none reports effects separately for low achievers — the group S08 suggests may be harmed.\n\n## Open items\n- S11 (Abara, 2023) was not coded; it supports the feedback sub-point of *Classroom fidelity* — code it as T3 before drafting that section.\n- Retrieve S05 full text to confirm the far-transfer instrument."
+  }
+ ],
+ "cover": 2
+}

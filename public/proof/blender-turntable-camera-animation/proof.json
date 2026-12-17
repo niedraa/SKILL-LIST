@@ -1,0 +1,77 @@
+{
+ "slug": "blender-turntable-camera-animation",
+ "verifiedAt": "2026-12-17",
+ "headline": "Keyed a seamless 300-frame turntable (1.2°/frame, linear) and rendered a 12-frame preview",
+ "summary": "We ran the bundled script on a synthetic mug scene twice: a 10 s, 30 fps setup saved for tweaking, which we read back to verify the loop, and a fast 12-frame Cycles preview whose frames we tiled into a contact sheet.",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · Cycles CPU · ImageMagick for the contact sheet",
+ "input": "Synthetic mug_scene.blend: the stoneware mug and coaster from our product test (bpy-made GLB), a Floor plane and three area lights. No camera, no animation.",
+ "stats": [
+  {
+   "label": "Frames keyed",
+   "value": "300 @ 30 fps"
+  },
+  {
+   "label": "Step per frame",
+   "value": "1.2° (constant)"
+  },
+  {
+   "label": "Wrap step 300 → 1",
+   "value": "1.2°"
+  },
+  {
+   "label": "Preview render",
+   "value": "12 frames, 67 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Set up a 10 s turntable and save it",
+   "command": "blender -b mug_scene.blend -P scripts/turntable.py -- --mode turntable --seconds 10 --fps 30 --elevation 15 --lens 85 --engine cycles --no-render --save turntable_setup.blend",
+   "output": "00:00.278  blend            | Read blend: \"mug_scene.blend\"\n[turntable] turntable: 300 frames @ 30 fps, radius 0.791, distance 4.770\nInfo: Saved as \"turntable_setup.blend\"",
+   "caption": "Frames the subject from its bounding sphere (25% margin), parents it to TT_Pivot and keys 0° at frame 1 and 360° at frame 301.",
+   "durationMs": 572
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Loop check, read back from the saved file",
+   "filename": "loop-check.txt",
+   "lang": "text",
+   "content": "frames rendered: 1-300 at 30 fps\nframe 1: 0.00 deg | frame 2: 1.20 | frame 300: 358.80 | frame 301 (not rendered): 360.00\nstep per frame: min 1.2000 deg, max 1.2000 deg (constant = linear)\nwrap step frame 300 -> frame 1: 1.2000 deg\nkeyframe interpolation: ['LINEAR']\ncamera: TurntableCam, lens 85 mm, constraint TRACK_TO -> TT_Target",
+   "caption": "Our bpy check: every frame advances exactly 1.2°, including 300 → 1, so the loop has no held frame and no ease-in."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Render a quick preview (12 frames, 30° apart)",
+   "command": "blender -b mug_scene.blend -P scripts/turntable.py -- --mode turntable --seconds 1.2 --fps 10 --elevation 15 --lens 85 --engine cycles --samples 16 --res 480x360 --out //preview/tt_",
+   "output": "00:00.312  blend            | Read blend: \"mug_scene.blend\"\n[turntable] turntable: 12 frames @ 10 fps, radius 0.791, distance 4.770\n00:04.878  render           | Saved: 'preview/tt_0001.png'\n00:10.836  render           | Saved: 'preview/tt_0002.png'\n00:15.945  render           | Saved: 'preview/tt_0003.png'\n00:20.646  render           | Saved: 'preview/tt_0004.png'\n… (7 lines omitted)\n01:06.209  render           | Saved: 'preview/tt_0012.png'\n[turntable] rendered to preview/tt_",
+   "caption": "Same script, short and coarse on purpose so every frame fits on one sheet.",
+   "durationMs": 66584
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Contact sheet of the 12 preview frames",
+   "src": "/proof/blender-turntable-camera-animation/turntable-12-frames.webp",
+   "width": 1600,
+   "height": 437,
+   "alt": "Twelve small renders of a sage mug on a cork coaster, each rotated 30 degrees further, the handle moving from right to behind to left and back.",
+   "caption": "preview/tt_0001–0012.png tiled with ImageMagick and labelled with frame number and angle. Camera and lights stay fixed; only the mug turns."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Scene builder (synthetic input)",
+   "filename": "mk_scene.py",
+   "lang": "python",
+   "content": "# Test scene for the turntable: the synthetic mug.glb (mm) scaled to ~1 m, a Floor, three area lights.\nimport bpy, os, sys\nfrom mathutils import Vector\nbpy.ops.wm.read_factory_settings(use_empty=True)\nbpy.ops.import_scene.gltf(filepath=os.path.abspath(\"../prod/mug.glb\"))\nfor o in bpy.context.selected_objects:\n    o.scale = (o.scale[0]*0.008, o.scale[1]*0.008, o.scale[2]*0.008); o.location = o.location*0.008\nbpy.context.view_layer.update()\nz = min((o.matrix_world @ Vector(c)).z for o in bpy.context.scene.objects if o.type==\"MESH\" for c in o.bound_box)\nfor o in bpy.context.scene.objects:\n    if o.parent is None: o.location.z -= z\nbpy.ops.mesh.primitive_plane_add(size=40); f = bpy.context.active_object; f.name = \"Floor\"\nm = bpy.data.materials.new(\"FloorMat\"); m.node_tree.nodes[\"Principled BSDF\"].inputs[\"Base Color\"].default_value = (0.62,0.6,0.55,1); f.data.materials.append(m)\nfor loc, e, s in (((-2.5,-2.5,3), 500, 2.5), ((3,-1.5,2), 180, 2), ((0.5,3,2.5), 300, 1.5)):\n    L = bpy.data.objects.new(\"Light\", bpy.data.lights.new(\"Light\",\"AREA\")); L.data.energy = e; L.data.size = s; L.location = loc\n    L.rotation_euler = (Vector((0,0,0.4)) - L.location).to_track_quat(\"-Z\",\"Y\").to_euler(); bpy.context.scene.collection.objects.link(L)\nw = bpy.data.worlds.new(\"W\"); w.node_tree.nodes[\"Background\"].inputs[\"Color\"].default_value = (0.8,0.82,0.8,1); w.node_tree.nodes[\"Background\"].inputs[\"Strength\"].default_value = 0.3\nbpy.context.scene.world = w\nbpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(\"mug_scene.blend\"))",
+   "caption": "Our script that made mug_scene.blend; the turntable script only opens it."
+  }
+ ],
+ "cover": 3,
+ "limitations": "The full 300-frame sequence was keyed and verified but not rendered (CPU only, no GPU); EEVEE was not tested headless. The MP4 step is plain ffmpeg on the PNGs."
+}

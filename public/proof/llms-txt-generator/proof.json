@@ -1,0 +1,77 @@
+{
+ "slug": "llms-txt-generator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a 46-link sitemap dump into a curated 17-link llms.txt with 0 errors",
+ "summary": "We served a demo API docs site with a planted 404, a redirect, deprecated v1 pages and a duplicate, built a draft with build_llms_txt.py, curated it per the SKILL.md (sections in agent order, factual descriptions) and validated it with link checks.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · requests 2.34 · BeautifulSoup 4.15 · local http.server",
+ "input": "Demo docs site for a fictional time-series API, “Tidepool”, served on localhost: 47-URL sitemap with v1 docs, 12 changelog entries, a 301, a 404 and a duplicate SDK page.",
+ "stats": [
+  {
+   "label": "Draft links",
+   "value": "46"
+  },
+  {
+   "label": "Curated links",
+   "value": "17 in 6 sections"
+  },
+  {
+   "label": "Validator",
+   "value": "0 errors, 0 warn"
+  },
+  {
+   "label": "Build time",
+   "value": "2.7 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Draft from the sitemap",
+   "command": "python scripts/build_llms_txt.py http://127.0.0.1:8769/sitemap.xml --name \"Tidepool\" --summary \"Tidepool is a time-series API for IoT sensor data.\" --delay 0.05 --out llms.draft.txt",
+   "output": "Wrote llms.draft.txt with 46 links in 9 groups. Now curate it.",
+   "durationMs": 2745,
+   "caption": "The builder fetches every page's title and meta description and groups by path."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the raw draft",
+   "command": "python scripts/validate_llms_txt.py llms.draft.txt --check-links",
+   "output": "WARN  line 29: no description for 'Error response'\nWARN  line 58: no description for 'Status | Tidepool'\nWARN  line 28: 301 redirect http://127.0.0.1:8769/docs/quick-start -> /docs/quickstart; list the final URL\nERROR line 29: HTTP 404 for http://127.0.0.1:8769/docs/webhooks\n46 links in 5 sections: 1 errors, 3 warnings",
+   "durationMs": 420,
+   "caption": "Link checks catch what a sitemap dump hides: a 404 page listed as 'Error response' and a redirecting URL."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What curation removed",
+   "src": "/proof/llms-txt-generator/curation.webp",
+   "width": 1511,
+   "height": 712,
+   "alt": "Waterfall chart from 46 draft links to 17 curated links: minus 8 deprecated v1 docs, 12 changelog entries, 6 low-value pages, 1 duplicate, 1 redirect and 1 broken link.",
+   "caption": "Each bar is counted by comparing the draft's URLs with the curated file's."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The curated llms.txt",
+   "filename": "llms.txt",
+   "lang": "markdown",
+   "content": "# Tidepool\n\n> Tidepool is a hosted time-series API for IoT sensor data: write readings over REST (v2), query time ranges with aggregation, and keep automatic 1-minute, 1-hour and 1-day rollups. SDKs exist for Python, TypeScript and Go.\n\nKey facts: API v2 is current; v1 is deprecated and shuts down in 2027, so v1 pages are not listed. Free tier: 1M points per month. Raw data is kept 30 days by default.\n\n## Getting started\n- [Quickstart](http://127.0.0.1:8769/docs/quickstart): Create an API key, write a first reading and query it back in 5 minutes\n- [Authentication](http://127.0.0.1:8769/docs/authentication): API keys, OAuth 2.0 client credentials, scopes and key rotation\n\n## Core concepts\n- [Series and tags](http://127.0.0.1:8769/docs/concepts/series): How a series is identified by metric name plus tags, and the cardinality limits\n- [Retention policies](http://127.0.0.1:8769/docs/concepts/retention): 30-day raw retention by default and how to configure rollup retention per series\n- [Downsampling](http://127.0.0.1:8769/docs/concepts/downsampling): Automatic 1-minute, 1-hour and 1-day rollups storing min, max, mean and count\n\n## API reference (v2)\n- [POST /v2/write](http://127.0.0.1:8769/docs/api/write): Write up to 5,000 readings per request in line protocol or JSON\n- [POST /v2/query](http://127.0.0.1:8769/docs/api/query): Query a time range with aggregation, group-by tag and fill options\n- [GET /v2/series](http://127.0.0.1:8769/docs/api/series): List series matching a tag filter, cursor pagination\n- [Errors](http://127.0.0.1:8769/docs/api/errors): Status codes, error JSON shape, retry guidance for 429 and 503\n\n## SDKs\n- [Python SDK](http://127.0.0.1:8769/docs/sdks/python): pip install tidepool; async client, batching writer, pandas export\n- [TypeScript SDK](http://127.0.0.1:8769/docs/sdks/typescript): npm package for Node 18+ and browsers with a typed query builder\n- [Go SDK](http://127.0.0.1:8769/docs/sdks/go): Go module with context-aware client and automatic retries\n\n## Limits, pricing and security\n- [Rate limits](http://127.0.0.1:8769/docs/limits): Requests per second and points per month per plan; handling 429\n- [Pricing](http://127.0.0.1:8769/pricing): Free tier 1M points/month; Pro €49/month; usage-based overage\n- [Security](http://127.0.0.1:8769/security): Encryption at rest and in transit, SOC 2 Type II report on request, EU and US regions\n\n## Optional\n- [Changelog](http://127.0.0.1:8769/changelog): Release notes for the API and SDKs, monthly entries\n- [Downsampling 40 billion points a day](http://127.0.0.1:8769/blog/downsampling-at-scale): Engineering write-up of incremental rollups in the ingestion pipeline",
+   "caption": "Claude's part: H1, factual summary, a context line on v1 deprecation, sections ordered for an agent, and an Optional section last."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the curated file with link checks",
+   "command": "python scripts/validate_llms_txt.py llms.txt --check-links",
+   "output": "17 links in 6 sections: 0 errors, 0 warnings",
+   "durationMs": 327,
+   "caption": "Every link returns 200 directly; the same command can gate a CI job (exit code 1 on errors)."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The site is a local demo, so URLs point at 127.0.0.1. llms.txt is a community proposal; it is not a ranking or citation factor and this run makes no such claim."
+}

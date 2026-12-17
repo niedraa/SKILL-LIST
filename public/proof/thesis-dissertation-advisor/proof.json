@@ -1,0 +1,77 @@
+{
+ "slug": "thesis-dissertation-advisor",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a vague thesis topic into a FINER-scored question and a 34-week backward plan",
+ "summary": "Claude followed the skill for its example prompt: three candidate questions scored with FINER, a thesis test, chapter architecture and a backward timeline. A check script found v1's buffer too thin; v2 fixed it.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + thesis-plan template · Python 3.13 check script · matplotlib",
+ "input": "Example prompt 'help me find a researchable question' on social media and mental health, with a synthetic MSc student's deadlines, writing rate and AI policy.",
+ "stats": [
+  {
+   "label": "Questions scored",
+   "value": "3 (FINER)"
+  },
+  {
+   "label": "Planned words",
+   "value": "15,000"
+  },
+  {
+   "label": "Buffer",
+   "value": "5 wk = 15%"
+  },
+  {
+   "label": "Writing weeks needed",
+   "value": "11.1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Prompt and intake answers",
+   "caption": "One of the skill's example prompts; the answers to its intake questions describe a synthetic MSc student, including the AI-use policy.",
+   "filename": "intake.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"I want to write my master's thesis on social media and mental health, help me find a researchable question.\"\n\n**Intake answers (synthetic student):**\n- MSc Psychology, monograph, 15,000-word limit · submission Fri 27 Aug 2027 · start Mon 4 Jan 2027\n- AI-use policy: \"AI may support planning and feedback; all submitted text must be the student's own\" (programme handbook)\n- Access: a sixth-form college has agreed to host interviews; no budget for incentives beyond £10 vouchers\n- Ethics committee meets monthly, decisions in ~4 weeks; supervisor turnaround 2–3 weeks\n- Measured writing rate: 450 polished words per writing day, 3 writing days a week\n- Graduate school formatting and plagiarism check: 1 week before submission"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Thesis plan v2 written by Claude",
+   "caption": "The skill's running document: 3 FINER-scored questions (the F = 1 option dropped), the three-sentence thesis test, chapter architecture, backward timeline, risks and decision log.",
+   "filename": "thesis-plan.md",
+   "lang": "markdown",
+   "content": "# Thesis plan — Night-time phone use and sleep routines in 16–18-year-olds\nVersion 2 · 17 Dec 2026 · Degree: MSc Psychology · Submission: Fri 27 Aug 2027 · Word limit: 15,000\nAI-use policy: \"AI may support planning and feedback; all submitted text must be the student's own.\" → coaching mode: no thesis prose written for you.\n\n## 1. Question options (FINER, 1–3 each)\n| Option | Research question | Design implied | F | I | N | E | R | Total | Biggest risk |\n|---|---|---|---|---|---|---|---|---|---|\n| Safe | How is daily social-media time associated with self-reported sleep quality among 16–17-year-olds in an existing national cohort survey? | Secondary analysis, regression | 3 | 2 | 1 | 3 | 3 | 12 | Data-access agreement delay |\n| Balanced | How do 16–18-year-olds at one sixth-form college describe the role of night-time phone use in their sleep routines? | 15–18 semi-structured interviews, reflexive thematic analysis | 3 | 3 | 2 | 2 | 3 | 13 | Ethics with minors; recruitment |\n| Ambitious | Does a two-week phone-free-bedroom challenge change actigraphy-measured sleep in Year 12 students? | Pilot quasi-experiment | 1 | 3 | 3 | 2 | 3 | 12 | No actigraphs, consent of minors and parents |\nChosen: **Balanced** — the college access is already agreed and it fits the 15,000-word monograph. The Ambitious option scores F = 1 → dropped, kept as a \"future research\" idea.\n\n## 2. Three-sentence thesis test\n1. Problem: Survey studies link screen time to poorer adolescent sleep, but they cannot show how teenagers themselves decide when the phone goes down.\n2. Question & approach: This thesis asks how 16–18-year-olds describe night-time phone use within their sleep routines, using 15–18 interviews analysed with reflexive thematic analysis.\n3. Contribution: It identifies the moments and motives that a sleep-hygiene intervention would have to change, which matters for school wellbeing programmes that currently give generic \"no screens\" advice.\n\n## 3. Architecture\n| # | Chapter | Purpose (1 sentence) | Key argument | Sections | Target words | Depends on |\n|---|---|---|---|---|---|---|\n| 1 | Introduction | Frame the problem and question | Generic advice ignores teens' reasons | Context · problem · question · contribution · roadmap | 1,500 | all |\n| 2 | Literature | Show what surveys know and what they miss | Correlation is established, mechanism is not | Screen time & sleep · displacement vs arousal · adolescent autonomy · gap | 3,500 | — |\n| 3 | Methodology | Justify interviews and thematic analysis | Experience questions need qualitative data | Design · sampling · interviews · analysis · reflexivity · ethics | 2,250 | ethics approval |\n| 4 | Findings | Present 3–4 themes with quotations | Phone use is social obligation, not just habit | One section per theme | 4,250 | data collection |\n| 5 | Discussion | Answer the question against the literature | Interventions must address social timing | Answer · literature · implications · limitations | 2,750 | 4 |\n| 6 | Conclusion | State contribution and future work | — | Contribution · future research (pilot of the Ambitious option) | 750 | 5 |\nTotal target: 15,000 words.\n\n## 4. Backward timeline\n| Week of | Milestone | Deliverable | Owner | Status |\n|---|---|---|---|---|\n| 2027-01-04 | Proposal | 2-page proposal to supervisor | Student | Planned |\n| 2027-01-18 | Ethics application submitted | Form, consent/assent sheets, interview guide | Student | Planned |\n| 2027-01-18 | Literature chapter | Ch 2 draft (3,500 words) | Student | Planned |\n| 2027-02-22 | Ethics approval | Committee letter (≈ 4 weeks) | Committee | Planned |\n| 2027-03-01 | Data collection | 15–18 interviews transcribed | Student | Planned |\n| 2027-03-01 | Methodology chapter | Ch 3 draft (2,250 words) | Student | Planned |\n| 2027-04-19 | Analysis complete | Theme map, coded extracts | Student | Planned |\n| 2027-04-19 | Findings + discussion | Ch 4–5 drafts (7,000 words) | Student | Planned |\n| 2027-05-31 | Full draft | Ch 1 + Ch 6, full draft to supervisor | Student | Planned |\n| 2027-05-31 | Supervisor feedback round 1 | Comments (3 weeks) | Supervisor | Planned |\n| 2027-06-21 | Revisions | Revised draft to supervisor | Student | Planned |\n| 2027-06-28 | Supervisor feedback round 2 | Light comments (2 weeks) | Supervisor | Planned |\n| 2027-07-12 | Buffer (15%) | Nothing scheduled — absorbs slippage | — | Reserved |\n| 2027-08-16 | Final edits | Formatting, references, proofreading | Student | Planned |\n| 2027-08-20 | Institutional processing | Format and plagiarism check | Graduate school | Planned |\n| 2027-08-27 | Submission | Bound PDF uploaded | Student | Planned |\nWriting rate used for planning: 450 words/day on 3 writing days/week = 1,350 words/week.\n\n## 5. Risk register",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Checking plan v1: the buffer was too thin",
+   "caption": "Our own verification script (not part of the skill) caught that the first timeline kept only 3 buffer weeks (9%), below the skill's ~15% rule.",
+   "command": "python check_plan.py thesis-plan-v1.md",
+   "output": "chapters: 15,000 words (limit 15,000)\ncalendar: 33.6 weeks from 2027-01-04 to 2027-08-27\nwriting capacity needed: 11.1 writing weeks at 1350 words/week\nbuffer: 3 weeks = 9% of the calendar (target ~15%)\nethics approval 2027-02-22 before data collection 2027-03-08: yes\nFeasible = 1 left unaddressed: no",
+   "durationMs": 38
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Plan v2 passes",
+   "caption": "Drafting of findings now starts as analysis ends, which frees a 5-week buffer; ethics approval still precedes data collection.",
+   "command": "python check_plan.py thesis-plan.md",
+   "output": "chapters: 15,000 words (limit 15,000)\ncalendar: 33.6 weeks from 2027-01-04 to 2027-08-27\nwriting capacity needed: 11.1 writing weeks at 1350 words/week\nbuffer: 5 weeks = 15% of the calendar (target ~15%)\nethics approval 2027-02-22 before data collection 2027-03-01: yes\nFeasible = 1 left unaddressed: no",
+   "durationMs": 35
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Backward timeline",
+   "caption": "Drawn from the v2 timeline table: from the 27 Aug 2027 deadline back to January, with supervisor rounds and the hatched 15% buffer visible.",
+   "src": "/proof/thesis-dissertation-advisor/backward-timeline.webp",
+   "width": 1600,
+   "height": 832,
+   "alt": "Gantt chart from January to August 2027 with black student tasks, grey supervisor and committee tasks, a hatched orange 5-week buffer in July–August and a diamond at the 27 August submission."
+  }
+ ],
+ "cover": 4
+}

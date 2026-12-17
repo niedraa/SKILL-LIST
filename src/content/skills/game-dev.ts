@@ -1926,6 +1926,9 @@ def main() -> None:
         if lo["balance"] > 0 and hi["balance"] / lo["balance"] > 5:
             print(f"  FLAG: {hi['segment']} holds {hi['balance'] / lo['balance']:.1f}x the balance of {lo['segment']} - "
                   "prices tuned for one segment will be trivial or unreachable for the other")
+        elif lo["balance"] <= 0 < hi["balance"]:
+            print(f"  FLAG: {lo['segment']} ends with no currency while {hi['segment']} holds {hi['balance']:,.0f} - "
+                  "prices tuned for one segment will be trivial or unreachable for the other")
 
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as fh:

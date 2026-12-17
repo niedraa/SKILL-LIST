@@ -1,0 +1,86 @@
+{
+ "slug": "postgres-schema-index-tuner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut a hot multi-tenant query 24.6 → 0.46 ms and a join 106 → 0.26 ms on 2M rows",
+ "summary": "On a local PostgreSQL 16 with 2,000,000 synthetic orders, the skill's diagnostics.sql found the top query, an unindexed foreign key and a duplicate index. Claude read the plans, wrote a CONCURRENTLY migration, and EXPLAIN ANALYZE was re-run.",
+ "method": "script+claude",
+ "environment": "PostgreSQL 16.15 (local) · pg_stat_statements · diagnostics.sql (bundled) · psql",
+ "input": "Synthetic shop DB: 200 tenants, 50,000 customers, 2,000,000 orders (one tenant holds ~15%, ~2% pending) plus a small replayed workload; planted duplicate and unhelpful indexes.",
+ "stats": [
+  {
+   "label": "Q1 execution",
+   "value": "24.6 → 0.46 ms"
+  },
+  {
+   "label": "Q1 buffers",
+   "value": "5,481 → 55"
+  },
+  {
+   "label": "Q2 execution",
+   "value": "106.4 → 0.26 ms"
+  },
+  {
+   "label": "Duplicate index found",
+   "value": "26 MB"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled diagnostics",
+   "command": "psql \"$DATABASE_URL\" -f sql/diagnostics.sql",
+   "output": "== 1. Top 15 queries by total execution time (pg_stat_statements) ==\n total_ms | calls | mean_ms | pct  | rows |                                            query                                            \n----------+-------+---------+------+------+---------------------------------------------------------------------------------------------\n      414 |    40 |   10.35 | 66.7 | 2000 | SELECT * FROM orders WHERE tenant_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT $3\n      202 |     3 |   67.35 | 32.5 |  107 | SELECT o.id FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.email = $1\n        4 |    60 |    0.07 |  0.7 |   60 | SELECT id, email FROM customers WHERE id = $1\n        1 |     1 |    0.57 |  0.1 |    1 | SELECT pg_stat_statements_reset()\n        0 |     1 |    0.04 |  0.0 |    1 | SELECT pg_stat_reset()\n(5 rows)\n\n== 2. Tables with many sequential scans (index candidates) ==\n schemaname | relname | seq_scan | seq_tup_read | idx_scan | n_live_tup | avg_rows_per_seq_scan \n------------+---------+----------+--------------+----------+------------+-----------------------\n(0 rows)\n\n== 3. Unused indexes (check stats age and replicas before dropping) ==\n schemaname | table  |        index         | size  | idx_scan \n------------+--------+----------------------+-------+----------\n public     | orders | orders_tenant_id_idx | 13 MB |        0\n(1 row)\n\n== 4. Duplicate indexes (same table, same columns and expressions) ==\n table  |                 indexes                  | total_size \n--------+------------------------------------------+------------\n orders | {orders_tenant_id_idx,orders_tenant_idx} | 26 MB\n(1 row)\n\n== 5. Foreign keys without a supporting index (leading columns) ==\n   table   |            fk            |   columns   \n-----------+--------------------------+-------------\n customers | customers_tenant_id_fkey | tenant_id\n orders    | orders_customer_id_fkey  | customer_id\n(2 rows)\n\n== 6. Dead tuples and autovacuum recency (bloat signal) ==\n schemaname | relname | n_live_tup | n_dead_tup | dead_pct | last_autovacuum | last_autoanalyze \n------------+---------+------------+------------+----------+-----------------+------------------\n(0 rows)\n\n== 7. Cache hit ratio (tables) ==\n table_hit_pct \n---------------\n         87.37\n(1 row)\n\n== 8. Largest tables and their index share ==\n   table   |  total  |  heap   | indexes \n-----------+---------+---------+---------\n orders    | 227 MB  | 146 MB  | 81 MB\n customers | 4480 kB | 3336 kB | 1112 kB\n tenants   | 64 kB   | 16 kB   | 16 kB\n(3 rows)\n\n== 9. Long-running queries (> 1 minute) ==\n pid | duration | state | wait_event_type | wait_event | query \n-----+----------+-------+-----------------+------------+-------\n(0 rows)\n\n== 10. Blocked and blocking sessions ==\n blocked_pid | blocked_query | blocking_pid | blocking_query | waiting_for \n-------------+---------------+--------------+----------------+-------------\n(0 rows)\n\n== 11. Stats reset time (interpret unused-index results relative to this) ==\n          stats_reset          \n-------------------------------\n 2026-12-17 12:37:21.799488+00\n(1 row)",
+   "durationMs": 59,
+   "caption": "Top queries by total time, an unused duplicate index, and two foreign keys without a supporting index — all from one read-only script."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Read the plans, before",
+   "command": "psql \"$DATABASE_URL\" -f explain.sql",
+   "output": "-- Q1: hot list query (tenant 42, ~15% of the table)\n                                                  QUERY PLAN                                                   \n---------------------------------------------------------------------------------------------------------------\n Limit (actual time=24.430..24.441 rows=50 loops=1)\n   Buffers: shared hit=5481\n   ->  Sort (actual time=24.429..24.435 rows=50 loops=1)\n         Sort Key: created_at DESC\n         Sort Method: top-N heapsort  Memory: 31kB\n         Buffers: shared hit=5481\n         ->  Bitmap Heap Scan on orders (actual time=12.187..23.826 rows=6095 loops=1)\n               Recheck Cond: ((status = 'pending'::text) AND (tenant_id = 42))\n               Heap Blocks: exact=5197\n               Buffers: shared hit=5478\n               ->  BitmapAnd (actual time=11.414..11.415 rows=0 loops=1)\n                     Buffers: shared hit=281\n                     ->  Bitmap Index Scan on orders_status_idx (actual time=3.374..3.375 rows=40003 loops=1)\n                           Index Cond: (status = 'pending'::text)\n                           Buffers: shared hit=34\n                     ->  Bitmap Index Scan on orders_tenant_idx (actual time=7.363..7.363 rows=308642 loops=1)\n                           Index Cond: (tenant_id = 42)\n                           Buffers: shared hit=247\n Planning:\n   Buffers: shared hit=150\n Planning Time: 0.455 ms\n Execution Time: 24.562 ms\n(22 rows)\n\n-- Q2: orders of a customer looked up by email\n                                        QUERY PLAN                                         \n-------------------------------------------------------------------------------------------\n Gather (actual time=10.530..106.357 rows=34 loops=1)\n   Workers Planned: 2\n   Workers Launched: 2\n   Buffers: shared hit=16613 read=3484 written=2\n   ->  Hash Join (actual time=15.197..98.834 rows=11 loops=3)\n         Hash Cond: (o.customer_id = c.id)\n         Buffers: shared hit=16613 read=3484 written=2\n         ->  Parallel Seq Scan on orders o (actual time=0.028..51.499 rows=666667 loops=3)\n               Buffers: shared hit=15208 read=3484 written=2\n         ->  Hash (actual time=3.156..3.157 rows=1 loops=3)\n               Buckets: 1024  Batches: 1  Memory Usage: 9kB\n               Buffers: shared hit=1251\n               ->  Seq Scan on customers c (actual time=0.108..3.144 rows=1 loops=3)\n                     Filter: (email = 'c977@example.com'::text)\n                     Rows Removed by Filter: 49999\n                     Buffers: shared hit=1251\n Planning:\n   Buffers: shared hit=113\n Planning Time: 0.393 ms\n Execution Time: 106.393 ms\n(20 rows)",
+   "durationMs": 162,
+   "caption": "Q1 ANDs two single-column bitmaps and sorts 6,095 rows to return 50; Q2 scans all 2M orders in parallel."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "migration.sql",
+   "filename": "migration.sql",
+   "lang": "sql",
+   "content": "-- Run outside a transaction block (CONCURRENTLY). Fail fast instead of queueing behind long locks.\nSET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY orders_tenant_pending_created_idx ON orders (tenant_id, created_at DESC) WHERE status = 'pending';\nCREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id);\nCREATE UNIQUE INDEX CONCURRENTLY customers_email_key ON customers (email);\nDROP INDEX CONCURRENTLY orders_tenant_id_idx;   -- exact duplicate of orders_tenant_idx",
+   "caption": "Partial composite index for the hot path, the missing FK index, a unique email index, the duplicate dropped — all CONCURRENTLY with a lock timeout."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same EXPLAIN, after",
+   "command": "psql \"$DATABASE_URL\" -f explain.sql",
+   "output": "-- Q1: hot list query (tenant 42, ~15% of the table)\n                                                  QUERY PLAN                                                   \n---------------------------------------------------------------------------------------------------------------\n Limit (actual time=0.041..0.431 rows=50 loops=1)\n   Buffers: shared hit=55\n   ->  Index Scan using orders_tenant_pending_created_idx on orders (actual time=0.039..0.425 rows=50 loops=1)\n         Index Cond: (tenant_id = 42)\n         Buffers: shared hit=55\n Planning:\n   Buffers: shared hit=171\n Planning Time: 0.914 ms\n Execution Time: 0.463 ms\n(9 rows)\n\n-- Q2: orders of a customer looked up by email\n                                             QUERY PLAN                                              \n-----------------------------------------------------------------------------------------------------\n Nested Loop (actual time=0.061..0.240 rows=34 loops=1)\n   Buffers: shared hit=41\n   ->  Index Scan using customers_email_key on customers c (actual time=0.030..0.031 rows=1 loops=1)\n         Index Cond: (email = 'c977@example.com'::text)\n         Buffers: shared hit=4\n   ->  Bitmap Heap Scan on orders o (actual time=0.028..0.202 rows=34 loops=1)\n         Recheck Cond: (c.id = customer_id)\n         Heap Blocks: exact=34\n         Buffers: shared hit=37\n         ->  Bitmap Index Scan on orders_customer_id_idx (actual time=0.017..0.017 rows=34 loops=1)\n               Index Cond: (customer_id = c.id)\n               Buffers: shared hit=3\n Planning:\n   Buffers: shared hit=134\n Planning Time: 0.486 ms\n Execution Time: 0.264 ms\n(16 rows)",
+   "durationMs": 41,
+   "caption": "Q1 is an index scan that stops after 50 rows (no Sort node); Q2 becomes a nested loop over two index lookups."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Time and buffers, before vs after",
+   "src": "/proof/postgres-schema-index-tuner/explain-before-after.webp",
+   "width": 1600,
+   "height": 625,
+   "alt": "Two log-scale bar charts: execution time Q1 24.562 to 0.463 ms and Q2 106.393 to 0.264 ms; shared buffers Q1 5,481 to 55 and Q2 20,097 to 41.",
+   "caption": "Numbers copied from the two EXPLAIN (ANALYZE, BUFFERS) runs above."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Findings and rollout",
+   "filename": "tuning-report.md",
+   "lang": "markdown",
+   "content": "## Findings summary (top issues by impact)\n1. **Q1 is 66.7% of total execution time** (`pg_stat_statements`, 40 calls). The planner combines two single-column indexes (`BitmapAnd` of 40,003 pending rows × 308,642 tenant rows), reads 5,197 heap pages, then sorts 6,095 rows to keep 50.\n2. **Q2 does a parallel seq scan of all 2M orders** per call (32.5% of time, 67 ms mean): `orders.customer_id` has a foreign key but no index — section 5 lists it; `customers.email` has no index either.\n3. **Duplicate index:** `orders_tenant_id_idx` and `orders_tenant_idx` on the same column (26 MB together, section 4); the first one has 0 scans since the stats reset.\n\n## Query by query\n| | Root cause | Fix | Before → after (EXPLAIN ANALYZE) |\n|---|---|---|---|\n| Q1 `WHERE tenant_id = $1 AND status = 'pending' ORDER BY created_at DESC LIMIT 50` | no index matches the predicate *and* the order | partial index `(tenant_id, created_at DESC) WHERE status = 'pending'` — equality first, sort column second; pending is ~2% of rows, so the index stays small | 24.6 ms → 0.46 ms · 5,481 → 55 buffers · Sort node gone |\n| Q2 orders by customer email | FK column without index + unindexed lookup column | `orders(customer_id)`, unique `customers(email)` | 106.4 ms → 0.26 ms · 20,097 → 41 buffers · seq scan → nested loop |\n\n## Migration & rollout\n`migration.sql` runs outside a transaction (CONCURRENTLY) with `lock_timeout = '5s'`. Unique on email only after checking there are no duplicates in production. `orders_status_idx` (low-cardinality, single column) is a drop candidate once the partial index has served traffic for a week — check `pg_stat_user_indexes` on the primary **and** replicas first (stats are per instance; reset at 12:37 UTC today).\n\n## Monitoring follow-up\nRe-run `diagnostics.sql` section 1 after a week; watch insert latency on `orders` (now 5 indexes); keep `pg_stat_statements` on.",
+   "caption": "Each recommendation backed by a plan or a statistic, index column order justified, and a safe rollout that checks replicas before dropping anything."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Warm-cache timings on a laptop-sized synthetic dataset; production plans depend on real data distribution, so re-run EXPLAIN on a replica with production stats."
+}

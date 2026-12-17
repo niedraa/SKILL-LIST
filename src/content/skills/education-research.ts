@@ -889,6 +889,7 @@ Lint checks (printed before export):
 import argparse
 import csv
 import json
+import os
 import re
 from collections import Counter
 
@@ -974,6 +975,9 @@ def main() -> None:
 
     for m in lint(items):
         print(m)
+    for out in (args.gift, args.kahoot):
+        if out and os.path.dirname(out):
+            os.makedirs(os.path.dirname(out), exist_ok=True)
     if args.gift:
         open(args.gift, "w", encoding="utf-8").write(to_gift(items))
         print(f"wrote {args.gift}")
@@ -2232,6 +2236,11 @@ def first(m: dict, key: str) -> str:
     if isinstance(v, list):
         v = v[0] if v else ""
     v = re.sub(r"\\s+", " ", v or "").strip()
+    if key == "title" and v and m.get("subtitle"):
+        # Crossref stores subtitles separately; a reference without them is incomplete.
+        sub = re.sub(r"\\s+", " ", (m["subtitle"][0] if isinstance(m["subtitle"], list) else m["subtitle"]) or "").strip()
+        if sub and sub.lower() not in v.lower():
+            v = f"{v.rstrip('.:')}: {sub}"
     return v.rstrip(".") if key == "title" else v
 
 
@@ -2285,6 +2294,11 @@ def apa(m: dict) -> str:
     return f"{auth} ({y}). {title}. {first(m, 'container-title') or m.get('publisher', '')}. {doi}".strip()
 
 
+def end_dot(s: str) -> str:
+    """Close a name with one period (avoids "P. A.." when the given name ends with an initial)."""
+    return s if s.endswith(".") else s + "."
+
+
 def mla(m: dict) -> str:
     a = people(m)
     def full(p): return p.get("name") or f"{p.get('given', '')} {p.get('family', '')}".strip()
@@ -2292,9 +2306,9 @@ def mla(m: dict) -> str:
     if not a:
         auth = ""
     elif len(a) == 1:
-        auth = inv(a[0]) + ". "
+        auth = end_dot(inv(a[0])) + " "
     elif len(a) == 2:
-        auth = f"{inv(a[0])}, and {full(a[1])}. "
+        auth = end_dot(f"{inv(a[0])}, and {full(a[1])}") + " "
     else:
         auth = f"{inv(a[0])}, et al. "
     title = first(m, "title") or "[missing: title]"
@@ -2333,8 +2347,8 @@ def chicago(m: dict) -> str:
     if m.get("type") == "journal-article":
         vi = m.get("volume", "[missing: volume]") + (f" ({m['issue']})" if m.get("issue") else "")
         pg = f": {pages(m)}" if pages(m) else ""
-        return f"{auth}. {year_of(m)}. \\u201c{title}.\\u201d *{first(m, 'container-title')}* {vi}{pg}.{doi}"
-    return f"{auth}. {year_of(m)}. *{title}*. {m.get('publisher', '[missing: publisher]')}.{doi}"
+        return f"{end_dot(auth)} {year_of(m)}. \\u201c{title}.\\u201d *{first(m, 'container-title')}* {vi}{pg}.{doi}"
+    return f"{end_dot(auth)} {year_of(m)}. *{title}*. {m.get('publisher', '[missing: publisher]')}.{doi}"
 
 
 def ieee(m: dict, n: int) -> str:

@@ -1,0 +1,59 @@
+{
+ "slug": "saas-terms-of-service-drafter",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote 6 one-sided US-template clauses into EU/US consumer terms for an AI writing app",
+ "summary": "Claude followed the skill on its own example (AI writing app, €9.99/€79, 7-day auto-converting trial): chose the B2C architecture, redrafted the copied template's changes, billing, trial, AI-content, liability and law clauses, and listed what counsel must verify.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/terms-skeleton.md",
+ "input": "The skill's example brief for a fictional app 'Plumeo' plus a synthetic copy-pasted US-style terms excerpt (6 clauses) as the starting point.",
+ "stats": [
+  {
+   "label": "Clauses redrafted",
+   "value": "6 (+1 new)"
+  },
+  {
+   "label": "Choices documented",
+   "value": "7"
+  },
+  {
+   "label": "Must-verify items",
+   "value": "5"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Founder brief (fictional app \"Plumeo\", demo):** \"I sell an AI writing app to consumers in the EU and US. 9.99/month or 79/year, 7-day free trial that converts automatically, cancel any time in the app.\"\nCompany: Plumeo SAS, France. Billing: card taken at trial start; first charge on day 8. Cancel path: Settings › Subscription › Cancel. AI provider contract: inputs not used for training (founder to confirm in vendor settings)."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Copied template → drafted terms",
+   "caption": "The fixes the skill is built for: no change-without-notice, trial charge disclosed with a reminder, EU withdrawal right restored, no perpetual licence over user content, mandatory liability preserved.",
+   "lang": "markdown",
+   "before": {
+    "label": "Copied US template",
+    "content": "(Founder's current terms, copied from a US template)\n\n4. CHANGES. WE MAY CHANGE THESE TERMS AT ANY TIME WITHOUT NOTICE. YOUR CONTINUED USE MEANS YOU ACCEPT THE CHANGES.\n\n7. BILLING. Subscriptions renew automatically. ALL FEES ARE NON-REFUNDABLE.\n\n8. TRIAL. Free trials convert to a paid subscription.\n\n11. CONTENT. By using the service you grant Plumeo a worldwide, perpetual license to use your content for any purpose, including improving our AI models.\n\n16. LIABILITY. IN NO EVENT SHALL PLUMEO BE LIABLE FOR ANY DAMAGES WHATSOEVER.\n\n20. LAW. These terms are governed by the laws of Delaware."
+   },
+   "after": {
+    "label": "Drafted by Claude",
+    "content": "2. Changes to these terms. We will tell you about material changes by email and in the app at least 30 days before they apply. If you do not agree, you can cancel before they take effect. Changes never remove rights the law gives you as a consumer.\n\n7. Subscriptions, renewal and cancellation. Your plan renews automatically for the same period (monthly at €9.99 or yearly at €79) and we charge your card at the start of each period. Cancel any time in Settings › Subscription › Cancel; you keep access until the end of the period you paid for. We will give you 30 days' notice of any price change, with the right to cancel.\n\n8. Free trial. Your 7-day trial is free. Unless you cancel before it ends, it converts into a monthly subscription and your card is charged €9.99 on day 8. We will email you a reminder 2 days before the first charge.\n\n9. Right of withdrawal (EU/UK). You have 14 days to withdraw from your subscription. If you ask us to start the service immediately, you acknowledge this, and if you withdraw we refund the unused part of the period pro rata. [Withdrawal function: confirm implementation of Directive (EU) 2023/2673.]\n\n11. AI features and your content. You own your content and, as far as the law allows, the outputs generated for you. You give us a licence to host and process your content only to provide the service. We do not use your inputs to train AI models. Outputs can be inaccurate or similar to outputs given to others: review them before you rely on them.\n\n16. Limitation of liability. Nothing in these terms limits our liability for death or personal injury caused by our negligence, for fraud, or any liability that cannot be limited by law. Your statutory rights as a consumer are not affected.\n\n20. Governing law. French law applies, but you keep the protection of the mandatory laws of the country where you live and can bring claims in your local courts."
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Architecture, choices table and must-verify list",
+   "caption": "Every choice states why and the alternative, so the founder can trade off with counsel instead of guessing.",
+   "filename": "terms-choices.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: draft for counsel review, not legal advice.\n\n## Architecture recommendation\nB2C: Terms of Service + Privacy Policy + Cookie Policy. No DPA (consumers are not controllers).\n\n## Choices made and alternatives\n| Clause | Choice | Why | Alternative |\n|---|---|---|---|\n| 2 Changes | 30 days' notice + right to cancel | One-sided \"at any time without notice\" changes are a pitfall the skill flags; unfair-terms rules apply to consumers | Changes only at renewal |\n| 7 Renewal | Same period, card charged at period start, in-app cancel path named | Must match the actual checkout and cancellation screens | — |\n| 8 Trial | Converts on day 8 at €9.99; reminder 2 days before | Auto-renewal laws and consumer expectations require clear disclosure before charging | Card-less trial with opt-in to pay |\n| 9 Withdrawal | 14 days; immediate start on request; pro-rata refund | \"ALL FEES NON-REFUNDABLE\" cannot override the EU withdrawal right | Full refund within 14 days |\n| 11 AI | User owns outputs as far as law allows; no training on inputs | Must match privacy policy and vendor settings; the copied clause claimed a perpetual licence | Opt-in training toggle |\n| 16 Liability | No exclusion of death/personal injury or fraud | Consumer terms cannot exclude these | — |\n| 20 Law | French law, consumer's home-country protection preserved | Mandatory for EU consumers | — |\n\n## Must-verify list for counsel\n1. Annual-plan renewal reminder rules per US state where Plumeo sells.\n2. EU withdrawal-function implementation status (Directive (EU) 2023/2673, from 19 June 2026).\n3. Trial disclosure wording at checkout matches clause 8 word for word.\n4. Vendor settings really exclude training on inputs (clause 11 and privacy policy).\n5. Whether all-caps conspicuous disclaimers are expected for US consumers.\n\nDISCLAIMER: draft for counsel review, not legal advice."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Clause excerpts only (7 of the template's 20 clauses shown). A draft for counsel review, not legal advice."
+}

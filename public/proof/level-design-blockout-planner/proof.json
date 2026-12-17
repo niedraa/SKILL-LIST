@@ -1,0 +1,76 @@
+{
+ "slug": "level-design-blockout-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 7-beat platformer blockout where all 8 gaps come from computed jump metrics",
+ "summary": "The bundled script derived reach limits from the player's movement numbers (flat max 8.86 tiles, NORMAL 6.78, CHALLENGE 8.06); Claude designed a beat chart and level from them, and a check confirmed every gap.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled jump_metrics.py · matplotlib",
+ "input": "The skill's own example numbers: 16 px tiles, run 220 px/s, jump 72 px with apex at 0.36 s, fall multiplier 1.6; one synthetic level, '1-2 Cliffside Run'.",
+ "stats": [
+  {
+   "label": "Max flat gap",
+   "value": "8.86 tiles"
+  },
+  {
+   "label": "NORMAL / CHALLENGE",
+   "value": "6.78 / 8.06 t"
+  },
+  {
+   "label": "Gaps checked",
+   "value": "8, 0 to fix"
+  },
+  {
+   "label": "Beats",
+   "value": "7"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Derive platformer metrics from the player's numbers",
+   "caption": "The bundled script turns run speed, jump height and time-to-apex into a reach table per height difference, simulated at 60 Hz like the engine.",
+   "command": "python scripts/jump_metrics.py platformer --speed 220 --jump-height 72 --time-to-apex 0.36 --fall-mult 1.6 --tile 16 --csv reach.csv",
+   "output": "gravity 1111.1/s²  jump velocity 400.0/s  fall gravity 1777.8/s²\napex height 72.0 (4.50 tiles)  time to apex 0.360s  air time (flat) 0.645s\nmax flat gap at full speed: 141.8 (8.86 tiles)\n\n platform dy   max gap  sim@60Hz  NORMAL 80%  CHALLENGE 95%  (tiles)\n          -4     10.33     10.08        8.07           9.58\n          -3     10.00      9.62        7.70           9.14\n          -2      9.65      9.40        7.52           8.93\n          -1      9.28      8.94        7.15           8.49\n          +0      8.86      8.48        6.78           8.06\n          +1      8.40      8.02        6.42           7.62\n          +2      7.87      7.56        6.05           7.18\n          +3      7.21      6.88        5.50           6.53\n          +4      6.25      5.73        4.58           5.44\n\nRules: normal jumps <= NORMAL; skill-check jumps <= CHALLENGE and only after the move was taught; never build a required jump to the full max. A ledge higher than 4.50 tiles is unreachable.\nwrote reach.csv",
+   "durationMs": 33
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Derive 3D blockout sizes from the character",
+   "caption": "Same script, 3D mode: corridor, door, cover and step sizes snapped to a 0.5 m grid.",
+   "command": "python scripts/jump_metrics.py 3d --height 1.8 --width 0.6 --crouch 1.1 --speed 5.5 --grid 0.5",
+   "output": "Character 1.8 m tall, 0.6 m wide, crouch 1.10 m; grid 0.5 m\n  Corridor width, traversal only                               1.5 m\n  Corridor width, combat / two characters pass                 2.5 m\n  Door height                                                  2.5 m\n  Door width                                                   1.5 m\n  Ceiling height, interiors (camera room for 3rd person)       3.5 m\n  Low cover (hidden when crouched, shoot over when standing)  0.99 m\n  High cover (fully hides standing character)                 1.98 m\n  Max walkable step (no jump)                                 0.36 m\n  Vault / mantle height (if mechanic exists)                  1.08 m\n  Sprint 10 s covers                                          55.0 m  (use to size arenas and sightlines)\nValidate on a metrics test map before blockout: walk every corridor, door and cover piece in engine.",
+   "durationMs": 44
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Beat chart written by Claude",
+   "caption": "In the skill's template: introduce → develop → conclude, rests after peaks, checkpoints before challenges, every gap sized from the table above.",
+   "filename": "beat-chart.csv",
+   "lang": "csv",
+   "content": "beat,name,type,location,mechanic_step,duration_min,intensity_1_10,purpose,emotion,checkpoint_before,notes\n1,Vista,narrative,Cliff top,,0.5,2,Show the goal tower across the valley,awe,no,Tower stays visible from beats 3 and 5\n2,Safe first gap,traversal,Shallow pit,introduce,1,3,Teach running jumps with no death (4 tiles; pit is 1 tile deep),curiosity,yes,Fall = walk back out\n3,Steps up,traversal,Terraces,develop,1.5,5,Jumps up 1 tile and flat 6 tiles (NORMAL),focus,no,\n4,High step,traversal,Rock spire,develop,1,6,Up 2 tiles at 5 (NORMAL ≤ 6.05),tension,no,\n5,Rest,rest,Camp,,1,2,Breather + checkpoint before the test,relief,yes,Drop of 3 tiles into camp\n6,Long jumps,traversal,Broken bridge,conclude,2,8,Two 8-tile CHALLENGE gaps (limit 8.06) only after beats 2–4 taught the move,triumph,yes,Checkpoint on each pillar\n7,Goal + gate,reward,Tower base,,0.5,3,Finish; ledge at 6 tiles shows a place to return with double jump,anticipation,no,Gate height > 4.5-tile apex by design"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check every gap of the level against the metrics",
+   "caption": "Our own check (not part of the skill) reads level.json and the script's reach.csv: 8 gaps, all within their intended limit, and the gate is truly out of reach.",
+   "command": "python validate_level.py",
+   "output": "gap  from→to     dy   gap  normal≤ challenge≤  intent     verdict\n1     14→18      +0     4     6.78       8.06  intro      NORMAL\n2     26→32      +1     6     6.42       7.62  normal     NORMAL\n3     38→44      +0     6     6.78       8.06  normal     NORMAL\n4     50→55      +2     5     6.05       7.18  normal     NORMAL\n5     60→64      -3     4     7.70       9.14  normal     NORMAL\n6     74→82      +0     8     6.78       8.06  challenge  CHALLENGE\n7     88→96      +0     8     6.78       8.06  challenge  CHALLENGE\n8    100→104     +0     4     6.78       8.06  normal     NORMAL\nsecret ledge at +6 tiles vs apex 4.5 tiles -> unreachable (good: it is a gate)\n8 gaps checked, 0 need fixing",
+   "durationMs": 36
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Blockout with simulated jump arcs",
+   "caption": "Drawn from level.json: each arc is a full-speed jump from the take-off edge at 60 Hz, so you can see the margin on every gap.",
+   "src": "/proof/level-design-blockout-planner/cliffside-blockout.webp",
+   "width": 1600,
+   "height": 302,
+   "alt": "Side-view grey-box level of 118 tiles: grey platforms over a red hazard band, black jump arcs over 4–6 tile gaps, two dashed orange arcs over 8-tile challenge gaps, and a blue gate ledge at 6 tiles."
+  }
+ ],
+ "cover": 4
+}

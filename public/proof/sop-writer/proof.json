@@ -1,0 +1,64 @@
+{
+ "slug": "sop-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a rambling screen-recording transcript into a 10-step SOP with 5 explicit rules",
+ "summary": "Claude followed the skill on a synthetic onboarding walkthrough: defined trigger and end state, a RACI with one accountable per activity, single-action steps with exact UI labels, and turned every \"usually\", \"sometimes\" and \"depends\" into a rule or an owner question.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/sop-template.md · flow rendered in headless Chromium",
+ "input": "Synthetic screen-recording transcript from a fictional design studio describing how a signed client is onboarded (deposit, tracker, folder, kickoff, NDA).",
+ "stats": [
+  {
+   "label": "Procedure steps",
+   "value": "10"
+  },
+  {
+   "label": "Decision rules made explicit",
+   "value": "5"
+  },
+  {
+   "label": "Open questions for owner",
+   "value": "3"
+  },
+  {
+   "label": "Hidden rules in transcript",
+   "value": "4 vague words"
+  }
+ ],
+ "items": [
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Transcript → SOP",
+   "caption": "One paragraph of \"usually… depends… sometimes\" becomes a procedure a new hire can follow — and the guesses are labelled for the owner to confirm.",
+   "lang": "markdown",
+   "before": {
+    "label": "Transcript (as spoken)",
+    "content": "(Screen-recording transcript, fictional design studio \"Atelier Pine\", demo)\n\"...ok so when a client signs, I first check the deposit has landed in the bank, usually it's 30%, sometimes 50% if they're new and abroad. Then I make the project in our tracker from the template, the 'Brand project' one. I invite the client to the shared drive folder, only their folder obviously. Then the kickoff — I send the Calendly link, normally within a day or two. If it's a big one, like over 20k, Sam joins the kickoff, otherwise it's just me. I send the questionnaire before the kickoff, depends, sometimes after. Oh and I add them to the invoicing tool, and the NDA if they asked for one, that's in the legal folder...\""
+   },
+   "after": {
+    "label": "SOP (Claude, template format)",
+    "content": "# SOP: Onboard a newly signed client\nOwner: Studio manager · Version: 1.0 · Last reviewed: 2026-12-17 · Next review: 2027-06-17\n\n## Purpose\nEvery signed client gets a project space, access and a kickoff within 2 business days, and no work starts before the deposit lands.\n\n## Scope\n- Trigger: client signs the proposal.\n- End state: deposit received, project created, client has folder access, kickoff booked, questionnaire sent, client exists in the invoicing tool.\n- Out of scope: proposal and contract negotiation; project delivery.\n- SLA: kickoff invitation sent within 2 business days of the deposit landing.\n\n## Roles (RACI)\n| Activity | Responsible | Accountable | Consulted | Informed |\n|---|---|---|---|---|\n| Deposit check | Studio manager | Studio manager | — | Founder |\n| Project + access setup | Studio manager | Studio manager | — | Project team |\n| Kickoff > €20k | Studio manager | Sam (founder) | Lead designer | Project team |\n\n## Prerequisites\n- Access: bank account (read), project tracker (admin), shared drive (folder sharing), invoicing tool.\n- Templates: tracker template **\"Brand project\"**, client questionnaire, NDA in **Legal › Templates**.\n\n## Procedure\n1. Open the bank account and find the deposit for the signed proposal. — Expected: amount = deposit % × project fee.\n2. Decision: **if the deposit has not landed, stop** and send reminder template R1; do not start work.\n3. Decision: deposit rate — **new client outside the EU: 50%; all other clients: 30%** [rule inferred from \"usually / sometimes\" — confirm with owner].\n4. In the tracker, click **New project › From template › \"Brand project\"** and name it \"Client — Project — YYYY\".\n5. In the shared drive, share **only** the client's folder with the client contact (Viewer + comment). — Expected: client sees one folder.\n6. Add the client in the invoicing tool with billing contact and VAT number.\n7. If the client asked for an NDA, send **Legal › Templates › NDA** for signature before sharing any files.\n8. Send the questionnaire **before** the kickoff [transcript says \"depends\" — rule proposed: always before; confirm].\n9. Send the booking link for the kickoff within 2 business days.\n10. Decision: **if the project fee is above €20,000, invite Sam** to the kickoff; otherwise run it alone.\n\n## Quality checks\n- [ ] Deposit matched to the proposal number\n- [ ] Client sees exactly one folder\n- [ ] Kickoff in the calendar; questionnaire sent\n\n## Exceptions and escalation\n| Situation | What to do | Escalate to |\n|---|---|---|\n| Deposit late > 5 business days | Pause onboarding; send R2 | Sam |\n| Client asks for work before deposit | Decline politely; cite contract | Sam |\n\n## Quick checklist\nDeposit ✔ · Tracker from \"Brand project\" ✔ · Folder shared (only theirs) ✔ · Invoicing ✔ · NDA if asked ✔ · Questionnaire ✔ · Kickoff booked (Sam if > €20k) ✔\n\n## Open questions for the owner\n1. Deposit rule: is \"new and abroad\" = outside the EU, or outside France?\n2. Questionnaire before or after kickoff — which do you prefer?\n3. Is the €20k threshold before or after VAT?"
+   }
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The SOP's decision flow",
+   "caption": "Rendered from the SOP so the whole process fits on one screen; orange boxes are the rules extracted from vague wording.",
+   "src": "/proof/sop-writer/sop-flow.webp",
+   "width": 1280,
+   "height": 387,
+   "alt": "Flow of ten SOP steps from 'Client signs proposal' to the end state, with orange decision boxes: deposit landed, 50 or 30 percent rule, NDA requested, questionnaire before kickoff, fee above 20,000 euros."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Open questions sent to the process owner",
+   "caption": "The skill's technique: a vague word is never papered over with \"use your judgment\"; it becomes a question with a proposed default.",
+   "filename": "owner-questions.md",
+   "lang": "markdown",
+   "content": "1. Deposit rule: is \"new and abroad\" = outside the EU, or outside France?\n2. Questionnaire before or after kickoff — which do you prefer?\n3. Is the €20k threshold before or after VAT?"
+  }
+ ],
+ "cover": 1
+}

@@ -1,0 +1,68 @@
+{
+ "slug": "landing-page-layout-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Restructured a 2.1%-converting homepage into 7 sections; sized A/B tests at 4+ weeks",
+ "summary": "From a synthetic brief (4 competing CTAs, a 12-icon grid, no pricing or FAQ), Claude followed the skill: section map by visitor question, 3 hero angles, objections placed next to proof, a Figma spec and wireframes. The bundled calculator then sized each test.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) for ab_sample_size.py · Chromium (Playwright) for the wireframe",
+ "input": "Example prompt \"Our SaaS homepage converts badly, restructure it\" for a fictional invoicing app, Ledgerly: synthetic page description, 2.1% trial rate, 2,400 visitors/week, 4 objections.",
+ "stats": [
+  {
+   "label": "Sections",
+   "value": "7 (from 4 + grid)"
+  },
+  {
+   "label": "Hero CTAs",
+   "value": "4 → 1 primary"
+  },
+  {
+   "label": "Smallest testable lift",
+   "value": "50% in 4 weeks"
+  },
+  {
+   "label": "Objections answered",
+   "value": "4 of 4"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Our SaaS homepage converts badly, restructure it.\"\nProduct (fictional): Ledgerly — invoicing + payment reminders for freelancers. Goal: start free trial.\nTraffic: ~2,400 visitors/week, 60% paid search (\"invoice software for freelancers\"), 40% referrals → mixed, solution-aware.\nCurrent page (synthetic): hero \"The future of financial workflows\" + 4 equal CTAs (Book demo, Start trial, Watch video, Newsletter);\nfeature grid of 12 icons; pricing only on a separate page; no FAQ. Trial-start rate 2.1%.\nProof we actually have: 3 named customer quotes (with permission), \"4.6/5 from 212 reviews\" on a review site, GDPR DPA.\nTop objections (from 40 sales/support tickets): \"Can clients pay by card?\", \"Is it more than a spreadsheet?\",\n\"What happens to my data if I cancel?\", \"Does it handle VAT for EU clients?\"",
+   "caption": "Synthetic. Note the proof inventory: only what the company really has may appear on the page."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Size the tests before planning them",
+   "command": "python scripts/ab_sample_size.py --baseline 0.021 --mde 0.15,0.25,0.5,1.0 --weekly-visitors 2400",
+   "output": "Baseline 2.10%, 2 arms, alpha 0.05 two-sided, power 0.8\n\n| Relative MDE | Detects | Visitors per arm | Total visitors | Weeks |\n|---|---|---|---|---|\n| 15% | 2.10% -> 2.42% | 34,908 | 69,816 | 30 |\n| 25% | 2.10% -> 2.63% | 13,137 | 26,274 | 11 |\n| 50% | 2.10% -> 3.15% | 3,639 | 7,278 | 4 |\n| 100% | 2.10% -> 4.20% | 1,085 | 2,170 | 1 |\n\nTestable within 4 weeks: effects of 50% relative or larger. Run full weeks; do not stop early when the dashboard first shows significance.",
+   "caption": "At this traffic only bold changes are testable: a 15% lift would need 30 weeks.",
+   "durationMs": 39
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Desktop and mobile wireframes",
+   "src": "/proof/landing-page-layout-designer/homepage-restructure-wireframe.webp",
+   "width": 1250,
+   "height": 1080,
+   "alt": "Greyscale wireframe of a seven-section homepage on desktop and mobile: hero with one dark Start free trial button, proof quotes, three how-it-works steps, objections, two pricing cards, FAQ and a final CTA.",
+   "caption": "Drawn by Claude as HTML from the section map. The visitor question each section answers is printed at its top right."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Section map, hero options, spec and test backlog",
+   "filename": "landing-plan.md",
+   "lang": "markdown",
+   "content": "Goal: Start free trial | Traffic: mixed, solution-aware (paid search + referrals) | Archetype: mid-length SaaS\nPrimary CTA (same everywhere): \"Start free trial\" · secondary: \"See how it works\" · demo, video and newsletter CTAs removed from the hero\n\n| # | Section | Visitor question | Key message | Content & proof | CTA |\n|---|---|---|---|---|---|\n| 1 | Hero | What is it, is it for me? | Invoices that chase late payments for you | headline + subhead, product shot of an invoice with \"Paid\" state, rating line | Start free trial · See how it works |\n| 2 | Proof bar | Who else uses it? | Freelancers like you | \"4.6/5 from 212 reviews\" + 3 named quotes | — |\n| 3 | How it works | How does it work? | 3 steps: invoice → automatic reminders → paid by card or transfer | 3 screenshots in context | — |\n| 4 | Objections | Will it work for me? | Card payments, EU VAT, more than a spreadsheet | one block per objection, each next to proof | soft |\n| 5 | Pricing | What does it cost? | Free up to 3 clients; Pro €12/month | 2 plans, \"cancel any time, export everything\" | Start free trial |\n| 6 | FAQ | What if…? | data on cancel, VAT, card fees, GDPR DPA | 6 Q&As | — |\n| 7 | Final CTA | OK, let's go | Get paid on time from next week | repeat headline promise | Start free trial |\nCut: 12-icon feature grid (no visitor asked \"what are all the features?\"); problem section kept short inside the hero subhead (traffic already knows the problem).\n\nHero options\nA) Outcome — \"Invoices that chase late payments for you\" / Send an invoice in 2 minutes; Ledgerly reminds clients and takes card or bank payments.  ← recommended\nB) Pain — \"Stop writing 'just following up' emails\"\nC) Identity — \"Invoicing for freelancers who'd rather be working\"\n\nFigma spec: frames 1440 / 834 / 390 · container 1200 · 12-col grid, 24 gutters (8 / 4 cols on tablet / mobile) · 4-px spacing, section padding 112 / 64 / 56\nType: H1 64 / 40 (lh 1.1) · H2 40 / 28 · body 18 / 16 · one H1 · hero headline + CTA visible at 390×844 without scrolling\n\nTest backlog (baseline 2.10% trial starts, 2,400 visitors/week, numbers from scripts/ab_sample_size.py)\n| Hypothesis | Change | Metric | MDE | Weeks needed |\n|---|---|---|---|---|\n| New page structure beats the old one | old page vs this page | trial starts | 50% relative (2.10% → 3.15%) | 4 |\n| Outcome hero beats pain hero | hero A vs B | trial starts | 25% | 11 — too long; run as a 5-second test instead |\n| Button colour / label tweaks | — | — | 15% | 30 — not worth testing at this traffic |",
+   "caption": "Every duration in the test backlog comes from the script's table, not a guess."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The page and its numbers are synthetic; no conversion lift is claimed. Hero choice should be validated with a 5-second test, as the skill says, before any A/B test."
+}

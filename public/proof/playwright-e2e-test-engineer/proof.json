@@ -1,0 +1,82 @@
+{
+ "slug": "playwright-e2e-test-engineer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Reproduced a 12-in-20 flaky checkout test and fixed it: 101/101 passes on repeat",
+ "summary": "The skill's bundled config, auth setup and checkout spec ran unchanged against a demo shop. --repeat-each=20 exposed an intermittent 'add to cart' failure; the trace showed a click before hydration, the app was fixed (button disabled until ready) and 50 repeats passed.",
+ "method": "script+claude",
+ "environment": "Node 22 · @playwright/test 1.63 · Chromium headless · playwright.config.ts + e2e/*.ts (bundled, unchanged)",
+ "input": "A demo shop (Node server, written for this run) with login, product, cart and checkout pages and a planted hydration race on 'Add to cart'. Test account e2e@example.com.",
+ "stats": [
+  {
+   "label": "Flaky before",
+   "value": "12 / 20 failed"
+  },
+  {
+   "label": "After fix",
+   "value": "101 / 101 passed"
+  },
+  {
+   "label": "Fixed sleeps added",
+   "value": "0"
+  },
+  {
+   "label": "Test files changed",
+   "value": "0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Reproduce the flake",
+   "command": "npx playwright test e2e/checkout.spec.ts --project=chromium --repeat-each=20 --workers=2 --reporter=line",
+   "output": "\nRunning 41 tests using 2 workers\n\n[1/41] [setup] › e2e/auth.setup.ts:5:1 › authenticate\n[2/41] [chromium] › e2e/checkout.spec.ts:30:3 › checkout › shows a clear error when the order API fails\n[3/41] [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step\n[4/41] [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step\n[5/41] [chromium] › e2e/checkout.spec.ts:30:3 › checkout › shows a clear error when the order API fails\n[6/41] [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step\n[7/41] [chromium] › e2e/checkout.spec.ts:30:3 › checkout › shows a clear error when the order API fails\n[8/41] [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step\n  1) [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step › add to cart \n\n    Error: expect(locator).toContainText(expected) failed\n\n    Locator: getByRole('status')\n    Expected pattern: /added/i\n    Received string:  \"\"\n    Timeout: 5000ms\n\n    Call log:\n      - Expect \"toContainText\" getByRole('status') with timeout 5000ms\n      - waiting for getByRole('status')\n        14 × locator resolved to <p id=\"status\" role=\"status\"></p>\n           - unexpected value \"\"\n\n\n      16 |     await test.step(\"add to cart\", async () => {\n      17 |       await page.getByRole(\"button\", { name: /add to cart/i }).click();\n    > 18 |       await expect(page.getByRole(\"status\")).toContainText(/added/i);\n         |                                              ^\n      19 |       await expect(page.getByRole(\"link\", { name: /cart/i })).toContainText(\"1\");\n      20 |     });\n      21 |\n        at ./e2e/checkout.spec.ts:18:46\n        at ./e2e/checkout.spec.ts:16:5\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/checkout-checkout-buyer-ca-b8d3c--and-reach-the-payment-step-chromium-repeat2/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────\n    test-results/checkout-checkout-buyer-ca-b8d3c--and-reach-the-payment-step-chromium-repeat2/video.webm\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n… (432 lines omitted: the 11 other identical failures)\n\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/checkout-checkout-buyer-ca-b8d3c--and-reach-the-payment-step-chromium-repeat18/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────\n    test-results/checkout-checkout-buyer-ca-b8d3c--and-reach-the-payment-step-chromium-repeat18/video.webm\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n\n    Error Context: test-results/checkout-checkout-buyer-ca-b8d3c--and-reach-the-payment-step-chromium-repeat18/error-context.md\n\n\n  12 failed\n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n    [chromium] › e2e/checkout.spec.ts:9:3 › checkout › buyer can add an item and reach the payment step \n  29 passed (53.6s)",
+   "durationMs": 54325,
+   "caption": "The skill's playbook: repeat with CI's worker count. The status never says 'Added' because the click happened before the handler existed."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Product page: the fix is in the app",
+   "lang": "html",
+   "before": {
+    "label": "before",
+    "content": "<button id=\"add\">Add to cart</button>\n<p role=\"status\" id=\"status\"></p>\n<script>      // \"hydration\": the click handler is attached after the client bundle loads (simulated 0–150 ms)\n      setTimeout(() => {\n        const btn = document.getElementById(\"add\");\n        btn.addEventListener(\"click\", async () => {\n          const r = await fetch(\"/api/cart\", { method: \"POST\" }); const { count } = await r.json();\n          document.getElementById(\"count\").textContent = count;\n          document.getElementById(\"status\").textContent = \"Added to cart\";\n        });\n      }, Math.random() * 150);\n</script>"
+   },
+   "after": {
+    "label": "after",
+    "content": "<button id=\"add\" disabled>Add to cart</button>\n<p role=\"status\" id=\"status\"></p>\n<script>      // \"hydration\": the click handler is attached after the client bundle loads (simulated 0–150 ms)\n      setTimeout(() => {\n        const btn = document.getElementById(\"add\");\n        btn.addEventListener(\"click\", async () => {\n          const r = await fetch(\"/api/cart\", { method: \"POST\" }); const { count } = await r.json();\n          document.getElementById(\"count\").textContent = count;\n          document.getElementById(\"status\").textContent = \"Added to cart\";\n        });\n        btn.disabled = false; // interactive only once the handler exists\n      }, Math.random() * 150);\n</script>"
+   },
+   "caption": "Disabled until interactive: Playwright's auto-wait now does the right thing, with no waitForTimeout in the test."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Prove it: 50 repeats",
+   "command": "FIXED=1 npx playwright test e2e/checkout.spec.ts --project=chromium --repeat-each=50 --workers=2 --reporter=dot",
+   "output": "\nRunning 101 tests using 2 workers\n················································································\n·····················\n  101 passed (1.1m)",
+   "durationMs": 67847,
+   "caption": "Setup once, then both journeys 50 times each: 101 passed, 0 flaky."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "e2e/checkout.spec.ts (bundled)",
+   "filename": "e2e/checkout.spec.ts",
+   "lang": "typescript",
+   "content": "import { test, expect } from \"@playwright/test\";\n\ntest.describe(\"checkout\", () => {\n  test.beforeEach(async ({ page }) => {\n    // Keep third parties out of E2E: stub analytics and the payment provider's script.\n    await page.route(/(google-analytics|googletagmanager|plausible)\\./, (route) => route.fulfill({ status: 204, body: \"\" }));\n  });\n\n  test(\"buyer can add an item and reach the payment step\", async ({ page }) => {\n    await test.step(\"open product\", async () => {\n      await page.goto(\"/products\");\n      await page.getByRole(\"link\", { name: /starter kit/i }).first().click();\n      await expect(page.getByRole(\"heading\", { level: 1 })).toBeVisible();\n    });\n\n    await test.step(\"add to cart\", async () => {\n      await page.getByRole(\"button\", { name: /add to cart/i }).click();\n      await expect(page.getByRole(\"status\")).toContainText(/added/i);\n      await expect(page.getByRole(\"link\", { name: /cart/i })).toContainText(\"1\");\n    });\n\n    await test.step(\"go to checkout\", async () => {\n      await page.getByRole(\"link\", { name: /cart/i }).click();\n      await page.getByRole(\"button\", { name: /checkout/i }).click();\n      await expect(page).toHaveURL(/checkout/);\n      await expect(page.getByRole(\"heading\", { name: /payment/i })).toBeVisible();\n    });\n  });\n\n  test(\"shows a clear error when the order API fails\", async ({ page }) => {\n    await page.route(\"**/api/orders\", (route) => route.fulfill({ status: 500, json: { error: \"Internal error\" } }));\n    await page.goto(\"/cart\");\n    await page.getByRole(\"button\", { name: /checkout/i }).click();\n    await expect(page.getByRole(\"alert\")).toContainText(/something went wrong|try again/i);\n  });\n});",
+   "caption": "Role-based locators, web-first assertions, test.step phases and a mocked 500 for the error path — run exactly as shipped."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Coverage plan, flakiness notes, CI",
+   "filename": "e2e-notes.md",
+   "lang": "markdown",
+   "content": "## Journey coverage plan (demo shop)\n| Journey | Risk score (impact × likelihood × not covered) | Tests | Data needs |\n|---|---|---|---|\n| Add to cart → checkout → payment step | 5 × 4 × 5 = 100 | `checkout.spec.ts` happy path | product \"Starter kit\", empty cart per test (fresh context) |\n| Order API failure shows a clear error | 4 × 3 × 5 = 60 | `checkout.spec.ts` with `page.route(\"**/api/orders\")` → 500 | none |\n| Login | 5 × 2 × 4 = 40 | `auth.setup.ts` once, saved to `storageState` | test account from env (`E2E_USER_EMAIL`, `E2E_USER_PASSWORD`) |\n\n## Flakiness notes — \"add to cart\" fails intermittently\n- **Reproduce:** `--repeat-each=20 --workers=2` → **12 of 20** runs of the happy path failed; the error path passed 20/20.\n- **Trace / failure:** `getByRole('status')` stays `\"\"` — the click landed before the product page's script attached its handler, so it was lost. The button was in the server HTML and looked clickable.\n- **Fix (app, not test):** render the button `disabled` until the handler is attached. Playwright's actionability checks wait for an enabled button, so the test needed no `waitForTimeout`; the test file is unchanged.\n- **Done when:** `--repeat-each=50` passes → **101/101** (50 + 50 + setup). Next: watch the CI flaky report for a week.\n\n## CI workflow snippet\n```yaml\n- run: npx playwright install --with-deps chromium\n- run: npx playwright test --shard=${{ matrix.shard }}/2\n  env: { E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}, E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }} }\n- uses: actions/upload-artifact@v4\n  if: ${{ !cancelled() }}\n  with: { name: playwright-report-${{ matrix.shard }}, path: playwright-report/, retention-days: 14 }\n```",
+   "caption": "Journeys ranked by risk, the reproduce → trace → fix → prove loop, and the CI steps that upload the report."
+  }
+ ],
+ "cover": 0,
+ "limitations": "Only the Chromium project ran: WebKit isn't installed here, so the bundled mobile-safari project was skipped."
+}

@@ -1,0 +1,79 @@
+{
+ "slug": "content-repurposing-engine",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mined a podcast transcript into 8 atoms, 3 clips and a 2-week schedule",
+ "summary": "We gave the bundled clip finder a synthetic 3-minute podcast SRT. It merged 46 cues into 48 sentences and scored 4 windows; Claude read each one, rejected the intro, rescued a framework the score missed and wrote native drafts plus a staggered schedule.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · matplotlib for the timeline",
+ "input": "Synthetic podcast transcript (fictional show and guest, a bag-repair founder), 46 SRT cues with planted strong moments and filler (\"so, um\").",
+ "stats": [
+  {
+   "label": "Cues → sentences",
+   "value": "46 → 48"
+  },
+  {
+   "label": "Windows scored",
+   "value": "381"
+  },
+  {
+   "label": "Clips kept",
+   "value": "3 (24–48 s)"
+  },
+  {
+   "label": "Drafts written",
+   "value": "X, LinkedIn, Reels"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "episode18.srt (first cues)",
+   "filename": "episode18.srt",
+   "lang": "text",
+   "content": "1\n00:00:02,000 --> 00:00:06,231\nWelcome back to the Small Shop Show, this is episode eighteen.\n\n2\n00:00:06,631 --> 00:00:12,015\nSo, um, today I'm with Malik, who runs Ridgeway Bags, a repair-first bag company.\n\n3\n00:00:12,415 --> 00:00:15,877\nThanks for having me, yeah, happy to be here.\n\n4\n00:00:16,277 --> 00:00:20,508\nSo let's start at the beginning, how did the company start?\n\n5\n00:00:20,908 --> 00:00:25,908\nSo, um, basically I was fixing my own backpack straps in my kitchen.",
+   "caption": "Synthetic transcript we wrote for the test, timed at about 2.6 words per second.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Shortlist clip windows",
+   "command": "python scripts/clip_candidates.py episode18.srt --min 20 --max 60 --top 6 --out clips.csv --sentences sentences.csv",
+   "output": "46 cues -> 48 sentences -> 381 windows; wrote 4 candidates to clips.csv\n  00:00:02-00:00:53 (51s) score 14  Welcome back to the Small Shop Show, this is episode eighteen. So, um, today I'm...\n  00:00:53-00:01:50 (57s) score 21  I was sitting on the floor of the workshop with eleven days of cash left. That's...\n  00:01:51-00:02:15 (24s) score  0  We built what we call the three-question intake. First, what broke, in your word...\n  00:02:17-00:03:14 (57s) score 14  We've repaired about 9,000 bags, so the patterns are boring by now. [laughter] L...",
+   "caption": "Windows start and end on sentence boundaries; scores come from visible text signals only.",
+   "durationMs": 65
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "clips.csv",
+   "filename": "clips.csv",
+   "lang": "csv",
+   "content": "start,end,seconds,score,signals,opening_line,text\n00:00:02,00:00:53,51,14,numberx3 storyx3 questionx2,\"Welcome back to the Small Shop Show, this is episode eighteen.\",\"Welcome back to the Small Shop Show, this is episode eighteen. So, um, today I'm w…\"\n00:00:53,00:01:50,57,21,numberx4 storyx4 contrastx2 claimx1 questionx2 emotionx1 strong-opener,I was sitting on the floor of the workshop with eleven days of cash left.,\"I was sitting on the floor of …\"\n00:01:51,00:02:15,24,0,,We built what we call the three-question intake.,\"We built what we call the three-question intake. First, what broke, in your words. Second, a photo from one meter away, not a …\"\n00:02:17,00:03:14,57,14,numberx2 claimx2 questionx3 emotionx1 strong-opener,\"We've repaired about 9,000 bags, so the patterns are boring by now.\",\"We've repaired about 9,000 bags, so the patterns are …\"",
+   "caption": "Signals are listed per window, so the ranking can be audited. Long text cells truncated here.",
+   "elided": true
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "From sentences to the clips worth cutting",
+   "src": "/proof/content-repurposing-engine/episode-to-clips-timeline.webp",
+   "width": 1600,
+   "height": 440,
+   "alt": "Timeline of a 3-minute episode: a row of sentence segments, four grey scored windows above three black final clips labelled story 48 s, framework 24 s and hot take 23 s.",
+   "caption": "Plotted from sentences.csv and clips.csv. The kept clips are tighter than the windows and one of them comes from the window the script scored 0."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Insight map, clips, drafts and schedule",
+   "filename": "repurpose.md",
+   "lang": "markdown",
+   "content": "## Insight map\n| # | Type | Atom (1 line) | Timestamp | Score /20 |\n|---|---|---|---|---|\n| 1 | Story | Marketplace fees jumped 8% → 19% overnight; 11 days of cash left | 00:00:38–00:00:59 | 18 |\n| 2 | Number | 2,300 past customers emailed, 410 said yes in a week = €2,460/month | 00:01:07–00:01:26 | 17 |\n| 3 | Framework | Three-question repair intake (what broke / photo from 1 m / how you carry it) | 00:01:51–00:02:15 | 17 |\n| 4 | Hot take | \"Free shipping is a tax on your best customers.\" | 00:02:26–00:02:46 | 16 |\n| 5 | Insight | \"We were renting our customers, not owning them.\" | 00:00:59–00:01:04 | 15 |\n| 6 | How-to | Own the email list before you own a logo; log every repair | 00:02:57–00:03:12 | 14 |\n| 7 | Quote | \"Shoulder strap carriers wear out the left anchor, every single time.\" | 00:02:11–00:02:15 | 12 |\n| 8 | Number | ~9,000 bags repaired | 00:02:17–00:02:22 | 9 |\n\n## Clips (shortlist from clip_candidates.py, each read and tightened by hand)\n| Clip | Start–End | Opening line | Text hook | Title | Caption |\n|---|---|---|---|---|---|\n| C1 | 00:00:38–00:01:26 (48 s) | \"I remember the day we almost shut the company down.\" | \"11 days of cash left\" | The email that saved a repair shop | Raise prices or email your old customers? Full episode in bio. |\n| C2 | 00:01:51–00:02:15 (24 s) | \"We built what we call the three-question intake.\" | \"3 questions before any repair\" | The intake form that predicts breakage | Save this if you fix things for a living. |\n| C3 | 00:02:23–00:02:46 (23 s) | \"Let's talk pricing. You don't offer free shipping, right?\" | \"Free shipping is a tax\" | Why this shop charges €4 shipping | Agree or disagree? Tell us below. |\nRejected: window 00:00:02–00:00:53 (score 14) opens on the show intro and fails the cold-open test; its good part became C1.\nKept against the score: C2 scored 0 (no numbers, no story words) but is the most standalone how-to in the episode.\n\n## X\nThread (story, 6 posts): 1/ A marketplace raised its fees from 8% to 19% overnight. This repair shop had 11 days of cash left. Here's the one email that saved it: …\nPosts: 1) \"Free shipping is a tax on your best customers.\" — Malik, Ridgeway Bags 2) 2,300 past customers. One question. 410 yeses in a week. 3) Own the email list before you own a logo.\n\n## LinkedIn\nPost (story → lesson): \"We were renting our customers, not owning them.\" Opening for the founder audience, ending on: what would you have done with 11 days of cash?\nCarousel outline: 1 \"3 questions before any repair\" · 2 What broke, in your words · 3 A photo from 1 m away · 4 How do you carry it? · 5 Why Q3 predicts the failure · 6 Save + full episode\n\n## Schedule\n| Day | Platform | Asset |\n|---|---|---|\n| 0 | Podcast + Reels/TikTok | full episode + C1 |\n| 2 | X | story thread |\n| 3 | Reels/TikTok, LinkedIn | C2 + carousel |\n| 5 | Reels/TikTok, X | C3 + hot-take post |\n| 9 | LinkedIn | \"renting our customers\" story post |\n| 14 | Newsletter | 200-word lesson + episode link |",
+   "caption": "Claude's deliverable following the skill: atoms scored /20, the cold-open test applied to every clip, quotes verbatim, nothing published on the same day."
+  }
+ ],
+ "cover": 3,
+ "limitations": "The transcript is short and synthetic, so only 4 windows fit; on a 50-minute episode expect 10–15. No video was cut: clip timestamps are ready for CapCut or Descript."
+}

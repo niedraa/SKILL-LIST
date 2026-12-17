@@ -1,0 +1,77 @@
+{
+ "slug": "cold-email-sequence-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rebuilt a cold sequence that failed lint (4 errors, 8 warnings) into 5 clean emails",
+ "summary": "We linted a fictional startup's live sequence with email_lint.py (fake Re:, links, a {first_nme} typo, lazy follow-ups), rewrote it per the SKILL.md around a hiring trigger and real client proof, and re-linted it: 0 errors, 0 warnings.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · Chromium (preview render)",
+ "input": "Fictional legal-tech SaaS “Proofline”: its current 3-email sequence and a brief with ICP, trigger and client-supplied proof (case study with permission, median across 27 teams).",
+ "stats": [
+  {
+   "label": "Lint before",
+   "value": "4 errors, 8 warn"
+  },
+  {
+   "label": "Lint after",
+   "value": "0 errors, 0 warn"
+  },
+  {
+   "label": "Email 1 length",
+   "value": "104 → 63 words"
+  },
+  {
+   "label": "Emails in sequence",
+   "value": "3 → 5 + LinkedIn"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: offer, ICP, trigger and proof",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Brief (fictional company; proof points supplied by the client)\n- Offer: Proofline — first-pass redlines of NDAs and supplier contracts against the legal team's own playbook, inside Word. From £400/month.\n- ICP: B2B software companies, 100–500 staff, UK. Persona: Head of Legal / General Counsel (team of 1–4).\n- Trigger: a live job ad for a legal counsel or contracts manager.\n- Proof: a 220-person logistics software company cut NDA turnaround from 4 days to 1 (client case study, permission given); median 38% fewer redline rounds across 27 customer teams.\n- Sending: secondary domain getproofline.example, 2 warmed mailboxes, 30 emails/day each.\n- Current results: 0.4% positive replies on the old sequence.",
+   "caption": "Every number in the new emails comes from here."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the current sequence",
+   "command": "python scripts/email_lint.py sequence_v0.md --vars first_name,company,open_role,peer_company,peer_result",
+   "output": "== Email 1: 104 words · subject: Re: Quick question about your contract review process at {company} · variables: company, first_nme\n   ERROR 104 words (max 90)\n   WARN  subject is 10 words (aim 2-6)\n   ERROR fake reply/forward subject on a first touch\n   ERROR 2 link(s); keep email 1 link-free and later emails to one\n   WARN  spam-trigger phrases: guarantee, 100%\n   ERROR unknown variables (typo or missing data): first_nme\n   WARN  more than one question in the closing lines: keep one ask\n== Email 2: 24 words · subject: following up · variables: first_name\n   WARN  lazy follow-up phrase 'just following up': add new value instead\n   WARN  spam-trigger phrases: click here\n== Email 3: 20 words · subject: Last chance!!! · variables: first_name\n   WARN  exclamation mark or all caps in subject\n   WARN  lazy follow-up phrase 'just checking in': add new value instead\n   WARN  spam-trigger phrases: limited time\n\n3 emails: 4 errors, 8 warnings",
+   "durationMs": 44,
+   "caption": "The bundled linter catches the classic failures before anything is sent."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Email 1, before vs after",
+   "src": "/proof/cold-email-sequence-writer/email-1-before-after.webp",
+   "width": 1280,
+   "height": 548,
+   "alt": "Two plain email previews side by side. Left: a 104-word email with a fake Re: subject, two links and a {first_nme} typo. Right: a 63-word email opening on the company's open legal role, one proof point and one question.",
+   "caption": "Rendered from sequence_v0.md and sequence.md; the lint lines under each are the script's results."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The new sequence",
+   "filename": "sequence.md",
+   "lang": "markdown",
+   "content": "# Outbound sequence — Head of Legal at UK B2B software companies (100–500 staff)\n\n| Step | Day | Channel | Goal |\n|---|---|---|---|\n| 1 | 1 | Email | Open with the hiring trigger |\n| 2 | 3 | LinkedIn | Connect, no pitch |\n| 3 | 4 | Email | New angle: redline rounds |\n| 4 | 8 | Email | Resource, no ask |\n| 5 | 13 | Email | Mini case |\n| 6 | 19 | Email | Break-up |\n\n**Personalisation rules**\n- {open_role}: exact job title from the company's careers page (fallback: skip the trigger line, open with the problem).\n- {peer_company}: the logistics-software case study (permission given); only for software companies 100–500 staff.\n- Email 4 needs the NDA playbook template asset before launch.\n\n**Deliverability checklist**: secondary domain with SPF, DKIM and DMARC · 2–4 weeks warm-up done · ≤ 30/day per mailbox · verified list, bounce < 2% · open tracking off · plain text, no links in email 1 · opt-out honoured the same day. Not legal advice — confirm UK PECR/GDPR practice for B2B outreach with counsel.\n\n**Test plan**: Email 1 angle — trigger (above) vs problem-first (\"NDAs waiting on legal\"), 200+ sends each; KPI = positive reply rate (old sequence: 0.4%).\n\n## Email 1\nSubject: {open_role} hire\nHi {first_name} — saw {company} is hiring a {open_role}. When a small legal team grows, NDAs and supplier contracts usually pile up first, and sales waits days for a signature.\n\n{peer_company}, a 220-person logistics software company, cut NDA turnaround from 4 days to 1 by having first-pass redlines done against their own playbook.\n\nWorth a look at how they set it up?\n\n## Email 3\nSubject: redline rounds\nHi {first_name} — a different angle: most of the delay on supplier contracts is the second and third redline round, not the first read.\n\nAcross 27 customer teams, Proofline users needed a median 38% fewer redline rounds, because the first pass already applies the fallback positions in your playbook.\n\nShould I send the one-page breakdown?\n\n## Email 4\nSubject: nda playbook template\nHi {first_name} — no ask this time. Here is an NDA playbook template: preferred position, fallback and walk-away for each clause.\n\nHappy to send it as a Word file if useful.\n\n## Email 5\nSubject: 4 days to 1\nHi {first_name} — short case. {peer_company}'s legal team wrote their contract playbook once, let Proofline do the first pass in Word, and kept final sign-off with a lawyer. NDA turnaround went from 4 days to 1.\n\nWant the setup checklist they used?\n\n## Email 6 (break-up)\nSubject: closing the loop\nHi {first_name} — I'll stop here. If contract turnaround becomes a priority after the {open_role} hire, just reply and I'll send the case study. If someone else owns this, a name would be kind.\n\nReply \"no thanks\" and I won't email again.",
+   "caption": "Claude's part, in templates/sequence.md format: cadence table, personalisation rules with fallbacks, deliverability checklist, test plan and 5 emails."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the new sequence",
+   "command": "python scripts/email_lint.py sequence.md --vars first_name,company,open_role,peer_company",
+   "output": "== Email 1: 63 words · subject: {open_role} hire · variables: company, first_name, open_role, peer_company\n   OK    no issues\n== Email 3: 55 words · subject: redline rounds · variables: first_name\n   OK    no issues\n== Email 4: 31 words · subject: nda playbook template · variables: first_name\n   OK    no issues\n== Email 5: 42 words · subject: 4 days to 1 · variables: first_name, peer_company\n   OK    no issues\n== Email 6 (break-up): 41 words · subject: closing the loop · variables: first_name, open_role\n   OK    no issues\n\n5 emails: 0 errors, 0 warnings",
+   "durationMs": 53,
+   "caption": "Every email within its word budget, one ask each, only whitelisted variables."
+  }
+ ],
+ "cover": 2,
+ "limitations": "No emails were sent, so reply rates are not measured. Compliance notes are not legal advice."
+}

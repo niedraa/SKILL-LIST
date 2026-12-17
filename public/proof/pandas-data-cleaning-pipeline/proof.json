@@ -1,0 +1,76 @@
+{
+ "slug": "pandas-data-cleaning-pipeline",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cleaned 15 messy order rows into 12 typed rows and caught 2 impossible prices",
+ "summary": "The bundled clean_data.py profiled and cleaned a synthetic order export with a JSON config; it parsed 3 number formats, remapped 14 country values to 5 codes, removed 3 rows and failed validation on 2 prices.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · Chromium (table render)",
+ "input": "Synthetic 15-row orders_export.csv with planted problems: mixed number/date formats, country variants, duplicates, a blank row, impossible prices.",
+ "stats": [
+  {
+   "label": "Rows",
+   "value": "15 → 12"
+  },
+  {
+   "label": "Country cells remapped",
+   "value": "14 → 5 codes"
+  },
+  {
+   "label": "Duplicates removed",
+   "value": "2"
+  },
+  {
+   "label": "Validation",
+   "value": "2 rows failed"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Messy export with planted problems",
+   "filename": "orders_export.csv",
+   "lang": "csv",
+   "content": "Order ID,Customer Email,Order Date,Total Price,Country,Is Gift,Discount,updated_at\n00123,jane.doe@example.com,31/01/2026,\"1.234,56\",USA,yes,10%,2026-02-01\n00124,Mark.Lee@example.com ,02/02/2026,$45.00,united states,no,0%,2026-02-03\n00124,mark.lee@example.com,02/02/2026,$45.00,United States,no,0%,2026-02-04\n00125,,15/02/2026,N/A,France,Y,,2026-02-16\n00126,ana@example.com,16/02/2026,99999,fr,n,5%,2026-02-17\n,,,,,,,\n00127,li.wei@example.com,not a date,\"€ 89,90\",FR,No,0%,2026-02-18\n00128,olga@example.com,18/02/2026,(12.50),Germany,no,0%,2026-02-19\n00129,sam@example.com,19/02/2026,\"2,310.00\",DE,yes,15%,2026-02-20\n00130,PAT@EXAMPLE.COM,20/02/2026,64.5,U.S.,0,0%,2026-02-21\n00131,noor@example.com,21/02/2026,-,uk,1,NULL,2026-02-22\n00132,ines@example.com,22/02/2026,38.00,Spain,no,0%,2026-02-23\n00133,tom@example.com,23/02/2026,41.20,spain,no,0%,2026-02-24\n00133,tom@example.com,23/02/2026,41.20,spain,no,0%,2026-02-24\n00134,eva@example.com,24/02/2026,57.80,Deutschland,yes,20%,2026-02-25",
+   "caption": "Synthetic: European decimals, $ and € signs, (12.50) accounting negative, 6 country spellings, a blank row, an exact and a key duplicate."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Profile, then clean with a JSON config",
+   "command": "python scripts/clean_data.py orders_export.csv --profile-only && python scripts/clean_data.py orders_export.csv --out clean.csv --log cleaning_log.md --config config.json",
+   "output": "$ python scripts/clean_data.py orders_export.csv --profile-only\nLoaded orders_export.csv: 15 rows x 8 cols\n        column  null_pct  unique             top  numeric_like_pct  date_like_pct  leading_zeros\n      order_id       6.7      12           00124             100.0            0.0           True\ncustomer_email      13.3      12 tom@example.com               0.0            0.0          False\n    order_date       6.7      12      02/02/2026               0.0           92.9          False\n   total_price      20.0      10          $45.00             100.0            0.0          False\n       country       6.7      13           spain               0.0            0.0          False\n       is_gift       6.7       7              no              14.3            0.0          False\n      discount      20.0       5              0%             100.0            0.0          False\n    updated_at       6.7      13      2026-02-24               0.0          100.0          False\n\n$ python scripts/clean_data.py orders_export.csv --out clean.csv --log cleaning_log.md --config config.json\nLoaded orders_export.csv: 15 rows x 8 cols\n- Normalized 8 column names to snake_case; null tokens ['#n/a', '-', 'n/a', 'na', 'nan', 'none', 'null'] -> NA\n- Dropped 1 empty rows and 0 empty columns\n- total_price: numeric (0 non-empty values unparseable -> NaN)\n- discount: numeric (0 non-empty values unparseable -> NaN)\n- order_date: dates parsed (dayfirst=True); 1 unparseable -> NaT\n- updated_at: dates parsed (dayfirst=False); 0 unparseable -> NaT\n- is_gift: mapped to boolean\n- country: 14 values remapped; unmapped values: []\n- Dropped 0 rows missing required column order_id\n- Removed 1 exact duplicate rows\n- Removed 1 duplicates on key ['order_id'] (kept latest updated_at)\n- total_price: flagged 2 IQR outliers (kept)\n- Rows: 15 -> 12\nWrote clean.csv and cleaning_log.md\nVALIDATION FAILED:\ntotal_price: 2 values outside [0, 10000]\nexit=1",
+   "caption": "Verbatim output. The run exits 1 on purpose: two prices break the [0, 10000] rule, so the data is not handed over silently.",
+   "durationMs": 597
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Every changed cell, before and after",
+   "src": "/proof/pandas-data-cleaning-pipeline/before-after-cells.webp",
+   "width": 1400,
+   "height": 1156,
+   "alt": "Two tables: the 15-row messy input with changed cells in red and dropped rows struck through, and the 12-row clean output with coerced cells in green and two failing prices in red.",
+   "caption": "Rendered from the real input and the real clean.csv: red = cell the script changed or flagged, green = coerced value, struck rows = dropped."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Cleaning log written by the script",
+   "filename": "cleaning_log.md",
+   "lang": "markdown",
+   "content": "# Cleaning log\n\n1. Normalized 8 column names to snake_case; null tokens ['#n/a', '-', 'n/a', 'na', 'nan', 'none', 'null'] -> NA\n2. Dropped 1 empty rows and 0 empty columns\n3. total_price: numeric (0 non-empty values unparseable -> NaN)\n4. discount: numeric (0 non-empty values unparseable -> NaN)\n5. order_date: dates parsed (dayfirst=True); 1 unparseable -> NaT\n6. updated_at: dates parsed (dayfirst=False); 0 unparseable -> NaT\n7. is_gift: mapped to boolean\n8. country: 14 values remapped; unmapped values: []\n9. Dropped 0 rows missing required column order_id\n10. Removed 1 exact duplicate rows\n11. Removed 1 duplicates on key ['order_id'] (kept latest updated_at)\n12. total_price: flagged 2 IQR outliers (kept)\n13. Rows: 15 -> 12\n\n## Validation errors\n- total_price: 2 values outside [0, 10000]",
+   "caption": "Numbered, with row counts per step, ready to paste into a PR or data ticket."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Summary and open questions (Claude, following the skill)",
+   "filename": "report.md",
+   "lang": "markdown",
+   "content": "## Profile summary\n| column | before | after | null % before → after | notes |\n|---|---|---|---|---|\n| order_id | text | string | 6.7 → 0 | leading zeros kept (00123); key, now unique |\n| customer_email | text | string | 13.3 → 8.3 | 00125 has no email; case not normalized (see Q3) |\n| order_date | text | datetime | 6.7 → 8.3 | day-first detected (31/01); \"not a date\" (00127) → NaT |\n| total_price | text | float | 20.0 → 16.7 | \"1.234,56\" → 1234.56, \"€ 89,90\" → 89.9, \"(12.50)\" → -12.5 |\n| country | text | category | 6.7 → 0 | 14 variants → US / FR / DE / ES / GB, 0 unmapped |\n| is_gift | text | boolean | 6.7 → 0 | yes/Y/1 and no/n/0 mapped |\n| discount | text | float (pct) | 20.0 → 16.7 | \"10%\" stored as 10 — rename to discount_pct |\n| updated_at | text | datetime | 6.7 → 0 | ISO, used to pick the latest duplicate |\n\nRows: 15 → 12 (1 empty row, 1 exact duplicate 00133, 1 key duplicate 00124 — kept updated_at 2026-02-04).\n\n## Open questions for you\n1. **Validation failed (exit 1).** 00126 = 99,999 and 00128 = -12.50 (accounting negative) are outside [0, 10000]. Is 00128 a refund that belongs in a refunds table, and is 00126 a typo for 99.99?\n2. 00129 = 2,310.00 is an IQR outlier but inside the range: flagged, kept.\n3. Emails differ only by case (PAT@EXAMPLE.COM). Lowercase them before using email as a customer key?\n4. 00127's order date \"not a date\" became NaT — re-export from the source system or drop?",
+   "caption": "The skill's output format: dtype before/after, null % before/after, and the questions only the data owner can answer."
+  }
+ ],
+ "cover": 2
+}

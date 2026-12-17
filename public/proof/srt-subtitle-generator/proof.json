@@ -1,0 +1,81 @@
+{
+ "slug": "srt-subtitle-generator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Fixed a subtitle file 24.5 s out of sync: 2 errors + 8 warnings down to 0",
+ "summary": "The bundled srt_tools.py diagnosed linear drift (×1.042709 = 25/23.976), retimed it, split 3-line cues and removed overlaps; Claude's edit pass fixed reading speed and line breaks, then validate reported 0/0.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · FFmpeg 6.1.1 + libass (burn-in) · matplotlib",
+ "input": "Synthetic 10-minute talk with 9 cues and known speech times; delivered SRT timed on a 25 fps cut, with a 3-line cue, an overlap and a 1 s / 90-character cue.",
+ "stats": [
+  {
+   "label": "Drift at last cue",
+   "value": "−24.5 s → 0.0 s"
+  },
+  {
+   "label": "Retime factor",
+   "value": "×1.042709"
+  },
+  {
+   "label": "Errors / warnings",
+   "value": "2 / 8 → 0 / 0"
+  },
+  {
+   "label": "Max reading speed",
+   "value": "93.8 → 16.4 cps"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The delivered subtitles",
+   "filename": "talk.srt",
+   "lang": "text",
+   "content": "1\n00:00:03,836 --> 00:00:06,905\nWelcome to the roastery tour.\n\n2\n00:00:07,672 --> 00:00:11,029\nToday we follow one bag of green coffee\nfrom the warehouse to the cup.\n\n3\n00:00:57,734 --> 00:01:01,379\nThis is our 15-kilo drum roaster,\nwe bought it second-hand in 2023,\nand it still runs every single day.\n\n4\n00:01:01,474 --> 00:01:03,297\nThe first crack happens around 196 degrees.\n\n5\n00:01:02,817 --> 00:01:06,174\nListen — it sounds like popcorn.\n\n6\n00:02:52,627 --> 00:02:53,586\nWe cup every batch the next morning, scoring aroma, acidity and body on a 100-point scale.\n\n7\n00:04:47,712 --> 00:04:51,165\nGreen coffee loses about 15% of its weight\nduring the roast.\n\n8\n00:06:42,797 --> 00:06:46,633\nLight roasts keep more origin character.\n\n9\n00:09:33,506 --> 00:09:37,822\nThanks for watching. See you at Saturday's cupping.",
+   "caption": "Synthetic 10-minute talk. Planted: timed on a 25 fps cut (progressive drift), a 3-line cue, an overlap, overlong lines, a 90-character cue lasting 1 s."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate, retime, fix, validate, edit, validate, export",
+   "command": "python scripts/srt_tools.py validate talk.srt && retime … --sync … && fix … && validate … && validate final.srt && to-vtt final.srt final.vtt",
+   "output": "$ python scripts/srt_tools.py validate talk.srt\nERROR #3: 3 lines (max 2)\nERROR #5: overlaps previous cue by 480 ms\nWARN  #2: 20.6 chars/s (max 17)\nWARN  #3: 27.7 chars/s (max 17)\nWARN  #4: line has 43 chars (max 42): The first crack happens around 196 degrees.\nWARN  #4: 23.6 chars/s (max 17)\nWARN  #6: line has 90 chars (max 42): We cup every batch the next morning, scoring aroma\nWARN  #6: 93.8 chars/s (max 17)\nWARN  #7: 17.1 chars/s (max 17)\nWARN  #9: line has 51 chars (max 42): Thanks for watching. See you at Saturday's cupping\n9 cues, 2 errors, 8 warnings\nexit 1\n\n$ python scripts/srt_tools.py retime talk.srt synced.srt --sync 00:00:03,836=00:00:04,000 00:09:33,506=00:09:58,000\nretimed 9 cues: new = old x 1.042709 +0 ms -> synced.srt\nexit 0\n\n$ python scripts/srt_tools.py fix synced.srt fixed.srt\nwrote 11 cues -> fixed.srt; split 2 overlong cue(s) by character share of their time; 1 cue(s) still under 833 ms because the next cue starts too soon: merge or condense them\nexit 0\n\n$ python scripts/srt_tools.py validate fixed.srt\nWARN  #2: 19.7 chars/s (max 17)\nWARN  #3: 27.3 chars/s (max 17)\nWARN  #4: 26.8 chars/s (max 17)\nWARN  #5: 31.9 chars/s (max 17)\nWARN  #7: 102.0 chars/s (max 17)\nWARN  #7: duration 490 ms (< 833 ms)\nWARN  #8: 45.6 chars/s (max 17)\n11 cues, 0 errors, 7 warnings\nexit 0\n# … manual edit pass by following the skill (see notes) …\n\n$ python scripts/srt_tools.py validate final.srt\n9 cues, 0 errors, 0 warnings\nexit 0\n\n$ python scripts/srt_tools.py to-vtt final.srt final.vtt\nwrote final.vtt\nexit 0",
+   "caption": "Verbatim. The retime factor 1.042709 matches 25/23.976; `fix` clears the errors, the edit pass clears the reading-speed warnings."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Same frame, before and after, plus the drift",
+   "src": "/proof/srt-subtitle-generator/burned-frames.webp",
+   "width": 1480,
+   "height": 1014,
+   "alt": "Two video frames at 1:02.8 with burned-in subtitles: the old file shows the next sentence early, the fixed file shows the current one; below, a chart where the offset falls linearly to -24.5 s before the retime and stays at 0 after.",
+   "caption": "Subtitles burned with ffmpeg/libass from the real files; drift plotted from cue starts vs the speech times of the synthetic talk."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Subtitles: before → after",
+   "lang": "text",
+   "before": {
+    "label": "talk.srt (delivered)",
+    "content": "1\n00:00:03,836 --> 00:00:06,905\nWelcome to the roastery tour.\n\n2\n00:00:07,672 --> 00:00:11,029\nToday we follow one bag of green coffee\nfrom the warehouse to the cup.\n\n3\n00:00:57,734 --> 00:01:01,379\nThis is our 15-kilo drum roaster,\nwe bought it second-hand in 2023,\nand it still runs every single day.\n\n4\n00:01:01,474 --> 00:01:03,297\nThe first crack happens around 196 degrees.\n\n5\n00:01:02,817 --> 00:01:06,174\nListen — it sounds like popcorn.\n\n6\n00:02:52,627 --> 00:02:53,586\nWe cup every batch the next morning, scoring aroma, acidity and body on a 100-point scale.\n\n7\n00:04:47,712 --> 00:04:51,165\nGreen coffee loses about 15% of its weight\nduring the roast.\n\n8\n00:06:42,797 --> 00:06:46,633\nLight roasts keep more origin character.\n\n9\n00:09:33,506 --> 00:09:37,822\nThanks for watching. See you at Saturday's cupping."
+   },
+   "after": {
+    "label": "final.srt (validated)",
+    "content": "1\n00:00:04,000 --> 00:00:07,200\nWelcome to the roastery tour.\n\n2\n00:00:08,000 --> 00:00:12,200\nToday we follow one bag of green coffee\nfrom the warehouse to the cup.\n\n3\n00:01:00,200 --> 00:01:04,000\nOur 15-kilo roaster, bought used in 2023,\nstill runs every day.\n\n4\n00:01:04,100 --> 00:01:09,000\nFirst crack comes around 196 degrees —\nit sounds like popcorn.\n\n5\n00:03:00,000 --> 00:03:02,800\nWe cup every batch the next morning,\n\n6\n00:03:02,900 --> 00:03:06,000\nscoring aroma, acidity, body out of 100.\n\n7\n00:05:00,000 --> 00:05:03,600\nGreen coffee loses about 15% of its weight\nduring the roast.\n\n8\n00:07:00,000 --> 00:07:04,000\nLight roasts keep more origin character.\n\n9\n00:09:58,000 --> 00:10:02,500\nThanks for watching.\nSee you at Saturday's cupping."
+   },
+   "caption": "On time, max 2 lines of ≤ 42 characters, every cue ≤ 17 characters per second, names and numbers intact."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis and edit log (Claude, following the skill)",
+   "filename": "subtitle-notes.md",
+   "lang": "markdown",
+   "content": "## Diagnosis\nFirst line: subtitle 00:00:03,836, speech 00:00:04,000 (−0.16 s). Last line: subtitle 00:09:33,506, speech 00:09:58,000 (−24.5 s). The offset grows steadily, so this is drift, not a late start: `retime` with two sync points gives ×1.042709 ≈ 25 / 23.976 — the file was timed on a 25 fps version.\n\n## Validation summary\n- talk.srt: 9 cues, 2 errors (3-line cue #3, 480 ms overlap at #5), 8 warnings.\n- after retime + fix: 11 cues, 0 errors, 7 warnings (reading speed, one 490 ms cue) — `fix` reflows mechanically, so the edit pass is still needed.\n- final.srt: 9 cues, 0 errors, 0 warnings; WebVTT exported.\n\n## Edits made (verbatim-sensitive content: review)\n| Cue | Change | Why |\n|---|---|---|\n| 2 | out-time 11.5 → 12.2 s; break after \"green coffee\" | 20.6 cps; `fix` had split \"green / coffee\" |\n| 3 | \"This is our 15-kilo drum roaster, we bought it second-hand in 2023, and it still runs every single day.\" → \"Our 15-kilo roaster, bought used in 2023, / still runs every day.\" | 3 lines, 27.7 cps |\n| 4 | merged with the overlapping cue: \"First crack comes around 196 degrees — / it sounds like popcorn.\" | overlap + 23.6 cps |\n| 5–6 | 1.0 s cue with 90 characters split in two and extended to 6.0 s (next cue at 5:00) | 93.8 cps: the original out-time looks wrong — confirm against the audio |\n| 6 | \"on a 100-point scale\" → \"out of 100\" | fits 42 characters |\n| 9 | break after \"Thanks for watching.\" | `fix` had split \"See / you\" |",
+   "caption": "The skill's output format, with every condensation listed so a verbatim-sensitive client can review it."
+  }
+ ],
+ "cover": 2
+}

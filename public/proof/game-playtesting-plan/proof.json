@@ -1,0 +1,68 @@
+{
+ "slug": "game-playtesting-plan",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned 34 playtest observations from 8 testers into a ranked issue log led by an S1 crash",
+ "summary": "The bundled script built a prioritized issue log and survey counts from a synthetic, coded observation sheet; Claude wrote the round-1 report with fixes, owners and a targeted retest plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled issue_log.py · matplotlib",
+ "input": "Synthetic moderated playtest of a fictional action game: 8 testers, 34 coded observations, a 3-question Likert survey.",
+ "stats": [
+  {
+   "label": "Observations",
+   "value": "34"
+  },
+  {
+   "label": "Issues + positives",
+   "value": "6 + 2"
+  },
+  {
+   "label": "Parry understood",
+   "value": "1 / 8 testers"
+  },
+  {
+   "label": "Want to keep playing",
+   "value": "6 / 8"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Coded observation sheet (excerpt)",
+   "caption": "Synthetic round of 8 testers on a fictional action game, in the skill's observation-sheet template with the issue column coded.",
+   "filename": "observations.csv",
+   "lang": "csv",
+   "content": "tester_id,timestamp,level_or_area,research_question,behaviour_observed,quote,emotion,severity_guess,issue,clip_link\nT01,00:17:07,Bridge boss,,Nodded along to the boss track,the music slaps,delighted,S4,positive:boss-music,clips/T01_17m.mp4\nT01,00:19:05,Bridge boss,RQ2 difficulty,Walked 90 s back to the boss after each death,\"ugh, this walk again\",frustrated,S2,checkpoint-too-far,clips/T01_19m.mp4\nT01,00:19:12,Ridge fight,RQ1 parry understanding,\"Ran out of stamina mid-combo, did not look at the bar\",is the game frozen?,confused,S2,stamina-bar-unnoticed,clips/T01_19m.mp4\nT01,00:21:54,Bridge cutscene,,Game froze when pausing during the cutscene,it's stuck,confused,S1,crash-on-pause-in-cutscene,clips/T01_21m.mp4\nT01,00:22:40,Ridge fight,RQ1 parry understanding,Smiled after the first successful parry slow-motion,\"ooh, nice\",delighted,S4,positive:parry-feedback,clips/T01_22m.mp4\nT01,00:37:58,Tutorial cave,RQ1 parry understanding,Pressed block instead of parry against the red-flash attack,\"oh, it's a different button?\",frustrated,S2,parry-vs-block-confusion,clips/T01_37m.mp4\nT02,00:18:51,Ridge fight,RQ1 parry understanding,\"Ran out of stamina mid-combo, did not look at the bar\",why can't I attack,confused,S2,stamina-bar-unnoticed,clips/T02_18m.mp4\nT03,00:03:25,Tutorial cave,RQ1 parry understanding,Pressed block instead of parry against the red-flash attack,I thought that was the parry button,frustrated,S2,parry-vs-block-confusion,clips/T03_03m.mp4\nT03,00:03:53,Ridge fight,RQ1 parry understanding,\"Ran out of stamina mid-combo, did not look at the bar\",is the game frozen?,confused,S2,stamina-bar-unnoticed,clips/T03_03m.mp4\nT03,00:06:10,Tutorial cave,RQ1 parry understanding,Pressed block instead of parry against the red-flash attack,I thought that was the parry button,frustrated,S3,parry-vs-block-confusion,clips/T03_03m.mp4\nT03,00:23:42,Bridge boss,RQ2 difficulty,Walked 90 s back to the boss after each death,\"ugh, this walk again\",frustrated,S2,checkpoint-too-far,clips/T03_23m.mp4\nT03,00:29:47,Ridge fight,RQ1 parry understanding,Smiled after the first successful parry slow-motion,that felt awesome,delighted,S4,positive:parry-feedback,clips/T03_29m.mp4",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build the issue log and survey counts",
+   "caption": "The bundled script counts testers affected (not mentions), keeps the worst severity, puts the S1 crash first and prints Likert answers as counts.",
+   "command": "python scripts/issue_log.py observations.csv --testers 8 --survey survey.csv --out issue_log.csv",
+   "output": "34 observations, 8 testers, 8 issues (0 observations not coded yet)\n  [  S1] p=2.0     2/8  crash-on-pause-in-cutscene  (Bridge cutscene)\n  [  S2] p=4.5     6/8  parry-vs-block-confusion  (Tutorial cave)\n  [  S2] p=3.75    5/8  checkpoint-too-far  (Bridge boss)\n  [  S2] p=3.0     4/8  stamina-bar-unnoticed  (Ridge fight)\n  [  S3] p=1.12    3/8  map-icon-misread  (Village hub)\n  [  S3] p=0.5     2/8  subtitle-too-small  (Intro)\n  [KEEP] p=0.0     3/8  positive:boss-music  (Bridge boss)\n  [KEEP] p=0.0     7/8  positive:parry-feedback  (Ridge fight)\nSmall sample: report counts (3/6 testers), not percentages.\n-> issue_log.csv\n\nSurvey (count of each answer 1..5):\n  Q1 I understood how to parry                                 [1, 4, 2, 1, 0]  agree(4-5): 1/8\n  Q2 The difficulty felt fair                                  [1, 3, 3, 1, 0]  agree(4-5): 1/8\n  Q3 I want to keep playing                                    [0, 1, 1, 4, 2]  agree(4-5): 6/8",
+   "durationMs": 36
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Issue log and survey, visualised",
+   "caption": "Plotted from issue_log.csv and the survey counts in the run: what to fix first, what to protect, and how few testers understood parry.",
+   "src": "/proof/game-playtesting-plan/playtest-issue-log.webp",
+   "width": 1600,
+   "height": 612,
+   "alt": "Left: horizontal bars of testers affected per issue, S1 crash in orange at the top, parry-vs-block confusion 6 of 8, two green KEEP bars. Right: diverging survey bars, parry understanding 1 of 8 agree, keep playing 6 of 8 agree."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Round-1 report and retest plan by Claude",
+   "caption": "Issues translated into fixes with owners and what to verify next round, positives to protect, and survey counts read as counts.",
+   "filename": "report.md",
+   "lang": "markdown",
+   "content": "## Round 1 — Emberfall vertical slice (synthetic), 8 testers, 45-min moderated sessions\nResearch questions: RQ1 do players understand parry? · RQ2 is the bridge boss fair? · RQ3 can they navigate the village hub?\n\n| # | Issue | Testers | Severity | Evidence | Proposed fix | Owner | Verify next round |\n|---|---|---|---|---|---|---|---|\n| 1 | Crash when pausing during the bridge cutscene | 2/8 | S1 | \"it's stuck\" (T01, T05) + clips | Block pause input during cutscenes; reproduce from clip T01_21m | Engineering | Pause spam on every cutscene |\n| 2 | Parry confused with block (RQ1) | 6/8 | S2 | \"I thought that was the parry button\"; survey Q1: 1/8 agree | Separate parry prompt on the red flash; tutorial enemy that only parries can beat | Design | Q1 agree ≥ 5/8; first parry before minute 5 |\n| 3 | 90 s walk back to the boss (RQ2) | 5/8 | S2 | \"I'm going to quit if I die again\"; Q2 fair: 1/8 agree | Checkpoint at the bridge gate | Level design | Deaths per boss vs quit rate |\n| 4 | Stamina bar not noticed (RQ1) | 4/8 | S2 | \"is the game frozen?\" | Flash the bar + grunt sound at 0 stamina | UI | Out-of-stamina moments per tester |\n| 5 | Forge icon read as a shop (RQ3) | 3/8 | S3 | \"I thought I could buy stuff there\" | Anvil icon + label on first visit | UI | Expectation probe before entering |\n| 6 | Subtitles too small | 2/8 | S3 | \"can you make the text bigger?\" | Subtitle size setting, default +25% | UI | — |\n\n**Protect:** parry slow-motion feedback (7/8 testers delighted — \"that felt awesome\") and the boss music (3/8 unprompted praise).\n**Read:** despite issues 2–4, 6/8 want to keep playing (Q3) — the core loop lands; the onboarding does not. Counts, not percentages, at n = 8.\n**Round 2:** 6 fresh testers, same build + fixes 1–4, sessions start at the tutorial cave and include the bridge boss and two cutscene pauses."
+  }
+ ],
+ "cover": 2
+}

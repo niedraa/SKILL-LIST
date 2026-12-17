@@ -1,0 +1,69 @@
+{
+ "slug": "gdpr-dpa-review-checklist",
+ "verifiedAt": "2026-12-17",
+ "headline": "Checked a DPA against 15 Art. 28 points (3 missing) and countered 3 customer redlines",
+ "summary": "Claude followed the skill on its own example (processor SaaS, customer wants 24-hour breach notice and unlimited audits) plus a synthetic DPA excerpt: built the compliance matrix from the bundled checklist, proposed positions with fallbacks and drafted replacement clauses.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and references/dpa-checklist.md",
+ "input": "Synthetic DPA excerpt for a fictional 20-person SaaS processor, and three customer redlines (24 h breach notice, unlimited audits, unlimited liability) from the skill's example.",
+ "stats": [
+  {
+   "label": "Checklist points",
+   "value": "15"
+  },
+  {
+   "label": "Present / Partial / Missing",
+   "value": "7 / 5 / 3"
+  },
+  {
+   "label": "Redlines countered",
+   "value": "3"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "DPA excerpt and redlines",
+   "filename": "input.md",
+   "lang": "markdown",
+   "content": "**Situation (fictional, demo):** We are Tidewell, a 20-person SaaS, acting as processor, SOC 2 Type II. Customer \"Ostara Retail\" redlined our DPA.\n\n**Their redlines**\n- 5.1 Breach notice: \"within 24 hours of the occurrence of any Personal Data Breach\"\n- 8.1 Audits: \"Customer may audit Processor's premises and systems at any time, without limit\"\n- 9.2 Liability: \"Processor's liability under this DPA is unlimited\"\n\n**Our DPA today (excerpt)**\n1. Processor processes Customer Data to provide the Services described in the Agreement, for the term of the Agreement. Annex I lists data categories and data subjects.\n2. Processor acts only on Customer's documented instructions and will inform Customer if an instruction infringes data protection law.\n3. Personnel are bound by confidentiality.\n4. Security: Processor implements the measures in Annex II.\n6. Sub-processors: listed at tidewell.example/subprocessors; Processor will notify changes.\n7. Processor will assist Customer with data subject requests.\n10. On termination Processor deletes Customer Data.\n11. Transfers: Sub-processors in the USA under appropriate safeguards.\nAnnex II: \"Industry-standard security measures.\""
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "DPA review",
+   "caption": "The skill's output: matrix with clause references, commercial table with position and fallback, and ready-to-paste clause language.",
+   "filename": "dpa-review.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: informational review, not legal advice.\n\n## Summary\nRole: **processor**. Overall: 7 of 15 checks Present, 5 Partial, 3 Missing. Top issues: (1) Annex II is a single generic sentence; (2) sub-processor changes have no notice period or objection right; (3) the customer's three redlines go beyond Article 28 and need counter-positions.\n\n## Article 28(3) matrix\n| Requirement | Status | Clause | Comment |\n|---|---|---|---|\n| Subject matter, duration, nature, purpose | Present | 1 | — |\n| Data types, data subjects | Present | 1, Annex I | Check Annex I is filled, not \"any personal data\" |\n| Documented instructions only | Present | 2 | — |\n| Notify if instruction infringes law | Present | 2 | — |\n| Confidentiality of personnel | Present | 3 | — |\n| Art 32 security (TOMs) | **Partial** | 4, Annex II | \"Industry-standard\" is not a measure: list encryption, access control, logging, backups, testing |\n| Sub-processor authorisation and objection | **Partial** | 6 | Add 30 days' notice + objection right |\n| Flow-down to sub-processors | **Missing** | — | Add Art 28(4) flow-down |\n| Assistance with data subject rights | Present | 7 | — |\n| Assistance with Art 32–36 (breach, DPIA) | **Missing** | — | Add assistance clause |\n| Deletion or return at end | **Partial** | 10 | No timeframe, no return option, no certification |\n| Information and audits | Present (redlined) | 8 | See commercial issues |\n| Transfer mechanism | **Partial** | 11 | \"Appropriate safeguards\" unnamed: DPF or 2021 SCCs (Module 3) + TIA |\n| Breach notification window | **Partial** | 5.1 | See commercial issues |\n| Liability vs main agreement | **Missing** | — | Not addressed before the redline |\n\n## Commercial issues\n| Topic | Their ask | Risk to us | Proposed position | Fallback |\n|---|---|---|---|---|\n| Breach notice | 24 h from occurrence | Clock can start before we know; first 24 h is investigation | Without undue delay and within 48 h of confirming a breach affecting Customer Data; Art 33(3) information as it becomes available | 36 h from confirmation |\n| Audits | Any time, unlimited | Cost and security exposure | SOC 2 Type II report + questionnaire yearly; on-site once per 12 months on 30 days' notice, at Customer's cost; extra after a breach or regulator request | Remote audit via screen share |\n| Liability | Unlimited | Uninsurable exposure for a 20-person company | DPA liability inside the main cap, plus a super-cap of 2× annual fees for data-protection breaches | 3× annual fees super-cap |\n\n## Proposed clause language\n5.1 \"Processor shall notify Customer without undue delay, and in any event within 48 hours of confirming a Personal Data Breach affecting Customer Data, and shall provide the information listed in Article 33(3) GDPR as it becomes available.\"\n10. \"Within 30 days after termination Processor shall, at Customer's choice, return or delete Customer Data and certify deletion on request; backups are overwritten within 90 days and remain confidential until then.\"\n\n## Transfer analysis\nUS sub-processors: name each, record DPF certification or 2021 SCCs Module 3 with a TIA. UK data: UK Addendum if any UK customer data flows.\n\nDISCLAIMER: informational review, not legal advice."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Breach clause: customer redline → proposed",
+   "caption": "The skill's technique: start the clock at confirmation and phase the Art 33(3) information, so the controller still meets its own 72-hour deadline.",
+   "lang": "text",
+   "before": {
+    "label": "Customer redline (5.1)",
+    "content": "Processor shall notify Customer within 24 hours of the occurrence of any Personal Data Breach."
+   },
+   "after": {
+    "label": "Proposed (5.1)",
+    "content": "Processor shall notify Customer without undue delay, and in any event within 48 hours of confirming a Personal Data Breach affecting Customer Data, and shall provide the information listed in Article 33(3) GDPR as it becomes available."
+   }
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Article 28(3) matrix, rendered",
+   "caption": "The compliance matrix at a glance: the three Missing rows are what the processor must add before signing anything.",
+   "src": "/proof/gdpr-dpa-review-checklist/art28-matrix.webp",
+   "width": 1160,
+   "height": 825,
+   "alt": "Rendered DPA review: summary saying 7 of 15 checks present, 5 partial, 3 missing, then a 15-row Article 28(3) matrix with status, clause and comment for each requirement."
+  }
+ ],
+ "cover": 3,
+ "limitations": "A synthetic DPA excerpt, not a full agreement; Annex I and the sub-processor list were not reviewed. Not legal advice."
+}

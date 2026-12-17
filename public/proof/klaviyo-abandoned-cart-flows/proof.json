@@ -1,0 +1,77 @@
+{
+ "slug": "klaviyo-abandoned-cart-flows",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 5-step abandoned-checkout flow with a margin-capped €7.34 incentive",
+ "summary": "Claude followed the skill for its example prompt: flow map with triggers, filters and splits, discount maths from the store's margin, 3 emails and an SMS with subject variants, KPIs, QA, and an E1 template we rendered.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + flow-map template · Python 3.13 preview script · Chromium render",
+ "input": "Example prompt 'Set up my Klaviyo abandoned checkout flow for a premium coffee brand' with synthetic store numbers (AOV €48, 58% margin, 61% first-time buyers).",
+ "stats": [
+  {
+   "label": "Messages",
+   "value": "3 emails + 1 SMS"
+  },
+  {
+   "label": "Max incentive",
+   "value": "€7.34 / order"
+  },
+  {
+   "label": "Discount code",
+   "value": "E3, first-timers"
+  },
+  {
+   "label": "Holdout",
+   "value": "10%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Prompt and store facts",
+   "caption": "One of the skill's example prompts plus synthetic numbers for a fictional coffee roaster — enough to do the discount maths.",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Set up my Klaviyo abandoned checkout flow for a premium coffee brand.\"\n\n**Store facts given (demo brand Ember Hill Roasters, synthetic):**\n- AOV €48, gross margin 58%, fulfilment + payment €8.50 per order → keep at least €12 contribution per recovered order\n- 61% of checkouts are first-time customers; free shipping over €40; 30-day freshness guarantee\n- SMS consent collected at checkout for ~18% of profiles; brand voice: warm, expert, no hype\n- No flows live yet besides a welcome series"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Flow map and E1, rendered",
+   "caption": "The flow's timing, splits and incentive rule next to the first email filled with a sample checkout event.",
+   "src": "/proof/klaviyo-abandoned-cart-flows/abandoned-checkout-flow.webp",
+   "width": 1240,
+   "height": 785,
+   "alt": "Left: timeline — trigger, SMS at 45 min, emails at 3 h, 24 h and 72 h (code for first-time buyers), exit on order. Right: email 'Sam, your coffee is still in the basket' with two coffee bags and a Return to checkout button."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Flow specification written by Claude",
+   "caption": "Flow map, discount maths, two subject lines per email with character counts, KPIs and a QA checklist — the skill's output format.",
+   "filename": "flow.md",
+   "lang": "markdown",
+   "content": "## 1. Flow map — Abandoned checkout (build first)\n| Step | Delay | Channel | Condition / split | Content | Incentive |\n|---|---|---|---|---|---|\n| Trigger | — | — | Started Checkout | — | — |\n| Filters | — | — | Placed Order zero times since starting this flow · not in Abandoned Cart or Browse flow in the last 7 days · can receive email marketing | — | — |\n| SMS 1 | 45 min | SMS | only profiles with SMS consent · quiet hours 21:00–09:00 local | Service reminder + checkout link | none |\n| E1 | 3 h | Email | split: checkout value ≥ €90 → E1-founder (plain text) | Service reminder, dynamic item block, \"Return to checkout\" | none |\n| E2 | 24 h | Email | — | Objections: freshness, delivery, grind choice | none |\n| E3 | 72 h | Email | split: Placed Order = 0 (first-time) → E3a with code · else E3b without | Last nudge | E3a only: 10% (€4.80) |\n| Exit | — | — | Placed Order at any point | → Post-purchase flow | — |\n\n## 2. Discount math\nContribution per €48 order = €48 × 58% − €8.50 = **€19.34**. Floor we keep: €12 → maximum incentive **€7.34** (15% of AOV). We start at 10% (€4.80, keeps €14.54) and only in E3a, for first-time customers, after E1–E2 recovery is measured for 4 weeks. Holdout: a random 10% of E3a entrants get no code, to measure what the code actually adds.\n\n## 3. Messages\n**SMS 1** — \"Ember Hill: your beans are still waiting. Pick up where you left off: {{ checkout_url }} Reply STOP to opt out.\"\n\n**E1 · 3 h · service reminder**\n- Subject A: \"Your coffee is still in the basket\" (34) · Subject B: \"Did something go wrong at checkout?\" (35)\n- Preview: \"Roasted to order — we hold your choice for 48 hours.\"\n- Body: dynamic line items (image, name, grind, price) · one line: \"We roast on Mondays and Thursdays, so what you order now ships within 3 days of roasting.\" · CTA \"Return to checkout\" (repeated under the item block) · fallback if no image: brand bag illustration.\n\n**E1-founder (checkout ≥ €90)** — plain text from the head roaster, asks one question: \"Anything I can help with — grind, brewer, delivery?\" Reply goes to a real inbox.\n\n**E2 · 24 h · objections**\n- Subject A: \"How fresh is fresh? Our 30-day promise\" (38) · B: \"Questions before you order? Answers inside\" (42)\n- Preview: \"Free shipping over €40, freshness guaranteed for 30 days.\"\n- Body: 3 FAQ blocks (roast date on every bag; which grind for which brewer; free shipping over €40 and delivery in 2–3 days) + 2 reviews with star rating · CTA \"Complete my order\".\n\n**E3a · 72 h · first-time customers**\n- Subject A: \"10% off your first Ember Hill order\" (35) · B: \"A welcome gift before your beans go\" (35)\n- Preview: \"Use FIRSTROAST at checkout — valid for 7 days.\"\n- Body: dynamic items + unique single-use code (Klaviyo coupon block), real 7-day expiry · CTA \"Use my 10%\".\n\n**E3b · 72 h · returning customers** — no code: \"Your usual is one click away\", reorder of the cart.\n\n## 4. KPIs (review on day 30)\n| Metric | Target |\n|---|---|\n| Placed order rate per recipient (flow) | ≥ 3% |\n| Revenue per recipient | ≥ €2.50 |\n| E3a incremental orders vs holdout | > 0 at 90% confidence, else drop the code |\n| Unsubscribe rate per email | < 0.4% |\n| Spam complaint rate | < 0.1% |\n\n## 5. QA checklist\n- [ ] Trigger tested with 3 test profiles (Started Checkout from Shopify, one with ≥ €90)\n- [ ] Line-item block previewed against a real event; fallback image shows when `item.image_url` is empty\n- [ ] \"Return to checkout\" opens the restored checkout on iOS and Android\n- [ ] Smart sending on for E1–E3; SMS quiet hours set\n- [ ] UTM: utm_source=klaviyo&utm_medium=flow&utm_campaign=abandoned_checkout&utm_content=e1|e2|e3a|e3b\n- [ ] SPF, DKIM, DMARC pass; one-click unsubscribe present"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "E1 template (Klaviyo tags)",
+   "caption": "Single-column, one CTA, dynamic line items with an image fallback and UTM-tagged checkout link.",
+   "filename": "e1.html",
+   "lang": "html",
+   "content": "<!-- E1 · abandoned checkout · Klaviyo template (Django-style tags; field names depend on the Shopify payload: preview against a real event) -->\n<table role=\"presentation\" width=\"100%\" style=\"background:#f6f1ea;font-family:Georgia,serif;color:#2b1d14\">\n<tr><td align=\"center\" style=\"padding:24px 12px\">\n<table role=\"presentation\" width=\"560\" style=\"background:#ffffff;border-radius:6px\">\n<tr><td style=\"padding:28px 32px 8px;font:600 13px Arial,sans-serif;letter-spacing:.2em;color:#8a5a3c\">EMBER HILL ROASTERS</td></tr>\n<tr><td style=\"padding:4px 32px 0;font-size:26px;line-height:1.25\">{% if person.first_name %}{{ person.first_name }}, your{% else %}Your{% endif %} coffee is still in the basket</td></tr>\n<tr><td style=\"padding:12px 32px 16px;font:15px/1.6 Arial,sans-serif;color:#4a3a2e\">We roast on Mondays and Thursdays, so what you order now ships within 3 days of roasting.</td></tr>\n{% for item in event.extra.line_items %}\n<tr><td style=\"padding:10px 32px;border-top:1px solid #eee4d8\"><table role=\"presentation\" width=\"100%\"><tr>\n<td width=\"88\"><img src=\"{{ item.product.images.0.src|default:'https://cdn.example.com/bag-fallback.png' }}\" width=\"80\" height=\"80\" alt=\"{{ item.product.title }}\" style=\"border-radius:4px;display:block\"></td>\n<td style=\"font:15px/1.4 Arial,sans-serif;padding-left:12px\"><b>{{ item.product.title }}</b><br><span style=\"color:#7a6a5e\">{{ item.variant_title }} · qty {{ item.quantity }}</span></td>\n<td align=\"right\" style=\"font:600 15px Arial,sans-serif\">€{{ item.line_price|floatformat:2 }}</td></tr></table></td></tr>\n{% endfor %}\n<tr><td align=\"center\" style=\"padding:22px 32px 8px\"><a href=\"{{ event.extra.checkout_url }}?utm_source=klaviyo&utm_medium=flow&utm_campaign=abandoned_checkout&utm_content=e1\" style=\"display:inline-block;background:#2b1d14;color:#fff;font:600 16px Arial,sans-serif;padding:15px 34px;border-radius:4px;text-decoration:none\">Return to checkout</a></td></tr>\n<tr><td style=\"padding:8px 32px 26px;font:13px/1.6 Arial,sans-serif;color:#7a6a5e;text-align:center\">Free shipping over €40 · 30-day freshness guarantee<br>Questions? Just reply — a roaster reads every email.</td></tr>\n</table>\n<p style=\"font:11px Arial,sans-serif;color:#9a8a7e\">Ember Hill Roasters · 12 Example Street · {% unsubscribe 'Unsubscribe' %}</p>\n</td></tr></table>"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Local preview of E1 with a sample event",
+   "caption": "Our own preview script (not part of the skill, not Klaviyo's renderer) fills every tag from sample_event.json and confirms none is left unrendered.",
+   "command": "python preview.py",
+   "output": "unrendered tags left: []",
+   "durationMs": 28
+  }
+ ],
+ "cover": 1,
+ "limitations": "Not connected to a live Klaviyo account: the template uses Klaviyo's tag syntax and was previewed locally with a sample event, so field names must be checked against a real Started Checkout payload."
+}

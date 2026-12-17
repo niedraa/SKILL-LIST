@@ -1,0 +1,63 @@
+{
+ "slug": "trademark-clearance-search-prep",
+ "verifiedAt": "2026-12-17",
+ "headline": "Screened 5 brand names, dropped 2 before searching and built the search plan for the rest",
+ "summary": "Claude followed the skill on a fictional skincare shortlist: rated distinctiveness, dropped descriptive and generic names, chose Nice classes with draft wording, built stem-and-sound query variants and a search log, and filled the attorney filing brief.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/filing-brief.md",
+ "input": "Synthetic founder request: 5 candidate names for a fictional skincare brand selling online in the EU and US, candles maybe later (based on the skill's Lumora example).",
+ "stats": [
+  {
+   "label": "Names screened",
+   "value": "5"
+  },
+  {
+   "label": "Dropped before search",
+   "value": "2"
+  },
+  {
+   "label": "Query variants",
+   "value": "14 across 2 marks"
+  },
+  {
+   "label": "Classes drafted",
+   "value": "3 (+4 if intent)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder request",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Founder request (fictional brand, demo):** \"We're launching a skincare brand in the EU and US — creams sold online, maybe candles in a year or two. Shortlist: Velmora, Aubeline, PureGlow, Hydraskin, The Cream Co. Which can we file?\""
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Shortlist → distinctiveness verdict",
+   "caption": "Descriptive and generic names are cut before anyone pays for a search — the cheapest decision in the whole process.",
+   "lang": "text",
+   "before": {
+    "label": "Founder's shortlist",
+    "content": "Velmora\nAubeline\nPureGlow\nHydraskin\nThe Cream Co."
+   },
+   "after": {
+    "label": "After step 1 (Claude)",
+    "content": "Velmora      fanciful            → search first\nAubeline     fanciful/suggestive → search second\nPureGlow     weak (laudatory)    → deprioritise\nHydraskin    descriptive         → drop\nThe Cream Co generic             → drop"
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Scorecard, classes, variants, search log and filing brief",
+   "caption": "The skill's output format. The search log is deliberately empty: this run did not query registries, and the skill forbids calling a name \"available\".",
+   "filename": "trademark-prep.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: preparation for attorney clearance, not legal advice. Never read \"no obvious conflicts\" as \"available\".\n\n## Candidate scorecard (step 1, before any search)\n| Name | Distinctiveness | Biggest conflict | Risk | Recommendation |\n|---|---|---|---|---|\n| Velmora | Fanciful — invented word, no meaning for cosmetics | pending searches | pending | **Search first** |\n| Aubeline | Fanciful-to-suggestive — invented; \"aube\" (dawn, FR) hints at radiance | pending searches | pending | **Search second** |\n| PureGlow | Suggestive bordering on laudatory-descriptive (\"pure\", \"glow\" are common cosmetics terms) | crowded field expected for both words | High (weak mark) | Deprioritise |\n| Hydraskin | Descriptive — \"hydra\" (hydrating) + \"skin\" describe the goods | likely refusal without acquired distinctiveness | High | **Drop** |\n| The Cream Co. | Generic for creams | unregistrable as a word mark | High | **Drop** |\n\n## Classes and draft wording\n| Class | Draft wording (check against TMclass / USPTO ID Manual) | Now? |\n|---|---|---|\n| 3 | Cosmetics; non-medicated skin care preparations; skin creams | yes |\n| 35 | Online retail store services featuring cosmetics and skin care preparations | yes |\n| 4 | Candles | only if launch within ~3 years (intent) |\n\n## Query variants (stem and sound)\n- VELMORA: VELMORAH, VELLMORA, VELMORRA, WELMORA, BELMORA, VELMOR*, *ELMORA; split: VEL MORA\n- AUBELINE: AUBELINA, OBELINE, AUBELLINE, AUBELYNE, AUBE*, *BELINE\nClasses for each: 3, 5 (medicated skin care), 35, 44 (beauty services).\n\n## Search log (to run — not run in this demo)\n| Registry | Query | Date | Relevant hits |\n|---|---|---|---|\n| USPTO Trademark Search (live, cl. 3/5/35/44) | all variants above | — | — |\n| EUIPO eSearch plus + TMview | all variants above | — | — |\n| WIPO Global Brand Database | all variants above | — | — |\n| INPI (FR), DPMA (DE) | priority markets | — | — |\n| Web, marketplaces, social handles, company registers, domains | exact + stem | — | — |\nFor each hit: owner, number, classes, status, and a confusion rating (sight, sound, meaning × goods relatedness × channels).\n\n## Filing brief (for attorney)\nMark: VELMORA (word mark first; logo later) — fallback AUBELINE\nFirst use: intent-to-use (US) · Markets: EU, then US\nGoods: classes 3 and 35 now; class 4 only with genuine intent\nQuestions for counsel: 1) full clearance scope and budget; 2) EUTM vs national + Madrid extension to the US; 3) word mark vs figurative; 4) six-month Paris Convention priority deadline once the first application is filed."
+  }
+ ],
+ "cover": 1,
+ "limitations": "No registry or web searches were run in this demo, so no conflicts are reported either way; the search log shows what to run. Not legal advice."
+}

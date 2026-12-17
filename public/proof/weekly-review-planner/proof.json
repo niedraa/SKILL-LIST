@@ -1,0 +1,57 @@
+{
+ "slug": "weekly-review-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found a 0.6 h overload before Monday and time-blocked a 40 h week around 3 priorities",
+ "summary": "Claude followed the skill on a synthetic brain-dump: reflected on last week, applied a 1.3× calibration from last week's actuals, showed the capacity math, cut work until the plan fit, picked 3 priorities with definitions of done and time-blocked the week.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/weekly-review.md · calendar rendered in headless Chromium",
+ "input": "Synthetic brain-dump and calendar for a fictional startup ops lead: 40 h week, 12.5 h of meetings, 7 open tasks, last week planned 15 h vs 19.5 h actual.",
+ "stats": [
+  {
+   "label": "Available hours",
+   "value": "≈ 20.6 h"
+  },
+  {
+   "label": "Planned after cut",
+   "value": "19.9 h"
+  },
+  {
+   "label": "Calibration ratio",
+   "value": "1.3×"
+  },
+  {
+   "label": "Tasks dropped/deferred",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Brain-dump and calendar facts",
+   "filename": "input.md",
+   "lang": "markdown",
+   "content": "**Brain-dump + calendar (fictional startup ops lead, week of Mon 2027-01-04)**\n- Working hours: 9:00–18:00 with a 1 h lunch, Mon–Fri (40 h). Peak energy: mornings.\n- Meetings already booked: 12.5 h (stand-ups, 1:1s, board prep, two candidate calls).\n- Last week: planned 15 h of task work, it took 19.5 h. Finished the pricing page and the Q4 close; did not start the onboarding emails (blocked waiting for copy).\n- On my plate: investor update + metrics pack (est. 4 h) · onboarding email sequence, copy now received (6 h) · hiring: screen 25 applications + 2 interviews (4 h) · expenses + invoices (2.5 h) · redo the team wiki (5 h) · conference talk proposal, due 31 Jan (3 h) · reply to the accountant (0.5 h)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Weekly plan",
+   "caption": "The skill's format. The calibration technique turns an apparently comfortable plan into a 0.6 h overload, which is fixed before Monday instead of discovered on Friday.",
+   "filename": "weekly-plan.md",
+   "lang": "markdown",
+   "content": "## Last week in review\nWins: pricing page shipped · Q4 close done · copy for onboarding emails received | Misses and why: onboarding emails not started — blocked waiting for copy (unclear dependency, now resolved) | Lesson: tasks took 19.5 h vs 15 h planned → **calibration ratio 1.3×**\n\n## Capacity\nWorking hours 40 − meetings 12.5 − buffer 25% of 27.5 (≈ 6.9) = **about 20.6 h available**\n\nEstimates × 1.3: investor update 4 → 5.2 h · onboarding emails 6 → 7.8 h · hiring 4 → 5.2 h · admin 3 h (not scaled) = **21.2 h → over by 0.6 h**\nCut before Monday: hiring reduced to 1 interview this week (3 → 3.9 h) → **19.9 h, fits with 0.7 h slack**\n\n## This week's 3 priorities\n1. Investor update + metrics pack sent — done when the email is out Monday 17:30 — 5.2 h\n2. Onboarding email sequence live — done when all 6 emails are scheduled and tested — 7.8 h\n3. Hiring: shortlist from 25 applications + 1 interview with scorecard — done when 3 names go to the CEO — 3.9 h\n\n## Time-blocked plan\n| Day | Block | Time | Task |\n|---|---|---|---|\n| Mon | Deep work | 9:30–12:00, 15:00–17:30 | P1 investor update + metrics pack |\n| Tue | Deep work | 9:30–12:00 | P2 emails 1–3 |\n| Wed | Deep work | 9:30–12:00, 14:00–15:30 | P2 emails 4–6, QA |\n| Thu | Deep work | 9:30–12:00, 14:00–15:30 | P3 screening, interview |\n| Fri | Deep work | 9:30–11:00 | P2 go live |\n| Tue, Thu | Admin batch | 16:00–17:00, 16:30–18:00 | expenses, invoices |\n| Fri | Review | 16:00–17:00 | weekly review |\n\n## Task decisions\n- Do: accountant reply (Mon, 0.5 h)\n- Schedule: priorities above\n- Delegate: none this week\n- Drop / someday: redo the team wiki (5 h) → someday. Conference proposal (due 31 Jan) → scheduled for next week's plan, not this one.\n\n## Daily shutdown checklist\n- [ ] Check tomorrow's calendar · [ ] Pick tomorrow's top 3 · [ ] Capture loose ends · [ ] Close tabs"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The time-blocked week",
+   "caption": "Rendered from the plan: meetings 12.5 h, priorities 17 h, admin 3 h, buffer 6.5 h, review 1 h — exactly 40 h.",
+   "src": "/proof/weekly-review-planner/time-blocked-week.webp",
+   "width": 1220,
+   "height": 646,
+   "alt": "Weekly calendar Monday to Friday: dark deep-work blocks every morning for the three priorities, grey meetings totalling 12.5 hours, peach admin batches, dashed buffer blocks and an orange weekly review on Friday at 16:00."
+  }
+ ],
+ "cover": 2
+}

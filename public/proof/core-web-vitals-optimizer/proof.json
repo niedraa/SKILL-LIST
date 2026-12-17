@@ -1,0 +1,92 @@
+{
+ "slug": "core-web-vitals-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut a demo product page's LCP 4.1 s → 0.5 s, INP 304 → 24 ms, CLS 0.235 → 0",
+ "summary": "The skill's RUM script (web-vitals with attribution) measured a demo product page under mobile emulation, named the cause of each slow metric, Claude applied the three ranked fixes, and both RUM and Lighthouse CI with the bundled budgets were re-run.",
+ "method": "script+claude",
+ "environment": "Node 22 · web-vitals 5 (attribution) · rum-vitals.ts + lighthouserc.json (bundled) · Lighthouse CI · Chromium, 4× CPU throttle",
+ "input": "A demo store product page built for this run with planted problems: hero URL set by JS after a fetch, 568 KB JPEG, no image dimensions, injected promo bar, 280 ms click handler.",
+ "stats": [
+  {
+   "label": "LCP (median of 5)",
+   "value": "4,064 → 508 ms"
+  },
+  {
+   "label": "INP",
+   "value": "304 → 24 ms"
+  },
+  {
+   "label": "CLS",
+   "value": "0.235 → 0.000"
+  },
+  {
+   "label": "Lighthouse perf",
+   "value": "0.67 → 0.99"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure the page with the skill's RUM script",
+   "command": "node measure.mjs 4001 beacons-before.ndjson 5",
+   "output": "TTFB median   152 ms  runs [159 ms, 151 ms, 152 ms, 158 ms, 151 ms]  rating: good\nFCP  median   580 ms  runs [524 ms, 632 ms, 580 ms, 632 ms, 544 ms]  rating: good\nLCP  median  4064 ms  runs [3980 ms, 4076 ms, 4108 ms, 4064 ms, 3996 ms]  rating: poor\nCLS  median    0.235  runs [0.235, 0.235, 0.235, 0.235, 0.235]  rating: needs-improvement\nINP  median   304 ms  runs [296 ms, 304 ms, 304 ms, 296 ms, 304 ms]  rating: needs-improvement\n  LCP attribution: target=#gallery>img url=http://localhost:4001/before/hero.jpg ttfb=151 loadDelay=709 loadDuration=3100 renderDelay=36\n  CLS attribution: largest shift target=html>body>main>ul.reviews value=0.1843506533594758\n  INP attribution: target=#add type=pointer inputDelay=2 processing=292 presentation=11",
+   "durationMs": 34469,
+   "caption": "5 runs, beacons sent by rum-vitals.ts: the attribution names the LCP element, its slowest sub-part, the shifting element and the slow click handler."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lighthouse CI budgets, before",
+   "command": "npx lhci collect --config=lighthouserc.before.json && npx lhci assert --config=lighthouserc.before.json",
+   "output": "Running Lighthouse 3 time(s) on http://localhost:4001/\nRun #1...done.\nRun #2...done.\nRun #3...done.\nDone running Lighthouse!\nChecking assertions against 1 URL(s), 3 total run(s)\n\n3 result(s) for http://localhost:4001/ :\n\n  ✘  categories.performance failure for minScore assertion\n        expected: >=0.9\n           found: 0.67\n      all values: 0.66, 0.67\n\n\n  ✘  cumulative-layout-shift failure for maxNumericValue assertion\n       Cumulative Layout Shift\n       https://web.dev/articles/cls\n\n        expected: <=0.1\n           found: 0.2214940160370359\n      all values: 0.2214940160370359, 0.2214940160370359, 0.2214940160370359\n\n\n  ✘  largest-contentful-paint failure for maxNumericValue assertion\n       Largest Contentful Paint\n       https://developer.chrome.com/docs/lighthouse/performance/lighthouse-largest-contentful-paint/\n\n        expected: <=2500\n           found: 5840.276\n      all values: 6111.551, 5947.495, 5840.276\n\nAssertion failed. Exiting with status code 1.",
+   "durationMs": 46350,
+   "caption": "The bundled budgets fail on performance score, LCP and CLS — this is the CI gate the skill installs."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The page, before and after the fixes",
+   "lang": "html",
+   "before": {
+    "label": "before/index.html",
+    "content": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Trail Runner 3 — demo store</title>\n<link rel=\"stylesheet\" href=\"/shared/style.css\"><script src=\"/shared/vitals.js\"></script></head><body>\n<header><strong>Northwind Run (demo)</strong><span>Cart <span class=\"badge\" id=\"count\">0</span></span></header>\n<div id=\"promo-slot\"></div>\n<main><div class=\"gallery\" id=\"gallery\"></div>\n<h1>Trail Runner 3</h1><p class=\"price\">€129</p><p>Grippy, light, and built for wet descents.</p>\n<button class=\"add\" id=\"add\">Add to cart</button>\n<h2>Reviews</h2><ul class=\"reviews\">… 60 reviews …</ul></main>\n<script>\n// gallery widget: discovers the hero URL only after fetching product JSON\nwindow.addEventListener(\"load\", async () => {\n  const p = await (await fetch(\"/api/product.json\")).json();\n  const img = new Image(); img.loading = \"lazy\"; img.alt = p.name; img.src = p.images[0];\n  document.getElementById(\"gallery\").appendChild(img);\n});\n// promo banner injected above content\nsetTimeout(() => { document.getElementById(\"promo-slot\").innerHTML = '<div class=\"promo\">Free shipping on orders over €50 — this week only</div>'; }, 900);\n// add to cart: recalculates recommendations synchronously before updating the badge\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const t = performance.now(); let x = 0; while (performance.now() - t < 280) { x += Math.sqrt(x + 1); }\n  const c = document.getElementById(\"count\"); c.textContent = String(Number(c.textContent) + 1);\n});\n</script></body></html>"
+   },
+   "after": {
+    "label": "after/index.html",
+    "content": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Trail Runner 3 — demo store</title>\n<link rel=\"stylesheet\" href=\"/shared/style.css\"><script src=\"/shared/vitals.js\" defer></script></head><body>\n<header><strong>Northwind Run (demo)</strong><span>Cart <span class=\"badge\" id=\"count\">0</span></span></header>\n<div id=\"promo-slot\" style=\"min-height:45px\"><div class=\"promo\">Free shipping on orders over €50 — this week only</div></div>\n<main><div class=\"gallery\" id=\"gallery\"><img src=\"/after/hero-1600.webp\" srcset=\"/after/hero-800.webp 800w, /after/hero-1600.webp 1600w\" sizes=\"(max-width: 1040px) 100vw, 1000px\" width=\"1600\" height=\"1000\" fetchpriority=\"high\" alt=\"Trail Runner 3\"></div>\n<h1>Trail Runner 3</h1><p class=\"price\">€129</p><p>Grippy, light, and built for wet descents.</p>\n<button class=\"add\" id=\"add\">Add to cart</button>\n<h2>Reviews</h2><ul class=\"reviews\">… 60 reviews …</ul></main>\n<script>\nconst yieldToMain = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));\ndocument.getElementById(\"add\").addEventListener(\"click\", async () => {\n  const c = document.getElementById(\"count\"); c.textContent = String(Number(c.textContent) + 1); // update UI first\n  await yieldToMain(); // let the browser paint, then do the heavy work\n  const t = performance.now(); let x = 0; while (performance.now() - t < 280) { x += Math.sqrt(x + 1); }\n});\n</script></body></html>"
+   },
+   "caption": "Hero moved into the HTML with fetchpriority and srcset, its space and the promo bar reserved, and the click handler yields after updating the badge."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same measurement, after",
+   "command": "node measure.mjs 4002 beacons-after.ndjson 5",
+   "output": "TTFB median   157 ms  runs [156 ms, 162 ms, 157 ms, 152 ms, 157 ms]  rating: good\nFCP  median   476 ms  runs [476 ms, 456 ms, 492 ms, 492 ms, 472 ms]  rating: good\nLCP  median   508 ms  runs [492 ms, 508 ms, 520 ms, 516 ms, 492 ms]  rating: good\nCLS  median    0.000  runs [0.000, 0.000, 0.000, 0.000, 0.000]  rating: good\nINP  median    24 ms  runs [16 ms, 32 ms, 32 ms, 24 ms, 16 ms]  rating: good\n  LCP attribution: target=#gallery>img url=http://localhost:4002/after/hero-800.webp ttfb=157 loadDelay=58 loadDuration=207 renderDelay=70\n  CLS attribution: largest shift target=null value=null\n  INP attribution: target=#add type=pointer inputDelay=10 processing=1 presentation=4",
+   "durationMs": 34064,
+   "caption": "All three metrics rated good in every run; the LCP image is now the 800 w WebP chosen by srcset."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Before/after medians and LCP sub-parts",
+   "src": "/proof/core-web-vitals-optimizer/vitals-before-after.webp",
+   "width": 1600,
+   "height": 634,
+   "alt": "Three bar charts compare before and after medians: LCP 4,064 to 508 ms, CLS 0.235 to 0, INP 304 to 24 ms, with dashed good thresholds; a stacked bar shows LCP sub-parts, dominated before by a 3,075 ms load duration.",
+   "caption": "Plotted from the beacon files of the runs above; the stacked bars are the four LCP sub-parts the skill tells you to diagnose."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Baseline, root causes, ranked fixes, monitoring",
+   "filename": "cwv-report.md",
+   "lang": "markdown",
+   "content": "## Baseline (demo product page, lab emulation — no field data exists for a demo)\n| Template | RUM beacons, median of 5 (LCP / INP / CLS) | Lighthouse mobile (3 runs) | Source |\n|---|---|---|---|\n| Product (before) | 4,064 ms / 304 ms / 0.235 | perf 0.67 · LCP 5.8–6.1 s · CLS 0.221 | rum-vitals.ts + lhci |\n| Product (after) | 508 ms / 24 ms / 0.000 | perf 0.99–1.00 · LCP 1.48–1.57 s · CLS 0 · TBT 0–33 ms | rum-vitals.ts + lhci |\n\n## Root causes (from attribution, not guesses)\n- **LCP:** element `#gallery>img`; sub-parts load delay 709 ms + load duration 3,100 ms. The URL only exists after `load` → fetch `/api/product.json` → `new Image()`, and it is a 568 KB JPEG at 1600 px for a 412 px screen.\n- **CLS:** largest shift on `ul.reviews` (0.184): the image arrives without dimensions and a promo bar is injected above the page at 900 ms.\n- **INP:** target `#add`, processing 292 ms of the 304 ms — the click handler recomputes recommendations before it updates the badge.\n\n## Fix plan (ranked)\n| # | Fix | Metric | Expected impact | Effort |\n|---|---|---|---|---|\n| 1 | Hero as a plain `<img>` in server HTML, `fetchpriority=\"high\"`, `srcset` 800/1600 WebP, `sizes`, no `loading=\"lazy\"` | LCP | High — removes both of the largest sub-parts | S |\n| 2 | `width`/`height` on the hero; promo bar rendered in HTML with reserved `min-height` | CLS | High — both shift sources gone | S |\n| 3 | Update the badge first, `await scheduler.yield()` (fallback `setTimeout(0)`), then the heavy work | INP | High — processing drops out of the interaction | S |\n| 4 | `defer` the RUM script; `content-visibility: auto` on the 60-review list | FCP, rendering | Low–medium | S |\n\n## Monitoring\n- RUM: `rum-vitals.ts` stays in production, beaconing to `/api/vitals`.\n- Lighthouse CI with the skill's `lighthouserc.json` budgets: before → 3 assertion failures (perf 0.67, LCP, CLS); after → `All results processed!`, no failures.\n\n## Expected vs measured\nMeasured here in emulation only. Re-check at p75 in real field data (CrUX/RUM) after deploy — no score is promised.",
+   "caption": "Each fix is tied to a measured cause; after the fixes the same Lighthouse CI config passes with no assertion failures."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Lab emulation of a demo page, not field data: the skill bases real decisions on p75 field data (CrUX or RUM over several days). The big LCP drop is mostly image weight plus early discovery."
+}

@@ -1,0 +1,76 @@
+{
+ "slug": "game-balancing-spreadsheet",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rebalanced a shooter from 149 h to 40 h to max level and exposed a +108% armor cliff",
+ "summary": "The bundled model generated XP, TTK and loot tables plus a ±10% sensitivity ranking for a synthetic config; Claude retuned it to hit the targets and the v2 run exposed the next risk.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled balance_model.py · matplotlib",
+ "input": "Synthetic looter-shooter config: polynomial XP to level 50, 4 weapons, 3 enemies, a 0.6% loot drop with pity at 90.",
+ "stats": [
+  {
+   "label": "Hours to level 50",
+   "value": "149.2 → 40.0"
+  },
+  {
+   "label": "Dominated weapons",
+   "value": "3 → 1 (intended)"
+  },
+  {
+   "label": "Top sensitivity v1",
+   "value": "xp.p +84%"
+  },
+  {
+   "label": "Loot median",
+   "value": "90 attempts"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "First balance config (v1)",
+   "caption": "A synthetic looter-shooter: polynomial XP curve, 4 weapons, 3 enemies, a loot drop with pity. Targets: level 10 in 2 h, level 50 in 40 h, Grunt 2–3 s, Tank 10–15 s.",
+   "filename": "config.json",
+   "lang": "json",
+   "content": "{\n  \"xp\": {\"levels\": 50, \"type\": \"poly\", \"a\": 100, \"p\": 1.8, \"xp_per_min_start\": 60, \"xp_per_min_growth\": 0.04},\n  \"weapons\": [\n    {\"name\": \"Pistol\", \"damage\": 12, \"aps\": 2.5, \"crit_chance\": 0.1, \"crit_mult\": 2.0, \"accuracy\": 0.85},\n    {\"name\": \"Shotgun\", \"damage\": 40, \"aps\": 0.8, \"accuracy\": 0.7},\n    {\"name\": \"SMG\", \"damage\": 7, \"aps\": 4, \"accuracy\": 0.75},\n    {\"name\": \"Rail\", \"damage\": 95, \"aps\": 0.5, \"crit_chance\": 0.25, \"crit_mult\": 2.5, \"accuracy\": 0.9}\n  ],\n  \"enemies\": [{\"name\": \"Grunt\", \"hp\": 60, \"armor\": 10}, {\"name\": \"Runner\", \"hp\": 35, \"armor\": 0}, {\"name\": \"Tank\", \"hp\": 300, \"armor\": 80}],\n  \"armor_model\": \"multiplicative\",\n  \"loot\": {\"p\": 0.006, \"pity\": 90, \"attempts\": [10, 50, 90, 180]}\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "v1: tables, flags and ±10% sensitivity",
+   "caption": "149 h to max level and three dominated weapons. The sensitivity ranking says the XP exponent is the lever to lock first.",
+   "command": "python scripts/balance_model.py config.json --out-dir balance_out --sensitivity 0.1",
+   "output": "wrote balance_out/xp_curve.csv (49 rows)\n  max level reached after ~149.16 h\nwrote balance_out/ttk_matrix.csv (12 rows)\n  FLAG: Pistol is never the fastest killer (dominated?)\n  FLAG: SMG is never the fastest killer (dominated?)\n  FLAG: Shotgun is never the fastest killer (dominated?)\nwrote balance_out/loot_odds.csv (6 rows)\n\nSensitivity (+/-10% per parameter); baseline: hours_to_max=149.16, mean_ttk_s=7.74, expected_attempts=69.70\n  xp.p                                 x1.10 -> hours_to_max +84.4%\n  xp.xp_per_min_growth                 x0.90 -> hours_to_max +12.8%\n  xp.xp_per_min_start                  x0.90 -> hours_to_max +11.1%\n  xp.a                                 x1.10 -> hours_to_max +10.0%\n  enemies[Tank].hp                     x1.10 -> mean_ttk_s +8.4%\n  enemies[Tank].armor                  x1.10 -> mean_ttk_s +3.7%\n  weapons[SMG].damage                  x0.90 -> mean_ttk_s +3.6%\n… (15 lines omitted)",
+   "durationMs": 57
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "v2 after Claude's changes",
+   "caption": "Hours to max 40.01; only the Pistol is still flagged (by design). The new top-2 sensitivities expose an armor cliff to fix next.",
+   "command": "python scripts/balance_model.py config_v2.json --out-dir balance_v2 --sensitivity 0.1",
+   "output": "wrote balance_v2/xp_curve.csv (49 rows)\n  max level reached after ~40.01 h\nwrote balance_v2/ttk_matrix.csv (12 rows)\n  FLAG: Pistol is never the fastest killer (dominated?)\nwrote balance_v2/loot_odds.csv (6 rows)\n\nSensitivity (+/-10% per parameter); baseline: hours_to_max=40.01, mean_ttk_s=19.48, expected_attempts=69.70\n  enemies[Tank].armor                  x1.10 -> mean_ttk_s +108.0%\n  weapons[Shotgun].damage              x0.90 -> mean_ttk_s +107.7%\n  xp.p                                 x1.10 -> hours_to_max +80.4%\n  xp.xp_per_min_growth                 x0.90 -> hours_to_max +18.9%\n  xp.xp_per_min_start                  x0.90 -> hours_to_max +11.1%\n  xp.a                                 x1.10 -> hours_to_max +10.0%\n  enemies[Tank].hp                     x0.90 -> mean_ttk_s -9.2%\n  weapons[Pistol].aps                  x0.90 -> mean_ttk_s +4.7%\n… (13 lines omitted)",
+   "durationMs": 59
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "XP curve, TTK matrix and sensitivity",
+   "caption": "All three panels are plotted from the generated CSVs and the sensitivity output: the curve now meets both targets, each enemy has a counter weapon, and the riskiest parameters are visible.",
+   "src": "/proof/game-balancing-spreadsheet/balance-v1-v2.webp",
+   "width": 1600,
+   "height": 545,
+   "alt": "Left: cumulative hours by level, v1 reaching 149 h and v2 hitting orange 2 h and 40 h targets. Middle: time-to-kill grid with best weapon per enemy in orange. Right: bars of parameter sensitivity, Tank armor and Shotgun damage over +100%."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Targets, changes and open flags by Claude",
+   "caption": "Every change traces to a target or a script flag, as the skill requires, including the armor insight and the loot pity issue.",
+   "filename": "balance_notes.md",
+   "lang": "markdown",
+   "content": "## Targets\n| Target | v1 result | v2 result |\n|---|---|---|\n| Level 10 in ~2 h | 1.6 h | 2.02 h |\n| Level 50 in ~40 h | **149.2 h** (grind wall) | 40.01 h |\n| Grunt dies in 2–3 s with its counter weapon | Rail 1.1 s | Shotgun 2.14 s |\n| Tank dies in 10–15 s with its counter weapon | Rail 9.2 s | Rail 12.9 s |\n| Every weapon is best somewhere | 3 weapons flagged | Pistol only (by design: starter, infinite ammo) |\n\n## What changed and why\n1. **XP:** the sensitivity run shows `p` dominates (+10% → +84% hours). Following the skill, `p = 1.8` was locked and only linear knobs moved: `a` 100 → 54, XP income growth 4% → 6.5% per level.\n2. **Armor model:** with multiplicative armor every enemy scales damage by the same factor, so the weapon ranking is identical against all enemies — one weapon must win everywhere. Switching to subtractive armor gives high-damage weapons a real niche against armored Tanks.\n3. **Roles:** SMG = Runner (1.03 s), Shotgun = Grunt (2.14 s), Rail = Tank (12.93 s).\n\n## Flags still open\n- **Armor cliff:** Shotgun deals 45 − 40 = 5 damage to Tanks; +10% Tank armor makes it 1, so mean TTK jumps +108%. Add a damage floor (e.g. 20% of raw damage) before tuning further.\n- **Shotgun vs Rail on Grunts:** 2.14 s vs 2.15 s — the niche is real but razor-thin; give the Rail a 0.6 s charge time or the Shotgun a stagger to separate them in playtests.\n- **Loot:** p = 0.6% with pity 90 → expected 69.7 attempts, median 90: half of players hit the pity wall. Raise p to 1% if pity should feel like a safety net, not the norm.\n- TTK is DPS-based: overkill (the Rail one-shots Grunts with 90 per hit) is not modelled — check one-shot pacing in engine."
+  }
+ ],
+ "cover": 3
+}

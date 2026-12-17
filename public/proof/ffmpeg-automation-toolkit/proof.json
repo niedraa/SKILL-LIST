@@ -1,0 +1,65 @@
+{
+ "slug": "ffmpeg-automation-toolkit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Normalised a −51.4 LUFS recording to −16.0 and cut a 1080×1920 vertical in one script",
+ "summary": "The bundled ffmpeg_toolkit.sh ran on a synthetic 60 s 4:2:2 recording: web-safe H.264 encode, two-pass loudnorm verified at −16.0 LUFS / −1.4 dBTP, 9:16 crop, frame-accurate clip, silence map and GIF.",
+ "method": "script+claude",
+ "environment": "FFmpeg 6.1.1 · Bash 5 · Ubuntu · Chromium (composite render)",
+ "input": "Synthetic 60 s 1920×1080 test video (testsrc2) with speech-like noise recorded far too quietly, 4:2:2 pixels and a 4 s silence; made with ffmpeg.",
+ "stats": [
+  {
+   "label": "Loudness",
+   "value": "−51.4 → −16.0 LUFS"
+  },
+  {
+   "label": "True peak",
+   "value": "−1.4 dBTP"
+  },
+  {
+   "label": "pix_fmt",
+   "value": "422 → 420"
+  },
+  {
+   "label": "Silences found",
+   "value": "9"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Probe the source",
+   "command": "scripts/ffmpeg_toolkit.sh probe raw_interview.mov",
+   "output": "index=0\ncodec_name=h264\ncodec_type=video\nwidth=1920\nheight=1080\npix_fmt=yuv422p\nr_frame_rate=30/1\nbit_rate=11383704\nindex=1\ncodec_name=pcm_s16le\ncodec_type=audio\nsample_rate=48000\nchannels=1\nr_frame_rate=0/0\nbit_rate=768000\nduration=60.000000\nsize=91192460\nbit_rate=12158994",
+   "caption": "Synthetic 60 s source made with ffmpeg (testsrc2 video, speech-like band-passed noise). Planted: 4:2:2 pixels that browsers reject, audio ~35 LU too quiet, a 4 s dead-air gap."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Six toolkit commands, end to end",
+   "command": "scripts/ffmpeg_toolkit.sh loudness … && web … && loudnorm … && vertical … && clip … && silence … && gif … && probe out_vertical.mp4",
+   "output": "$ scripts/ffmpeg_toolkit.sh loudness raw_interview.mov\n[Parsed_ebur128_0 @ 0x557fdcf0e280] Summary:\n  Integrated loudness:\n    I:         -51.4 LUFS\n    Threshold: -61.4 LUFS\n  Loudness range:\n    LRA:         4.8 LU\n    Threshold: -72.7 LUFS\n    LRA low:   -55.8 LUFS\n    LRA high:  -51.0 LUFS\n  True peak:\n    Peak:      -35.4 dBFS\n  (810 ms)\n$ scripts/ffmpeg_toolkit.sh web raw_interview.mov out_web.mp4 20\n  (139022 ms)\n$ scripts/ffmpeg_toolkit.sh loudnorm out_web.mp4 out_web_norm.mp4 -16\nmeasured: I=-51.45 LUFS, TP=-35.52 dBTP, LRA=4.60 LU\nresult: I=-16.0 LUFS, true peak=-1.4 dBTP (target I=-16, TP=-1.5)\n  (7824 ms)\n$ scripts/ffmpeg_toolkit.sh vertical out_web_norm.mp4 out_vertical.mp4\n  (33572 ms)\n$ scripts/ffmpeg_toolkit.sh clip out_web_norm.mp4 out_clip.mp4 00:00:10 15\n  (19708 ms)\n$ scripts/ffmpeg_toolkit.sh silence out_web_norm.mp4\n[silencedetect @ 0x55ec741e08c0] silence_start: 5.21398\n[silencedetect @ 0x55ec741e08c0] silence_end: 7.01867 | silence_duration: 1.80469\n[silencedetect @ 0x55ec741e08c0] silence_start: 12.2026\n[silencedetect @ 0x55ec741e08c0] silence_end: 14.016 | silence_duration: 1.81335\n[silencedetect @ 0x55ec741e08c0] silence_start: 19.2258\n[silencedetect @ 0x55ec741e08c0] silence_end: 21.0133 | silence_duration: 1.7875\n[silencedetect @ 0x55ec741e08c0] silence_start: 22.016\n[silencedetect @ 0x55ec741e08c0] silence_end: 26.0053 | silence_duration: 3.98933\n[silencedetect @ 0x55ec741e08c0] silence_start: 26.2187\n[silencedetect @ 0x55ec741e08c0] silence_end: 28.0107 | silence_duration: 1.792\n[silencedetect @ 0x55ec741e08c0] silence_start: 33.216\n[silencedetect @ 0x55ec741e08c0] silence_end: 35.008 | silence_duration: 1.792\n[silencedetect @ 0x55ec741e08c0] silence_start: 40.2133\n[silencedetect @ 0x55ec741e08c0] silence_end: 42.0053 | silence_duration: 1.792\n[silencedetect @ 0x55ec741e08c0] silence_start: 47.2107\n[silencedetect @ 0x55ec741e08c0] silence_end: 49.0027 | silence_duration: 1.792\n[silencedetect @ 0x55ec741e08c0] silence_start: 54.208\n[silencedetect @ 0x55ec741e08c0] silence_end: 56 | silence_duration: 1.792\n  (9132 ms)\n$ scripts/ffmpeg_toolkit.sh gif out_clip.mp4 out_clip.gif 0 4 480\n  (1032 ms)\n$ scripts/ffmpeg_toolkit.sh probe out_vertical.mp4\nindex=0\ncodec_name=h264\ncodec_type=video\nwidth=1080\nheight=1920\npix_fmt=yuv420p\nr_frame_rate=30/1\nbit_rate=2805218\nindex=1\ncodec_name=aac\ncodec_type=audio\nsample_rate=48000\nchannels=1\nr_frame_rate=0/0\nbit_rate=138431\nduration=60.100000\nbit_rate=2947304\n  (66 ms)",
+   "caption": "Verbatim output with per-command timings (ffmpeg progress lines removed). loudnorm re-measures its own output, so the log itself proves −16.0 LUFS was hit."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What the files look like",
+   "src": "/proof/ffmpeg-automation-toolkit/outputs.webp",
+   "width": 1480,
+   "height": 1039,
+   "alt": "A 16:9 frame with the 9:16 crop window outlined, the resulting vertical frame, a probe summary panel, and two waveforms: nearly flat before normalisation, full-height after.",
+   "caption": "Frames grabbed from the files the script wrote, waveforms rendered by ffmpeg showwavespic from the before and after audio."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Commands, flag notes and verification (Claude, following the skill)",
+   "filename": "ffmpeg-notes.md",
+   "lang": "markdown",
+   "content": "| Step | Command | Why these flags |\n|---|---|---|\n| 1 | `ffmpeg_toolkit.sh loudness raw_interview.mov` | measure first: −51.4 LUFS means the mic gain was far too low, not a mixing issue |\n| 2 | `web raw_interview.mov out_web.mp4 20` | `-pix_fmt yuv420p` fixes the 4:2:2 source that browsers and phones refuse; `-crf 20 -preset slow` quality-based; `+faststart` for progressive playback |\n| 3 | `loudnorm out_web.mp4 out_web_norm.mp4 -16` | two-pass `linear=true` so speech is not pumped; video stream copied, not re-encoded |\n| 4 | `vertical out_web_norm.mp4 out_vertical.mp4` | `crop=ih*9/16:ih,scale=1080:1920,setsar=1`: centre crop, pass an x offset when the speaker is off-centre |\n| 5 | `clip … 00:00:10 15` | `-ss` before `-i` + re-encode = frame-accurate 15 s cut |\n| 6 | `silence out_web_norm.mp4` | dead-air map for the editor: 9 gaps, one of 3.99 s at 22.0 s worth cutting |\n\nVerification: `probe out_vertical.mp4` → h264 1080×1920 yuv420p, AAC 48 kHz, 60.1 s; loudnorm re-measured its own output: I −16.0 LUFS, TP −1.4 dBTP (target −16 / −1.5).",
+   "caption": "The skill's output format: each command, why its flags, and the verification that closes the loop."
+  }
+ ],
+ "cover": 2
+}

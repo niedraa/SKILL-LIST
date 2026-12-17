@@ -1,0 +1,76 @@
+{
+ "slug": "sound-design-brief",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a 10-cue sound brief and proved its timing with a −14.1 LUFS rendered sketch",
+ "summary": "Claude followed the skill to brief the sound for a fictional 30 s app spot: identity, music direction, cue sheet from the template, mix and delivery specs; a synthesized sketch rendered from the cue sheet verified loudness, contrast and the voice lane.",
+ "method": "claude",
+ "environment": "Claude (skill workflow) · Python 3.13 + numpy (sketch) · FFmpeg 6.1.1 (loudnorm, ebur128, astats) · matplotlib",
+ "input": "Fictional 30-second app ad (brand 'Brewly') with a locked VO script; sound sketch built only from synthesized placeholders.",
+ "stats": [
+  {
+   "label": "Cues",
+   "value": "10"
+  },
+  {
+   "label": "Sketch loudness",
+   "value": "−14.1 LUFS"
+  },
+  {
+   "label": "True peak",
+   "value": "−1.0 dBTP"
+  },
+  {
+   "label": "Silence contrast",
+   "value": "≈19 dB"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request",
+   "filename": "request.md",
+   "lang": "markdown",
+   "content": "**Prompt:** sound design brief for a 30-second app ad (VO + product + app demo) for YouTube, Instagram and TikTok, plus a 15-second cutdown. Feeling: calm, confident, warm.\n\n- Demo brand \"Brewly\" (fictional); locked edit with the VO script from the voiceover exhibit",
+   "caption": "Fictional brand and spot."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Sound design brief (Claude, following the skill)",
+   "filename": "sound-brief.md",
+   "lang": "markdown",
+   "content": "# Sound design brief — Brewly app spot (30 s, demo)\n## Overview\n30 s spot for YouTube pre-roll, Instagram and TikTok (paid), plus a 15 s cutdown. Locked edit v3 (2026-12-17); VO recorded separately. Feeling: **calm → confident → warm**.\n\n## Sonic identity\nStatement: a quiet kitchen that wakes up when the coffee is sorted. Palette: organic room tone and close foley (paper, cardboard, kettle) + three small synthetic UI ticks; sparse; one turn at 0:05, then steady. Don't: whooshes on every cut, stock \"tech\" bleeps, risers, laughter or crowd beds.\nBrand mapping: calm → low density, real room tone; confident → one hard hit on the turn, music on the beat; warm → acoustic guitar body (200–800 Hz), soft attacks.\n\n## Music direction\nAcoustic guitar + light percussion, 104 BPM, major key; starts on the kettle click at 0:05; cut to the beat; **leave 1–4 kHz open under the VO** (arrangement or dynamic EQ keyed from the VO); duck −8 dB under VO; drop to pad-only at 0:23 for the CTA; button ending into the logo at 0:28. Licensing: library track whose plan covers paid social ads, client work, EU + UK, perpetual (see the music license log). Not legal advice.\n\n## Cue sheet (locked edit v3)\nSee cue-sheet.csv — 10 cues, every hard-sync cue with a frame-accurate in point.\n\n## Mix priorities\n1. VO intelligibility (1–4 kHz lane) 2. HIT-01 and LOGO-01 3. music 4. foley 5. ambience. High-pass everything except kick and HIT-01 low layer at 100 Hz; mono-compatible; HIT-01 carries a 1.5–5 kHz click so it still reads on phone speakers (they drop most of the 55 Hz thump).\n\n## Technical specs\nWeb masters −14 LUFS integrated, true peak ≤ −1 dBTP; 48 kHz / 24-bit WAV; stems: VO, music, SFX, M&E (for localised VO); versions: 30 s, 15 s, no-VO. Naming: BREWLY_30_v3_<stem>.wav.\n\n## Sourcing and licensing plan\nRecord: kraft bag crinkle, kettle switch, box on doormat (close mic, quiet room). Synthesize: UI ticks (4.4 kHz sine, 30 ms decay, +2 / +4 semitones), sonic logo (C5–E5–G5). Library: kitchen room tone. Music: subscription library, business tier.\n\n## Review criteria\nListen on studio monitors, earbuds and one phone speaker: VO understood on every line at 50% phone volume; HIT-01 audible on the phone; the 1 s before the turn feels like a held breath, not a dropout. The temp sketch rendered from this cue sheet measures −14.1 LUFS / −1.0 dBTP; the SIL-01 window sits at −32.2 dB RMS against −12.8 dB RMS in the music section (≈19 dB of contrast).",
+   "caption": "The skill's format: sonic identity with do/don't, music direction with a frequency lane for the voice, mix priorities, specs, sourcing, review criteria."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Cue sheet, from the bundled template",
+   "filename": "cue-sheet.csv",
+   "lang": "csv",
+   "content": "cue_id,tc_in,tc_out,scene,layer,description,purpose,sync,source,priority,notes\nAMB-01,00:00:00:00,00:00:05:00,Kitchen 6:58 am,ambience,Quiet kitchen room tone + fridge hum (low-mid),\"Sets \"\"early, alone\"\" before anything happens\",loose,library,medium,keep under -30 dBFS\nFOL-01,00:00:02:10,00:00:02:22,Empty bag,foley,Crinkle of an empty coffee bag picked up,\"The problem, heard not said\",hard,record (kraft bag),high,\nSIL-01,00:00:04:00,00:00:05:00,Before the turn,silence,Room tone only after \"EMPTY\",Contrast before the music hit,loose,-,high,\nHIT-01,00:00:05:00,00:00:05:12,Kettle click,hard sfx,Kettle switch click + low thump layered with a mid click,Music hit on \"Not this week\",hard,record + synth,high,mid layer so it reads on phones\nMUS-01,00:00:05:00,00:00:28:00,Main,music,Acoustic guitar + light percussion 104 BPM; 1-4 kHz left open under VO,Energy and pace,cut to beat,licensed library,high,duck -8 dB under VO; drop at 23:00\nUI-01,00:00:07:15,00:00:07:20,App: tap 1,ui,Soft glassy tick above the voice band (~4.4 kHz),Feedback for each of the 3 taps,hard,synthesized,medium,\nUI-02,00:00:08:05,00:00:08:10,App: tap 2,ui,Same tick +2 semitones,Progress,hard,synthesized,medium,\nUI-03,00:00:08:20,00:00:09:00,App: tap 3,ui,Same tick +4 semitones + short sparkle above the voice,Completion,hard,synthesized,medium,\nFOL-02,00:00:17:00,00:00:17:12,Doorstep,foley,Box set down on a doormat,\"Delivery is real, physical\",hard,record,medium,\nLOGO-01,00:00:28:00,00:00:30:00,Logo lockup,sonic logo,3-note rising chime (C5-E5-G5),Brand recall,hard,brand asset,high,ends on a button",
+   "caption": "templates/cue-sheet.csv filled for the locked edit: 10 cues including a planned silence before the turn and a phone-safe hit."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Render and measure a temp sketch from the cue sheet",
+   "command": "python sketch.py && two-pass loudnorm && ffmpeg -af ebur128 / astats",
+   "output": "$ python sketch.py && two-pass loudnorm (-14 LUFS, TP -1) && ffmpeg -i sketch.wav -af ebur128=peak=true -f null -\nrendered sketch_raw.wav 30 s (input -24.77 LUFS)\n[Parsed_ebur128_0 @ 0x55e8c4dad000] Summary:\n\n  Integrated loudness:\n    I:         -14.1 LUFS\n    Threshold: -24.8 LUFS\n\n  Loudness range:\n    LRA:         6.9 LU\n    Threshold: -34.6 LUFS\n    LRA low:   -20.1 LUFS\n    LRA high:  -13.2 LUFS\n\n  True peak:\n    Peak:       -1.0 dBFS\n$ ffmpeg -i sketch.wav -af \"atrim=4.0:4.95,astats\" -f null -   # SIL-01 window: room tone only\n[Parsed_astats_1 @ 0x558734006940] Peak level dB: -23.215043\n[Parsed_astats_1 @ 0x558734006940] RMS level dB: -32.205056\n$ ffmpeg -i sketch.wav -af \"atrim=10:12,astats\" -f null -   # music + UI section\n[Parsed_astats_1 @ 0x56495db83940] Peak level dB: -3.660368\n[Parsed_astats_1 @ 0x56495db83940] RMS level dB: -12.794131",
+   "caption": "Real run: synthesized stand-ins placed by the cue sheet's timecodes (no VO, no licensed music), normalised and measured. The planned silence is 19 dB below the music."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cue lanes over the sketch's spectrogram",
+   "src": "/proof/sound-design-brief/cue-spectrogram.webp",
+   "width": 1600,
+   "height": 763,
+   "alt": "Top: cue lanes for ambience, foley, silence, hit, UI ticks, music and sonic logo across 30 seconds. Bottom: spectrogram of the rendered sketch with the 1 to 4 kHz voice lane shaded and mostly empty, UI ticks sitting above 4 kHz.",
+   "caption": "Plotted from cue-sheet.csv and the rendered sketch.wav: the voice lane stays clear apart from the bag crinkle, timed in a VO pause."
+  }
+ ],
+ "cover": 4,
+ "limitations": "The sketch uses synthesized stand-ins to check timing and frequency lanes; it is not the final sound design, and no VO or licensed music was mixed in."
+}

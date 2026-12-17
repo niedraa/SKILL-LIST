@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { collections, resolveCollection } from "@/content/collections";
-import { getOfficialSkills } from "@/lib/catalog";
-import { toSummary } from "@/lib/skill-types";
+import { getOfficialSkills, summarize } from "@/lib/catalog";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { AddAllButton } from "@/components/skills/add-all-button";
 import { PageHeader } from "@/components/page-header";
@@ -39,7 +38,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
       </PageHeader>
       <SkillGrid className="mt-10">
         {items.map((s) => (
-          <SkillCard key={s.slug} skill={toSummary(s)} />
+          <SkillCard key={s.slug} skill={summarize(s)} />
         ))}
       </SkillGrid>
     </div>

@@ -1,0 +1,68 @@
+{
+ "slug": "privacy-policy-drafter",
+ "verifiedAt": "2026-12-17",
+ "headline": "Drafted a layered GDPR privacy policy and blocked publication on 4 practice gaps",
+ "summary": "Claude followed the skill on its own example (French AI SaaS using Stripe, GA4, HubSpot and OpenAI): built the data map, listed what the policy cannot fix (GA4 before consent, no retention rule), and drafted the layered policy with open points bracketed.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/privacy-policy-outline.md · rendered to HTML in headless Chromium",
+ "input": "Synthetic interview answers for a fictional French B2B SaaS 'Résumo SAS' (AI document summaries), based on the skill's example prompt. Contact uses @resumo.example.",
+ "stats": [
+  {
+   "label": "Purposes mapped",
+   "value": "5"
+  },
+  {
+   "label": "Recipients listed",
+   "value": "5"
+  },
+  {
+   "label": "Fix-before-publishing",
+   "value": "4 items"
+  },
+  {
+   "label": "Open points bracketed",
+   "value": "11"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Interview answers",
+   "filename": "interview.md",
+   "lang": "markdown",
+   "content": "**Interview answers (fictional company Résumo SAS, demo)**\n- Product: SaaS that summarises uploaded business documents with AI. French company, EU customers only, B2B and some freelancers.\n- Vendors: Stripe (payments), Google Analytics 4 (website), HubSpot (CRM + newsletter), OpenAI API (summaries), AWS Paris region (hosting).\n- GA4: \"I think it loads on every page, the cookie banner came later.\" Checked: it fires before consent on /pricing.\n- OpenAI: default API settings; nobody has checked retention or training terms in our contract.\n- Deleted accounts: no rule yet (\"we just keep them\").\n- Newsletter: checkbox at signup, unticked by default.\n- Privacy contact: privacy@resumo.example. No DPO. No users under 18."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Fix before publishing + open questions",
+   "caption": "Step 2 of the skill: practices a policy cannot paper over. GA4 firing before consent would make the analytics row untrue.",
+   "filename": "fixes.md",
+   "lang": "markdown",
+   "content": "## Fix before publishing\n1. **GA4 fires before consent on /pricing** — the policy says analytics run only with consent. Gate the tag on the banner choice first (P1).\n2. **No retention rule for deleted accounts** — decide one (e.g. 30 days, backups 90) before the policy promises \"+30 days\".\n3. **OpenAI API retention and training terms unchecked** — read the contract and API data settings; the AI section stays bracketed until then.\n4. **Transfer safeguards unconfirmed** for 4 US vendors — record DPF certification or SCCs for each.\n\n## Open questions [BRACKETS]\n- [REGISTERED ADDRESS], [DATE OF PUBLICATION]\n- Analytics retention: 13 months proposed\n- Provider retention for document text"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The drafted policy, rendered",
+   "caption": "Layered: a 4-sentence summary, then tables with one lawful basis and one retention period per purpose. Brackets mark facts still to confirm.",
+   "src": "/proof/privacy-policy-drafter/policy-render.webp",
+   "width": 1100,
+   "height": 1556,
+   "alt": "Rendered privacy policy page for Résumo SAS: an 'In short' summary box, then sections for who we are, a data table with purposes, lawful bases and retention, a recipients table, rights, AI features and contact."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Policy source (Markdown)",
+   "caption": "Excerpt of the draft: sections 4–5 and 8–12 follow the same template and are omitted here.",
+   "filename": "privacy-policy.md",
+   "lang": "markdown",
+   "content": "# Privacy Policy — Résumo SAS\nEffective date: [DATE OF PUBLICATION] · Last updated: [DATE]\n\n> **In short.** We collect your account details, the documents you upload, billing data and — only if you agree — website analytics. We use them to run Résumo, bill you, and (if you opt in) send our newsletter. We share them with the providers that host, bill, summarise and email for us. You can access, export or delete your data at any time by writing to privacy@resumo.example.\n\n## 1. Who we are\nRésumo SAS, [REGISTERED ADDRESS], France, is the controller of your personal data. Contact: privacy@resumo.example. We have not appointed a Data Protection Officer.\n\n## 2. Data we collect and why\n| Purpose | Data | Source | Lawful basis | Retention |\n|---|---|---|---|---|\n| Run your account | name, email, password hash, company | you | contract (Art 6(1)(b)) | account life + [30] days |\n| AI summaries of your documents | document text, user ID | your uploads | contract (Art 6(1)(b)) | [deleted with the document; provider retention: x days per contract] |\n| Billing | name, billing address, VAT number, payment metadata | you, Stripe | legal obligation (Art 6(1)(c)) | 10 years (French accounting rules) |\n| Newsletter | email, opens | you (opt-in box) | consent (Art 6(1)(a)) | until you unsubscribe |\n| Website analytics | pseudonymous ID, pages, device | cookies | consent (ePrivacy + Art 6(1)(a)) | [13] months |\n\nGiving account and billing data is required to use Résumo; without it we cannot provide the service.\n\n## 3. Who we share data with\n| Recipient | Purpose | Location | Safeguard |\n|---|---|---|---|\n| Amazon Web Services | hosting | EU (Paris) | DPA |\n| OpenAI | AI summaries | USA | [DPF / SCCs — confirm] |\n| Stripe | payments | USA / EU | [DPF / SCCs — confirm] |\n| HubSpot | CRM, newsletter | USA / EU | [DPF / SCCs — confirm] |\n| Google (GA4) | analytics, with consent | USA | [DPF / SCCs — confirm] |\n\nWe do not sell your personal data.\n\n## 6. Your rights\nYou can ask to access, correct, delete, restrict or export your data, object to processing, and withdraw consent at any time (for example via the unsubscribe link). Write to privacy@resumo.example; we answer within one month. You can also complain to the CNIL (cnil.fr).\n\n## 7. Automated decisions and AI features\nRésumo sends the text of documents you upload to OpenAI to produce summaries. [Whether OpenAI retains or uses this text for training: confirm under our API contract before publication.] Summaries can be wrong; check them before relying on them. We make no decisions with legal or similarly significant effects about you.\n\n## 13. Changes and contact\nWe will email you 30 days before any material change. Questions: privacy@resumo.example.",
+   "elided": true
+  }
+ ],
+ "cover": 2,
+ "limitations": "A draft for counsel review, not legal advice; vendor transfer safeguards and OpenAI retention terms were not checked in this run and stay bracketed."
+}

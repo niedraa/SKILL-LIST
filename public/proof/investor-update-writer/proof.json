@@ -1,0 +1,62 @@
+{
+ "slug": "investor-update-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned 8 lines of founder notes into an investor update with the true 8.2-month runway",
+ "summary": "Claude followed the skill on synthetic founder notes: computed every number first, caught that burn rose three months running (so runway is reported on the latest month, not only the average), and wrote the update in the template with a candid lowlight and forwardable ask.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/investor-update.md",
+ "input": "Synthetic November notes for a fictional SaaS 'Routewise' (customer names fictional): MRR, one lost and one won account, a hire, cash and 3 months of burn, two asks.",
+ "stats": [
+  {
+   "label": "Words (excl. table)",
+   "value": "under 320"
+  },
+  {
+   "label": "Runway reported",
+   "value": "8.2 mo (not 8.6)"
+  },
+  {
+   "label": "Lowlights",
+   "value": "2"
+  },
+  {
+   "label": "Asks with blurb",
+   "value": "1 of 2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder's raw notes",
+   "filename": "notes.txt",
+   "lang": "text",
+   "content": "Nov notes (fictional company Routewise, demo data):\nMRR 52.4k (was 49.1k). customers 61 (was 58, lost 1, won 4)\nlost Northpeak Logistics (2.1k MRR) - they built it in-house\nwon Kestrel Foods 4.8k MRR, biggest deal ever, they said ok to mention\nhired Sara (VP Sales), starts 6 Jan\ncash 610k, burn 68k/71k/74k last 3 months\nshipped carrier API v2\nneed intros to logistics CFOs, also an ATS recommendation??"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Numbers computed before writing",
+   "caption": "Step 1 of the skill. The rising-burn rule is the catch: the 3-month average alone would overstate runway by 0.4 months.",
+   "filename": "arithmetic.txt",
+   "lang": "text",
+   "content": "MoM MRR      = 52.4 / 49.1 − 1            = +6.7%  (+3.3k)\nLost MRR     = 2.1 / 49.1                  = 4.3% of October MRR\nAvg burn     = (68 + 71 + 74) / 3          = 71.0k\nRunway (avg) = 610 / 71                    = 8.6 months\nRunway (Nov) = 610 / 74                    = 8.2 months  ← burn rising 3 months in a row, so this one leads\nPrior cash   = 610 + 74                    = 684k\nCustomers    = 58 − 1 + 4                  = 61"
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Raw notes → investor update",
+   "caption": "Every sentence carries a number or a decision; the lowlight states impact and the change, and the vague \"intros\" ask became a targeted, forwardable one.",
+   "lang": "markdown",
+   "before": {
+    "label": "Raw notes",
+    "content": "Nov notes (fictional company Routewise, demo data):\nMRR 52.4k (was 49.1k). customers 61 (was 58, lost 1, won 4)\nlost Northpeak Logistics (2.1k MRR) - they built it in-house\nwon Kestrel Foods 4.8k MRR, biggest deal ever, they said ok to mention\nhired Sara (VP Sales), starts 6 Jan\ncash 610k, burn 68k/71k/74k last 3 months\nshipped carrier API v2\nneed intros to logistics CFOs, also an ATS recommendation??"
+   },
+   "after": {
+    "label": "Update (Claude, template format)",
+    "content": "Subject: Routewise — November 2026 update: MRR +6.7% to 52.4k, largest deal signed\n\nHi all,\n\n**TL;DR:** MRR grew 6.7% to 52.4k despite losing Northpeak Logistics (2.1k MRR) to an in-house build, helped by Kestrel Foods, our largest customer at 4.8k MRR. Burn rose for the third month in a row, so runway is 8.2 months on November's burn (8.6 on the 3-month average). Top ask: intros to CFOs at mid-size logistics companies.\n\n| Metric | Oct 2026 | Nov 2026 | Change |\n|---|---|---|---|\n| MRR | 49.1k | 52.4k | +3.3k (+6.7%) |\n| Customers | 58 | 61 | +3 (4 won, 1 lost) |\n| Net burn | 71k | 74k | +3k (+4.2%) |\n| Cash | 684k | 610k | −74k |\n| Runway (months) | — | 8.2 (Nov burn) / 8.6 (3-mo avg 71k) | — |\n\n**Highlights**\n- Signed Kestrel Foods at 4.8k MRR, our largest customer (approved to share).\n- Shipped carrier API v2.\n- Sara joins as VP Sales on 6 January to own outbound.\n\n**Lowlights**\n- Lost Northpeak Logistics (4.3% of October MRR): they built a basic version internally → −2.1k MRR → we now flag accounts with an engineering team over 20 people at onboarding and offer API access earlier.\n- Net burn has risen three months running (68k → 71k → 74k) → runway on the latest month is 8.2 months, shorter than the average suggests → we will present a cost plan with the December update.\n\n**Asks**\n1. Intros to CFOs at logistics companies with 200–2,000 employees — forwardable blurb: \"Routewise audits carrier invoices automatically and recovers overbilling. Customers like Kestrel Foods use it on every invoice. The founder would value 20 minutes on how your finance team handles freight costs.\"\n2. An ATS recommendation from a portfolio company hiring 5–10 people a year.\n\n**Team / hiring**\n- VP Sales hired (starts 6 Jan).\n\nThanks for the support,\nAlex (fictional founder)"
+   }
+  }
+ ],
+ "cover": 2
+}

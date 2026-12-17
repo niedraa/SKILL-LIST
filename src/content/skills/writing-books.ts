@@ -1266,7 +1266,7 @@ def main() -> int:
     avg = total / max(1, len(spreads))
     print(f"\\nWords per spread (avg {avg:.0f}):")
     for i, (s, c) in enumerate(zip(spreads, counts), 1):
-        end = s[-1].rstrip()
+        end = s[-1].rstrip().rstrip("\\"”’')")  # a hook inside closing quotes still counts
         hook = end.endswith(("?", "...", "…", "—", "-", "!"))
         flags = []
         if c > max(60, 2 * avg):

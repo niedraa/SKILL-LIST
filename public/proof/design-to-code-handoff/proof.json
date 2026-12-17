@@ -1,0 +1,78 @@
+{
+ "slug": "design-to-code-handoff",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a pricing-page handoff, built it in Tailwind 4 and QA'd it at 3 widths (1 issue)",
+ "summary": "Claude followed the skill on a synthetic pricing design: layout as nested stacks with tokens, a fluid H1 clamp() computed from two frames, states, a11y and testable acceptance criteria. We compiled the markup with Tailwind and ran the design QA at 1440, 768 and 390 px.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md · Tailwind CSS 4.3.5 CLI · Chromium via Playwright at 1440 / 768 / 390 px",
+ "input": "Example prompt \"Prepare the dev handoff for our new pricing page in Figma\" with a written description of synthetic Desktop 1440 and Mobile 390 frames (fictional product).",
+ "stats": [
+  {
+   "label": "Fluid H1",
+   "value": "32 → 52 px"
+  },
+  {
+   "label": "Acceptance criteria",
+   "value": "4"
+  },
+  {
+   "label": "Tailwind build",
+   "value": "43 ms, 10 KB CSS"
+  },
+  {
+   "label": "QA issues found",
+   "value": "1 minor"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "What the design shows",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Prepare the dev handoff for our new pricing page in Figma.\"\nWhat the design shows (synthetic, described from the frames): Desktop 1440 and Mobile 390 frames.\n- Header: H1 52 px at 1440, 32 px at 390; subhead; Monthly | Yearly segmented control (Yearly selected).\n- 3 plan cards in a row on desktop, stacked on mobile; middle card highlighted \"Most popular\".\n- Card: vertical auto layout, padding 24, gap 16, radius 12, fill width; CTA pinned to the bottom.\nStack: React + Tailwind v4 with the design-system tokens as @theme variables. SegmentedControl exists in Storybook.",
+   "caption": "No Figma file in the sandbox, so the frames are described in words; the skill works the same from Dev Mode values."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Handoff + design QA",
+   "filename": "pricing-handoff.md",
+   "lang": "markdown",
+   "content": "## Screen: Pricing / Desktop 1440 → Mobile 390\nStructure:\nPage main (flex-col, gap 64 = gap-16, max-w 1200, mx-auto, px 24 = px-6, py 64)\n ├─ Header (flex-col, items-center, gap 16 = gap-4, text-center)\n │   ├─ H1 — fluid: 32 px @ 390 → 52 px @ 1440\n │   │    slope = (52 − 32) / (1440 − 390) = 0.019048, intercept = 24.57 px\n │   │    → font-size: clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem)   (rem term kept for zoom, WCAG 1.4.4)\n │   ├─ Subhead (text-lg, text-muted, max 60ch)\n │   └─ Billing toggle — SegmentedControl (existing, reuse) · role=group, aria-pressed per option\n └─ Plans (grid, 1 col < 768, 3 cols ≥ 768 = md:grid-cols-3, gap 24 = gap-6)\n     └─ PlanCard × 3 (new) (flex-col, gap-4, p-6, rounded-xl = radius 12, border border-default, bg default)\n         ├─ Badge \"Most popular\" (Studio only, absolute -top-3 left-6 inside a relative card)\n         ├─ Name (text-lg semibold) · Description (text-sm muted, line-clamp-2)\n         ├─ Price (text-4xl bold) + period (text-sm muted)\n         ├─ Features (flex-col gap-2, text-sm)\n         └─ CTA (mt-auto → pinned to the bottom so the three buttons align)\n\nStates: CTA hover action.primary-hover; focus-visible 2 px outline action.primary, offset 2; toggle switches all prices\nwithout layout shift (price box keeps its width); loading prices = skeleton bars of the same height.\nContent: plan names/prices from CMS; description max 90 chars, clamped to 2 lines; \"billed yearly\" only when Yearly.\nAccessibility: one H1, plan names H2, section aria-label \"Plans\", features as a real list, CTA labels unique per plan.\n\nAcceptance criteria:\n- [ ] At 390 px the H1 renders at 32 px; at 1440 px at 52 px; at 200% zoom text still scales.\n- [ ] ≥ 768 px three cards in one row, CTAs bottom-aligned whatever the feature count.\n- [ ] Switching Monthly/Yearly changes every price and period label with no layout shift.\n- [ ] Every value maps to a token; exceptions: badge offset (-12 px) — confirm with design.\n\n## Design QA (build rendered at 1440 / 768 / 390, compiled with Tailwind 4.3.5)\n| # | Breakpoint | Element | Expected | Actual | Severity |\n|---|---|---|---|---|---|\n| 1 | 768 | price period | \"/ month, billed yearly\" on one line | wraps under the price in Studio and Agency | Minor — shorten to \"/ mo, billed yearly\" or move to its own line by design |\n| 2 | 768 | Agency description | full sentence | clamped to 2 lines with \"…\" (as specified) | OK — check the CMS max length (90 chars) |\n| 3 | 390 | page | headline + toggle + first card above the fold | first card fully visible at 844 px height | OK |",
+   "caption": "Every spacing value is named as a token utility; the clamp() is computed with the skill's two-frame formula, not guessed."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compile the markup with Tailwind v4",
+   "command": "npx @tailwindcss/cli -i input.css -o out.css",
+   "output": "≈ tailwindcss v4.3.5\n\nDone in 43ms\nexit=0",
+   "caption": "input.css declares the design tokens with @theme, so bg-action-primary and text-text-muted resolve to the system's values.",
+   "durationMs": 411
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "pricing.html (excerpt)",
+   "filename": "pricing.html",
+   "lang": "html",
+   "content": "<main class=\"mx-auto flex max-w-[1200px] flex-col gap-16 px-6 py-16\">\n  <header class=\"flex flex-col items-center gap-4 text-center\">\n    <h1 class=\"font-bold tracking-tight text-[clamp(2rem,1.5357rem+1.9048vw,3.25rem)] leading-[1.1]\">Plans that grow with your studio</h1>\n    <p class=\"max-w-[60ch] text-lg text-text-muted\">Start free, upgrade when your team does. Cancel any time.</p>\n    <div role=\"group\" aria-label=\"Billing period\" class=\"inline-flex rounded-lg border border-border-default bg-bg-default p-1\">\n      <button class=\"rounded-md px-4 py-2 text-sm font-semibold\" aria-pressed=\"false\">Monthly</button>\n      <button class=\"rounded-md bg-text-default px-4 py-2 text-sm font-semibold text-bg-default\" aria-pressed=\"true\">Yearly · 2 months free</button>\n    </div>\n  </header>\n  <section class=\"grid grid-cols-1 gap-6 md:grid-cols-3\" aria-label=\"Plans\">\n    <article class=\"flex flex-col gap-4 rounded-xl border border-border-default bg-bg-default p-6\">\n      <h2 class=\"text-lg font-semibold\">Starter</h2><p class=\"text-sm text-text-muted line-clamp-2\">For solo makers testing the waters.</p>\n      <p><span class=\"text-4xl font-bold\">€0</span><span class=\"text-sm text-text-muted\"> / month</span></p>\n      <ul class=\"flex flex-col gap-2 text-sm\"><li>✓ 1 project</li><li>✓ 2 GB storage</li><li>✓ Community support</li></ul>\n      <a href=\"#\" class=\"mt-auto rounded-lg border border-text-default px-4 py-3 text-center font-semibold\">Start free</a>\n    </article>\n    <article class=\"relative flex flex-col gap-4 rounded-xl border-2 border-action-primary bg-bg-default p-6\">\n      <span class=\"absolute -top-3 left-6 rounded-full bg-action-primary px-3 py-1 text-xs font-semibold text-on-primary\">Most popular</span>",
+   "caption": "Class names follow the handoff's structure line by line.",
+   "elided": true
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The build at 1440, 768 and 390 px",
+   "src": "/proof/design-to-code-handoff/pricing-three-breakpoints.webp",
+   "width": 1600,
+   "height": 588,
+   "alt": "The same pricing page three times: wide with three cards in a row, tablet with three narrower cards where price text wraps, and phone with stacked cards.",
+   "caption": "Screenshots of the compiled page. The 768 px render is where QA found the wrapping period label."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Claude produced the handoff by following the skill; there was no real Figma file, so it was written from a description and checked against our own build, not a designer's frames."
+}

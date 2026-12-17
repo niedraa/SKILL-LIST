@@ -1,0 +1,92 @@
+{
+ "slug": "ghostwriting-voice-matcher",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut voice drift on sentence length from 203% to 11% across three measured drafts",
+ "summary": "voice_profile.py profiled a fictional founder's podcast transcripts and measured an agency-written chapter against them; Claude rewrote it from the client's own phrasing, re-measured, fixed first-person drift in a third pass and wrote the voice profile and drift report.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · voice_profile.py (bundled) · rewrite and profile by Claude following SKILL.md",
+ "input": "Synthetic: 3 podcast transcripts (797 words) from a fictional bike-shop founder plus a corporate-sounding agency draft of Chapter 4, all written for this demo.",
+ "stats": [
+  {
+   "label": "Metrics off tolerance",
+   "value": "7 → 2"
+  },
+  {
+   "label": "Avg sentence length",
+   "value": "20.6 → 7.6 words"
+  },
+  {
+   "label": "Contractions /100w",
+   "value": "0 → 5.6"
+  },
+  {
+   "label": "Measured drafts",
+   "value": "3"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Client voice sample (1 of 3)",
+   "filename": "samples/podcast-02.txt",
+   "lang": "text",
+   "content": "Hiring. Okay. I'm going to be honest, I was bad at it for years. I hired for skill. Can you true a wheel, can you bleed a brake, great, you're in. And half of those people were gone in six months. Not because they couldn't fix bikes. Because they couldn't stand the mess. The shop floor at eight a.m. is a mess. Bikes everywhere, phones ringing, someone crying because their commuter got stolen.\n\nSo I changed the question. I stopped asking can you fix it. I started asking what do you do when you can't. Because you will. Every mechanic hits a bike they can't fix in forty minutes. What happens next tells me everything. Do they hide it? Do they call the customer? Do they grab someone from the crew?\n\nThe best answer I ever got was from a kid, nineteen, who said, \"I'd tell them now, not at eight.\" That's it. That's the job. Tell them now. Bad news gets worse with age, like milk.\n\nAnd look, we still get it wrong. Last year I hired a brilliant guy who'd run his own shop. Great mechanic. Lasted three weeks. He couldn't work in somebody else's system. Is that his fault? Not really. It's mine. I didn't ask the right question. I asked about his shop. I should've asked about the last time he did something he didn't agree with because the team decided.\n\nTrial shifts help. We pay for them, always. Half a day on the floor tells you more than an hour of questions. You see who picks up the broom without being asked. Honestly, that's my favourite tell. The broom.",
+   "caption": "Unedited spoken words are the best evidence of a voice: short bursts, questions to the listener, kitchen metaphors."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure the agency draft",
+   "command": "python scripts/voice_profile.py samples/*.txt --compare draft.txt",
+   "output": "metric                            samples      draft   drift%\navg_sentence_len                      6.8      20.58     203%  <- check\nsentence_len_stdev                   5.56       6.58      18%\navg_word_len                          4.1       6.69      63%  <- check\ncontractions_per_100w                6.27        0.0     100%  <- check\nfirst_person_per_100w                6.65        0.0     100%  <- check\nquestions_pct                       11.11        0.0     100%  <- check\nexclamations_pct                      0.0        0.0       0%\nlexical_density                      0.54       0.68      26%  <- check\ntype_token_ratio_first_1000         0.425      0.736      73%  <- check\n\nSample signature words missing from draft: because, being, bike, business, crew, didn't, don't, eight, every, first, honestly, i'd, it's, job, months, nice, now, people, riding, right, service, shop, tell, that's, think\nDraft-heavy words not in sample signature: building, candidates, challenges, chapter, competence, early, environment, frequently, growth, high, leaders, methodology, operational, organisational, orientation, performance, prioritise, provide, rather, recruitment, stages, team, technical, towards, within\n\n7 metric(s) beyond ±25% tolerance\nNote: under 1,000 words on one side — type/token ratio and lexical density are not comparable; weight sentence length, contractions and first-person rate instead.\nNote: samples total 797 words; below ~5,000 the profile is noisy — collect more.",
+   "durationMs": 60,
+   "caption": "7 of 9 metrics beyond ±25%: sentences three times longer, zero contractions, zero 'I'. It reads like a press release."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Chapter 4 opening, agency draft vs. rewrite",
+   "lang": "text",
+   "before": {
+    "label": "Agency draft",
+    "content": "In the early stages of organisational growth, leaders frequently prioritise technical competence when making recruitment decisions, as it represents the most readily observable indicator of potential contribution. However, it has become increasingly evident through experience that technical proficiency alone is insufficient to ensure long-term success within a dynamic, customer-facing operational environment."
+   },
+   "after": {
+    "label": "Rewrite v3 (client's phrasing)",
+    "content": "For years I hired for skill. Can you true a wheel? Can you bleed a brake? Great, you're in. And half of those people were gone in six months. [CHECK: \"half\" — is that a real number from the payroll records, or a feeling?]\n\nIt wasn't because they couldn't fix bikes. They couldn't stand the mess. I tell every new starter to picture the shop floor at eight in the morning. Bikes everywhere. Phones ringing. Somebody crying because their commuter got stolen outside the station. That's the job. Skill gets you through the first hour. It doesn't get you through the year.\n\nSo I changed the question. I stopped asking, can you fix it? I started asking, what do you do when you can't? Because you will. Every mechanic meets a bike they can't fix in forty minutes. What happens next tells me everything. Do they hide it? Do they call the customer? Do they grab someone from the crew?"
+   },
+   "caption": "The rewrite reuses the client's own lines from the transcripts and marks unverified facts with [CHECK] instead of inventing them."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-measure after the third pass",
+   "command": "python scripts/voice_profile.py samples/*.txt --compare draft-v3.txt",
+   "output": "metric                            samples      draft   drift%\navg_sentence_len                      6.8       7.56      11%\nsentence_len_stdev                   5.56       5.08       9%\navg_word_len                          4.1       4.13       1%\ncontractions_per_100w                6.27       5.59      11%\nfirst_person_per_100w                6.65       5.59      16%\nquestions_pct                       11.11      15.56      40%  <- check\nexclamations_pct                      0.0        0.0       0%\nlexical_density                      0.54      0.547       1%\ntype_token_ratio_first_1000         0.425      0.553      30%  <- check\n\n… (4 lines omitted)\n\n2 metric(s) beyond ±25% tolerance\nNote: under 1,000 words on one side — type/token ratio and lexical density are not comparable; weight sentence length, contractions and first-person rate instead.\nNote: samples total 797 words; below ~5,000 the profile is noisy — collect more.",
+   "durationMs": 86,
+   "caption": "Only questions (a chapter about interview questions) and type/token ratio (not comparable under 1,000 words) remain flagged, both justified."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Drift per metric across three drafts",
+   "src": "/proof/ghostwriting-voice-matcher/voice-drift.webp",
+   "width": 1600,
+   "height": 768,
+   "alt": "Grouped bar chart of drift percentages for six voice metrics across the agency draft, rewrite v2 and v3, with a dashed 25% tolerance line; sentence length falls from 203% to 11%, first person from 100% to 16%.",
+   "caption": "Plotted from the three --compare runs: v2 fixed rhythm and contractions, v3 put the client back in the first person."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Voice profile + drift report",
+   "filename": "voice-profile.md",
+   "lang": "markdown",
+   "content": "# Voice Profile — Sam Ortega (fictional client)\n\nVersion 1 · Sources: 3 podcast transcripts, 797 words, spoken · Last updated after review round: 0\n\n## Numeric targets (from voice_profile.py)\n| Metric | Sample value | Acceptable range |\n|---|---|---|\n| Avg sentence length | 6.8 | 5.1–8.5 (book may sit at the top) |\n| Contractions / 100 words | 6.27 | 4.7–7.8 |\n| First person / 100 words | 6.65 | 5.0–8.3 |\n| Questions % | 11.1 | 8–14 (more in Q&A-style chapters) |\n\n## Diction\n- Uses comfortably: *crew, shop floor, honestly, here's the thing, that's the job, mess*\n- Never uses: *leverage, stakeholders, ecosystem, methodology, high-performance*\n- Technical vocabulary: bike-mechanic terms only (true a wheel, bleed a brake)\n\n## Rhythm & structure\n- Short bursts, then one longer \"story\" sentence; ends a point on a fragment (\"The broom.\").\n- Asks the listener a question, answers it herself (\"So what did I do?\").\n\n## Signature phrases & metaphor domains\n\"Here's the thing\", \"That's the job\", \"Honestly?\" · metaphors from the kitchen and the workshop (\"like milk\", \"the broom\").\n\n## Beliefs and contrarian takes\n1. Service isn't being nice; it's telling people the truth fast.\n2. Show the crew the numbers — the answer is often \"standing right there in an apron\".\n3. Habits only in your head aren't a business.\n\n## Story bank\n| Story | Conflict | Turn | Lesson | Source | Chapter |\n|---|---|---|---|---|---|\n| The lent wheel | Cracked rim, angry courier | Lends a wheel | Service ≠ nice | podcast-01 | 2 |\n| Eleven pages | Second shop drifting | Writes down every habit | Habits are the business | podcast-01 | 3 |\n| \"Tell them now\" | Interview question | 19-year-old's answer | Bad news ages like milk | podcast-02 | 4 |\n| Three weeks | Ex-owner can't fit | Wrong question asked | Hire for the system | podcast-02 | 4 |\n| Six weeks of cash | Third shop lease | Crew's contract idea | Show the numbers | podcast-03 | 6 |\n\n## Drift report — Chapter 4\n| Metric | Samples | Agency draft | Rewrite v2 | Rewrite v3 | Action |\n|---|---|---|---|---|---|\n| avg_sentence_len | 6.8 | 20.58 | 7.3 | 7.56 | done — split every long sentence |\n| contractions_per_100w | 6.27 | 0.0 | 5.65 | 5.59 | done — restored \"can't\", \"I'd\", \"that's\" |\n| first_person_per_100w | 6.65 | 0.0 | 3.87 | 5.59 | v3 put \"I\" back into the trial-shift paragraph |\n| questions_pct | 11.11 | 0.0 | 17.39 | 15.56 | **accepted** — this chapter is about her interview questions |\n| type_token_ratio | 0.425 | 0.736 | 0.557 | 0.553 | ignored — script notes < 1,000 words isn't comparable |\n\n## Facts to verify with the client\n- [CHECK] \"half of those people were gone in six months\" — payroll records or impression?\n- [CHECK] the age and year of the \"tell them now\" interview.",
+   "caption": "Numeric targets, words she never uses, a story bank mapped to chapters, and every remaining deviation either fixed or justified."
+  }
+ ],
+ "cover": 4,
+ "limitations": "The sample set is short (797 words), so the script itself warns the profile is noisy; the skill recommends 5,000+ words of client speech for a real project."
+}

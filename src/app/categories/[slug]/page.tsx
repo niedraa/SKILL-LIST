@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { categories, categoryBySlug } from "@/content/categories";
 import type { CategorySlug } from "@/content/types";
-import { getAllTools, getOfficialSkills } from "@/lib/catalog";
-import { toSummary } from "@/lib/skill-types";
+import { getAllTools, getOfficialSkills, summarize } from "@/lib/catalog";
 import { Marketplace } from "@/components/skills/marketplace";
 import { StaticGrid } from "@/components/skills/static-grid";
 import { PageHeader } from "@/components/page-header";
@@ -28,7 +27,7 @@ export default async function CategoryPage({ params }: PageProps<"/categories/[s
   const c = categoryBySlug[slug as CategorySlug];
   if (!c) notFound();
   const all = getOfficialSkills();
-  const skills = all.filter((s) => s.category === c.slug).map(toSummary);
+  const skills = all.filter((s) => s.category === c.slug).map(summarize);
   const tools = getAllTools(skills);
   const jsonLd = {
     "@context": "https://schema.org",

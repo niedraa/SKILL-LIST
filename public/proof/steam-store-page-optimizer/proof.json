@@ -1,0 +1,82 @@
+{
+ "slug": "steam-store-page-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Diagnosed a Steam page's halved click-through and rewrote its copy and 20 tags",
+ "summary": "Claude followed the skill for its example prompt: the funnel showed impressions ×2.9 but CTR −56%, a shelf problem; Claude rewrote the short description (274/300 chars), reordered tags specific → general and planned the Next Fest run-up.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + store-page-audit template · Python 3.13 check script · matplotlib",
+ "input": "Example prompt 'Review my Steam page and rewrite the short description for my farming roguelike' with a synthetic game, two 28-day Steamworks periods and its current copy.",
+ "stats": [
+  {
+   "label": "CTR",
+   "value": "1.80% → 0.80%"
+  },
+  {
+   "label": "Visit → wishlist",
+   "value": "8.95% → 9.50%"
+  },
+  {
+   "label": "Short description",
+   "value": "274 / 300 chars"
+  },
+  {
+   "label": "Tags replaced",
+   "value": "5 of 8 removed"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Prompt, funnel numbers and the current copy",
+   "caption": "One of the skill's example prompts with synthetic Steamworks numbers for a fictional farming roguelike, its generic short description and broad tags.",
+   "filename": "input.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Review my Steam page and rewrite the short description for my farming roguelike.\"\n\n**Synthetic game \"Rootbound\"** — farming roguelike: each run you farm a cursed plot for 7 in-game days, then defend the harvest from night creatures with what you grew. Coming Soon page live 5 months · 2,450 wishlists · €14.99 · Next Fest in June · demo 80% ready.\n\n**Steamworks, last two 28-day periods**\n| Metric | Previous 28 days | Last 28 days |\n|---|---|---|\n| Impressions | 180,000 | 520,000 |\n| Page visits | 3,240 | 4,160 |\n| Wishlist adds | 290 | 395 |\n\n**Current short description (as written by the developer):**\n\"Rootbound is a unique and immersive experience that combines many genres into an unforgettable adventure. Explore a beautiful world, discover secrets, and become the hero you were always meant to be! Featuring stunning hand-drawn art and an amazing soundtrack.\"\n\n**Current tags (first 8):** Indie, Adventure, RPG, Casual, Singleplayer, Pixel Graphics, Atmospheric, Great Soundtrack"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where the funnel breaks",
+   "caption": "Plotted from the two periods supplied: impressions nearly tripled while click-through fell from 1.80% to 0.80%; conversion after the click held.",
+   "src": "/proof/steam-store-page-optimizer/steam-funnel.webp",
+   "width": 1600,
+   "height": 524,
+   "alt": "Three pairs of bars: impressions rising from 180,000 to 520,000, impression-to-visit CTR dropping from 1.80% to 0.80% in orange, visit-to-wishlist steady from 8.95% to 9.50%."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Short description: before and after",
+   "caption": "Generic adjectives replaced by the genre, the day/night loop in verbs and the meta-progression hook.",
+   "lang": "text",
+   "before": {
+    "label": "Developer's version",
+    "content": "Rootbound is a unique and immersive experience that combines many genres into an unforgettable adventure. Explore a beautiful world, discover secrets, and become the hero you were always meant to be! Featuring stunning hand-drawn art and an amazing soundtrack."
+   },
+   "after": {
+    "label": "Rewritten by Claude (274/300)",
+    "content": "Farm by day, survive by night. Each run of Rootbound gives you a cursed plot and seven days to grow it: plant, water and cross-breed strange crops, then turn your harvest into traps, turrets and potions when the creatures come for it at dusk. Lose the field, keep the seeds."
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Page audit by Claude",
+   "caption": "In the skill's output format: diagnosis, hook and short description with counts and two alternatives, 20 ordered tags with reasons, screenshot order, trailer storyboard and timeline.",
+   "filename": "audit.md",
+   "lang": "markdown",
+   "content": "## 1. Diagnosis\n| Metric | Previous 28 d | Last 28 d | Read |\n|---|---|---|---|\n| Impression → visit CTR | 1.80% | **0.80%** | Halved while impressions nearly tripled |\n| Visit → wishlist | 8.95% | 9.50% | Stable: the page converts once people arrive |\n\n**The leak is the shelf, not the page.** Steam showed the game to 2.9× more people, but the click rate fell by more than half. The likely cause is the tags: \"Adventure\", \"RPG\", \"Casual\" and \"Atmospheric\" send impressions to shoppers who never see \"farming\" or \"roguelike\" anywhere. The page itself converts better than before, so the trailer and screenshots are not the first fix. Run the five-second test on the small capsule next (template section 2).\n\n## 2. Hook and short description\n**Hook:** Farm a cursed field by day, defend the harvest by night — every run, a new plot.\n\n**Short description (274 / 300 characters):**\nFarm by day, survive by night. Each run of Rootbound gives you a cursed plot and seven days to grow it: plant, water and cross-breed strange crops, then turn your harvest into traps, turrets and potions when the creatures come for it at dusk. Lose the field, keep the seeds.\n\nAlternatives:\n- (247) A farming roguelike where your crops are your weapons. Grow a cursed field for seven days, then defend the harvest from night creatures with turrets, traps and potions you planted yourself. Every run brings a new plot, new seeds and new mutations.\n- (200) Plant, grow, harvest — then hold the line. Rootbound is a farming roguelike: seven days to raise a cursed field, seven nights to protect it. Unlock rarer seeds after every run, even the ones you lose.\n\nWhat changed: no \"unique\", \"immersive\" or \"unforgettable\"; genre in the first sentence; the core loop (plant → defend → keep seeds) in plain verbs; the meta progression in the last line.\n\n## 3. Tags (20, ordered specific → general)\n| # | Tag | Type | Why |\n|---|---|---|---|\n| 1 | Farming Sim | subgenre | Half of the core loop, most specific accurate tag |\n| 2 | Roguelike | subgenre | Run structure |\n| 3 | Tower Defense | mechanic | The night phase |\n| 4 | Base Building | mechanic | Traps and turrets placed on the field |\n| 5 | Roguelite | subgenre | Seeds persist between runs |\n| 6 | Crafting | mechanic | Harvest → potions/traps |\n| 7 | Resource Management | mechanic | Seven-day plot economy |\n| 8 | Survival | mechanic | Night waves |\n| 9 | Life Sim | subgenre | Farming audience overlap |\n| 10 | Strategy | genre | |\n| 11 | Procedural Generation | feature | New plot each run |\n| 12 | Replay Value | feature | |\n| 13 | Cute | mood | Matches the hand-drawn crops |\n| 14 | Pixel Graphics | style | Accurate art style |\n| 15 | 2D | style | |\n| 16 | Top-Down | camera | |\n| 17 | Singleplayer | players | |\n| 18 | Indie | general | |\n| 19 | Cozy | mood | Day phase only; keep low in the order |\n| 20 | Dark Fantasy | theme | Night creatures |\nRemoved: Adventure, RPG, Casual, Atmospheric, Great Soundtrack — inaccurate or too general, they bring impressions that do not click.\n\n## 4. Screenshot order (first 4 matter most)\n1. Split day/night shot of the same field: crops at noon, turrets firing at dusk · 2. Planting UI with mutation preview · 3. Night wave with the HUD visible · 4. Run-end seed unlock screen · 5. Biome variety · 6. Cross-breeding menu.\n\n## 5. Trailer storyboard (75 s, works muted)\n0:00–0:05 a seed planted, time-lapse to a full field, a creature at the fence (no logo first) · 0:05–0:25 day loop: plant, water, cross-breed · 0:25–0:45 night: harvested pumpkins become turrets · 0:45–0:60 variety: three plots, rare mutations · 0:60–0:75 logo, \"Wishlist now — demo in Next Fest, June\".\n\n## 6. Launch timeline\n| When | Action | Owner |\n|---|---|---|\n| This week | Tags replaced; short description updated; UTM links per channel | Dev |\n| +2 weeks | Five-second test on the small capsule with 3 strangers; redraw if \"farming\" isn't named | Artist |\n| +4 weeks | Demo complete (25–35 min: two runs), private playtest | Dev |\n| June − 2 weeks | Demo public; creator keys; Discord event | Dev + community |\n| June | Next Fest: daily livestream, update trailer | All |\n| After the fest | Compare CTR and visit→wishlist with this audit's baseline | Dev |\nAsset sizes and Next Fest rules to verify in current Steamworks documentation before export."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-checking the numbers and limits",
+   "caption": "Our own verification script (not part of the skill): funnel maths, character counts (our first stated counts were wrong and were corrected from this run), tag count, banned adjectives.",
+   "command": "python check.py",
+   "output": "prev  CTR 1.80% · visit→wishlist 8.95%\nlast  CTR 0.80% · visit→wishlist 9.50%\nimpressions x2.89 · CTR change -56%\nshort description: 274 chars (limit 300)\nalternative: stated 247, measured 247\nalternative: stated 200, measured 200\ntags: 20 · banned words in copy: []",
+   "durationMs": 25
+  }
+ ],
+ "cover": 1
+}

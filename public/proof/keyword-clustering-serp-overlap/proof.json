@@ -1,0 +1,78 @@
+{
+ "slug": "keyword-clustering-serp-overlap",
+ "verifiedAt": "2026-12-17",
+ "headline": "Clustered 237 keywords into 37 SERP-overlap groups and caught 2 cannibalised clusters",
+ "summary": "We fed the bundled clusterer a synthetic project-management keyword list with top-10 SERPs (2,260 rows), ran it at thresholds 2/3/4, then built the content plan: priorities, cannibalisation winners and a topical map.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic keyword list (237 rows with volume/KD, casing duplicates) and synthetic top-10 SERPs for a fictional PM SaaS, tallyboard.example, with planted cannibalisation.",
+ "stats": [
+  {
+   "label": "Keywords in",
+   "value": "237"
+  },
+  {
+   "label": "Clusters",
+   "value": "37"
+  },
+  {
+   "label": "Cannibalised clusters",
+   "value": "2"
+  },
+  {
+   "label": "Run time",
+   "value": "0.4 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "SERP input (long format)",
+   "filename": "serps.csv",
+   "lang": "csv",
+   "content": "keyword,url,position\nbest project management software,https://reviewhub.example/project-management-software/9,1\nbest project management software,https://learnpm.example/project-management-software/6,2\nbest project management software,https://pmguide.example/project-management-software/3,3\nbest project management software,https://forum.example/project-management-software/11,4\nbest project management software,https://videosite.example/project-management-software/10,5\nbest project management software,https://wiki.example/misc/3221,6\nbest project management software,tallyboard.example/,7\nbest project management software,https://saasradar.example/project-management-software/2,8\nbest project management software,https://videosite.example/project-management-software/4,9\nbest project management software,https://learnpm.example/project-management-software/5,10\nproject management software for small teams,https://videosite.example/project-management-software/7,1\n… (2249 lines omitted)",
+   "elided": true,
+   "caption": "One row per keyword × ranking URL, positions 1–10, as the SKILL.md requires."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Cluster at the default threshold",
+   "command": "python scripts/cluster_serp.py keywords.csv serps.csv --threshold 3 --site tallyboard.example --out clusters.csv --summary clusters_summary.csv",
+   "output": "37 clusters | 15 singletons | 9 keywords without SERP data\nCannibalisation candidates (2+ own URLs in one cluster): 2\nWrote clusters.csv and clusters_summary.csv",
+   "durationMs": 385,
+   "caption": "Hub-based clustering: keywords join a hub only if they share ≥ 3 of its top-10 URLs, so clusters cannot chain."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Threshold sanity check",
+   "command": "for t in 2 3 4; do echo \"--threshold $t:\"; python scripts/cluster_serp.py keywords.csv serps.csv --threshold $t --site tallyboard.example --out t$t.csv --summary t${t}_summary.csv | head -1; done",
+   "output": "--threshold 2:\n36 clusters | 13 singletons | 9 keywords without SERP data\n--threshold 3:\n37 clusters | 15 singletons | 9 keywords without SERP data\n--threshold 4:\n41 clusters | 17 singletons | 9 keywords without SERP data",
+   "durationMs": 1177,
+   "caption": "The SKILL.md asks you to test the threshold; the cluster count barely moves between 2 and 4, so the plan is robust."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Priorities and the overlap matrix behind them",
+   "src": "/proof/keyword-clustering-serp-overlap/clusters-overlap.webp",
+   "width": 1600,
+   "height": 786,
+   "alt": "Left: bar chart of the 14 highest-priority clusters, gantt chart and kanban board shown in black as cannibalised. Right: grey heatmap of shared URLs between 33 gantt keywords forming three separate blocks.",
+   "caption": "Right panel: 33 keywords containing “gantt” split into three blocks with zero cross-overlap — word matching would have merged them."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Content plan written from the clusters",
+   "filename": "content-plan.md",
+   "lang": "markdown",
+   "content": "# Keyword clusters → content plan · tallyboard.example (demo)\nThreshold **3 of 10** shared URLs (default; sensitivity run: 2 → 36 clusters, 3 → 37, 4 → 41, so the plan is stable). Locale: en-US (synthetic SERPs, one pull). Intent inferred from modifiers because the synthetic SERPs carry no page-type labels — **lower confidence on intent**.\n\n## Summary (top 10 by priority)\n| Cluster | Primary keyword | # kw | Volume | Intent | Page type | Action | Priority |\n|---|---|---|---|---|---|---|---|\n| 2 | best project management software | 16 | 51,250 | commercial | comparison / listicle | create page | 14,236 |\n| 4 | gantt chart | 13 | 33,750 | commercial | feature page | optimise /features/gantt · **cannibalised** | 10,567 |\n| 1 | project management | 1 | 40,500 | mixed | pillar hub | create hub (see edge case) | 10,227 |\n| 5 | kanban board | 12 | 27,020 | commercial | feature page | optimise /features/kanban · **cannibalised** | 8,679 |\n| 8 | what is project management | 9 | 20,660 | informational | guide | create page | 8,529 |\n| 9 | raci matrix | 8 | 15,640 | informational | template + guide | optimise /templates/raci-matrix | 7,704 |\n| 10 | gantt chart template excel | 10 | 15,480 | transactional | downloadable template | create page | 6,911 |\n| 6 | time tracking app | 9 | 23,740 | commercial | feature page | create page | 6,490 |\n| 12 | project timeline template | 7 | 12,910 | transactional | template | create page | 6,418 |\n| 7 | agile project management | 11 | 19,600 | commercial | solution page | create page | 5,740 |\n\n## Cannibalisation\n| Cluster | Competing URLs | Winner | Action |\n|---|---|---|---|\n| 4 gantt chart | /features/gantt · /blog/free-gantt-chart-tools | /features/gantt (matches commercial intent) | Re-angle the blog post to \"how to read a Gantt chart\", link to /features/gantt with anchor \"gantt chart software\"; 301 if it has no unique clicks |\n| 5 kanban board | /features/kanban · /blog/kanban-board-guide | /features/kanban | Same pattern: blog becomes \"kanban board examples\" guide, links up |\n\n## Same words, different pages (do **not** merge)\n\"gantt chart\" (cl. 4), \"gantt chart template excel\" (cl. 10) and \"what is a gantt chart\" (cl. 11) share 0 top-10 URLs between clusters → three pages: feature, template download, explainer, interlinked.\n\n## Edge cases\n- **Hub term:** \"project management\" (40,500), \"project management tools\" and \"pm software\" each ended up alone: their SERPs overlap weakly with everything. Treat as the pillar hub page, not a cluster page.\n- **12 singletons** (e.g. \"risk register example\", \"stakeholder map template\") are valid long-tail template pages — batch them into /templates/.\n- **9 keywords without SERP data** (e.g. \"what is a gantt chart used for\", 3,260) — re-pull before mapping.\n\n## Topical map\n- **Project management (hub)** → best PM software · agile PM · what is PM · how to write a project plan · critical path method\n  - **Planning views** → gantt chart · kanban board · burndown chart · project timeline template\n  - **Templates** → gantt chart template excel · raci matrix · status report · budget · 12 long-tail templates\n  - **Team & time** → time tracking app · resource planning · workload management\n  - **Comparisons** → trello alternative · asana vs monday · kanban vs scrum",
+   "caption": "Claude's part, per the SKILL.md output format: summary table, cannibalisation winners, edge cases, topical map."
+  }
+ ],
+ "cover": 3,
+ "limitations": "SERPs are synthetic and carry no page types, so intent was inferred from modifiers and is marked lower confidence. Real use needs SERPs from one locale and one pull date."
+}

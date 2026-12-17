@@ -1,0 +1,67 @@
+{
+ "slug": "chapter-drafting-workflow",
+ "verifiedAt": "2026-12-17",
+ "headline": "Drafted a 1,129-word chapter from beats with 0 AI-tell phrases and 14% voice drift",
+ "summary": "Given a story bible, a voice sample and two beats, Claude followed the skill's loop: scene briefs, the chapter, draft_check.py (length, AI tells, rhythm, names vs bible), a self-review that fixed one continuity slip, a continuity log, bible diff and hand-off.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · draft_check.py (bundled) · chapter written by Claude following SKILL.md",
+ "input": "Synthetic story bible, a 191-word voice sample and 2 beats for Ch 7 of a fictional cozy mystery, written for this demo; target 1,200 words.",
+ "stats": [
+  {
+   "label": "Words vs target",
+   "value": "1,129 / 1,200"
+  },
+  {
+   "label": "AI-tell phrases",
+   "value": "0"
+  },
+  {
+   "label": "Voice drift (mean)",
+   "value": "14%"
+  },
+  {
+   "label": "Continuity fixes",
+   "value": "1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Beats and scene briefs",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Request\n\"Draft chapter 7 from these beats — here's my story bible and chapter 6.\" Target 1,200 words (short chapter by design; the author keeps Ch 7 brisk).\n\n## Beats from the outline\n7.1 Nell slips into the sealed bakery cellar at night to move Edith's recipe book; Tom turns up early with the fish round; she hides the book from him.\n7.2 At the Anchor, Nell asks Catherine who else had keys; Catherine steers the conversation away, then lets slip: \"The vicar had a key.\"\n\n## Scene briefs\n| Scene | POV | Goal | Opposition | Turn | Value shift | Plant / pay off |\n|---|---|---|---|---|---|---|\n| 7.1 Cellar | Nell | Move the recipe book before the police search the flour bins | Darkness, the police tape, Tom arriving at 5 a.m. | She lies to Tom about why she's there | trust → suspicion | Plant: margin numbers in pencil; Tom's van \"always first on the hill\" |\n| 7.2 Anchor | Nell | Learn who had keys | Catherine's kindness keeps changing the subject | \"The vicar had a key.\" | ignorance → dread | Pay off: who had keys (Ch 6); plant: the clock four minutes fast |",
+   "caption": "The skill turns each beat into a brief — goal, opposition, turn, value shift, what to plant — before a word of prose."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Chapter 7, as drafted",
+   "filename": "chapter-07.md",
+   "lang": "markdown",
+   "content": "# Chapter 7\n\nThe police tape on the back door had been put up by someone who had never met a Cornish wind. By four in the morning one end of it was flapping against the drainpipe like a flag of surrender, and Nell only had to lift it to get her key into the lock.\n\nNot her key. Edith's key. It still had a plastic tag on it, in Edith's square capitals: BACK — STIFF — LIFT AND TURN. Nell lifted and turned. The door gave with a sound she felt in her teeth.\n\nShe did not turn on the lights. She knew the kitchen now, after four days of standing in it wondering where everything went: the long steel bench, the proving cabinet with the cracked seal, the two ovens Edith had named, according to the labels, Doris and Not Doris. Nell went past them by the glow of her phone and down the cellar steps, counting. Fourteen. The fifth one rocked.\n\nThe cellar was colder than outside. Limewashed walls, a smell of damp and yeast, and the flour bins in a row along the back wall like fat grey hens. Third from the left. She had put the recipe book there on Monday, under two inches of strong white, because it was the first place she'd thought of and the last place a sensible person would look. Then DS Kitto had told her a search team would be in on Thursday, and she had lain awake working out how sensible a search team was likely to be.\n\nShe pushed her sleeve up past the scar on her wrist and went in to the elbow. Flour, cold and soft. More flour. The corner of a cover.\n\nThe book came out white as a ghost. She banged it gently against the side of the bin and opened it under the phone light, just to be sure. Edith's hand, slanting and impatient. Saffron buns, 1998, rev. 2004, rev. 2019. And in the margin, in pencil, the numbers she had noticed on Monday and not understood: 14/3 — 2 — 7. 22/4 — 2 — 9. Not weights. Not temperatures. Edith wrote weights in grams and temperatures in Fahrenheit, out of spite, according to a note on the inside cover.\n\nSomewhere above her, an engine.\n\nNell went still. The engine climbed the hill, slowed, and stopped. A door. Footsteps on the yard cobbles, unhurried, and then a knock on the back door, the one she had left unlocked behind her.\n\n\"Hello? Edith's girl?\"\n\nShe knew the voice. She stuffed the recipe book inside her coat, zipped it to the chin and came up the steps with her phone torch in her hand like a woman with nothing to hide.\n\nTom Rowe stood in the doorway with a polystyrene box on his hip. In the half-dark he was mostly shoulders and woolly hat. \"Thought it was burglars.\"\n\n\"It's me.\"\n\n\"I can see that.\" He looked at the tape, then at her. \"You're not meant to be in here.\"\n\n\"Neither are you.\"\n\n\"I've got her Thursday order.\" He lifted the box an inch. \"Mackerel. She did a pasty with it, Fridays. Nobody told the van she'd died.\"\n\nNell looked at the box. Six mackerel, iced, gutted, their skins like oil on water. Edith had ordered fish for a Friday she was never going to see. It was stupid that this was the thing that made her eyes sting.\n\n\"You're very early,\" she said.\n\n\"Always first on the hill.\" He shrugged. \"Tide doesn't wait for you to want breakfast. What are you doing down there at four in the morning?\"\n\n\"Checking the freezer.\"\n\n\"The freezer's up here.\"\n\n\"Checking the cellar freezer.\"\n\nHe waited. She waited. Doris ticked as she cooled, though nobody had lit her in a week.\n\n\"Right,\" Tom said. He put the box on the bench, carefully, as if the bench might be evidence. \"I'll take it off her account.\"\n\n\"You don't have to—\"\n\n\"I'll take it off her account,\" he said again, and went out into the yard, and she heard the van door and the engine and the van going on down the hill to wherever was second.\n\nShe stood in the kitchen with the book against her ribs and the mackerel looking at her, and she counted the ways Tom Rowe might know there was something in the cellar worth lying about. She got to three before she made herself stop.\n\n***\n\nThe Anchor at eleven was all brass and woodsmoke and the clock over the bar running four minutes fast, so that Catherine's last orders came early and nobody complained. Catherine Hale had a cloth over her shoulder and a ledger open by the till. She closed the ledger when she saw Nell.\n\n\"Look at you. Have you slept?\"\n\n\"Some.\"\n\n\"Liar. Sit. I'll do you eggs.\"\n\nNell sat. The eggs came with toast cut into triangles and a pot of tea she hadn't asked for, and Catherine sat down opposite her as if she had all morning.\n\n\"How was Truro?\"\n\n\"They've sealed the bakery for a week.\"\n\n\"Oh, my lover.\" Catherine put a hand over hers, briefly. Her fingers smelled of lemon and bar polish. \"They'll find who did it. Kitto's slow but he's not stupid.\"\n\n\"He seems to think it was me.\"\n\n\"He thinks it was everyone. That's his job.\" Catherine poured. \"Has the solicitor been on to you about the offer? I don't want to rush you, I know it's a horrible time. But you shouldn't be stuck with a building you don't want and a lot of gossip.\"\n\n\"I wanted to ask you something.\" Nell turned her cup a quarter-turn on the saucer. \"Who else had keys to the bakery? Before.\"\n\nCatherine's face did not change. She picked up a crumb from the table and put it on the side of Nell's plate. \"Half the village, probably. Edith gave keys away like other people give recipes. The milkman had one at some point. Jory, of course.\"\n\n\"Jory's seventeen.\"\n\n\"Seventeen and very good with dough.\" Catherine smiled. \"You'll want to keep him on, if you stay. Will you stay?\"\n\n\"I don't know yet.\"\n\n\"Well, you think about it.\" Catherine stood, collecting the teapot though it was still half full. At the bar she stopped, cloth in hand, and spoke without quite turning round, the way people say things they have decided to say before they lose their nerve. \"You might ask the vicar.\"\n\n\"Ask him what?\"\n\n\"The vicar had a key. Edith gave him one years ago, for the harvest supper, and I don't believe she ever asked for it back.\"\n\nThe clock over the bar said ten past eleven. It was six minutes past. Nell sat with her eggs going cold and the recipe book still zipped inside her coat, and she wondered how long Catherine had been waiting for someone to ask.",
+   "caption": "Grounded in the first 100 words, two senses beyond sight per scene, each scene ending on a turn rather than a tidy epiphany."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the draft",
+   "command": "python scripts/draft_check.py chapter-07.md --target 1200 --voice voice_sample.txt --bible story-bible.md",
+   "output": "Words: 1,129\nTarget: 1,200 (-6%)\n\nAI-tell phrases: 0 (0.0 per 1,000 words; aim for ~0)\n\nTriplet lists: 5 (4.4 per 1,000 words)  <- habitual\n\nScenes: 2\n  Scene 1 ends: \"She got to three before she made herself stop.\"\n  Scene 2 ends: \"Nell sat with her eggs going cold and the recipe book still zipped inside her coat, and she wondered\"\n\nSentence length: mean 9.1, stdev 9.0\n  voice mean: sample 10.6 vs draft 9.1 (14% drift)\n  voice stdev: sample 9.3 vs draft 9.0 (3% drift)\n\nCapitalized names not in the bible: Doris, Fahrenheit, Friday, Fridays, I'll, Monday, Thursday",
+   "durationMs": 58,
+   "caption": "Length, AI tells and rhythm all inside the skill's limits; new capitalised names (the ovens 'Doris') are listed for the bible."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Self-review, continuity log, bible diff, hand-off",
+   "filename": "review.md",
+   "lang": "markdown",
+   "content": "## Self-review (draft_check.py + read against the brief)\n**Achieved**\n- 7.1 turn lands: Nell lies to Tom (\"Checking the cellar freezer\") → trust → suspicion. Planted: the pencil margin numbers (14/3 — 2 — 7 …) and Tom \"always first on the hill\".\n- 7.2 turn lands on the beat line, \"The vicar had a key.\" Paid off: who had keys (Ch 6). Planted: the Anchor clock four minutes fast — Catherine's alibi in Ch 28 depends on it.\n- Grounding in the first 100 words (tape, wind, 4 a.m.); senses beyond sight: cold flour, limewash smell, mackerel, lemon and bar polish.\n- 1,129 words vs 1,200 target (−6%, inside ±15%). AI-tell phrases: 0. Voice drift: mean sentence 9.1 vs 10.6 (14%), spread 9.0 vs 9.3 (3%).\n\n**Fixed**\n- Bible says Catherine runs the Anchor; the draft said \"the landlord's last orders\" → now \"Catherine's last orders\".\n\n**Checked and kept**\n- \"Triplet lists: 5 — habitual\": read each match. Four are false positives of the pattern (\"Flour, cold and soft\", \"Doris and Not Doris\"); one real triplet (\"climbed the hill, slowed, and stopped\") is a deliberate rhythm. No change.\n- Scene endings: neither is a tidy epiphany — scene 1 ends on Nell counting (her tic), scene 2 on a question.\n\n**Questions for the author**\n1. Is the search team really due *today* (Thursday)? Tom's \"Thursday order\" makes Ch 7 a Thursday 4 a.m.; Kitto said \"Thursday\" in Ch 6. If so, Ch 8 should open with the search.\n2. Edith's ovens named Doris and Not Doris — keep? (New name for the bible.)\n\n## Continuity log entry — Ch 7 (Thu, 4 a.m. → 11 a.m.)\nNell breaks the police seal to retrieve Edith's recipe book from the flour bin and finds pencil numbers in the saffron-bun margin. Tom arrives with Edith's standing Friday-pasty mackerel; Nell lies about why she's there and hides the book. At the Anchor, Catherine pushes her offer, then tells Nell the vicar had a key.\n\n## Bible updates\n+ Places › Bakery kitchen: ovens \"Doris\" and \"Not Doris\"; fifth cellar step rocks; back-door key tag \"BACK — STIFF — LIFT AND TURN\"\n+ Nell › CURRENT STATE (Ch 7): broke the police seal (risk if found); recipe book now inside her coat, not the flour bin\n~ Tom › knows Nell was in the cellar and lied\n+ Open thread: margin numbers format \"14/3 — 2 — 7\" (date / ? / ?) — opened Ch 7, payoff Ch 26\n~ Open thread \"Who had keys?\" → resolved partly: vicar, Jory, \"the milkman at some point\"\n\n## Next-chapter hand-off\nStory stands: Nell has the book and a lead (the vicar), but Tom saw her break the seal. Ch 8 must put her in front of the vicar and show the flour on his cuff. Author decision needed: does the police search happen before or after Ch 8?",
+   "caption": "It caught a bible conflict (a 'landlord' at Catherine's inn), explained why the triplet flag was a false positive, and left two decisions to the author."
+  }
+ ],
+ "cover": 1,
+ "limitations": "A short chapter was used so the full text fits on the page; the skill's default is 3,000 words. Story-bible tracking only helps if it is updated every chapter."
+}

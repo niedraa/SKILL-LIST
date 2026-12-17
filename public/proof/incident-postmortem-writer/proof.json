@@ -1,0 +1,77 @@
+{
+ "slug": "incident-postmortem-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned a messy incident log into a sourced postmortem: TTD 17m, TTM 1h05, 5 owned actions",
+ "summary": "timeline_metrics.py normalised a raw incident timeline to UTC, computed TTD/TTA/TTM/TTR and flagged a naive timestamp, a missing source and a 38-minute gap. Claude fixed them from the sources and wrote the blameless postmortem in the skill's format.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · timeline_metrics.py (bundled) · postmortem by Claude following SKILL.md",
+ "input": "Synthetic raw timeline (11 events from deploy log, PagerDuty, Slack, Zendesk, app logs) for a fictional checkout outage, with planted problems: mixed time zones, a missing source, a typo.",
+ "stats": [
+  {
+   "label": "TTD / TTA",
+   "value": "17m / 5m"
+  },
+  {
+   "label": "TTM (impact)",
+   "value": "1h 05m"
+  },
+  {
+   "label": "Timeline issues fixed",
+   "value": "4"
+  },
+  {
+   "label": "Action items",
+   "value": "5 (2 detect)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "timeline.raw.csv",
+   "filename": "timeline.raw.csv",
+   "lang": "csv",
+   "content": "time,event,source,milestone\n2026-11-03T13:58:00Z,Deploy v2.31 to production (config: DB_POOL_MAX \"5\" — was 50),deploy log #8812,trigger\n2026-11-03T14:04:00Z,Checkout p95 latency crosses 2 s; first 504s at the edge,Grafana checkout dashboard,impact_start\n2026-11-03 15:21:00+01:00,Support receives first \"can't pay\" ticket,Zendesk #55102,\n2026-11-03T14:21:00Z,PagerDuty alert: checkout 5xx > 5% for 5 min,PagerDuty incident P-4411,detected\n2026-11-03T14:26:00Z,On-call (payments) acknowledges,PagerDuty,acknowledged\n2026-11-03T14:31:00Z,Hypothesis: database overloaded — DB CPU panel at 71%,#inc-4411 Slack,\n2026-11-03T14:31:00Z,Read replica promoted to take read load,#inc-4411 Slack,\n2026-11-03 15:09,Pool wait time noticed in app logs: 4.8 s average,app logs,\n2026-11-03T15:12:00Z,Rollback to v2.30 started,deploy log #8813,\n2026-11-03T15:09:00Z,Checkout error rate back under 0.5%,Grafana checkout dashboard,mitigated\n2026-11-03T15:40:00Z,Pool config fixed (50) and v2.31.1 deployed; all-clear posted,,resolved",
+   "caption": "Raw events as collected: one with a +01:00 offset, one with none, one without a source."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "First pass on the raw timeline",
+   "command": "python scripts/timeline_metrics.py timeline.raw.csv",
+   "output": "| Time (UTC) | Event | Source | Milestone |\n|---|---|---|---|\n| 2026-11-03 13:58 | Deploy v2.31 to production (config: DB_POOL_MAX \"5\" — was 50) | deploy log #8812 | trigger |\n| 2026-11-03 14:04 | Checkout p95 latency crosses 2 s; first 504s at the edge | Grafana checkout dashboard | impact_start |\n| 2026-11-03 14:21 | Support receives first \"can't pay\" ticket | Zendesk #55102 |  |\n| 2026-11-03 14:21 | PagerDuty alert: checkout 5xx > 5% for 5 min | PagerDuty incident P-4411 | detected |\n| 2026-11-03 14:26 | On-call (payments) acknowledges | PagerDuty | acknowledged |\n| 2026-11-03 14:31 | Hypothesis: database overloaded — DB CPU panel at 71% | #inc-4411 Slack |  |\n| 2026-11-03 14:31 | Read replica promoted to take read load | #inc-4411 Slack |  |\n| 2026-11-03 15:09 | Checkout error rate back under 0.5% | Grafana checkout dashboard | mitigated |\n| 2026-11-03 15:12 | Rollback to v2.30 started | deploy log #8813 |  |\n| 2026-11-03 15:40 | Pool config fixed (50) and v2.31.1 deployed; all-clear posted | MISSING | resolved |\n\n| Metric | Duration |\n|---|---|\n| TTD (impact → detected) | 17m |\n| TTA (detected → acknowledged) | 5m |\n| TTM (impact → mitigated) | 1h 05m |\n| TTR (impact → resolved) | 1h 36m |\n\n**Checks to resolve before review:**\n- line 9: timestamp without UTC offset: '2026-11-03 15:09'\n- line 12: no source for 'Pool config fixed (50) and v2.31.1 deployed; all-c' — cite a log, alert or message link\n- gap of 38m between 14:31 and 15:09 UTC during impact — what happened?",
+   "durationMs": 39,
+   "caption": "Sorted to UTC, durations computed, and three checks to resolve: a naive timestamp, a missing source, a 38-minute silent gap."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "After checking the sources",
+   "command": "python scripts/timeline_metrics.py timeline.csv --md timeline.md",
+   "output": "| Time (UTC) | Event | Source | Milestone |\n|---|---|---|---|\n| 2026-11-03 13:58 | Deploy v2.31 to production (config: DB_POOL_MAX \"5\" — was 50) | deploy log #8812 | trigger |\n| 2026-11-03 14:04 | Checkout p95 latency crosses 2 s; first 504s at the edge | Grafana checkout dashboard | impact_start |\n| 2026-11-03 14:21 | Support receives first \"can't pay\" ticket | Zendesk #55102 |  |\n| 2026-11-03 14:21 | PagerDuty alert: checkout 5xx > 5% for 5 min | PagerDuty incident P-4411 | detected |\n| 2026-11-03 14:26 | On-call (payments) acknowledges | PagerDuty | acknowledged |\n| 2026-11-03 14:31 | Hypothesis: database overloaded — DB CPU panel at 71% | #inc-4411 Slack |  |\n| 2026-11-03 14:31 | Read replica promoted to take read load | #inc-4411 Slack |  |\n| 2026-11-03 14:52 | Pool wait time noticed in app logs: 4.8 s average (log host clock is UTC) | app logs (web-7) |  |\n| 2026-11-03 15:01 | Rollback to v2.30 started | deploy log #8813 |  |\n| 2026-11-03 15:09 | Checkout error rate back under 0.5% | Grafana checkout dashboard | mitigated |\n| 2026-11-03 15:40 | Pool config fixed (50) and v2.31.1 deployed; all-clear posted | #inc-4411 Slack (all-clear message) | resolved |\n\n| Metric | Duration |\n|---|---|\n| TTD (impact → detected) | 17m |\n| TTA (detected → acknowledged) | 5m |\n| TTM (impact → mitigated) | 1h 05m |\n| TTR (impact → resolved) | 1h 36m |",
+   "durationMs": 28,
+   "caption": "No checks left. Claude also caught what the script can't: the rollback was logged after recovery — deploy log says 15:01, not 15:12."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The incident on one axis",
+   "src": "/proof/incident-postmortem-writer/incident-timeline.webp",
+   "width": 1600,
+   "height": 589,
+   "alt": "Timeline from 13:50 to 15:50 UTC with the 65-minute customer-impact window shaded, 11 labelled events from the deploy to the all-clear, a bar marking 21 minutes on a wrong hypothesis, and arrows for TTD 17m, TTA 5m, TTM 1h05 and TTR 1h36.",
+   "caption": "Plotted from timeline.csv; durations are the script's."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The postmortem",
+   "filename": "postmortem.md",
+   "lang": "markdown",
+   "content": "# Postmortem: Checkout outage after deploy v2.31 — 2026-11-03\nStatus: Draft for review | Severity: SEV-2 | Authors: payments on-call (demo) | Reviewers: platform, checkout\n\n## Summary\nOn 3 Nov 2026 from 14:04 to 15:09 UTC, checkout requests were slow or failing after deploy v2.31 reduced the database connection pool from 50 to 5 through a config typo. Customers could not reliably complete orders for 65 minutes. Rolling back to v2.30 restored service; the corrected release shipped at 15:40. No data was lost.\n\n## Impact\n- Duration of customer impact: **65 min** (14:04–15:09 UTC).\n- Checkout 5xx above 5% from 14:16 (alert condition) — exact peak and failed-order count: **to pull** from the edge logs and the orders table for the window (not estimated here).\n- Support tickets: first at 14:21 UTC (Zendesk #55102); total to be counted.\n\n## Timeline (UTC, sources cited)\nSee `timeline.md` generated by `timeline_metrics.py`. Corrections made while building it: one log line had no UTC offset (confirmed with the log host, which runs in UTC: 14:52, not 15:09), the rollback start was mis-typed as 15:12 — *after* recovery — and is 15:01 in deploy log #8813, and the all-clear now cites its Slack message.\n\n## Detection, response and recovery\n| Metric | Value | What helped / hurt |\n|---|---|---|\n| TTD | 17 min | The 5xx alert needs 5 min above 5% to fire; p95 latency had crossed 2 s 12 min earlier with no alert. |\n| TTA | 5 min | Paging worked as designed. |\n| TTM | 1 h 05 min | 21 min spent on a database-overload hypothesis: the dashboard shows DB CPU (71%) but not pool wait time. |\n| TTR | 1 h 36 min | Fix-forward took 31 min after the rollback. |\n\n## Root causes & contributing factors\n- **Trigger:** v2.31 shipped `DB_POOL_MAX \"5\"` (intended 50).\n- **Why could a typo reach production?** Pool size is free-text config with no schema, bounds or review rule.\n- **Why didn't the canary catch it?** Canary traffic (2%) never saturated a pool of 5.\n- **Why was detection slow?** Latency isn't alerted on; only 5xx is.\n- **Why was mitigation slow?** The dashboard showed DB CPU, which pointed at the database; pool wait time lived only in app logs. Promoting a read replica was a reasonable step given what responders could see.\n\n## What went well / where we got lucky\nWell: paging and acknowledgement in 5 min; rollback was one command. Lucky: it happened at 14:00 UTC, not during the evening peak.\n\n## Action items\n| Action | Type | Priority | Owner | Due | Ticket |\n|---|---|---|---|---|---|\n| Schema-validate pool config in CI (integer, 10–200) | Prevent | P0 | Platform team | 2026-11-10 | PLAT-2201 |\n| Canary gate on pool saturation, not only error rate | Prevent | P1 | Platform team | 2026-11-24 | PLAT-2202 |\n| Alert on checkout p95 > 1.5 s for 5 min (burn-rate on the latency SLO) | Detect | P0 | Checkout team | 2026-11-10 | CHK-918 |\n| Pool wait-time panel + saturation alert on the checkout dashboard | Detect | P1 | Checkout team | 2026-11-24 | CHK-919 |\n| Runbook: \"DB looks busy\" → check pool wait before scaling the database | Mitigate | P1 | Payments on-call | 2026-11-17 | OPS-77 |\n\n## Lessons learned\nA dashboard decides the first hypothesis. If the saturation signal isn't on the screen responders open first, they will debug the signal that is.",
+   "caption": "Blameless (it explains why the DB hypothesis made sense), every number sourced or marked 'to pull', and actions that change the system — two of them on detection."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Impact numbers (failed orders, peak error rate) are left as 'to pull' because the demo has no real logs — the skill forbids inventing them."
+}

@@ -1,0 +1,77 @@
+{
+ "slug": "local-seo-gbp-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 7 of 9 citations conflicting and built a GBP plan with a location page",
+ "summary": "We gave nap_check.py 10 synthetic listings for a fictional Bristol dental practice; it flagged 4 high-severity conflicts (wrong number, old address, missing phone). Claude then wrote the gap table, actions, GBP description, review scripts and location page.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · Chromium via Playwright for the wireframe",
+ "input": "Fictional practice “Harbourline Dental” (UK drama-range phone numbers): GBP reference row + 9 synthetic directory listings with planted conflicts, and a synthetic map-pack competitor snapshot.",
+ "stats": [
+  {
+   "label": "Listings checked",
+   "value": "9 + canonical"
+  },
+  {
+   "label": "High-severity conflicts",
+   "value": "4"
+  },
+  {
+   "label": "Need fixing",
+   "value": "7 / 9"
+  },
+  {
+   "label": "Run time",
+   "value": "55 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: citation export",
+   "filename": "citations.csv",
+   "lang": "csv",
+   "content": "source,name,address,phone,url\ncanonical,Harbourline Dental,\"14 Quay Street, Bristol BS1 4DB\",0117 496 0123,https://harbourline-dental.example/\nwebsite,Harbourline Dental Ltd,\"14 Quay St, Bristol BS1 4DB\",+44 117 496 0123,https://harbourline-dental.example/\napple-business-connect,Harbourline Dental,\"14 Quay Street, Bristol, BS1 4DB\",(0117) 496-0123,\nbing-places,Harbourline Dental,\"14 Quay Street, Bristol BS1 4DB\",,https://harbourline-dental.example/\nyelp,Harbourline Dental,\"41 Quay Street, Bristol BS1 4DB\",0117 496 0123,\nfacebook,Harbourline Dental - Emergency Dentist Bristol 24/7,\"14 Quay Street, Bristol BS1 4DB\",0117 496 0123,\nyell,Harbourline Dental,\"Unit 2, 88 Park Row, Bristol BS1 5LJ\",0117 496 0888,\nnhs-directory,Harbourline Dental Practice,\"14 Quay Street, Bristol BS1 4DB\",0117 496 0123,\nfoursquare,Harbor Line Dental,\"14 Quay Street, Bristol BS1 4DB\",0117 496 0123,\nthomson-local,Harbourline Dental,\"14 Quay Street, Bristol BS1 4DB\",0117 496 0199,",
+   "caption": "Row 1 is the Google Business Profile reference; the rest are directory listings as found."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check NAP consistency",
+   "command": "python scripts/nap_check.py citations.csv --country-code 44 --out nap_report.csv",
+   "output": "high   bing-places               phone missing\nhigh   yelp                      address numbers differ (street number / postcode / suite)\nhigh   yell                      address numbers differ (street number / postcode / suite); phone differs\nhigh   thomson-local             phone differs\nmedium facebook                  name differs (0.54) - possible keyword stuffing\nmedium nhs-directory             name differs (0.80)\nmedium foursquare                name differs (0.94)\n7/9 citations need fixing -> nap_report.csv",
+   "durationMs": 55,
+   "caption": "Formatting-only differences (+44 vs 0117, St vs Street) pass; the old Park Row listing, the 41/14 street number and two wrong phones are caught."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: profile state and competitors",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Input (demo practice, fictional)\n- Business: Harbourline Dental, 14 Quay Street, Bristol BS1 4DB · 0117 496 0123 · Mon–Fri 08:00–18:00, Sat 09:00–13:00\n- Money services: dental implants, Invisalign-style aligners, emergency appointments, hygienist\n- GBP today: primary \"Dentist\", secondary none · 38 reviews, 4.7★, last review 5 months ago · 6 photos (3 stock) · 0 posts · website link → homepage\n- Map pack for \"emergency dentist bristol\", \"dental implants bristol\" — top 3 (synthetic snapshot):\n\n| Competitor | Primary category | Secondary | Reviews | ★ | New reviews / 6 mo | Photos | Posts / mo |\n|---|---|---|---|---|---|---|---|\n| A | Dentist | Emergency dental service, Dental implants periodontist | 212 | 4.8 | 41 | 180 | 4 |\n| B | Dentist | Emergency dental service, Cosmetic dentist | 164 | 4.6 | 33 | 95 | 2 |\n| C | Dental clinic | Emergency dental service | 97 | 4.9 | 28 | 60 | 0 |",
+   "caption": "Synthetic snapshot of the top-3 map pack, used for the gap table."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "GBP action plan",
+   "filename": "gbp-plan.md",
+   "lang": "markdown",
+   "content": "# Local SEO plan · Harbourline Dental (demo)\n\n## 1. Gap vs top 3\n| Signal | Harbourline | Top-3 range | Gap |\n|---|---|---|---|\n| Primary category | Dentist | Dentist ×2, Dental clinic | none — keep \"Dentist\" |\n| Secondary categories | none | \"Emergency dental service\" on all 3 | **add Emergency dental service, Cosmetic dentist** (services really offered) |\n| Reviews | 38 | 97–212 | −59 to the lowest |\n| New reviews / 6 months | 0 | 28–41 | **velocity is the main prominence gap** |\n| Photos | 6 (3 stock) | 60–180 | replace stock; add 30 real |\n| Posts / month | 0 | 0–4 | low impact, add 2 |\n| Website link | homepage | — | point to /locations/bristol-quay-street/ with UTM |\n\n## 2. Actions\n**This week**\n1. Fix 4 high-severity citations from `nap_check.py`: Yelp (41 → 14 Quay Street), Yell (old Park Row address and 0888 number — claim and update, or close if duplicate), Thomson Local (0199 → 0123), Bing Places (add phone).\n2. Rename Facebook page to \"Harbourline Dental\" (keyword-stuffed name, 0.54 similarity); align NHS directory name \"Harbourline Dental Practice\" → \"Harbourline Dental\" if the NHS listing allows; Foursquare \"Harbor Line\" → correct spelling.\n3. Add secondary categories; add 8 services with descriptions; replace 3 stock photos with exterior, reception and team photos.\n4. GBP website link → `https://harbourline-dental.example/locations/bristol-quay-street/?utm_source=google&utm_medium=organic&utm_campaign=gbp`.\n\n**This month**: review requests after every completed appointment (target 8+/month), location page live, 2 posts.\n**Ongoing**: reply to every review within 48 h; geo-grid for 5 queries every 2 weeks.\n\n## 3. GBP description (676 chars · team size, evening hours and parking to confirm with the practice)\nHarbourline Dental is an independent dental practice on Quay Street in Bristol city centre, a two-minute walk from the Centre bus stops. We offer same-day emergency appointments for toothache, broken teeth and lost fillings, plus check-ups, hygienist visits, clear aligners and dental implants. Our team of four dentists and two hygienists explains every option and cost before treatment starts, and we offer evening appointments on Tuesdays and Thursdays. New patients are welcome for both private treatment and payment plans. Step-free access from Quay Street, with the nearest parking at Prince Street car park. Call 0117 496 0123 or book online to see a dentist this week.\n\n## 4. Review requests (no gating, no incentives)\n- **SMS:** \"Thanks for visiting Harbourline Dental today, {first name}. If you have a minute, we'd value your honest review: {review link}. Reply STOP to opt out.\"\n- **Email subject:** \"How was your visit to Harbourline Dental?\" — body: one line of thanks, the direct review link, \"every review helps other patients choose\", no offer attached.\n- **Reply (positive):** \"Thank you for the kind words — we'll pass them on to the team. See you at your next check-up.\" (no treatment details: health data)\n- **Reply (negative):** \"We're sorry your visit didn't meet expectations. Please call our practice manager on 0117 496 0123 so we can look into it.\" (never confirm the person is a patient)\n\n## 5. Location page outline\nSee wireframe: title \"Emergency Dentist in Bristol City Centre | Harbourline Dental\" (61), NAP block identical to GBP, team, 3 recent cases with consent, parking/access, local FAQ, LocalBusiness → Dentist schema.",
+   "caption": "Claude's part, in the skill's output format: gap table, this-week fixes tied to each flagged citation, policy-safe review scripts."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Location page wireframe",
+   "src": "/proof/local-seo-gbp-optimizer/location-page.webp",
+   "width": 1280,
+   "height": 1043,
+   "alt": "Wireframe of a location page: headline 'Emergency dentist in Bristol city centre', call, book and directions buttons, a NAP box with map, getting-here notes, three recent case cards and a local FAQ.",
+   "caption": "Built from templates/location-page.md and rendered in Chromium: NAP identical to the profile, local content that keeps it from being a doorway page."
+  }
+ ],
+ "cover": 4,
+ "limitations": "No live GBP, map-pack or geo-grid data: competitor numbers are a synthetic snapshot. Practice details in the description are marked to confirm."
+}

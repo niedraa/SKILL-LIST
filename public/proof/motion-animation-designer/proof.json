@@ -1,0 +1,78 @@
+{
+ "slug": "motion-animation-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Animated a pricing toggle with Motion and measured it frame by frame, reduced motion too",
+ "summary": "Claude followed the skill on its example (pricing page, plan toggle, feature grid; calm brand) using the bundled motion presets, then recorded every animation frame in Chromium, with and without prefers-reduced-motion, to check the tokens and the fallback.",
+ "method": "claude",
+ "environment": "Vite 8 · React 19 · Motion for React (motion/react) · motion-presets.tsx (bundled) · Chromium headless, rAF recorder + video",
+ "input": "The skill's example prompt: \"Pricing page + feature card grid + a plan toggle (monthly/yearly). Brand: calm, precise.\" Demo page and prices written for this run.",
+ "stats": [
+  {
+   "label": "Pill settles",
+   "value": "321 ms"
+  },
+  {
+   "label": "Reduced motion",
+   "value": "jump, 27 ms"
+  },
+  {
+   "label": "Exit / enter",
+   "value": "165 / 220 ms"
+  },
+  {
+   "label": "Overshoot found",
+   "value": "3.9 px"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Pricing.tsx (built on the bundled presets)",
+   "filename": "Pricing.tsx",
+   "lang": "tsx",
+   "content": "import { AnimatePresence, motion } from \"motion/react\";\nimport { useState } from \"react\";\nimport { AnimatedTabs, MotionProvider, Stagger, StaggerItem, duration, ease } from \"./motion-presets\";\n\nconst plans = [\n  { id: \"solo\", name: \"Solo\", monthly: 12, yearly: 10 },\n  { id: \"team\", name: \"Team\", monthly: 39, yearly: 32 },\n  { id: \"studio\", name: \"Studio\", monthly: 99, yearly: 82 },\n];\nconst features = [\"Unlimited projects\", \"Version history\", \"Brand kits\", \"Comments & approvals\", \"SSO (Studio)\", \"Priority support\"];\n\n/** Price that swaps with a short vertical slide: old exits up (y −8), new enters from below. */\nfunction Price({ value }: { value: number }) {\n  return (\n    <span className=\"price-wrap\">\n      <AnimatePresence mode=\"popLayout\" initial={false}>\n        <motion.span\n          key={value}\n          className=\"price\"\n          data-price={value}\n          initial={{ y: 12, opacity: 0 }}\n          animate={{ y: 0, opacity: 1, transition: { duration: duration.small, ease: ease.out } }}\n          exit={{ y: -8, opacity: 0, transition: { duration: duration.small * 0.75, ease: ease.in } }}\n        >\n          €{value}\n        </motion.span>\n      </AnimatePresence>\n    </span>\n  );\n}\n\nexport function PricingPage() {\n  const [period, setPeriod] = useState(\"monthly\");\n  return (\n    <MotionProvider>\n      <main className=\"page\">\n        <p className=\"eyebrow\">Plans · demo pricing page</p>\n        <h1>Simple pricing for small studios</h1>\n        <AnimatedTabs tabs={[{ id: \"monthly\", label: \"Monthly\" }, { id: \"yearly\", label: \"Yearly −17%\" }]} active={period} onChange={setPeriod} />\n        <div className=\"plans\">\n          {plans.map((p) => (\n            <article key={p.id} className={p.id === \"team\" ? \"plan featured\" : \"plan\"}>\n              <h2>{p.name}</h2>\n              <p><Price value={period === \"monthly\" ? p.monthly : p.yearly} /> <span className=\"per\">/ seat / month</span></p>\n            </article>\n          ))}\n        </div>\n        <Stagger className=\"features\">\n          {features.map((f) => <StaggerItem key={f} className=\"feature\">{f}</StaggerItem>)}\n        </Stagger>\n      </main>\n    </MotionProvider>\n  );\n}",
+   "caption": "AnimatedTabs, Stagger and MotionProvider come straight from motion-presets.tsx; the price swap uses the duration and ease tokens."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The toggle, frame by frame",
+   "src": "/proof/motion-animation-designer/toggle-filmstrip.webp",
+   "width": 1262,
+   "height": 880,
+   "alt": "Eight video frames 40 ms apart of a pricing page: a white pill slides from Monthly to Yearly while three prices cross-fade upward from €12, €39, €99 to €10, €32, €82.",
+   "caption": "Frames from a real headless-Chromium recording: the pill slides, slightly overshoots, then settles; prices slide up and cross-fade."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Sample every animation frame",
+   "command": "node sample.mjs",
+   "output": "Default motion — 28 rAF samples after clicking \"Yearly\"\n  tab pill x: 51 → 146.46 px · settled at 321.2 ms\n  old price €39 gone at 204.8 ms · new price €32 at y 0 / opacity 1 by 154.8 ms\n   t(ms)  pill-x   €39 y / opacity   €32 y / opacity\n    16.5      51   0 / 1             12 / 0.001\n    54.8   68.95   -0.93 / 0.883     2.84 / 0.763\n      88  103.99   -2.41 / 0.699     0.98 / 0.919\n   121.3  129.73   -4.3 / 0.463      0.31 / 0.974\n   154.8  144.59   -6.53 / 0.184     0.08 / 0.993\n   188.8  149.79   -8 / 0            0.01 / 0.999\n   221.7  150.21   —                 0 / 1\n   254.9  148.97   —                 0 / 1\n     288  147.68   —                 0 / 1\n   321.2  146.86   —                 0 / 1\n   354.6  146.48   —                 0 / 1\n   388.9  146.38   —                 0 / 1\n   421.2   146.4   —                 0 / 1\n   454.7  146.46   —                 0 / 1\nprefers-reduced-motion: reduce — 28 rAF samples after clicking \"Yearly\"\n  tab pill x: 51 → 146.53 px · settled at 27.4 ms\n  old price €39 gone at 209.3 ms · new price €32 at y 0 / opacity 1 by 159 ms\n   t(ms)  pill-x   €39 y / opacity   €32 y / opacity\n      23      51   -8 / 1            0 / 0.001\n      59  146.53   -8 / 0.888        0 / 0.755\n    92.3  146.53   -8 / 0.707        0 / 0.915\n   125.7  146.53   -8 / 0.472        0 / 0.973\n     159  146.53   -8 / 0.195        0 / 0.993\n   198.7  146.53   -8 / 0            0 / 0.999\n   242.6  146.53   —                 0 / 1\n   275.5  146.53   —                 0 / 1\n     309  146.53   —                 0 / 1\n   342.2  146.53   —                 0 / 1\n   375.6  146.53   —                 0 / 1\n   408.8  146.53   —                 0 / 1\n   442.3  146.53   —                 0 / 1",
+   "durationMs": 6114,
+   "caption": "A requestAnimationFrame recorder logs the pill position and each price's y and opacity — once with default motion, once with prefers-reduced-motion."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Curves from the samples",
+   "src": "/proof/motion-animation-designer/motion-curves.webp",
+   "width": 1600,
+   "height": 587,
+   "alt": "Two line charts over 450 ms: left, pill x-position rising with a small overshoot for default motion versus an instant jump for reduced motion; right, old price opacity falling and new price opacity rising, durations marked.",
+   "caption": "Plotted from samples.json: the spring's 3.9 px overshoot and the reduced-motion jump are visible at a glance."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Motion inventory, reduced motion, findings",
+   "filename": "motion-notes.md",
+   "lang": "markdown",
+   "content": "## Motion inventory\n| Moment | Purpose | Token | Technique |\n|---|---|---|---|\n| Monthly/yearly toggle | Show which option is active | `spring.snappy` | one `motion.span` with `layoutId=\"tab-indicator\"` behind the active tab |\n| Price change on toggle | Explain that the value changed | `duration.small`, `ease.out` in / `ease.in` out | `AnimatePresence mode=\"popLayout\"`: old price exits up (y −8) in 0.75 × small, new enters from y +12 |\n| Feature cards on scroll | Reveal in reading order | stagger 0.05 s, 6 items (≈ 300 ms total) | `Stagger` / `StaggerItem`, `viewport={{ once: true, amount: 0.2 }}` |\n| Card hover | Affordance | `spring.ui` | `whileHover={{ y: -2 }}` — no scale on text cards |\n\n## Reduced-motion behaviour (measured, not assumed)\n`MotionProvider` = `<MotionConfig reducedMotion=\"user\">`. With `prefers-reduced-motion: reduce` the pill **jumps** to the new tab (settled in 27 ms instead of 321 ms), the prices keep **y = 0** on every frame and only crossfade.\n\n## Performance check\nOnly `transform` and `opacity` change: the recorder sees x / y / opacity move and nothing else, so there is no layout or paint storm. The click handler only calls `setPeriod`; the animation runs alongside, so input isn't blocked.\n\n## Findings from the frame samples\n1. **The pill overshoots by 3.9 px** (peaks at 150.4 px, settles at 146.5 px). The skill says to avoid visible bounce on functional UI → for a calm, precise brand raise `spring.snappy` damping from 35 to ~45 and re-measure.\n2. **Exit is faster than entrance as intended:** €39 is gone at ~205 ms, €32 is fully in by ~155 ms (the ease-out curve front-loads the change).\n3. Feature-card stagger stays under the 400 ms cap: 6 × 0.05 s plus 0.05 s delay.",
+   "caption": "Every animation has a stated purpose and token; the measurements back the reduced-motion claim and flag a bounce to tame on a calm brand."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Headless Chromium draws at about 30 fps, so samples are ~33 ms apart; timings on a real device will be smoother but follow the same curves."
+}

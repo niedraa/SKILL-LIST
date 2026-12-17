@@ -1,0 +1,92 @@
+{
+ "slug": "core-web-vitals-fixer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut a demo product page's lab LCP from 13.8 s to 0.7 s, INP 408 → 24 ms, CLS 0.25 → 0",
+ "summary": "We parsed a synthetic CrUX record with crux_p75.py (offline mode), reproduced the failures on a demo product page in throttled Chromium, applied the SKILL.md fixes by sub-part and re-measured: all three metrics moved into “good” in the lab.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Node 22 · Playwright Chromium (mobile viewport, 4× CPU slowdown, 1.6 Mbps / 150 ms RTT)",
+ "input": "Demo product page for a fictional outdoor store with planted problems: 2.4 MB lazy hero injected by JS, render-blocking A/B snippet, late promo banner, slow click handler. Synthetic CrUX record.",
+ "stats": [
+  {
+   "label": "LCP (lab median)",
+   "value": "13.8 s → 0.7 s"
+  },
+  {
+   "label": "INP (lab)",
+   "value": "408 → 24 ms"
+  },
+  {
+   "label": "CLS (lab)",
+   "value": "0.250 → 0.000"
+  },
+  {
+   "label": "Bytes transferred",
+   "value": "2,610 → 56 KB"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Field status from a CrUX record (offline mode)",
+   "command": "python scripts/crux_p75.py --from-json crux_product_phone.json --csv crux.csv",
+   "output": "[FAIL] https://kestrel-outdoor.example/products/alder-trail-jacket (PHONE, until 2026-12-15): LCP 4630 ms (poor) | INP 312 ms (needs-improvement) | CLS 0.21 (needs-improvement) | FCP 2410 ms (needs-improvement) | TTFB 690 ms (good)\nWrote crux.csv",
+   "durationMs": 122,
+   "caption": "No CRUX_API_KEY here, so the script's --from-json mode parsed a synthetic API response for the product URL."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Reproduce in the lab and split LCP into sub-parts",
+   "command": "node lab_cwv.mjs http://127.0.0.1:8767/before/index.html 5",
+   "output": "http://127.0.0.1:8767/before/index.html  (5 runs, median)\nLCP 13788 ms  element <img> hero.jpg\n  TTFB 156 ms | load delay 992 ms | load duration 12620 ms | render delay 23 ms\nINP 408 ms (click on #add)\nCLS 0.250  shifts: 0.199, 0.051\nTransferred 2610 KB\nJSON {\"lcp\":13788,\"ttfb\":155.5,\"loadDelay\":991.5,\"loadDuration\":12619.899999999907,\"renderDelay\":22.5,\"inp\":408,\"cls\":0.24963643960320614,\"kb\":2609.6416015625}",
+   "durationMs": 91672,
+   "caption": "Load duration is 92% of LCP: the fix is the image itself, not the server."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The page, before vs after",
+   "lang": "html",
+   "before": {
+    "label": "before/index.html",
+    "content": "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Alder Trail Jacket – Kestrel Outdoor (demo)</title>\n<style>.async-hide{opacity:0!important}</style>\n<script>document.documentElement.className='async-hide';</script>\n<script src=\"ab-test.js\"></script>\n<link rel=\"stylesheet\" href=\"styles.css\">\n</head><body>\n<header class=\"nav\">Kestrel Outdoor · Men · Women · Sale</header>\n<div id=\"carousel\" class=\"hero\"></div>\n<main>\n<h1>Alder Trail Jacket</h1><p class=\"price\">£149</p>\n<button id=\"add\">Add to basket</button><span id=\"msg\"></span>\n<p>Three-layer waterproof shell with taped seams, pit zips and a helmet-compatible hood. Weighs 410 g in size M.</p>\n<div class=\"thumbs\"><img src=\"p1.jpg\" alt=\"Front\"><img src=\"p2.jpg\" alt=\"Back\"><img src=\"p3.jpg\" alt=\"Detail\"></div>\n<p>Reviews load below.</p>\n</main>\n<script src=\"carousel.js\"></script>\n<script>\n// promo banner injected late, pushes the page down\nsetTimeout(()=>{const b=document.createElement('div');b.className='promo';b.textContent='Free delivery over £50 — ends Sunday';document.body.insertBefore(b,document.body.firstChild)},1200);\n// heavy click handler: recompute recommendations synchronously before updating the UI\ndocument.getElementById('add').addEventListener('click',()=>{const t=performance.now();let x=0;while(performance.now()-t<380){x+=Math.sqrt(x+1)}document.getElementById('msg').textContent=' Added ✓'});\n</script>\n</body></html>\n"
+   },
+   "after": {
+    "label": "after/index.html",
+    "content": "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Alder Trail Jacket – Kestrel Outdoor (demo)</title>\n<style>body{margin:0;font-family:sans-serif;background:#f4f3ee;color:#0c0c0b}.nav{padding:14px 18px;border-bottom:1px solid #0c0c0b}\n.hero img{width:100%;height:auto;display:block}.promo-slot{min-height:48px}.promo{background:#0c0c0b;color:#f4f3ee;padding:14px 18px}\nmain{padding:16px 18px}.thumbs img{width:31%;height:auto;margin-right:2%}button{padding:12px 18px;font-size:16px}</style>\n<script src=\"ab-test.js\" defer></script>\n</head><body>\n<div class=\"promo-slot\" id=\"promo-slot\"></div>\n<header class=\"nav\">Kestrel Outdoor · Men · Women · Sale</header>\n<div id=\"carousel\" class=\"hero\"><img src=\"hero-1200.webp\" srcset=\"hero-800.webp 800w, hero-1200.webp 1200w\" sizes=\"100vw\" width=\"1200\" height=\"600\" fetchpriority=\"high\" loading=\"eager\" alt=\"Jacket on a ridge\"></div>\n<main>\n<h1>Alder Trail Jacket</h1><p class=\"price\">£149</p>\n<button id=\"add\">Add to basket</button><span id=\"msg\"></span>\n<p>Three-layer waterproof shell with taped seams, pit zips and a helmet-compatible hood. Weighs 410 g in size M.</p>\n<div class=\"thumbs\"><img src=\"p1.webp\" width=\"400\" height=\"400\" loading=\"lazy\" alt=\"Front\"><img src=\"p2.webp\" width=\"400\" height=\"400\" loading=\"lazy\" alt=\"Back\"><img src=\"p3.webp\" width=\"400\" height=\"400\" loading=\"lazy\" alt=\"Detail\"></div>\n<p>Reviews load below.</p>\n</main>\n<script src=\"carousel.js\" defer></script>\n<script>\nsetTimeout(()=>{const s=document.getElementById('promo-slot');s.innerHTML='<div class=\"promo\">Free delivery over £50 — ends Sunday</div>'},1200);\n// update the UI first, then do the heavy work in a later task\ndocument.getElementById('add').addEventListener('click',()=>{document.getElementById('msg').textContent=' Added ✓';setTimeout(()=>{const t=performance.now();let x=0;while(performance.now()-t<380){x+=Math.sqrt(x+1)}},0)});\n</script>\n</body></html>\n"
+   },
+   "caption": "Each change maps to a measured sub-part: hero in HTML with fetchpriority, WebP srcset, deferred A/B script, reserved promo slot, paint-first click handler."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-measure the fixed page",
+   "command": "node lab_cwv.mjs http://127.0.0.1:8767/after/index.html 5",
+   "output": "http://127.0.0.1:8767/after/index.html  (5 runs, median)\nLCP 700 ms  element <img> hero-800.webp\n  TTFB 152 ms | load delay 59 ms | load duration 392 ms | render delay 88 ms\nINP 24 ms (click on #add)\nCLS 0.000  shifts: none\nTransferred 56 KB\nJSON {\"lcp\":700,\"ttfb\":152.10000000009313,\"loadDelay\":58.6999999997206,\"loadDuration\":391.70000000018626,\"renderDelay\":88,\"inp\":24,\"cls\":0,\"kb\":56.3095703125}",
+   "durationMs": 26096,
+   "caption": "Same throttling, 5 runs, median."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Before vs after, plotted from the two runs",
+   "src": "/proof/core-web-vitals-fixer/lab-before-after.webp",
+   "width": 1600,
+   "height": 833,
+   "alt": "Left: stacked bars of LCP sub-parts, before 13.8 s mostly load duration, after 0.7 s. Right: INP bars 408 ms to 24 ms and CLS bars 0.25 to 0.00 with good-threshold dashed lines.",
+   "caption": "Every bar is a median from the measurement runs above."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Fix plan in the skill's format",
+   "filename": "cwv-report.md",
+   "lang": "markdown",
+   "content": "# Core Web Vitals fix plan · product template (demo store)\n\n## 1. Status\n| Template | Device | LCP | INP | CLS | Main bottleneck |\n|---|---|---|---|---|---|\n| product (field p75, synthetic CrUX record) | phone | 4,630 ms poor | 312 ms NI | 0.21 NI | — |\n| product (lab, before) | mobile, 4× CPU, 1.6 Mbps | 13,788 ms | 408 ms | 0.250 | LCP load duration 92% |\n| product (lab, after) | same | 700 ms | 24 ms | 0.000 | — |\nLab is used only to reproduce and verify; the field verdict comes from CrUX after 28 days.\n\n## 2. Root causes → fixes\n**LCP — load duration 12,620 ms of 13,788 (92%), load delay 992 ms.**\nEvidence: LCP element `<img> hero.jpg`, 2.4 MB, injected by carousel.js 300 ms after DOMContentLoaded with `loading=\"lazy\"`; an anti-flicker A/B snippet hides the page.\nFix (dev):\n```html\n<img src=\"hero-1200.webp\" srcset=\"hero-800.webp 800w, hero-1200.webp 1200w\" sizes=\"100vw\"\n     width=\"1200\" height=\"600\" fetchpriority=\"high\" loading=\"eager\" alt=\"Jacket on a ridge\">\n```\nServer-render the first slide; the carousel enhances it later (`defer`). Expected: load delay < 100 ms, load duration < 500 ms on slow 4G. Lab after: 59 ms / 392 ms.\n\n**INP — 408 ms on \"Add to basket\".** Handler runs ~380 ms of recommendation work before painting \"Added ✓\". Fix: paint first, then `setTimeout(…, 0)` (or `scheduler.yield()` where supported). Lab after: 24 ms.\n\n**CLS — 0.199 + 0.051.** Promo banner inserted above the header at 1.2 s; thumbnails without dimensions. Fix: reserve a 48 px `.promo-slot`; `width`/`height` on all images. Lab after: 0.000.\n\n## 3. Third-party inventory\n| Script | Decision | Why |\n|---|---|---|\n| ab-test.js (sync, hides `<html>`) | **defer, drop anti-flicker** — or move experiment server-side | blocks render ~250 ms at 1× CPU |\n| carousel.js | keep, `defer` | only enhances server-rendered slide |\n\n## 4. Validation\nLab now (done: script above, 5 runs each). Deploy → \"Validate fix\" in Search Console for the product URL group → watch CrUX p75 over 28 days; add `references/rum-snippet.js` to see per-template LCP/INP attribution before CrUX updates.",
+   "caption": "Claude's part: status table that keeps field and lab apart, fixes with code, third-party decisions, 28-day validation plan."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Lab numbers come from emulated throttling on a local server, not real users; the CrUX record is synthetic because no API key was available. Field p75 only changes over a 28-day window."
+}

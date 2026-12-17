@@ -1,0 +1,75 @@
+{
+ "slug": "unit-economics-calculator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Showed a skincare store loses €8.59 on each first order and gains most from AOV (+€14.91)",
+ "summary": "We ran the bundled calculator on the skill's own skincare example (per-order mode) and on its subscription example, then Claude wrote the first-order check, break-even and ranked levers from the script's sensitivity grid.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (stdlib calculator) · matplotlib 3.11 for the chart",
+ "input": "The skill's example: demo skincare store, AOV €48, COGS €14, CAC €32, 1.6 orders/yr, €18k fixed costs; plus its subscription example (€39/mo, 3.5% churn).",
+ "stats": [
+  {
+   "label": "CM1 per order",
+   "value": "€23.41 (48.8%)"
+  },
+  {
+   "label": "First-order profit",
+   "value": "−€8.59"
+  },
+  {
+   "label": "LTV/CAC (2 years)",
+   "value": "2.34"
+  },
+  {
+   "label": "Break-even",
+   "value": "1,342 orders/mo"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder's question",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "My skincare store: AOV 48, COGS 14, shipping 6, fulfilment 2.50, Stripe 2.9% + 0.30, 5% returns costing about 8 each, CAC 32, 1.6 orders per customer per year. Am I profitable? Fixed costs 18k a month."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Per-order mode",
+   "caption": "Exact command from the SKILL.md. Payment fees and expected returns are in the waterfall, and the sensitivity grid recomputes CM2 for each input.",
+   "command": "python scripts/unit_economics.py --aov 48 --cogs 14 --shipping 6 --fulfilment 2.5 --fee-pct 0.029 --fee-fixed 0.30 --returns-rate 0.05 --return-cost 8 --cac 32 --orders-per-year 1.6 --years 2 --fixed-monthly 18000",
+   "output": "Per-order waterfall\n  Net revenue                    48.00   100.0%\n  COGS                          -14.00   -29.2%\n  Packaging                      -0.00    -0.0%\n  Fulfilment                     -2.50    -5.2%\n  Net shipping                   -6.00   -12.5%\n  Payment fees                   -1.69    -3.5%\n  Expected returns cost          -0.40    -0.8%\n  Marketplace commission         -0.00    -0.0%\n  Contribution margin (CM1)      23.41    48.8%\n\nCustomer economics over 2 years (3.20 orders)\n  Lifetime contribution: 74.91\n  CAC: 32.00  ->  CM2 per customer: 42.91\n  Payback: 1.37 orders  |  LTV/CAC: 2.34\n  Break-even: 1342 orders/month to cover fixed costs\n\nSensitivity: CM2 per customer when one input changes\n  input                   -20%      -10%      +10%      +20%\n  aov                    13.08     27.99     57.82     72.73\n  cogs                   51.87     47.39     38.43     33.95\n  shipping               46.75     44.83     40.99     39.07\n  cac                    49.31     46.11     39.71     36.51\n  orders_per_year        27.92     35.42     50.40     57.89",
+   "durationMs": 49
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Waterfall and sensitivity, plotted from the run",
+   "caption": "The chart a founder needs: the first order is under water, and AOV moves CM2 four times more than shipping.",
+   "src": "/proof/unit-economics-calculator/waterfall-and-sensitivity.webp",
+   "width": 1600,
+   "height": 667,
+   "alt": "Left: waterfall from 48.00 net revenue down to 23.41 CM1, then a red CAC bar of 32.00 ending at minus 8.59. Right: tornado of CM2 per customer, AOV swinging from 13.08 to 72.73."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Subscription mode",
+   "caption": "Same script, subscription variant from step 3: lifetime, LTV on contribution, payback in months and subscribers needed to break even.",
+   "command": "python scripts/unit_economics.py --monthly-price 39 --gross-margin 0.78 --monthly-churn 0.035 --cac 180 --fixed-monthly 25000",
+   "output": "Subscription unit economics\n  Monthly contribution per customer: 30.42 (39.00 x 78% gross margin)\n  Expected lifetime: 28.6 months\n  LTV (contribution): 869.14  |  CAC: 180.00  |  LTV/CAC: 4.83\n  CAC payback: 5.9 months\n  Break-even: 822 active subscribers to cover fixed costs\n\nSensitivity: LTV/CAC when one input changes\n  input                   -20%      -10%      +10%      +20%\n  monthly_price           3.86      4.35      5.31      5.79\n  gross_margin            3.86      4.35      5.31      5.79\n  monthly_churn           6.04      5.37      4.39      4.02\n  cac                     6.04      5.37      4.39      4.02",
+   "durationMs": 50
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis and ranked levers",
+   "caption": "Claude's write-up in the skill's output format, every number traceable to the two runs.",
+   "filename": "unit-economics.md",
+   "lang": "markdown",
+   "content": "## Customer economics (horizon: 24 months)\nCM1/order 23.41 | orders/customer 3.20 | lifetime contribution 74.91 | CAC 32.00 (paid) | CM2 42.91 | payback 1.37 orders | LTV/CAC 2.34\n\n## First-order profit\nCM1 − CAC = 23.41 − 32.00 = **−8.59**. Every new customer costs cash until the second order arrives, so payback, not LTV/CAC, sets how fast the store can grow on its own cash.\n\n## Break-even\n18,000 / 23.41 = **1,342 orders a month** to cover fixed costs.\n\n## Levers ranked (CM2 gain from a 10% move, from the script's grid)\n| Lever | CM2 change | Metric to watch |\n|---|---|---|\n| AOV +10% (bundle, free-shipping threshold at ~€55) | +14.91 | AOV, attach rate |\n| Orders per year +10% (post-purchase flow, refill reminder) | +7.49 | 90-day repeat rate |\n| COGS −10% (supplier renegotiation) | +4.48 | COGS % of net revenue |\n| CAC −10% (channel mix) | +3.20 | Paid CAC by channel |\n| Shipping −10% | +1.92 | Cost per parcel |\n\nRepeat rate beats a CAC cut by more than 2× (+7.49 vs +3.20), and AOV beats both.\n\n## Assumptions\nVAT excluded from the 48 AOV; packaging and marketplace fees are 0 (not given); CAC is paid CAC.\n\nPlanning estimates, not financial advice; validate with your accountant and actual cohort data."
+  }
+ ],
+ "cover": 2
+}

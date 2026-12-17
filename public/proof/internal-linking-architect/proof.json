@@ -1,0 +1,78 @@
+{
+ "slug": "internal-linking-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mapped a 71-URL link graph: 4 orphans, 2 money pages at depth 4, 19 link slots found",
+ "summary": "We built a synthetic help-desk SaaS crawl (2,009 links), ran link_graph.py for depth, orphans and internal PageRank, then link_opportunities.py for unlinked mentions; Claude edited anchors and wrote the hub and navigation plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · networkx 3.7 · matplotlib 3.11",
+ "input": "Synthetic Screaming-Frog-style inlinks export, sitemap, priority list and blog body text for a fictional SaaS, relaypoint.example, with planted orphans and paginated integrations.",
+ "stats": [
+  {
+   "label": "Links analysed",
+   "value": "2,009"
+  },
+  {
+   "label": "Orphans found",
+   "value": "4"
+  },
+  {
+   "label": "Link suggestions",
+   "value": "19 → 14 kept"
+  },
+  {
+   "label": "Run time",
+   "value": "1.2 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: crawl inlinks export",
+   "filename": "all_inlinks.csv",
+   "lang": "csv",
+   "content": "Source,Destination,Anchor,Follow,Type,Status Code,Link Position\nhttps://relaypoint.example/,https://relaypoint.example/,/,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/pricing,/pricing,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/blog,/blog,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/integrations,/integrations,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/features/shared-inbox,/features/shared-inbox,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/features/ai-triage,/features/ai-triage,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/features/sla-management,/features/sla-management,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/features/knowledge-base,/features/knowledge-base,true,Hyperlink,200,Navigation\nhttps://relaypoint.example/,https://relaypoint.example/features/live-chat,/features/live-chat,true,Hyperlink,200,Navigation\n… (2000 lines omitted)",
+   "elided": true,
+   "caption": "Same columns as a Screaming Frog All Inlinks export; footer tag links and nav links are on every page."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compute depth, orphans and internal PageRank",
+   "command": "python scripts/link_graph.py all_inlinks.csv --home https://relaypoint.example/ --sitemap-urls sitemap_urls.txt --priority priority.txt --out link_metrics.csv",
+   "output": "Nodes: 71 | orphans: 4 | depth over 3 or unreachable: 8\nPriority pages in bottom half of internal PageRank:\n  - https://relaypoint.example/integrations/salesforce\n  - https://relaypoint.example/integrations/hubspot\n  - https://relaypoint.example/features/workflow-automation",
+   "durationMs": 644,
+   "caption": "Three priority pages land in the bottom half of internal PageRank."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Find unlinked mentions to turn into links",
+   "command": "awk -F, 'NR==1 || $7==\"Content\"' all_inlinks.csv > content_links.csv && python scripts/link_opportunities.py pages.csv targets.csv --edges content_links.csv --metrics link_metrics.csv --per-target 10 --max-per-source 5 --out link_plan.csv",
+   "output": "19 link suggestions for 5 targets -> link_plan.csv\n    5  https://relaypoint.example/features/ai-triage\n    4  https://relaypoint.example/features/sla-management\n    4  https://relaypoint.example/features/workflow-automation\n    2  https://relaypoint.example/integrations/hubspot  <- fewer than 3 sources: write new supporting content or widen aliases\n    4  https://relaypoint.example/integrations/salesforce\nReview anchors: vary them (max ~1 in 4 exact match per target) and keep each sentence natural.",
+   "durationMs": 507,
+   "caption": "Existing content links are excluded, so each suggestion is a new contextual link with its exact sentence. HubSpot gets only 2 sources: the script says write content."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where authority flows, plotted from link_metrics.csv",
+   "src": "/proof/internal-linking-architect/link-graph.webp",
+   "width": 1600,
+   "height": 800,
+   "alt": "Left: page network, large dark nodes near home, small white nodes for deep integrations, squares for orphans. Right: bars, tag archives at the 92nd PageRank percentile, Salesforce and HubSpot integrations at the 9th.",
+   "caption": "Footer tag archives out-rank every money page; the Salesforce and HubSpot pages hang four clicks deep."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The linking plan",
+   "filename": "link-plan.md",
+   "lang": "markdown",
+   "content": "# Internal linking plan · relaypoint.example (demo)\n\n## Diagnostic summary (link_graph.py, 71 URLs, 2,009 links)\n- **4 orphans** (in sitemap, 0 inlinks): /features/workflow-automation (**priority**), /blog/salesforce-case-study, /blog/zendesk-migration-checklist, /integrations/notion.\n- **8 URLs deeper than 3 clicks or unreachable**, incl. priority /integrations/salesforce and /integrations/hubspot (depth 4, behind /integrations → page-2 → page-3).\n- **Authority mismatch:** the 10 sitewide footer tag archives sit at the 92nd PageRank percentile; Salesforce/HubSpot integrations at the 9th, workflow automation at the 4th. /login and /privacy tie with /pricing (75th).\n- Feature pages get nav links from every page but only 0–2 **contextual** inlinks — so opportunities were searched against content links only.\n\n## Link plan (19 suggestions from link_opportunities.py → 14 kept, anchors edited)\n| Source | Target | Anchor (edited) | Placement sentence | Priority |\n|---|---|---|---|---|\n| /blog/crm-sync-guide | /integrations/salesforce | two-way Salesforce sync | \"A two-way Salesforce sync lets agents see open opportunities…\" | high |\n| /blog/sales-handoff | /integrations/salesforce | Salesforce integration | same sentence | high |\n| /blog/churn-signals | /integrations/salesforce | sync account tier from Salesforce | \"If your sales team lives in Salesforce, sync account tier…\" | high |\n| /blog/b2b-support-tiers | /integrations/salesforce | Salesforce | same sentence | medium |\n| /blog/crm-sync-guide | /integrations/hubspot | push outcomes to HubSpot | \"HubSpot users can push ticket outcomes back…\" | high |\n| /blog/sales-handoff | /integrations/hubspot | HubSpot integration | same sentence | high |\n| /blog/triage-with-ai | /features/workflow-automation | workflow automation | \"Workflow automation closes duplicate tickets…\" | high |\n| /blog/refund-requests | /features/workflow-automation | automatically tag refunds | same sentence | high |\n| /blog/macros-guide | /features/workflow-automation | automation rules | same sentence | medium |\n| /blog/sla-breach-alerts | /features/sla-management | SLA management | \"Set up SLA management so every priority has a response…\" | medium |\n| /blog/escalation-policy | /features/sla-management | response and resolution targets | \"Without SLA management, breaches are discovered…\" | medium |\n| /blog/sla-templates | /features/sla-management | SLA policies | (already 1 contextual link — keep, change anchor) | low |\n| /blog/triage-with-ai | /features/ai-triage | AI triage | \"We tested AI triage on 2,000 sample tickets…\" | medium |\n| /blog/ticket-tagging | /features/ai-triage | route tickets automatically | same sentence | medium |\n\nDropped 5: second link per source where the same sentence would carry two targets (escalation-policy → ai-triage, reduce-ticket-backlog ×2, chatbot-handoff, b2b-support-tiers → sla). Exact-match anchors: ≤ 1 in 4 per target.\n\n## HubSpot has only 2 natural sources → write supporting content\nBrief a \"HubSpot help desk integration: setup and use cases\" post; link /integrations/hubspot from it and from /blog/salesforce-case-study once that orphan is linked.\n\n## Architecture (hub → spokes)\n- **/integrations** (hub, linked in nav) → all 11 integrations on one page; delete page-2/page-3 chain → depth 4 → 2.\n- **/features** hub → 7 features incl. workflow-automation (currently orphaned).\n- **Customer stories** hub → /blog/salesforce-case-study, /blog/zendesk-migration-checklist.\n\n## Navigation\n- Move the 10 tag archives out of the sitewide footer (they absorb more PageRank than /pricing); keep 3 topic hubs instead.\n- Keep /login, /privacy, /terms in the footer but drop /signup duplicates; no nofollow sculpting.\n- Add breadcrumbs to blog and integration templates.",
+   "caption": "Claude's part: anchors varied (≤ 1 in 4 exact match), one link per sentence, hub fixes that move 11 integrations from depth 4 to 2."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Synthetic site and body text; no GSC data was used, so striking-distance prioritisation was not applied."
+}

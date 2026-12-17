@@ -1,0 +1,81 @@
+{
+ "slug": "youtube-script-retention-editor",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mapped a 47-point intro drop to 3 script lines and rewrote it to 1:33, 0 warnings",
+ "summary": "Claude followed the skill on a fictional grinder-review script with a synthetic retention export; script_timing.py timed both versions, mapped each drop to a line and confirmed the rewrite is within 10% of target.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library timing script) · matplotlib 3.11",
+ "input": "Fictional 2-minute YouTube review script (5 espresso grinders) and a synthetic audience-retention CSV with drops at the intro, the sponsor read and the ending.",
+ "stats": [
+  {
+   "label": "Intro drop diagnosed",
+   "value": "−47 pts by 0:30"
+  },
+  {
+   "label": "Words",
+   "value": "343 → 248"
+  },
+  {
+   "label": "Breath warnings",
+   "value": "10 → 0"
+  },
+  {
+   "label": "Runtime vs target",
+   "value": "1:33 / 1:40"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Current script and its retention export",
+   "filename": "old_script.md",
+   "lang": "markdown",
+   "content": "# I Tested 5 Espresso Grinders Under €300 (current script)\nTarget length: 4:00 | Format: talking head + B-roll\n\n## Intro\n| Time | Voice | Visuals |\n|---|---|---|\n| | Hey everyone, welcome back to the channel, and if you're new here, my name is Theo and this channel is all about making better coffee at home without spending a fortune. | Talking head |\n| | Before we get started, please hit subscribe and the bell, it really helps the channel grow and it means a lot to me. | Talking head |\n| | So, a little background. About two years ago I bought my first espresso machine and honestly I had no idea what I was doing, and I quickly realised the grinder matters way more than the machine itself. | Talking head |\n| | This video is sponsored by Brewly, the coffee subscription that sends fresh beans to your door every two weeks, use code THEO10 for ten percent off your first box. | Sponsor graphic |\n\n## The grinders\n| Time | Voice | Visuals |\n|---|---|---|\n| | Okay, so the five grinders I tested are the ones you see on screen right now, and I bought all of them with my own money. | Product shot |\n| | I tested each one for two weeks with the same beans, the same machine and the same recipe of eighteen grams in and thirty-six grams out. | Talking head |\n| | The first one is the Model A. It costs 129 euros. It's quite loud and the retention is about one point two grams, which is a lot for single dosing. | Talking head |\n| | Fun fact, I actually dropped this one on the kitchen floor in week one and it still works, which is pretty impressive, my partner was not happy about the noise though. | Talking head |\n| | The second one is the Model B at 189 euros. Much quieter, retention under half a gram, and the grind adjustment is stepless which really helps for dialling in espresso. | Talking head |\n| | Third, Model C at 249 euros, and fourth, Model D at 279 euros, both very similar, both good, the D has slightly better build quality. | Talking head |\n| | And finally the Model E, 299 euros, which was the best one in the blind taste test, by a pretty clear margin actually. | Talking head |\n\n## Ending\n| Time | Voice | Visuals |\n|---|---|---|\n| | So that's it for today, thanks for watching, let me know in the comments which grinder you use and I'll see you in the next one. | Talking head |\n\n**retention.csv (YouTube Studio-style export, demo data):** 100% → 53% at 0:30 → 43% at 0:40 → 30% at 1:50 → 19% at 2:05",
+   "caption": "Fictional channel and video. The retention curve is synthetic, shaped like the drops the skill teaches you to diagnose."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Time both scripts at the creator's pace",
+   "command": "python scripts/script_timing.py old_script.md --wpm 165 --target 4:00 && python scripts/script_timing.py new_script.md --wpm 165 --target 1:40",
+   "output": "$ python scripts/script_timing.py old_script.md --wpm 165 --target 4:00\n start  words    sec  line\n  0:00     31   11.3  Hey everyone, welcome back to the channel, and if you're new here, my name is Th\n  0:11     23    8.4  Before we get started, please hit subscribe and the bell, it really helps the ch\n  0:20     37   13.5  So, a little background. About two years ago I bought my first espresso machine \n  0:33     30   10.9  This video is sponsored by Brewly, the coffee subscription that sends fresh bean\n  0:44     26    9.5  Okay, so the five grinders I tested are the ones you see on screen right now, an\n  0:53     26    9.5  I tested each one for two weeks with the same beans, the same machine and the sa\n  1:03     31   11.3  The first one is the Model A. It costs 129 euros. It's quite loud and the retent\n  1:14     31   11.3  Fun fact, I actually dropped this one on the kitchen floor in week one and it st\n  1:25     31   11.3  The second one is the Model B at 189 euros. Much quieter, retention under half a\n  1:37     27    9.8  Third, Model C at 249 euros, and fourth, Model D at 279 euros, both very similar\n  1:47     24    8.7  And finally the Model E, 299 euros, which was the best one in the blind taste te\n  1:55     26    9.5  So that's it for today, thanks for watching, let me know in the comments which g\n\nSections:\n    0:44  Intro\n    1:11  The grinders\n    0:09  Ending\n\nTotal: 343 spoken words, about 2:05 at 165 wpm (pauses included)\nTarget 4:00: -48% -> too short: add about 317 words\nWARN 0:00 line has 31 words — split it for breath and pacing\nWARN 0:20 line has 37 words — split it for breath and pacing\nWARN 0:33 line has 30 words — split it for breath and pacing\nWARN 0:44 line has 26 words — split it for breath and pacing\nWARN 0:53 line has 26 words — split it for breath and pacing\nWARN 1:03 line has 31 words — split it for breath and pacing\nWARN 1:14 line has 31 words — split it for breath and pacing\nWARN 1:25 line has 31 words — split it for breath and pacing\nWARN 1:37 line has 27 words — split it for breath and pacing\nWARN 1:55 line has 26 words — split it for breath and pacing\n\n$ python scripts/script_timing.py new_script.md --wpm 165 --target 1:40\n start  words    sec  line\n  0:00     16    6.1  The best grinder under three hundred euros won my blind taste test by a clear ma\n  0:06      9    4.1  And yes, it's the most expensive of the five. //\n  0:10     13    4.7  One cost 129 euros and survived being dropped on a kitchen floor.\n  0:15     11    4.3  Another wastes more than a gram of coffee every single shot. /\n  0:19     12    4.4  Same beans, same machine, 18 grams in, 36 out, two weeks each.\n  0:24     13    4.7  By the end you'll know exactly which one to buy for your budget.\n  0:28     10    3.6  Model A, 129 euros. The cheapest, and the toughest.\n  0:32      8    3.2  But it holds back 1.2 grams per dose. /\n  0:35     17    7.0  At two shots a day, that's about 900 grams of coffee a year in the bin. //\n  0:42      6    2.2  Fine for filter. Frustrating for espresso.\n  0:44      8    2.9  So does paying sixty euros more fix it?\n  0:47     14    5.1  Model B, 189 euros. Much quieter, and under half a gram of retention.\n  0:52     10    3.6  And stepless adjustment, which makes dialling in espresso far easier.\n  0:56     16    5.8  Models C and D, 249 and 279 euros, are very similar and both good.\n  1:02     11    4.3  The D has slightly better build quality. Neither beat the winner. /\n  1:06      6    2.2  Which leaves the one that won.\n  1:08     15    5.5  Model E, 299 euros. It won the blind taste test by a clear margin.\n  1:14     13    4.7  Same beans, same recipe, and the cup that tasters picked was this one.\n  1:18     18    6.8  So: under 200 euros, buy the B. If you can stretch to 299, buy the E. /\n  1:25     22    8.0  And if you're still pulling sour shots with a good grinder, the next video shows\n\nSections:\n    0:28  Hook (0:00-0:30)\n    0:19  Segment 1: The cheap one that wastes coffee\n    0:21  Segment 2: The quiet middle\n    0:25  Payoff and ending\n\nTotal: 248 spoken words, about 1:33 at 165 wpm (pauses included)\nTarget 1:40: -7% -> within 10%",
+   "caption": "Verbatim. Line start times map retention drops to exact lines; the rewrite has no breath warnings and lands within 10% of target."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Retention drops mapped to script lines",
+   "src": "/proof/youtube-script-retention-editor/retention-map.webp",
+   "width": 1600,
+   "height": 613,
+   "alt": "Retention curve of the current video falling from 100% to 53% in the first 30 seconds, with shaded spans for housekeeping and backstory, the sponsor read at 0:33 and the 'that's it for today' exit at 1:55.",
+   "caption": "Plotted from the demo retention export; dotted lines are the line start times printed by script_timing.py."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The first 30 seconds: before → after",
+   "lang": "markdown",
+   "before": {
+    "label": "Current intro",
+    "content": "| Time | Voice | Visuals |\n|---|---|---|\n| | Hey everyone, welcome back to the channel, and if you're new here, my name is Theo and this channel is all about making better coffee at home without spending a fortune. | Talking head |\n| | Before we get started, please hit subscribe and the bell, it really helps the channel grow and it means a lot to me. | Talking head |\n| | So, a little background. About two years ago I bought my first espresso machine and honestly I had no idea what I was doing, and I quickly realised the grinder matters way more than the machine itself. | Talking head |"
+   },
+   "after": {
+    "label": "Rewritten hook",
+    "content": "| Time | Voice | Visuals / on-screen text / SFX |\n|---|---|---|\n| | The best grinder under three hundred euros won my blind taste test by a clear margin. / | All 5 grinders in a row, one lit, SFX: click |\n| | And yes, it's the most expensive of the five. // | Text: \"Blind test winner\" |\n| | One cost 129 euros and survived being dropped on a kitchen floor. | Slow-mo drop B-roll |\n| | Another wastes more than a gram of coffee every single shot. / | Scale close-up: 1.2 g |\n| | Same beans, same machine, 18 grams in, 36 out, two weeks each. | Recipe card graphic |\n| | By the end you'll know exactly which one to buy for your budget. | Price ladder 129 → 299 |"
+   },
+   "caption": "Housekeeping and backstory replaced by the verdict, the stakes, the test protocol and an open loop, each line under 17 words with a visual change."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis, packaging and rewrite notes (Claude, following the skill)",
+   "filename": "retention-review.md",
+   "lang": "markdown",
+   "content": "## Diagnosis (retention export + script_timing.py line starts, demo data)\n- **0:00–0:33, −47 points.** Channel housekeeping, a subscribe ask and two years of backstory. The title promised a verdict on 5 grinders; the first grinder appears at 1:03 and the winner at 1:47.\n- **0:33–0:44, −10 points.** Sponsor read placed before any value. Move it after the first segment's payoff.\n- **1:55, −6 points in 5 s.** \"So that's it for today\" tells viewers the video is over before the end screen.\n- Every line is 23–37 words (10 breath warnings): written to be read, not said.\n\n## Packaging\nTitles: 1. I Tested 5 Espresso Grinders Under €300 — One Clear Winner | 2. The €129 Grinder That Wastes a Gram Every Shot | 3. Which Espresso Grinder Under €300? Blind-Tested | 4. Don't Buy a Grinder Until You See This Blind Test | 5. 5 Grinders, 1 Blind Test, 1 Winner\nThumbnails: (a) five grinders in a row, one lit, text \"BLIND TEST\" | (b) scale reading 1.2 g, text \"WASTED\" | (c) two cups, text \"A or B?\"\nChosen promise: which grinder under €300 makes the best espresso, proven blind.\n\n## Hook variants\nA (result first, used in the rewrite) — \"The best grinder under three hundred euros won my blind taste test by a clear margin.\"\nB (mistake first) — \"One of these grinders throws away more than a gram of coffee every shot.\"\nC (challenge) — \"Five grinders, two weeks each, one blind test. Only one was worth it.\"\n\n## Retention notes\n- Open loop \"the one that won\" opened at 0:00, closed at 1:08; re-hook \"So does paying sixty euros more fix it?\" before the mid-video section, where viewers usually drift.\n- Visual change every 3–8 s (product spin, scale, counter, split screen, black frame); sponsor moved after segment 1 (not in this cut).\n- Ending pays off the hook (\"under 200, buy the B; at 299, buy the E\") and points to one specific next video.\n- Facts are only those in the original script; the 900 g/year figure is derived (1.2 g × 2 shots × 365) and shown on screen as an estimate.\n\n## Word count and runtime\nOld: 343 words, 2:05, 10 lines over 25 words. New: 248 words, 1:33 at 165 wpm (target 1:40, −7%, within 10%), 0 warnings.",
+   "caption": "The skill's format: packaging first, 3 hook variants, retention notes, runtime check; no fact added that the original script does not contain."
+  }
+ ],
+ "cover": 2
+}

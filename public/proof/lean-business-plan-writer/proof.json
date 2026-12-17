@@ -1,0 +1,77 @@
+{
+ "slug": "lean-business-plan-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught a −€10,520 cash hole in month 7 of a bakery plan and resized the loan package",
+ "summary": "We ran the bundled plan calculator on the skill's Lyon bakery example: sources = uses, but cash goes negative during the ramp. Claude revised the funding (€25k working capital, €28k equity), re-ran it plus a downside case, and wrote the plan's key sections.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (stdlib calculator) · matplotlib 3.11 for the chart",
+ "input": "The skill's example brief: fictional specialty bakery in Lyon, €70k loan + €15k owner money, €6.50 ticket, €2.10 variable cost, €9,800 fixed costs, 2,600 tickets/month target.",
+ "stats": [
+  {
+   "label": "Cash low point, as briefed",
+   "value": "−€10,520"
+  },
+  {
+   "label": "Cash low point, revised",
+   "value": "+€2,480"
+  },
+  {
+   "label": "Margin of safety",
+   "value": "2.7%"
+  },
+  {
+   "label": "DSCR, year 2",
+   "value": "1.23x"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder's brief",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "Business plan for a specialty bakery in Lyon, I need a 70k bank loan and can put in 15k myself. Average ticket 6.50 EUR, ingredients and packaging about 2.10, fixed costs 9,800 a month including my salary, I hope for 2,600 tickets a month once known."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Plan numbers as briefed",
+   "caption": "One pass of the bundled script: sources and uses balance, but the month-by-month ramp shows the cash low point the skill warns about.",
+   "command": "python scripts/plan_numbers.py --startup-costs 'equipment=42000,fit-out=18000,deposit=6000,initial stock=4000,launch marketing=3000,working capital=12000' --owner-equity 15000 --loan 70000 --rate 0.055 --loan-years 5 --price 6.5 --variable-cost 2.1 --fixed-monthly 9800 --units-month1 1200 --units-steady 2600 --ramp-months 8 --months 24",
+   "output": "SOURCES AND USES\n  use     equipment                         42,000\n  use     fit-out                           18,000\n  use     deposit                            6,000\n  use     initial stock                      4,000\n  use     launch marketing                   3,000\n  use     working capital                   12,000\n  Total uses                                85,000\n  source  Owner equity                      15,000\n  source  Loan                              70,000\n  Total sources                             85,000\n  Balanced.\n  Owner contribution: 18% of total project cost\n\nLOAN\n  Monthly payment: 1,337.08 (16,045 per year) over 5 years at 5.50%\n\nBREAK-EVEN\n  Unit contribution: 4.40 (68% of price)\n  Operating break-even: 2,227 units/month = 14,477 revenue/month\n  Cash break-even incl. loan payment: 2,531 units/month\n\nCASH PATH (opening cash available = 12,000, includes any working-capital line)\n  month    units     revenue  op. profit        cash\n      1    1,200       7,800      -4,520       6,143\n      2    1,400       9,100      -3,640       1,166\n      3    1,600      10,400      -2,760      -2,931\n      4    1,800      11,700      -1,880      -6,148\n      5    2,000      13,000      -1,000      -8,485\n      6    2,200      14,300        -120      -9,942\n      7    2,400      15,600         760     -10,520\n      8    2,600      16,900       1,640     -10,217\n      9    2,600      16,900       1,640      -9,914\n     10    2,600      16,900       1,640      -9,611\n     11    2,600      16,900       1,640      -9,308\n     12    2,600      16,900       1,640      -9,005\n     18    2,600      16,900       1,640      -7,187\n     24    2,600      16,900       1,640      -5,370\n  Cash low point: -10,520 in month 7  <-- NEGATIVE: raise more or cut costs\n  First month with positive cash flow after loan payment: 8\n\nDEBT SERVICE COVERAGE (operating cash flow before loan / annual loan payments)\n  Year 1: -0.31x  <-- below 1.25x: thin for most lenders (verify their threshold)\n  Year 2: 1.23x  <-- below 1.25x: thin for most lenders (verify their threshold)\n\nEstimates only, not financial advice. Have an accountant review before submitting.",
+   "durationMs": 72
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cash path: as briefed, revised and downside",
+   "caption": "Plotted from the three runs' printed cash tables. The revised funding keeps cash positive; the downside line is why the plan includes cost actions.",
+   "src": "/proof/lean-business-plan-writer/cash-path.webp",
+   "width": 1600,
+   "height": 698,
+   "alt": "Line chart of cash over 24 months: the briefed plan dips to minus 10,520 in month 7, the revised plan bottoms at plus 2,480, and the downside case at 2,200 tickets falls steadily to minus 27,570."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-run with revised funding",
+   "caption": "Working capital raised to €25k, funded by a larger owner contribution — the fix the skill's example prescribes. Output trimmed to the changed lines.",
+   "command": "python scripts/plan_numbers.py --startup-costs 'equipment=42000,fit-out=18000,deposit=6000,initial stock=4000,launch marketing=3000,working capital=25000' --owner-equity 28000 --loan 70000 --rate 0.055 --loan-years 5 --price 6.5 --variable-cost 2.1 --fixed-monthly 9800 --units-month1 1200 --units-steady 2600 --ramp-months 8 --months 24",
+   "output": "SOURCES AND USES\n  use     equipment                         42,000\n  use     fit-out                           18,000\n  use     deposit                            6,000\n  use     initial stock                      4,000\n  use     launch marketing                   3,000\n  use     working capital                   25,000\n  Total uses                                98,000\n  source  Owner equity                      28,000\n  source  Loan                              70,000\n  Total sources                             98,000\n  Balanced.\n  Owner contribution: 29% of total project cost\n… (25 lines omitted)\n  Cash low point: 2,480 in month 7\n  First month with positive cash flow after loan payment: 8\n\nDEBT SERVICE COVERAGE (operating cash flow before loan / annual loan payments)\n  Year 1: -0.31x  <-- below 1.25x: thin for most lenders (verify their threshold)\n  Year 2: 1.23x  <-- below 1.25x: thin for most lenders (verify their threshold)\n\nEstimates only, not financial advice. Have an accountant review before submitting.",
+   "durationMs": 59
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Plan excerpt: summary, financials, risks",
+   "caption": "Claude's plan sections in the skill's format: the ask up front, every number traceable to a run, risks with mitigations, and validation steps instead of invented evidence.",
+   "filename": "business-plan.md",
+   "lang": "markdown",
+   "content": "## Executive summary\nA specialty sourdough bakery and coffee counter in Lyon, selling an average ticket of €6.50 (ex. VAT). We request **a €70,000, 5-year loan at 5.5%** for equipment (€42,000) and fit-out (€18,000). The owner contributes **€28,000 (29% of the €98,000 project)**, which funds a €25,000 working-capital reserve. At the planned 2,600 tickets a month the business covers all costs and the €1,337 monthly loan payment from month 8; cash never falls below €2,480. DSCR is 1.23x in year 2 — thin, which is why the downside actions below are part of the plan.\n\n## Financial summary\n| Item | Value | How it is computed |\n|---|---|---|\n| Unit contribution | €4.40 (68%) | 6.50 − 2.10 |\n| Operating break-even | 2,227 tickets/month | 9,800 / 4.40 |\n| Cash break-even (incl. loan) | 2,531 tickets/month | (9,800 + 1,337) / 4.40 |\n| Margin of safety | 2.7% | (2,600 − 2,531) / 2,600 |\n| Cash low point, as briefed | −€10,520 in month 7 | 12k working capital, 15k equity |\n| Cash low point, revised | +€2,480 in month 7 | 25k working capital, 28k equity |\n\nA 2.7% margin of safety is the number to stress-test: at 2,200 tickets a month the revised plan runs out of cash in month 6 and reaches −€27,570 by month 24.\n\n## Risks and mitigations\n| Risk | Likelihood | Impact | Mitigation |\n|---|---|---|---|\n| Volume stalls at ~2,200 tickets | Medium | High | Close Mondays (cut fixed costs), add café wholesale channel by month 4 |\n| Ramp slower than 8 months | Medium | High | Working capital sized to month-7 low point plus margin |\n| Ingredient cost inflation | Medium | Medium | Quarterly price review; 2.10 variable cost monitored weekly |\n| Key-person dependency (owner baker) | Low | High | Train one second baker by month 6 |\n| Lease or licence delay | Low | Medium | Items to verify locally: food-hygiene registration, terrace permit, insurance, VAT registration |\n\n## Assumptions and validation next steps\n- 2,600 tickets/month is the founder's estimate: validate with a 2-week footfall count at the site.\n- Competition: name the 3–6 bakeries within 500 m after a site walk; none were named in this demo.\n- Financial projections are estimates, not financial advice; have an accountant review the numbers and confirm local legal and tax requirements before submission.",
+   "elided": true
+  }
+ ],
+ "cover": 2,
+ "limitations": "Only the decisive sections are shown; market and competitor sections need local data that this demo did not collect."
+}

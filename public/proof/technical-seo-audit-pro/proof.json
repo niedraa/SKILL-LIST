@@ -1,0 +1,78 @@
+{
+ "slug": "technical-seo-audit-pro",
+ "verifiedAt": "2026-12-17",
+ "headline": "Crawled a 31-URL demo store, flagged 26 issues and traced a −8,135-click drop to 2 causes",
+ "summary": "We served a demo coffee store with planted bugs locally, ran crawl_audit.py and gsc_compare.py on synthetic 28-day GSC exports, then wrote the audit per the SKILL.md: a canonical bug explains the product loss, the blog loss is CTR-only.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · requests 2.34 · BeautifulSoup 4.15 · pandas 3.0 · local http.server",
+ "input": "Demo store “Lumen Roasters” (fictional) served on localhost with planted issues, plus two synthetic 28-day GSC Pages exports (before/after a fictional theme update).",
+ "stats": [
+  {
+   "label": "URLs crawled",
+   "value": "31"
+  },
+  {
+   "label": "Issue flags raised",
+   "value": "26"
+  },
+  {
+   "label": "Clicks lost (synthetic)",
+   "value": "−8,135"
+  },
+  {
+   "label": "Crawl time",
+   "value": "1.9 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Planted bug: product page <head>",
+   "filename": "demo-site/product/house-espresso/index.html",
+   "lang": "html",
+   "content": "<!doctype html>\n<html>\n<head>\n<title>House Espresso Espresso Beans 1kg | Lumen Roasters</title>\n<link rel=\"canonical\" href=\"http://127.0.0.1:8765/category/espresso\">\n</head>",
+   "caption": "Every espresso product canonicalises to its category — the kind of theme default the skill is built to catch."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Crawl the demo site",
+   "command": "python scripts/crawl_audit.py http://127.0.0.1:8765/ --max 500 --delay 0.05 --out crawl.csv",
+   "output": "Crawled 31 URLs -> crawl.csv\nnon-200: 3 | redirect chains (2+ hops): 1 | missing H1: 1 | titles over 60 chars: 1\n      8  canonicalised_elsewhere\n      6  thin_under_250_words\n      2  depth_over_3\n      1  blocked_by_robots\n      1  status_500\n      1  redirect_chain\n      1  internal_link_to_redirect\n      1  status_404\n      1  missing_h1\n      1  title_over_60_chars\n      1  missing_canonical\n      1  multiple_h1\n      1  noindex_but_linked",
+   "durationMs": 1966,
+   "caption": "Bundled crawler, run exactly as the SKILL.md documents, against the local demo server."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Split the traffic drop by template",
+   "command": "python scripts/gsc_compare.py gsc_before.csv gsc_after.csv --rules templates.txt --top 8",
+   "output": "== Click change by template (most lost first) ==\n          keys  clicks_b  clicks_a  delta_clicks  delta_pct  impr_effect  ctr_effect                     main_driver\ntemplate                                                                                                            \nproduct     12      6912    2172.0       -4740.0      -68.6      -3853.0      -887.0  impressions (indexing/ranking)\nblog         8      9105    5503.0       -3602.0      -39.6        -53.0     -3549.0              CTR (SERP/snippet)\ncategory     2      2588    2795.0         207.0        8.0        207.0         0.0  impressions (indexing/ranking)\n\nTotal clicks 18,605 -> 10,470 (-8,135)\n\n== Top 8 losing pages/queries ==\n   -1016  product        pos 5.4->13.9          https://lumen-roasters.example/product/crema-select\n    -995  product        pos 3.1->11.7          https://lumen-roasters.example/product/house-espresso\n    -801  product        pos 5.4->13.3          https://lumen-roasters.example/product/ristretto-blend\n    -754  product        pos 3.3->10.4          https://lumen-roasters.example/product/north-star\n    -692  blog           pos 3.6->3.8           https://lumen-roasters.example/blog/washed-vs-natural\n    -596  product        pos 3.7->11.2          https://lumen-roasters.example/product/decaf-espresso\n    -543  product        pos 4.4->13.8          https://lumen-roasters.example/product/dark-forest\n    -476  blog           pos 5.3->3.7           https://lumen-roasters.example/blog/burr-grinders",
+   "durationMs": 452,
+   "caption": "Products lost impressions (indexing/ranking); the blog lost CTR with stable positions — two different diagnoses."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Issues and click-change drivers, plotted from the run",
+   "src": "/proof/technical-seo-audit-pro/issues-and-drop.webp",
+   "width": 1600,
+   "height": 708,
+   "alt": "Left: horizontal stacked bars of crawl issue flags by template, canonicalised_elsewhere highest at 8. Right: click change split per template, product impressions effect −3,853, blog CTR effect −3,549.",
+   "caption": "Both panels are drawn from crawl.csv and the gsc_compare.py numbers above."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit report written from the results",
+   "filename": "audit-report.md",
+   "lang": "markdown",
+   "content": "# Technical SEO Audit — Lumen Roasters (demo store)\nDate: 2026-12-17 · Data sources: crawl_audit.py (31 URLs), 2 × 28-day GSC Pages exports (synthetic) · Not verified: server logs, CrUX field data, rendered HTML\n\n## Executive summary\n1. **Espresso product pages canonicalise to /category/espresso** — 6 of 6 product URLs; matches the product template losing −4,740 clicks (−68.6%), 81% of it impressions effect, positions ~4 → ~12. Fix: self-referencing canonical in the product template. Owner: dev. Priority 15.\n2. **Blog loss is a SERP/CTR change, not a bug** — −3,602 clicks but CTR effect −3,549 vs impressions effect −53, positions stable. Log it, rewrite titles/intros for the top 3 posts; no technical ticket.\n3. **Broken and redirecting internal links from the filter category and home** — /product/discontinued-blend (404, still linked; lost 72 clicks/28 d, gone from report), /shop (2-hop chain), /old-filter-guide (1 hop). Fix: point links at final URLs. Owner: content. Priority 6.\n4. **/wholesale returns 500 and is linked from the home page.** Owner: dev. Priority 6.\n5. **Indexability contradictions on the blog** — /blog/storing-beans is noindex but linked from navigation; /blog/cold-brew-at-home sits at click depth 5 behind 3 thin archive pages.\n\n## Scorecard by template\n| Template | URLs crawled | Indexable | Main issue | Clicks Δ (28 d) |\n|---|---|---|---|---|\n| product | 12 | 5 of 11 (200s) | canonicalised to category (6) | −4,740 (impressions) |\n| blog | 13 | 11 | CTR drop; noindex, depth 5, thin archive | −3,602 (CTR) |\n| category | 2 | 2 | none | +207 |\n| other | 4 | 2 | 500 on /wholesale, 2-hop redirect /shop | — |\n\n## Top 10 fixes\n| # | Issue | Evidence | Affected URLs | Fix | Owner | Priority |\n|---|---|---|---|---|---|---|\n| 1 | Product canonical → category | `canonicalised_elsewhere` + pos 3.1→11.7 | 6 | Self-canonical in product template; resubmit product sitemap | dev | 15.0 |\n| 2 | 500 on linked page | `status_500` | 1 (/wholesale) | Fix handler or remove link from home nav | dev | 6.0 |\n| 3 | Internal link to 404 | `status_404`, gone from GSC | 1 | Remove link on /category/filter or 301 to nearest blend | content | 6.0 |\n| 4 | Redirect chain from home | `redirect_chain` (2 hops) | 1 (/shop) | Link straight to /category/espresso; collapse 301s | dev | 4.0 |\n| 5 | Noindex page linked in nav | `noindex_but_linked` | 1 | Decide: index it (remove noindex) or drop the nav link | SEO | 4.0 |\n| 6 | Deep orphan-ish post | `depth_over_3` (depth 5) | 1 | Link /blog/cold-brew-at-home from /blog and a related post | content | 3.0 |\n| 7 | Thin paginated archive | `thin_under_250_words` | 3 | Replace page-2..4 chain with category hubs | content | 2.0 |\n| 8 | Internal link to redirect | `internal_link_to_redirect` | 1 | Update /category/filter link to /blog/filter-guide | content | 2.0 |\n| 9 | Missing H1 / double H1 | `missing_h1`, `multiple_h1` | 2 | One H1 per article template | dev | 1.0 |\n| 10 | Long title, missing canonical | `title_over_60_chars`, `missing_canonical` | 2 | Shorten to ~55 chars; add self-canonical | content | 1.0 |\n\n## Detailed findings\n### 1. Espresso products canonicalise to their category\n- Evidence: 6 URLs, e.g. /product/house-espresso, /product/crema-select, /product/north-star — `<link rel=\"canonical\" href=\"/category/espresso\">`. Filter-coffee products (self-canonical) held position.\n- Why it matters: Google consolidates the product into the category, so the product URL drops out of results (impressions effect −3,853 of −4,740 clicks).\n- Fix: emit `<link rel=\"canonical\" href=\"{{ product.url }}\">` in the espresso product template.\n- Validation: URL Inspection on 10 product URLs shows \"User-declared canonical = this URL\"; product impressions recover in GSC within 2–4 weeks.\n\n### 2. Blog: CTR effect, not a technical regression\n… (11 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part: findings tied to counts and URLs, ranked by Impact × Confidence / Effort, with owners."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Lab crawl without JavaScript rendering; no server logs or CrUX data, so performance and Googlebot behaviour were not assessed. Redirected URLs inherit the target's canonical flag in the CSV."
+}

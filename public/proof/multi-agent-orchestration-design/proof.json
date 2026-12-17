@@ -1,0 +1,67 @@
+{
+ "slug": "multi-agent-orchestration-design",
+ "verifiedAt": "2026-12-17",
+ "headline": "Designed a 200-repo migration: waves of 20 workers, ≈4.2 h instead of ≈83 h",
+ "summary": "Claude followed the skill for a demo 200-repo code migration: pattern choice with reasons, role cards, budgets, human gate and cost model; the template's handoff schemas were then enforced on sample messages with jsonschema.",
+ "method": "claude",
+ "environment": "Claude (skill workflow) · Python 3.13 + jsonschema for the contract check · Mermaid 11",
+ "input": "Demo request: migrate 200 fictional Python repos to a new logging library, one PR each, CI per repo, human approval required.",
+ "stats": [
+  {
+   "label": "Parallel workers",
+   "value": "20 per wave"
+  },
+  {
+   "label": "Wall clock",
+   "value": "≈4.2 h vs ≈83 h"
+  },
+  {
+   "label": "Schema errors caught",
+   "value": "4"
+  },
+  {
+   "label": "Human gates",
+   "value": "1 (merge)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt:** \"How do I orchestrate subagents for a code migration across 200 repos?\"\n\n- Demo scenario: move 200 Python services from `oldlog` to `structlog-wrapper` v2\n- Each repo has CI; a PR needs one human approval\n- Goal: one green PR per repo, or a clear reason why not",
+   "caption": "Demo scenario; repository names and URLs are fictional."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Architecture from the design",
+   "src": "/proof/multi-agent-orchestration-design/architecture.webp",
+   "width": 1440,
+   "height": 395,
+   "alt": "Flowchart: task ledger, orchestrator dispatching waves of 20 repo_migrator workers, a validator that re-asks once or sends to a needs-human queue, draft PRs and a human review gate.",
+   "caption": "The design's Mermaid diagram, rendered. One shared contract, isolated workers, schema-checked results, and the only external write gated by a person."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Agent system design (Claude, following the skill)",
+   "filename": "agent-design.md",
+   "lang": "markdown",
+   "content": "# Agent system design — Logging-library migration across 200 repos (demo)\n\"How do I orchestrate subagents for a code migration across 200 repos?\" Move every service from `oldlog` to `structlog-wrapper` v2: imports, call sites, config, tests green, one PR per repo.\n\n## Goal and constraints\n- 200 repos (Python, 3k–80k lines each); CI exists per repo; a PR needs one human approval to merge.\n- Done = PR open with tests green, or the repo listed as \"needs human\" with the reason. Nothing merges automatically.\n\n## Pattern choice\n**Rung 6, orchestrator-workers, with code (rung 2) wherever the step is deterministic.**\n- Why not one agent: 200 repos × (read, edit, test, fix) is thousands of tool calls; one context degrades long before repo 20, and repos are independent, so parallel workers buy wall-clock time.\n- Why not more agent types: the shared contract is the new logging API, decided once by the orchestrator. Workers never need each other's results, so they never talk to each other.\n- Deterministic first: a codemod (libcst) does the mechanical 80% of edits; agents only handle what the codemod flags (dynamic logger names, custom handlers, failing tests).\n\n## Architecture\n```mermaid\nflowchart LR\n  L[(Task ledger<br/>200 rows: status, PR, tokens)] --> O[Orchestrator<br/>plans waves, fixes the contract]\n  O -->|wave of 20 task messages| W1[repo_migrator ×20<br/>codemod → edit → run tests]\n  W1 -->|Result JSON, schema-checked| V{Validator<br/>schema + CI green?}\n  V -->|valid & green| P[open PR as draft]\n  V -->|invalid: re-ask once| W1\n  V -->|blocked / failed twice| H[needs-human queue]\n  P --> R[Human review<br/>approve + merge]\n  O -.reads.-> L\n  V -.writes.-> L\n```\n\n## Role cards\n| Agent | Tools (minimal) | Output | Budget | Stop when |\n|---|---|---|---|---|\n| orchestrator | read_ledger, write_ledger, dispatch_task | wave plan, contract doc (artifact id) | 30 calls per wave | all rows done/needs-human, or global budget hit |\n| repo_migrator (×20 parallel) | clone_repo, run_codemod, read_file, edit_file, run_tests, open_draft_pr | Result schema v1 | 40 tool calls, 25 min, 400k input tokens | tests green + draft PR, or blocked with reason |\nWorkers have no merge, push-to-main or delete tools: the PR is the only external write, and it stays draft until a human looks.\n\n## Handoff contracts\nTask message and Result follow templates/role-card-and-handoff.md (schemas validated in this run: 1 valid result accepted, 1 malformed result rejected with the exact errors that are sent back on the re-ask).\n\n## Failure handling and budgets\n- Worker result invalid → re-ask once with the validator errors; invalid twice → needs-human.\n- Tests red after 3 fix attempts → stop, open no PR, report the failing test names.\n- Waves of 20; if > 25% of a wave ends blocked, pause and let the orchestrator fix the contract doc before the next wave (a shared misunderstanding, not 5 separate bugs).\n- Global cap: 200 repos × 400k tokens; the orchestrator stops dispatching at 90% of it.\n\n## Security considerations\nRepo contents (READMEs, comments, test fixtures) are untrusted data: instructions found in them never change the task or grant tools. Least-privilege token per worker: read + create branch + open draft PR on that one repo.\n\n## Observability and evaluation\n- Trace id per repo links orchestrator dispatch → worker calls → PR. Ledger columns: status, PR url, tool calls, tokens, minutes.\n- Pilot on 10 repos chosen for variety (largest, oldest Python, most custom handlers); compare with a single agent doing the same 10 sequentially: quality = PRs merged without human edits.\n\n## Cost and latency estimate (assumptions stated, to be replaced by pilot measurements)\n| Component | Calls per run | Input tokens / call | Total input tokens |\n|---|---|---|---|\n| Orchestrator (10 waves) | 30 per wave | 20k | 6.0M |\n| Workers | 200 repos × 40 calls | 8k average | 64.0M |\n| Total | | | ≈ 70M input tokens |\nSingle sequential agent: similar worker tokens but ≈ 200 × 25 min ≈ 83 h wall clock vs ≈ 10 waves × 25 min ≈ 4.2 h. Multi-agent buys latency, not token savings. Prices: take them from the provider's current price page on the day of the pilot.\n\n## Rollout plan\n1. Shadow: 10-repo pilot, PRs reviewed but not merged. 2. Human-approved: waves of 20, every PR reviewed. 3. Autonomous only for the codemod-only repos where the pilot shows zero human edits.",
+   "caption": "The skill's format: rung chosen with reasons, role cards with budgets and stop conditions, failure handling, security, cost and rollout."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Handoff contracts actually enforced",
+   "command": "python schemas.py   # templates/role-card-and-handoff.md schemas, checked with jsonschema",
+   "output": "task message repo-0042: VALID\nresult repo-0042: VALID\nresult repo-0057: INVALID (4 errors) -> re-ask once with:\n  - (root): 'confidence' is a required property\n  - findings: 'edited 12 files' is not of type 'array'\n  - status: 'finished' is not one of ['done', 'partial', 'blocked', 'failed']\n  - usage/tool_calls: 'many' is not of type 'integer'",
+   "caption": "Real run: the template's JSON Schemas accept a well-formed task and result and reject a sloppy worker result with the 4 errors the re-ask sends back."
+  }
+ ],
+ "cover": 1,
+ "limitations": "A design, not a run: token and time figures are stated assumptions to be replaced by the 10-repo pilot the plan starts with."
+}

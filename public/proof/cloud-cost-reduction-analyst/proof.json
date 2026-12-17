@@ -1,0 +1,69 @@
+{
+ "slug": "cloud-cost-reduction-analyst",
+ "verifiedAt": "2026-12-17",
+ "headline": "Profiled 74k USD of AWS spend: 2 real anomalies, 54.5% untagged, dev 24/7 as the top fix",
+ "summary": "cost_breakdown.py profiled a 100-day synthetic AWS export: monthly run-rates, Pareto, normalised deltas, z-score anomalies with their driver, tag coverage. Claude triaged the anomalies and wrote the ranked plan the skill prescribes, holding commitments until waste is gone.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas · cost_breakdown.py (bundled) · charts with matplotlib",
+ "input": "Synthetic Cost Explorer-style daily export (2,300 rows, 9 services, prod/dev/staging) for a fictional SaaS, seeded with a NAT spike, a forgotten dev weekend and creeping CloudWatch.",
+ "stats": [
+  {
+   "label": "Spend analysed",
+   "value": "74,221 USD"
+  },
+  {
+   "label": "Top 4 services",
+   "value": "83.5%"
+  },
+  {
+   "label": "Untagged",
+   "value": "54.5%"
+  },
+  {
+   "label": "Anomalies (z > 3)",
+   "value": "4 → 2 real"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "aws_daily_costs.csv (first rows)",
+   "filename": "aws_daily_costs.csv",
+   "lang": "csv",
+   "content": "Date,Service,LinkedAccount,resource_tags_user_team,UnblendedCost\n2026-09-01,Amazon Elastic Compute Cloud - Compute,prod,,114.89\n2026-09-01,Amazon Elastic Compute Cloud - Compute,dev,,164.61\n2026-09-01,Amazon Elastic Compute Cloud - Compute,staging,,31.16\n2026-09-01,Amazon Relational Database Service,prod,platform,105.07\n2026-09-01,Amazon Relational Database Service,dev,app,15.71\n2026-09-01,Amazon Relational Database Service,staging,,10.53\n2026-09-01,EC2 - Other,prod,,24.54\n2026-09-01,EC2 - Other,dev,,29.37\n2026-09-01,EC2 - Other,staging,platform,6.31\n2026-09-01,AWS NAT Gateway,prod,,41.04\n2026-09-01,AWS NAT Gateway,dev,,15.47",
+   "caption": "Date, service, linked account, team tag and unblended cost per day — the columns the script auto-detects.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Profile the bill",
+   "command": "python scripts/cost_breakdown.py aws_daily_costs.csv --out report.md",
+   "output": "# Cloud cost report\n\nSource: `aws_daily_costs.csv` | Rows: 2,300 | Period: 2026-09-01 to 2026-12-09 | Total: 74,221.15\n\nDetected columns: date=`Date`, cost=`UnblendedCost`, service=`Service`, account=`LinkedAccount`, tag=`resource_tags_user_team`\n\n## Monthly totals\n\n| Month | Cost | Days with data | Avg per day | MoM change (per day) |\n|---|---|---|---|---|\n| 2026-09 | 20,724.50 | 30 | 690.82 |  |\n| 2026-10 | 22,678.84 | 31 | 731.58 | +5.9% |\n| 2026-11 | 23,745.90 | 30 | 791.53 | +8.2% |\n| 2026-12 | 7,071.91 | 9 | 785.77 | -0.7% |\n\n## Top services\n\n| Service | Cost | Share | Cumulative |\n|---|---|---|---|\n| Amazon Elastic Compute Cloud - Compute | 33,991.59 | 45.8% | 45.8% |\n| Amazon Relational Database Service | 14,981.70 | 20.2% | 66.0% |\n| EC2 - Other | 6,667.00 | 9.0% | 75.0% |\n| AWS NAT Gateway | 6,327.80 | 8.5% | 83.5% |\n| Amazon Simple Storage Service | 4,705.33 | 6.3% | 89.8% |\n| Amazon CloudWatch | 4,325.43 | 5.8% | 95.7% |\n| Amazon ElastiCache | 2,361.29 | 3.2% | 98.8% |\n| AWS Lambda | 647.06 | 0.9% | 99.7% |\n| Amazon Route 53 | 213.95 | 0.3% | 100.0% |\n\n## Top accounts / projects\n\n| LinkedAccount | Cost | Share | Cumulative |\n|---|---|---|---|\n| prod | 40,875.44 | 55.1% | 55.1% |\n| dev | 27,174.75 | 36.6% | 91.7% |\n| staging | 6,170.96 | 8.3% | 100.0% |\n\n## Biggest service changes 2026-11 → 2026-12 (normalized to 30 days)\n\n| Service | 2026-11 per day | 2026-12 per day | Delta per 30 days |\n|---|---|---|---|\n| Amazon CloudWatch | 50.08 | 55.80 | 171.82 |\n| Amazon Relational Database Service | 156.39 | 158.73 | 70.42 |\n| AWS NAT Gateway | 64.65 | 66.26 | 48.26 |\n| Amazon Simple Storage Service | 48.85 | 50.26 | 42.30 |\n| EC2 - Other | 69.40 | 70.72 | 39.75 |\n| Amazon ElastiCache | 24.50 | 25.72 | 36.72 |\n| AWS Lambda | 6.68 | 6.83 | 4.38 |\n| Amazon Route 53 | 2.20 | 2.33 | 3.86 |\n| Amazon Elastic Compute Cloud - Compute | 368.80 | 349.12 | -590.37 |\n\n_2026-12 has only 9 days of data; treat these deltas as early signals._\n\n## Daily anomalies (z > 3.0 vs trailing 14 days)\n\n| Day | Cost | Trailing mean | z | Top driver (excess vs trailing mean) |\n|---|---|---|---|---|\n| 2026-09-13 | 712.99 | 680.77 | 3.5 | Amazon Elastic Compute Cloud - Compute (+15.77) |\n| 2026-10-10 | 832.76 | 710.93 | 11.4 | AWS NAT Gateway (+114.64) |\n| 2026-11-20 | 970.75 | 766.40 | 14.3 | Amazon Elastic Compute Cloud - Compute (+199.60) |\n| 2026-11-21 | 1,020.79 | 781.40 | 4.3 | Amazon Elastic Compute Cloud - Compute (+229.13) |\n\nCurrent daily run-rate (last 7 days): 788.32 → ~23,649.56 per 30 days\n\n## Tag coverage\n\nUntagged spend: 40,475.00 (54.5% of total)\n\n## Spend by resource_tags_user_team\n\n| resource_tags_user_team | Cost | Share | Cumulative |\n|---|---|---|---|\n| platform | 24,199.04 | 32.6% | 32.6% |\n| app | 9,547.11 | 12.9% | 45.5% |\n\n\nWrote report.md",
+   "durationMs": 485,
+   "caption": "Monthly totals with per-day run-rates, Pareto, deltas normalised to 30 days, anomalies with the service that drove each, and tag coverage."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Daily cost and Pareto",
+   "src": "/proof/cloud-cost-reduction-analyst/cost-breakdown.webp",
+   "width": 1600,
+   "height": 591,
+   "alt": "Left: stacked area of daily cost by service over 100 days with two annotated spikes, NAT on 10 Oct and dev EC2 on 20 Nov. Right: Pareto bars by service with a cumulative line crossing 80% at the fourth service.",
+   "caption": "Plotted from the same CSV: the two spikes the script flagged and the four services worth looking at first."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Findings and savings plan",
+   "filename": "cost-plan.md",
+   "lang": "markdown",
+   "content": "## Bill profile\n74,221 USD over 100 days (1 Sep – 9 Dec 2026). Run-rate rose from 690.82/day (Sep) to 791.53/day (Nov), **+14.6%**; last 7 days ≈ 23,650 per 30 days. Four services make **83.5%** of spend (EC2 compute 45.8%, RDS 20.2%, EC2-Other 9.0%, NAT Gateway 8.5%). Accounts: prod 55.1%, **dev 36.6%**, staging 8.3%. **Untagged: 54.5%.**\n\n## Anomalies & likely causes\n| Day | Driver (script) | Likely cause | Action |\n|---|---|---|---|\n| 10 Oct | NAT Gateway +114.64 (z 11.4) | one-off data export from prod pulled through NAT | check VPC Flow Logs for the destination; S3 traffic should use a gateway endpoint |\n| 20–22 Nov | dev EC2 compute +199.60 / +229.13 per day (z 14.3, 4.3) | test instances in dev left running a weekend: 1,197 USD for those 3 days | owner tag + auto-stop policy |\n| 13 Sep | EC2 compute +15.77 (z 3.5) | within normal noise (2% of a day) | none — threshold artefact |\n\n## Savings opportunities (ranked; estimates are ranges, validate before acting)\n| Opportunity | Evidence | Est. monthly savings | Effort | Risk | Owner |\n|---|---|---|---|---|---|\n| Schedule dev compute off nights and weekends | dev EC2 compute 6,045 USD in Nov, runs 24/7 | 50–65% of dev compute hours → roughly 3,000–3,900 USD, if nothing must run overnight | S | Low | App team |\n| CloudWatch Logs retention (30 days dev, 90 prod) | CloudWatch per day 34.10 → 55.80 since Sep (+64%), the fastest-growing line | stops the growth; size the saving after reading the log-group sizes | S | Low | Platform |\n| S3 gateway endpoint so S3 traffic skips NAT | NAT 1,939 USD in Nov; 10 Oct spike from NAT data processing | depends on the S3 share of NAT bytes — measure with VPC Flow Logs before estimating | S | Low | Platform |\n| Rightsize RDS after 2 weeks of p95 CPU/memory | 20.2% of spend, no utilisation data in this export | unknown until Performance Insights is checked | M | Med | Platform |\n| Mandatory `team` tag + monthly report | 54.5% untagged — savings can't be attributed | none directly; makes the rest stick | M | Low | FinOps owner |\n\n## Commitment strategy\n**Wait.** Buying Savings Plans now would lock in the dev waste. After the schedule and log retention land, re-run this report and cover 60–80% of the new prod baseline (the lowest hourly usage of the last 30 days) with a 1-year Compute Savings Plan; review quarterly.\n\n## Governance\nTag policy (`team`, `service`, `env`, `cost-center`) enforced with AWS Tag Policies; budgets per account at 80/100/120%; Cost Anomaly Detection on (it would have flagged both spikes the next day); monthly 30-minute cost review with owners.\n\n## 30/60/90\n- **30 days:** dev schedule, log retention, S3 endpoint, anomaly alerts.\n- **60 days:** tag enforcement ≥ 90% coverage; RDS rightsizing decision.\n- **90 days:** commitments sized on the new baseline; unit cost per 1,000 orders on the monthly report.",
+   "caption": "Anomalies explained (one dismissed as noise), opportunities ranked with evidence, ranges instead of promises, commitments deliberately postponed."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Synthetic data and no utilisation metrics, so rightsizing and NAT savings are left unsized; validate every estimate with AWS Cost Explorer and the pricing calculator."
+}

@@ -1,0 +1,91 @@
+{
+ "slug": "react-component-refactorer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Split a 123-line checkout into 5 typed units: 13 smell leads → 0, tests 4/5 → 5/5",
+ "summary": "The bundled smell scanner listed 13 leads with line numbers; Claude wrote 5 characterization tests first (one exposed a real index-key bug), refactored in the skill's safe steps with the tests unchanged, then fixed the bug in a separate step.",
+ "method": "script+claude",
+ "environment": "Node 22 · React 19 · Vitest 5 + Testing Library + jsdom · TypeScript 5 · component_smells.mjs (bundled)",
+ "input": "A demo CheckoutPage.tsx written for this run with planted smells: derived state in an effect, boolean soup, an un-aborted fetch, a context value rebuilt every render, index keys, any.",
+ "stats": [
+  {
+   "label": "Smell leads",
+   "value": "13 → 0"
+  },
+  {
+   "label": "Characterization tests",
+   "value": "5"
+  },
+  {
+   "label": "Largest file",
+   "value": "123 → 56 lines"
+  },
+  {
+   "label": "Type errors",
+   "value": "0 (tsc strict)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Scan for smells",
+   "command": "node scripts/component_smells.mjs before --min-lines 100",
+   "output": "\nbefore/CheckoutPage.tsx (124 lines, 13 smells)\n  L1     god-component          124 lines (> 100)\n  L4     any-type               untyped value\n  L6     any-type               untyped value\n  L24    boolean-soup           isLoading, isError, isSubmitting can contradict — use a status union\n  L28    state-sprawl           10 useState calls — consider a reducer or extracting hooks\n  L33    fetch-in-effect        fetch without cancellation/race guard — use the framework loader, RSC or TanStack Query\n  L37    any-type               untyped value\n  L47    derived-state-effect   effect only sets state from props/state — compute during render or use a key\n  L51    effect-no-deps         effect without dependency array runs after every render\n  L53    dom-manipulation       document.getElementById\n  L75    any-type               untyped value\n  L88    unstable-context-value CurrencyContext value is a new object every render\n  L96    index-key              index as key — breaks state on reorder/insert\n\nScanned 1 file(s), 13 smell lead(s).",
+   "durationMs": 88,
+   "caption": "Each lead comes with a line number, ready to cite in the inventory — then confirmed by reading."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Characterization tests on the original",
+   "command": "SUT=before npx vitest run --reporter=verbose",
+   "output": " RUN  v5.1.2 .\n\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > shows the empty-cart message 186ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > updates the total when a quantity changes 110ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > applies the WELCOME10 coupon 80ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > shows the decline message when payment fails 37ms\n × tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > keeps the second item's quantity after removing the first 64ms\n   → expect(element).toHaveValue(2)\n\nExpected the element to have value:\n  2\nReceived:\n  1\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > keeps the second item's quantity after removing the first\nError: expect(element).toHaveValue(2)\n\nExpected the element to have value:\n  2\nReceived:\n  1\n ❯ tests/CheckoutPage.test.tsx:57:69\n     55|     await userEvent.click(screen.getByRole(\"button\", { name: \"Remove T…\n     56|     const item = screen.getByText(\"Running cap\").closest(\"li\")!;\n     57|     expect(within(item).getByLabelText(\"Quantity for Running cap\")).to…\n       |                                                                     ^\n     58|   });\n     59| });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed (1)\n      Tests  1 failed | 4 passed (5)\n   Start at  12:15:16\n   Duration  2.07s (environment 44%, tests 28%, transform 10%, setup 10%, import 7%, worker 1%)",
+   "durationMs": 3051,
+   "caption": "Written before touching the code. The 5th test fails on the original: removing an item shows the next item's quantity as 1 — the index-key bug, recorded rather than silently fixed."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "CheckoutPage.tsx, before and after",
+   "lang": "tsx",
+   "before": {
+    "label": "before/CheckoutPage.tsx (123 lines)",
+    "content": "import { createContext, useContext, useEffect, useState } from \"react\";\n\ntype Item = { id: string; name: string; price: number; qty: number };\nconst CurrencyContext = createContext<any>(null);\n\nfunction LineItem({ item, onQty, onRemove }: any) {\n  const { format } = useContext(CurrencyContext);\n  return (\n    <li>\n      <span>{item.name}</span>\n      <label>\n        Quantity for {item.name}\n        <input type=\"number\" min={1} defaultValue={item.qty} onChange={(e) => onQty(item.id, Number(e.target.value))} />\n      </label>\n      <span>{format(item.price * item.qty)}</span>\n      <button onClick={() => onRemove(item.id)}>Remove {item.name}</button>\n    </li>\n  );\n}\n\nexport default function CheckoutPage({ cartId }: { cartId: string }) {\n  const [items, setItems] = useState<Item[]>([]);\n  const [total, setTotal] = useState(0);\n  const [isLoading, setIsLoading] = useState(true);\n  const [isError, setIsError] = useState(false);\n  const [isSubmitting, setIsSubmitting] = useState(false);\n  const [isPaid, setIsPaid] = useState(false);\n  const [paymentError, setPaymentError] = useState(\"\");\n  const [email, setEmail] = useState(\"\");\n  const [coupon, setCoupon] = useState(\"\");\n  const [discount, setDiscount] = useState(0);\n\n  useEffect(() => {\n    setIsLoading(true);\n    fetch(`/api/carts/${cartId}`)\n      .then((r) => r.json())\n      .then((data: any) => {\n        setItems(data.items);\n        setIsLoading(false);\n      })\n      .catch(() => {\n        setIsError(true);\n        setIsLoading(false);\n      });\n  }, [cartId]);\n\n  useEffect(() => {\n    setTotal(items.reduce((sum, i) => sum + i.price * i.qty, 0) - discount);\n  }, [items, discount]);\n\n  useEffect(() => {\n    if (paymentError) {\n      const el = document.getElementById(\"payment-error\");\n      if (el) el.scrollIntoView();\n    }\n  });\n\n  function updateQty(id: string, qty: number) {\n    setItems(items.map((i) => (i.id === id ? { ...i, qty } : i)));\n  }\n\n  function removeItem(id: string) {\n    setItems(items.filter((i) => i.id !== id));\n  }\n\n  function applyCoupon() {\n    if (coupon.trim().toUpperCase() === \"WELCOME10\") setDiscount(1000);\n    else setDiscount(0);\n  }\n\n  async function pay() {\n    setIsSubmitting(true);\n    setPaymentError(\"\");\n    const res = await fetch(\"/api/pay\", { method: \"POST\", body: JSON.stringify({ cartId, email, total }) });\n    const body: any = await res.json();\n    setIsSubmitting(false);\n    if (body.ok) setIsPaid(true);\n    else setPaymentError(body.message);\n  }\n\n  const format = (cents: number) => `€${(cents / 100).toFixed(2)}`;\n\n  if (isLoading) return <p>Loading your cart…</p>;\n  if (isError) return <p role=\"alert\">We couldn't load your cart.</p>;\n  if (isPaid) return <h1>Thanks! Your order is confirmed.</h1>;\n\n  return (\n    <CurrencyContext.Provider value={{ format }}>\n      <main>\n        <h1>Checkout</h1>\n        {items.length === 0 ? (\n          <p>Your cart is empty.</p>\n        ) : (\n          <ul>\n            {items.map((item, index) => (\n              <LineItem key={index} item={item} onQty={updateQty} onRemove={removeItem} />\n            ))}\n          </ul>\n        )}\n        <label>\n          Coupon\n          <input value={coupon} onChange={(e) => setCoupon(e.target.value)} />\n        </label>\n        <button onClick={applyCoupon}>Apply</button>\n        <p>\n          Total: <strong data-testid=\"total\">{format(total)}</strong>\n        </p>\n        <label>\n          Email\n          <input type=\"email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n        </label>\n        {paymentError && (\n          <p id=\"payment-error\" role=\"alert\">\n            {paymentError}\n          </p>\n        )}\n        <button onClick={pay} disabled={isSubmitting || items.length === 0}>\n          {isSubmitting ? \"Paying…\" : `Pay ${format(total)}`}\n        </button>\n      </main>\n    </CurrencyContext.Provider>\n  );\n}"
+   },
+   "after": {
+    "label": "after/CheckoutPage.tsx (56 lines)",
+    "content": "import { useState } from \"react\";\nimport { LineItem } from \"./LineItem\";\nimport { COUPONS, cartTotal, formatEur } from \"./money\";\nimport { useCart } from \"./useCart\";\nimport { usePayment } from \"./usePayment\";\n\nexport default function CheckoutPage({ cartId }: { cartId: string }) {\n  const { state, setQty, remove } = useCart(cartId);\n  const { pay, submit } = usePayment();\n  const [email, setEmail] = useState(\"\");\n  const [coupon, setCoupon] = useState(\"\");\n  const [discount, setDiscount] = useState(0);\n\n  if (state.status === \"loading\") return <p>Loading your cart…</p>;\n  if (state.status === \"error\") return <p role=\"alert\">We couldn't load your cart.</p>;\n  if (pay.status === \"paid\") return <h1>Thanks! Your order is confirmed.</h1>;\n\n  const { items } = state;\n  const total = cartTotal(items, discount); // derived during render, never stored\n  const submitting = pay.status === \"submitting\";\n\n  return (\n    <main>\n      <h1>Checkout</h1>\n      {items.length === 0 ? (\n        <p>Your cart is empty.</p>\n      ) : (\n        <ul>\n          {items.map((item) => (\n            <LineItem key={item.id} item={item} onQty={setQty} onRemove={remove} />\n          ))}\n        </ul>\n      )}\n      <label>\n        Coupon\n        <input value={coupon} onChange={(e) => setCoupon(e.target.value)} />\n      </label>\n      <button onClick={() => setDiscount(COUPONS[coupon.trim().toUpperCase()] ?? 0)}>Apply</button>\n      <p>\n        Total: <strong data-testid=\"total\">{formatEur(total)}</strong>\n      </p>\n      <label>\n        Email\n        <input type=\"email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      {pay.status === \"declined\" && (\n        <p id=\"payment-error\" role=\"alert\" ref={(el) => el?.scrollIntoView()}>\n          {pay.message}\n        </p>\n      )}\n      <button onClick={() => submit({ cartId, email, total })} disabled={submitting || items.length === 0}>\n        {submitting ? \"Paying…\" : `Pay ${formatEur(total)}`}\n      </button>\n    </main>\n  );\n}"
+   },
+   "caption": "State lives in useCart/usePayment as status unions, total is computed during render, the context and DOM effect are gone."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same tests, after refactor + key fix",
+   "command": "SUT=after npx vitest run --reporter=verbose",
+   "output": " RUN  v5.1.2 .\n\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > shows the empty-cart message 174ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > updates the total when a quantity changes 76ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > applies the WELCOME10 coupon 69ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > shows the decline message when payment fails 31ms\n ✓ tests/CheckoutPage.test.tsx > CheckoutPage (characterization — user-visible behaviour only) > keeps the second item's quantity after removing the first 52ms\n\n Test Files  1 passed (1)\n      Tests  5 passed (5)\n   Start at  12:15:49\n   Duration  1.82s (environment 47%, tests 28%, setup 11%, import 10%, transform 4%, worker 1%)",
+   "durationMs": 2997,
+   "caption": "After step 6 the result was identical to the original (4 passed, 1 failed); the separate key={item.id} commit makes it 5/5. The test file never changed."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-scan the new feature folder",
+   "command": "node scripts/component_smells.mjs after --min-lines 100",
+   "output": "\nScanned 5 file(s), 0 smell lead(s).",
+   "durationMs": 41,
+   "caption": "5 files, 0 leads; npx tsc in strict mode also reports 0 errors."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Refactor plan and record",
+   "filename": "refactor.md",
+   "lang": "markdown",
+   "content": "## Smell inventory (scanner leads, each confirmed by reading)\n| Smell | Lines | Impact | Fix |\n|---|---|---|---|\n| Derived state: `total` kept in `useState`, synced by an effect | 47–49 | an extra render; a stale total for one frame | `cartTotal(items, discount)` during render |\n| Boolean soup: `isLoading`, `isError`, `isSubmitting`, `isPaid` | 24–28 | impossible combinations (error + loading) | `useReducer` with a `status` union; `PayState` union |\n| Fetch in effect without abort | 33–45 | a slow response for an old `cartId` overwrites the new cart | `AbortController` in `useCart`, ignore aborted |\n| Effect without deps + `document.getElementById` | 51–56 | runs after every render; reaches outside React | callback ref on the alert: `ref={(el) => el?.scrollIntoView()}` |\n| Unstable context value | 88 | every consumer re-renders each render | context removed; `formatEur` is a pure import |\n| Index as key | 96 | **bug:** removing item 1 shows item 2's quantity as 1 | `key={item.id}` — separate commit |\n| `any` ×4 | 4, 6, 37, 75 | no type safety on API data | typed `Item`, response types, `LineItemProps` |\n\n## Characterization tests (`CheckoutPage.test.tsx`, React Testing Library)\nEmpty cart · quantity → total · WELCOME10 coupon · \"Payment declined\" alert · remove keeps the next quantity (**fails on the original — the index-key bug, recorded, not fixed during the refactor**).\n\n## Target structure\n```\nfeatures/checkout/\n├─ CheckoutPage.tsx   56 lines  container: wiring + layout\n├─ LineItem.tsx       21 lines  presentational, typed props\n├─ useCart.ts         44 lines  reducer + abortable load\n├─ usePayment.ts      14 lines  PayState union\n└─ money.ts            9 lines  pure helpers (formatEur, cartTotal, COUPONS)\n```\n\n## Refactor steps (tests run after each)\n1. Type `Item`, API responses and props (remove `any`).\n2. Compute `total` during render; delete the sync effect.\n3. Extract `money.ts` pure helpers.\n4. Extract `useCart` (reducer + status union + AbortController).\n5. Extract `usePayment` (`idle | submitting | paid | declined`).\n6. Replace the context and the DOM effect; extract `LineItem`.\n   → 4 passed, 1 failed — **identical to the original**: behaviour preserved.\n7. *Separate commit — behaviour change, agreed:* `key={item.id}` → 5 passed.\n\n## Behavior changes\nOnly step 7 (bug fix). Everything else is unchanged.\n\n## Risks & follow-ups\n- `useCart` still fetches on the client; in a Next.js app, move the load to a Server Component or loader.\n- Payment has no double-submit guard beyond the disabled button; add idempotency on the server.",
+   "caption": "Smell inventory with lines and impact, the target tree, every step in order, and the one behaviour change called out on its own."
+  }
+ ],
+ "cover": 2,
+ "limitations": "A compact demo component; on an 800-line file the same loop runs with more steps. Tests mock fetch; an end-to-end check of the real API is out of scope."
+}

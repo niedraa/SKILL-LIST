@@ -14,7 +14,7 @@ export function StaticGrid({ skills }: { skills: SkillSummary[] }) {
         <ul className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {skills.slice(0, 24).map((s) => (
             <li key={s.slug} className="border border-border bg-bg-elev">
-              <SkillArt slug={s.slug} category={s.category} tools={s.tools} title={s.title} />
+              <SkillArt slug={s.slug} category={s.category} tools={s.tools} title={s.title} proof={s.proof} />
               <div className="p-3.5">
                 <div className="meta flex justify-between">
                   <span>{figNo(s.no)}</span>

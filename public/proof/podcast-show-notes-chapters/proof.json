@@ -1,0 +1,82 @@
+{
+ "slug": "podcast-show-notes-chapters",
+ "verifiedAt": "2026-12-17",
+ "headline": "Chaptered a 38-min episode: 8 validated chapters, shifted +0:45, embedded in the MP3",
+ "summary": "Claude followed the skill on a fictional interview transcript: chapters validated against YouTube rules, shifted for a sponsor read, exported to ffmetadata and embedded as ID3 CHAP frames, plus full show notes.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · FFmpeg 6.1.1 (concat, chapter embedding, ffprobe) · matplotlib",
+ "input": "Fictional 37-minute interview transcript (podcast 'Roast Notes', guest Mira Castell) and a synthetic 38:05 MP3 with a 45 s sponsor read prepended.",
+ "stats": [
+  {
+   "label": "Chapters",
+   "value": "8, 0 errors"
+  },
+  {
+   "label": "Offset applied",
+   "value": "+0:45"
+  },
+  {
+   "label": "Draft errors caught",
+   "value": "1 + 2 warnings"
+  },
+  {
+   "label": "CHAP frames read back",
+   "value": "8 / 8"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Timestamped transcript (excerpt)",
+   "filename": "transcript.txt",
+   "lang": "text",
+   "content": "[00:00:00] Host (Sam Okoye): Welcome back to Roast Notes, the show about running a small coffee business. My guest today is Mira Castell, who runs a two-person micro-roastery in Lyon.\n[00:00:21] Mira: Thanks for having me. Two people and one very loud roaster.\n[00:01:40] Sam: Let's start at the beginning. You were a pastry chef until 2022. Why roasting?\n[00:01:52] Mira: Honestly, because I was buying beans for the bakery and kept asking why one bag tasted like blueberries and the next like cardboard.\n[00:04:10] Sam: How did you find your first wholesale customers?\n[00:04:18] Mira: I walked into eleven cafés with a sample tin. Nine said no. The two that said yes are still customers today.\n… (transcript continues)\n[00:09:35] Sam: You told me before the show you nearly went bankrupt in year one.\n[00:09:44] Mira: We bought a 15-kilo roaster we couldn't fill. Our first electricity bill was 1,900 euros for a month where we sold maybe 300 kilos.\n… (transcript continues)\n[00:14:02] Sam: So how did you price your subscription?\n[00:14:10] Mira: We stopped pricing per bag and started pricing per week of coffee. People don't think in grams, they think in mornings.\n[00:16:45] Mira: The per-week framing took our subscription conversion from about 2% of visitors to almost 5%, measured over two months.\n… (transcript continues)\n[00:21:30] Sam: Let's talk about the green coffee side. How do you buy?\n[00:21:38] Mira: Small lots, direct where we can. We visited one farm in Huila last year; that relationship changed how we write our bags.\n… (transcript continues)\n[00:27:12] Sam: What's the mistake you see new roasters make most?\n[00:27:20] Mira: Roasting to their own taste instead of their customers'. I love light roasts. Most of my wholesale cafés sell milk drinks.\n… (transcript continues)\n[00:33:05] Sam: Where can people find you?\n[00:33:10] Mira: On our site and on Instagram — and if you're in Lyon, Saturday mornings we do cuppings at the roastery.\n[00:36:55] Sam: Mira, thank you. That's the episode.\n[00:37:20] (end of recording)",
+   "caption": "Fictional show and guest. Timestamps are from the raw recording; a 45 s sponsor read was added at 00:00 afterwards (planted offset).",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate, shift, export, embed, read back",
+   "command": "python scripts/chapters_tool.py validate … && shift … --offset 0:45 && export … --format ffmetadata && ffmpeg … -map_chapters 1 … && ffprobe -show_chapters …",
+   "output": "$ python scripts/chapters_tool.py validate chapters_draft.txt --duration 37:20\nERROR first chapter starts at 00:21; YouTube requires 00:00\nWARN  00:21 'Intro' is generic; name what the listener gets\nWARN  04:10 'Discussion' is generic; name what the listener gets\n8 chapters, 1 errors, 2 warnings\nexit 1\n\n$ python scripts/chapters_tool.py validate chapters.txt --duration 37:20\n8 chapters, 0 errors, 0 warnings\nexit 0\n\n$ python scripts/chapters_tool.py shift chapters.txt chapters_final.txt --offset 0:45   # 45 s sponsor read inserted after transcription\nshifted 7 chapters by +45s (first chapter kept at 00:00) -> chapters_final.txt\n\n$ python scripts/chapters_tool.py validate chapters_final.txt --duration 38:05\n8 chapters, 0 errors, 0 warnings\n\n$ python scripts/chapters_tool.py export chapters_final.txt --format ffmetadata --duration 38:05 > chapters.ffmeta\n$ ffmpeg -i episode.mp3 -i chapters.ffmeta -map 0:a -map_metadata 0 -map_chapters 1 -c copy episode_chapters.mp3\n$ ffprobe -v error -show_chapters -of compact=p=0 episode_chapters.mp3\nid=0|start_time=0.000000|end_time=145.000000|tag:title=Sponsor read and guest intro\nid=1|start_time=145.000000|end_time=295.000000|tag:title=From pastry chef to roaster\nid=2|start_time=295.000000|end_time=620.000000|tag:title=Landing the first 2 cafés out of 11\nid=3|start_time=620.000000|end_time=887.000000|tag:title=The 1,900-euro electricity bill\nid=4|start_time=887.000000|end_time=1335.000000|tag:title=Pricing per week of coffee, not per bag\nid=5|start_time=1335.000000|end_time=1677.000000|tag:title=Buying green coffee direct from Huila\nid=6|start_time=1677.000000|end_time=2030.000000|tag:title=Roast for your customers, not yourself\nid=7|start_time=2030.000000|end_time=2285.000000|tag:title=Cuppings in Lyon and where to find Mira",
+   "caption": "Verbatim. The first draft fails YouTube's rules (no 00:00, generic titles); the final set passes, is shifted for the ad and is read back from the MP3."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Chapters inside the actual MP3",
+   "src": "/proof/podcast-show-notes-chapters/chapter-timeline.webp",
+   "width": 1600,
+   "height": 640,
+   "alt": "Timeline of a 38-minute episode waveform split into 8 numbered chapter bands, the 45-second sponsor segment highlighted, with the chapter list underneath.",
+   "caption": "Chapter bands drawn from ffprobe's read-back of episode_chapters.mp3 (synthetic audio; waveform shown with display gain)."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Chapters: draft → validated and shifted",
+   "lang": "text",
+   "before": {
+    "label": "Draft (fails validation)",
+    "content": "00:21 Intro\n01:40 From pastry chef to roaster\n04:10 Discussion\n09:35 The 1,900-euro electricity bill\n14:02 Pricing per week of coffee, not per bag\n21:30 Buying green coffee direct from Huila\n27:12 Roast for your customers, not yourself\n33:05 Cuppings in Lyon and where to find Mira"
+   },
+   "after": {
+    "label": "Final (+0:45, embedded)",
+    "content": "00:00 Sponsor read and guest intro\n02:25 From pastry chef to roaster\n04:55 Landing the first 2 cafés out of 11\n10:20 The 1,900-euro electricity bill\n14:47 Pricing per week of coffee, not per bag\n22:15 Buying green coffee direct from Huila\n27:57 Roast for your customers, not yourself\n33:50 Cuppings in Lyon and where to find Mira"
+   },
+   "caption": "00:00 added, 'Intro' and 'Discussion' replaced with what the listener gets, every time moved past the sponsor read."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Show notes (Claude, following the skill)",
+   "filename": "show-notes.md",
+   "lang": "markdown",
+   "content": "# Episode 58: Price Coffee by the Week, Not the Bag — with Mira Castell\n## Title options\n1. Price Coffee by the Week, Not the Bag — with Mira Castell\n2. The 1,900-Euro Electricity Bill That Nearly Ended a Roastery\n3. From Pastry Chef to Roaster: Mira Castell on Starting Small\n4. 11 Cafés, 9 No's: How a Micro-Roastery Found Its First Customers\n5. Roast for Your Customers, Not Yourself\n\n## Short description\nMira Castell left pastry for roasting and nearly lost her two-person roastery in year one. How she found her first cafés, survived a 1,900-euro power bill, and moved subscription conversion from about 2% to almost 5%.\n\n## Show notes\nMira Castell runs a two-person micro-roastery in Lyon. She talks with Sam Okoye about the mistakes and fixes of the first years, with numbers.\n\nIn this episode:\n- How Mira landed her first two wholesale cafés by visiting eleven with a sample tin, and why the two who said yes are still customers.\n- The roaster she couldn't fill: a 1,900-euro electricity bill in a month of roughly 300 kilos sold.\n- Why pricing subscriptions \"per week of coffee\" instead of per bag lifted conversion from about 2% to almost 5% over two months.\n- Buying small lots direct, and how one farm visit in Huila changed how she writes her bags.\n- The most common new-roaster mistake: roasting for your own taste instead of your customers' milk drinks.\n\nChapters:\n00:00 Sponsor read and guest intro\n02:25 From pastry chef to roaster\n04:55 Landing the first 2 cafés out of 11\n10:20 The 1,900-euro electricity bill\n14:47 Pricing per week of coffee, not per bag\n22:15 Buying green coffee direct from Huila\n27:57 Roast for your customers, not yourself\n33:50 Cuppings in Lyon and where to find Mira\n\nResources mentioned:\n- Mira's roastery website — [verify link]\n- Mira on Instagram — [verify link]\n- Saturday-morning cuppings at the roastery, Lyon — [verify schedule]\n\nAbout the guest: Mira Castell was a pastry chef until 2022 and now runs a two-person micro-roastery in Lyon, roasting small lots for wholesale cafés and subscribers.\n\n## Pull quotes\n- \"People don't think in grams, they think in mornings.\" — Mira, 14:55 (14:10 in the raw transcript)\n- \"I walked into eleven cafés with a sample tin. Nine said no.\" — Mira, 05:03\n- \"Roasting to their own taste instead of their customers'.\" — Mira, 28:05\n\n## Clip candidates\n| Start–end (final file) | Hook caption | Why it works |\n|---|---|---|\n| 10:20–11:30 | \"Our first power bill was 1,900 euros.\" | concrete number, stakes, stands alone |\n| 14:47–16:30 | \"Stop selling grams. Sell mornings.\" | contrarian idea with a measured result (2% → ~5%) |\n| 04:55–05:40 | \"11 cafés, 9 no's, 2 customers for life\" | complete mini-story |\n\nQC: all timestamps shifted +0:45 for the sponsor read and checked against the embedded chapters; every number above appears in the transcript; links flagged because the transcript names no URLs.",
+   "caption": "5 titles, a preview line that stands alone, outcome-style takeaways, verbatim quotes with corrected timestamps, clip picks, links flagged [verify]."
+  }
+ ],
+ "cover": 2
+}

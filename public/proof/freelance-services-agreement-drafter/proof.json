@@ -1,0 +1,59 @@
+{
+ "slug": "freelance-services-agreement-drafter",
+ "verifiedAt": "2026-12-17",
+ "headline": "Drafted an €18k freelance contract: every payment has a client trigger and a fallback date",
+ "summary": "Claude followed the skill on its own example (French freelancer, German client, €18k, 30% deposit): key-terms table, SOW with out-of-scope list, payment schedule with fallback dates, IP on full payment, kill fee and the French mandatory mentions flagged.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/freelance-agreement.md · schedule rendered in headless Chromium",
+ "input": "The skill's example brief: fictional French freelance developer and German client company, 3-month Webflow site, €18,000 fixed, 30% deposit.",
+ "stats": [
+  {
+   "label": "Payment milestones",
+   "value": "3 (30/40/30)"
+  },
+  {
+   "label": "Acceptance window",
+   "value": "5 business days"
+  },
+  {
+   "label": "Revision rounds",
+   "value": "2"
+  },
+  {
+   "label": "Kill fee",
+   "value": "25% of remainder"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Brief",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "Freelance contract for a 3-month web development project at 18k, 30% deposit. I'm a French freelancer, client is a German company. (Demo: both parties fictional; the site is a Webflow marketing site with up to 8 templates.)"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Payment schedule from the agreement",
+   "caption": "The skill's technique made visible: no payment depends only on the client getting round to a review.",
+   "src": "/proof/freelance-services-agreement-drafter/payment-schedule.webp",
+   "width": 1280,
+   "height": 471,
+   "alt": "Timeline of three payments: 5,400 euros at signature, 7,200 on design and staging approval or 10 business days after staging, 5,400 on final acceptance or 10 business days after delivery."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Key terms, SOW, schedule and clauses",
+   "caption": "Excerpt of the deliverable in the skill's format; IP-assignment specifics required by French law are left for counsel to complete, as the skill instructs.",
+   "filename": "freelance-agreement.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: draft for review, not legal advice. Have a lawyer check the French mandatory mentions and the IP assignment wording.\n\n## Key terms summary\n| Term | Choice |\n|---|---|\n| Parties | Camille Laurent, freelance developer (France) → Kranich Software GmbH (Germany) — fictional |\n| Fees | €18,000 fixed: 30% deposit **€5,400** before start; 40% **€7,200** on design + staging approval; 30% **€5,400** on final acceptance |\n| Payment terms | 30 days from invoice; work pauses 7 days after a written overdue notice |\n| Late payment | Late-payment penalties and the €40 fixed recovery indemnity stated on every invoice (French requirement for business clients) — verify rate |\n| Acceptance | 5 business days per deliverable; 2 revision rounds; production use = acceptance |\n| IP | Rights in final deliverables assigned on full payment; rights, territory and duration listed (French law) — [list to be completed by counsel] |\n| Kill fee | Termination for convenience: work done + 25% of the remaining fee |\n| Governing law | French law, courts of [city]; cross-border B2B within the EU allows this choice — verify |\n\n## Statement of Work (excerpt)\n**Deliverables:** Webflow marketing site, up to 8 page templates; CMS collection for the blog; responsive down to 360 px; basic meta tags.\n**Out of scope:** copywriting, photography, SEO beyond basic meta tags, hosting and Webflow plan fees, translations.\n**Client dependencies:** content and brand assets by week 2; feedback within 5 business days; each day of delay moves the timeline by one day.\n\n## Payment schedule (each payment = client event OR fallback date)\n| # | Amount | Trigger | Fallback |\n|---|---|---|---|\n| 1 | €5,400 | Signature — work starts when it clears | — |\n| 2 | €7,200 | Design + staging approved | or 10 business days after staging delivery, whichever is earlier |\n| 3 | €5,400 | Final acceptance | or 10 business days after final delivery, whichever is earlier |\n\n## Agreement (selected clauses)\n4. **Acceptance.** Client reviews each deliverable within 5 business days. Silence after that window, or use in production, counts as acceptance. Two revision rounds are included; further changes follow clause 5.\n5. **Change requests.** Any change is requested in writing; the Freelancer quotes time and cost at €600 per day; work starts after written approval.\n9. **Intellectual property.** On payment in full, the Freelancer assigns the rights in the final deliverables listed in the SOW. Pre-existing tools and code remain the Freelancer's, licensed to the Client as embedded; open-source components stay under their licences.\n11. **Termination.** Either party may terminate with 15 days' written notice. The Client then pays for work done plus 25% of the remaining fee.\n12. **Independent contractor.** The Freelancer decides how and when the work is done, uses own equipment and may work for other clients.\n\n## Notes for the user\n- The fallback dates are the point: a client who never reviews still has to pay.\n- Alternative: 50% deposit if the client is new and cross-border.",
+   "elided": true
+  }
+ ],
+ "cover": 1,
+ "limitations": "Selected clauses only; the late-payment rate, courts and IP-assignment wording are flagged for a lawyer rather than filled in. Not legal advice."
+}

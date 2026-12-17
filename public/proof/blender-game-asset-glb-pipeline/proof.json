@@ -1,0 +1,85 @@
+{
+ "slug": "blender-game-asset-glb-pipeline",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut an 81,920-tri rock to a 3,000-tri GLB with 2 LODs, and caught a cm-scale bug",
+ "summary": "We exported a dense synthetic boulder as an FBX in centimetres and ran the bundled pipeline. Pass 1 flagged a 166 m asset; pass 2 with --scale 0.01 cleaned, decimated and exported LOD0–2 plus a JSON report. We re-imported the GLBs to render them.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module), glTF 2.0 exporter · Cycles CPU for the lineup render",
+ "input": "Synthetic rock_scan.fbx built with bpy: a displaced icosphere, 81,920 triangles, one material, exported in centimetres like many scan/DCC exports.",
+ "stats": [
+  {
+   "label": "Triangles",
+   "value": "81,920 → 3,000"
+  },
+  {
+   "label": "LOD sizes",
+   "value": "71 / 37 / 20 KiB"
+  },
+  {
+   "label": "Scale bug caught",
+   "value": "166 m → 1.66 m"
+  },
+  {
+   "label": "Pipeline run",
+   "value": "2.1 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Source and the three exported LODs",
+   "src": "/proof/blender-game-asset-glb-pipeline/source-and-lods.webp",
+   "width": 1600,
+   "height": 564,
+   "alt": "Four grey rocks in a row: the dense source without wireframe, then LOD0, LOD1 and LOD2 with black wireframes showing fewer, larger triangles each time.",
+   "caption": "The FBX and the three GLBs re-imported into one scene and rendered with a wireframe overlay. Labels show the counts and file sizes the run reported."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "First pass, no scale flag",
+   "command": "blender -b -P scripts/game_asset_pipeline.py -- --input rock_scan.fbx --name boulder --tris 3000 --lods 0.5,0.25 --out export/",
+   "output": "[asset] LOD0: 3000 tris -> export_noscale/boulder_LOD0.glb (71.3 KiB)\n[asset] LOD1: 1500 tris -> export_noscale/boulder_LOD1.glb (37.2 KiB)\n[asset] LOD2: 750 tris -> export_noscale/boulder_LOD2.glb (20.0 KiB)\n[asset] WARNING: Largest dimension 166.0742 m - check units/scale (1 Blender unit = 1 m in glTF)\n[asset] report: export_noscale/boulder_report.json",
+   "caption": "The report's sanity check catches the centimetre export before it reaches an engine."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Second pass with --scale 0.01",
+   "command": "blender -b -P scripts/game_asset_pipeline.py -- --input rock_scan.fbx --name boulder --scale 0.01 --tris 3000 --lods 0.5,0.25 --out export/",
+   "output": "FBX version: 7400\nInfo: Removed 0 vertices\nInfo: Removed: 0 vertices, 0 edges, 0 faces\nInfo: Removed: 0 vertices, 0 edges, 0 faces\n12:03:28 | INFO: Starting glTF 2.0 export\n12:03:28 | INFO: Extracting primitive: boulder_mesh\n12:03:28 | INFO: Primitives created: 1\n12:03:28 | INFO: Finished glTF 2.0 export in 0.012793779373168945 s\n[asset] LOD0: 3000 tris -> export/boulder_LOD0.glb (71.3 KiB)\n12:03:28 | INFO: Starting glTF 2.0 export\n12:03:28 | INFO: Extracting primitive: boulder_mesh.001\n12:03:28 | INFO: Primitives created: 1\n12:03:28 | INFO: Finished glTF 2.0 export in 0.004959821701049805 s\n[asset] LOD1: 1500 tris -> export/boulder_LOD1.glb (37.2 KiB)\n12:03:28 | INFO: Starting glTF 2.0 export\n12:03:28 | INFO: Extracting primitive: boulder_mesh.002\n12:03:28 | INFO: Primitives created: 1\n12:03:28 | INFO: Finished glTF 2.0 export in 0.0044209957122802734 s\n[asset] LOD2: 750 tris -> export/boulder_LOD2.glb (20.0 KiB)\n[asset] report: export/boulder_report.json",
+   "caption": "Clean, join, apply transforms, bottom-centre origin, Collapse decimation, smooth by angle, LODs, GLB export. Paths shortened.",
+   "durationMs": 2096
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "boulder_report.json",
+   "filename": "export/boulder_report.json",
+   "lang": "json",
+   "content": "{\n  \"name\": \"boulder\",\n  \"source_tris\": 81920,\n  \"dimensions_m\": [\n    1.6607,\n    1.2766,\n    0.9316\n  ],\n  \"materials\": [\n    \"Granite\"\n  ],\n  \"uv_maps\": [\n    \"UVMap\"\n  ],\n  \"lods\": [\n    {\n      \"lod\": 0,\n      \"file\": \"boulder_LOD0.glb\",\n      \"tris\": 3000,\n      \"bytes\": 73012\n    },\n    {\n      \"lod\": 1,\n      \"file\": \"boulder_LOD1.glb\",\n      \"tris\": 1500,\n      \"bytes\": 38068\n    },\n    {\n      \"lod\": 2,\n      \"file\": \"boulder_LOD2.glb\",\n      \"tris\": 750,\n      \"bytes\": 20476\n    }\n  ],\n  \"warnings\": []\n}",
+   "caption": "Written by the script next to the GLBs."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Hand-off table and recommendation",
+   "filename": "asset-report.md",
+   "lang": "markdown",
+   "content": "| Asset | LOD | Tris | Size | Notes |\n|-------|-----|------|------|-------|\n| boulder | 0 | 3,000 | 71.3 KiB | origin bottom-centre, 1 material (Granite), 1.66 × 1.28 × 0.93 m |\n| boulder | 1 | 1,500 | 37.2 KiB | switch below ~50% of screen height |\n| boulder | 2 | 750 | 20.0 KiB | switch below ~25%; cull or impostor below a few % |\nWarnings: none after `--scale 0.01` (first pass flagged a 166 m rock: the FBX was in centimetres)\nReport: export/boulder_report.json\n\nReading it: 81,920 → 3,000 is a 96.3% reduction. Above 90%, Collapse decimation alone\nsoftens the silhouette (visible on LOD2's outline). For a hero rock: decimate to ~20k as a bake\nsource, retopologise or remesh to 3k, bake normal + colour, then run this pipeline again for\nLODs and export. For background scatter, these LODs are fine as they are.\nDraco: off. Turn it on only if the three.js app already loads DRACOLoader.",
+   "caption": "Claude's reading of the report, following the skill: a >90% cut on a hero asset calls for retopology and baking."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "How the test rock was made",
+   "filename": "mk_rock.py",
+   "lang": "python",
+   "content": "# Synthetic \"photogrammetry-like\" boulder: dense displaced icosphere, exported as FBX in centimetres.\nimport bpy, os\nbpy.ops.wm.read_factory_settings(use_empty=True)\nbpy.ops.mesh.primitive_ico_sphere_add(subdivisions=7, radius=60, location=(0, 0, 0))   # 60 cm radius, cm units\nob = bpy.context.active_object; ob.name = \"rock_scan\"; ob.scale = (1.3, 1.0, 0.75)\ntex = bpy.data.textures.new(\"n\", \"CLOUDS\"); tex.noise_scale = 40; tex.noise_depth = 4\nd = ob.modifiers.new(\"Disp\", \"DISPLACE\"); d.texture = tex; d.strength = 26\ntex2 = bpy.data.textures.new(\"n2\", \"VORONOI\"); tex2.noise_scale = 22\nd2 = ob.modifiers.new(\"Disp2\", \"DISPLACE\"); d2.texture = tex2; d2.strength = -12\nbpy.ops.object.modifier_apply(modifier=\"Disp\"); bpy.ops.object.modifier_apply(modifier=\"Disp2\")\nbpy.ops.object.transform_apply(scale=True)\nm = bpy.data.materials.new(\"Granite\"); b = m.node_tree.nodes[\"Principled BSDF\"]\nb.inputs[\"Base Color\"].default_value = (0.36, 0.34, 0.31, 1); b.inputs[\"Roughness\"].default_value = 0.8\nob.data.materials.append(m)\nbpy.ops.object.shade_smooth()\nprint(\"source tris:\", sum(len(p.vertices) - 2 for p in ob.data.polygons))\nbpy.ops.export_scene.fbx(filepath=os.path.abspath(\"rock_scan.fbx\"), use_selection=True)",
+   "caption": "Our synthetic input; the pipeline only sees rock_scan.fbx."
+  }
+ ],
+ "cover": 0,
+ "limitations": "LODs were checked by rendering in Blender, not in a game engine. Draco and KTX2 texture compression were not exercised (the rock has no textures)."
+}

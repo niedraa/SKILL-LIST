@@ -1,0 +1,83 @@
+{
+ "slug": "react-form-ux-validation",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a Zod + Server Action signup form; 5 Playwright tests caught 2 real bugs, now 5/5",
+ "summary": "Claude followed the skill on its example prompt with the bundled signup-form.tsx split into schema, action and form in a real Next.js 16 app. Five browser tests (blur timing, focus, no-JS, server rule) failed 2/5 on the example; both bugs were fixed and all 5 pass.",
+ "method": "claude",
+ "environment": "Node 22 · Next.js 16.5.3 · React 19 useActionState · Zod 4 · Playwright 1.63 + axe-core · Chromium headless",
+ "input": "The skill's example prompt: \"Build a signup form with Zod validation and a Next.js server action\", run on a demo app ('Northwind Notes'); test emails use @example.com.",
+ "stats": [
+  {
+   "label": "Browser tests",
+   "value": "3/5 → 5/5"
+  },
+  {
+   "label": "Bugs found",
+   "value": "2"
+  },
+  {
+   "label": "axe violations",
+   "value": "0 (error state)"
+  },
+  {
+   "label": "Works without JS",
+   "value": "yes (tested)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Test the example as shipped",
+   "command": "npx playwright test",
+   "output": "\nRunning 5 tests using 1 worker\n\n  ✓  1 e2e/signup.spec.ts:4:5 › validates on blur, not while typing; clears on fix (280ms)\n  ✘  2 e2e/signup.spec.ts:16:5 › submit with errors: summary gets focus, values kept, password not echoed (5.3s)\n  ✘  3 e2e/signup.spec.ts:32:5 › server-only rule: taken email gets a specific message (5.3s)\n  ✓  4 e2e/signup.spec.ts:43:7 › without JavaScript › the form still posts and shows server errors with values kept (333ms)\n  ✓  5 e2e/signup.spec.ts:54:5 › valid data creates the account (307ms)\n\n\n  1) e2e/signup.spec.ts:16:5 › submit with errors: summary gets focus, values kept, password not echoed \n\n    Error: expect(locator).toBeFocused() failed\n\n    Locator:  getByRole('alert').filter({ hasText: 'Please fix' })\n    Expected: focused\n    Received: inactive\n    Timeout:  5000ms\n\n    Call log:\n      - Expect \"toBeFocused\" getByRole('alert').filter({ hasText: 'Please fix' }) with timeout 5000ms\n      - waiting for getByRole('alert').filter({ hasText: 'Please fix' })\n        14 × locator resolved to <div role=\"alert\" tabindex=\"-1\" class=\"rounded-md border border-danger p-3 text-sm\">…</div>\n           - unexpected value \"inactive\"\n\n\n      21 |   await page.getByRole(\"button\", { name: \"Create account\" }).click();\n      22 |   const summary = page.getByRole(\"alert\").filter({ hasText: \"Please fix\" });\n    > 23 |   await expect(summary).toBeFocused();\n         |                         ^\n      24 |   await expect(summary).toContainText(\"Use at least 12 characters\");\n      25 |   await expect(page.getByLabel(\"Full name\")).toHaveValue(\"Sam Rivera\");\n      26 |   await expect(page.getByLabel(\"Password\")).toHaveValue(\"\");\n        at ./signup/e2e/signup.spec.ts:23:25\n\n    Error Context: test-results/signup-submit-with-errors--18bc6-es-kept-password-not-echoed/error-context.md\n\n  2) e2e/signup.spec.ts:32:5 › server-only rule: taken email gets a specific message ───────────────\n\n    Error: expect(locator).toContainText(expected) failed\n\n    Locator: getByRole('alert').filter({ hasText: 'Please fix' })\n    Expected substring: \"An account with this email already exists\"\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toContainText\" getByRole('alert').filter({ hasText: 'Please fix' }) with timeout 5000ms\n      - waiting for getByRole('alert').filter({ hasText: 'Please fix' })\n\n\n      36 |   await page.getByLabel(\"Password\").fill(\"correct-horse-battery\");\n      37 |   await page.getByRole(\"button\", { name: \"Create account\" }).click();\n    > 38 |   await expect(page.getByRole(\"alert\").filter({ hasText: \"Please fix\" })).toContainText(\"An account with this email already exists\");\n         |                                                                           ^\n      39 | });\n      40 |\n      41 | test.describe(\"without JavaScript\", () => {\n        at ./signup/e2e/signup.spec.ts:38:75\n\n    Error Context: test-results/signup-server-only-rule-taken-email-gets-a-specific-message/error-context.md\n\n  2 failed\n    e2e/signup.spec.ts:16:5 › submit with errors: summary gets focus, values kept, password not echoed \n    e2e/signup.spec.ts:32:5 › server-only rule: taken email gets a specific message ────────────────\n  3 passed (13.3s)",
+   "durationMs": 14035,
+   "caption": "Blur timing and the no-JavaScript path pass; the summary never gets focus and a server-only error ('email already exists') never appears."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "form.tsx: the fix",
+   "lang": "tsx",
+   "before": {
+    "label": "Example as shipped",
+    "content": "() {\n  const [state, formAction, isPending] = useActionState(signupAction, initialSignupState);\n  const [clientErrors, setClientErrors] = useState<Partial<Record<FieldName, string>>>({});\n  const summaryRef = useRef<HTMLDivElement>(null);\n\n  const serverErrors = Object.fromEntries(\n    Object.entries(state.fieldErrors).map(([k, v]) => [k, v?.[0]]),\n  ) as Partial<Record<FieldName, string>>;\n  const errors = { ...serverErrors, ...clientErrors };\n  const errorEntries = Object.entries(errors).filter(([, v]) => v) as [FieldName, string][];\n\n  useEffect(() => {\n    if (!state.ok && Object.keys(state.fieldErrors).length) summaryRef.current?.focus();\n  }, [state]);\n\n  // Validate a single field on blur, then live once it has an error.\n  const validateField = (name: FieldName, value: string) => {\n    const result = SignupSchema.shape[name].safeParse(value);\n    setClientErrors((prev) => ({ ...prev, [name]: result.success ? undefined : result.error.issues[0]?.message }));\n  };\n\n  if (state.ok) return <p role=\"status\">Account created — check your inbox to confirm your email.</p>;\n\n  return (\n    <form action={formAction} noValidate className=\"grid max-w-sm gap-4\">\n      {errorEntries.length > 0 && (\n        <div ref={summaryRef} tabIndex={-1} role=\"alert\" className=\"rounded-md border border-danger p-3 text-sm\">\n          <p className=\"font-medium\">Please fix {errorEntries.length === 1 ? \"1 field\" : `${errorEntries.length} fields`}:</p>\n          <ul className=\"list-disc pl-5\">\n            {errorEntries.map(([field, msg]) => <li key={field}>{msg}</li>)}\n          </ul>\n        </div>\n      )}\n      {state.formError && <p role=\"alert\">{state.formError}</p>}\n      <Field name=\"name\" label=\"Full name\" autoComplete=\"name\" error={errors.name} defaultValue={state.values.name} onBlur={validateField} />\n      <Field name=\"email\" label=\"Email\" type=\"email\" autoComplete=\"email\" error={errors.email} defaultValue={state.values.email} onBlur={validateField} />\n      <Field name=\"password\" label=\"Password\" type=\"password\" autoComplete=\"new-password\" hint=\"At least 12 characters. Paste from your password manager is fine.\" error={errors.password} onBlur={validateField} />\n      <button type=\"submit\" aria-disabled={isPending} onClick={(e) => isPending && e.preventDefault()} className=\"h-10 rounded-md bg-primary px-4 font-medium text-primary-foreground\">\n        {isPending ? \"Creating account…\" : \"Create account\"}\n      </button>\n    </form>\n  );\n}"
+   },
+   "after": {
+    "label": "Fixed (also applied to the skill)",
+    "content": "() {\n  const [state, formAction, isPending] = useActionState(signupAction, initialSignupState);\n  const [clientErrors, setClientErrors] = useState<Partial<Record<FieldName, string>>>({});\n  const summaryRef = useRef<HTMLDivElement>(null);\n\n  const serverErrors = Object.fromEntries(\n    Object.entries(state.fieldErrors).map(([k, v]) => [k, v?.[0]]),\n  ) as Partial<Record<FieldName, string>>;\n  const errors = { ...serverErrors, ...clientErrors };\n  const errorEntries = Object.entries(errors).filter(([, v]) => v) as [FieldName, string][];\n\n  const submittedWithErrors = !state.ok && Object.keys(state.fieldErrors).length > 0;\n  useEffect(() => {\n    // A new server verdict replaces stale blur results (a field validated as \"ok\" on the client\n    // must not hide a server-only error such as \"email already exists\").\n    setClientErrors({});\n    if (submittedWithErrors) summaryRef.current?.focus();\n  }, [state, submittedWithErrors]);\n\n  // Validate a single field on blur, then live once it has an error.\n  const validateField = (name: FieldName, value: string) => {\n    const result = SignupSchema.shape[name].safeParse(value);\n    setClientErrors((prev) => ({ ...prev, [name]: result.success ? undefined : result.error.issues[0]?.message }));\n  };\n\n  if (state.ok) return <p role=\"status\">Account created — check your inbox to confirm your email.</p>;\n\n  return (\n    <form action={formAction} noValidate className=\"grid max-w-sm gap-4\">\n      {submittedWithErrors && errorEntries.length > 0 && (\n        <div ref={summaryRef} tabIndex={-1} role=\"alert\" className=\"rounded-md border border-danger p-3 text-sm\">\n          <p className=\"font-medium\">Please fix {errorEntries.length === 1 ? \"1 field\" : `${errorEntries.length} fields`}:</p>\n          <ul className=\"list-disc pl-5\">\n            {errorEntries.map(([field, msg]) => <li key={field}>{msg}</li>)}\n          </ul>\n        </div>\n      )}\n      {state.formError && <p role=\"alert\">{state.formError}</p>}\n      <Field name=\"name\" label=\"Full name\" autoComplete=\"name\" error={errors.name} defaultValue={state.values.name} onBlur={validateField} />\n      <Field name=\"email\" label=\"Email\" type=\"email\" autoComplete=\"email\" error={errors.email} defaultValue={state.values.email} onBlur={validateField} />\n      <Field name=\"password\" label=\"Password\" type=\"password\" autoComplete=\"new-password\" hint=\"At least 12 characters. Paste from your password manager is fine.\" error={errors.password} onBlur={validateField} />\n      <button type=\"submit\" aria-disabled={isPending} onClick={(e) => isPending && e.preventDefault()} className=\"h-10 rounded-md bg-primary px-4 font-medium text-primary-foreground\">\n        {isPending ? \"Creating account…\" : \"Create account\"}\n      </button>\n    </form>\n  );\n}"
+   },
+   "caption": "A new server verdict clears stale blur results, and the summary only appears after submit so nothing shifts under the pointer."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same tests after the fix",
+   "command": "npx playwright test",
+   "output": "\nRunning 5 tests using 1 worker\n\n  ✓  1 e2e/signup.spec.ts:4:5 › validates on blur, not while typing; clears on fix (330ms)\n  ✓  2 e2e/signup.spec.ts:16:5 › submit with errors: summary gets focus, values kept, password not echoed (881ms)\n  ✓  3 e2e/signup.spec.ts:32:5 › server-only rule: taken email gets a specific message (259ms)\n  ✓  4 e2e/signup.spec.ts:43:7 › without JavaScript › the form still posts and shows server errors with values kept (276ms)\n  ✓  5 e2e/signup.spec.ts:54:5 › valid data creates the account (281ms)\n\n  5 passed (2.7s)",
+   "durationMs": 3511,
+   "caption": "All 5 pass, including the axe scan of the error state and the form submitted with JavaScript disabled."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The error state after submit",
+   "src": "/proof/react-form-ux-validation/signup-error-state.webp",
+   "width": 1280,
+   "height": 770,
+   "alt": "Signup card titled Create your account: a pink error summary 'Please fix 1 field: Use at least 12 characters', name and email fields keeping their values, an empty password field outlined in red with the error below it.",
+   "caption": "Screenshot taken by the test: the summary has focus, the typed values survive the round trip, the password isn't echoed back."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Field audit, bugs, copy, events",
+   "filename": "signup-notes.md",
+   "lang": "markdown",
+   "content": "## Field audit\n| Field | Decision | Reason |\n|---|---|---|\n| Full name | Keep, one field (`autocomplete=\"name\"`) | Used in emails; no first/last split |\n| Email | Keep (`type=\"email\"`, `autocomplete=\"email\"`), normalised by the schema (trim + lowercase) | Login identity |\n| Confirm email / confirm password | Not added | Re-typing hurts completion; paste is allowed instead |\n| Password | Keep (`autocomplete=\"new-password\"`), hint shown *before* the error | \"At least 12 characters. Paste from your password manager is fine.\" |\n\n## One schema, both sides\n`lib/schemas/signup.ts` (Zod) → used per-field on blur in `form.tsx` and as the source of truth in the `\"use server\"` action, which also owns the rule the client can't check (email already taken).\n\n## Two bugs the tests found in the starting example\n1. **Server-only errors were hidden.** `errors = { ...serverErrors, ...clientErrors }`: once the email field had passed blur validation, `clientErrors.email` was `undefined` and the spread overwrote the server's \"already exists\" message → no summary at all. *Fix:* a new server state clears the stale blur results.\n2. **The first click on \"Create account\" was lost.** Blurring the password showed its error *and* the summary above the form, pushing the button ~70 px down between mousedown and mouseup. *Fix:* the summary appears only after a submit, and the inline error line is always rendered (empty), so nothing moves.\nBoth fixes were also applied to the skill's bundled `examples/signup-form.tsx`.\n\n## Error and hint copy\n| Field | Message |\n|---|---|\n| Name | \"Enter your name\" |\n| Email | \"Enter an email like name@example.com\" · server: \"An account with this email already exists. Try signing in.\" |\n| Password | Hint up front; error \"Use at least 12 characters\" |\n\n## Analytics events\n`form_start` (first focus) · `field_error` {field, rule} on blur and submit · `form_submit` · `form_success` · abandonment by last field touched. Fix the field with the most `field_error` first.",
+   "caption": "The skill's output format, plus what the tests found and how it was fixed."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Tested in Chromium only; the duplicate-email check uses an in-memory stand-in for the users table, and rate limiting is not implemented in the demo."
+}

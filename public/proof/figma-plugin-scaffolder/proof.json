@@ -1,0 +1,86 @@
+{
+ "slug": "figma-plugin-scaffolder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built the bundled plugin with tsc 5.9 and found 3 contrast failures in a test frame",
+ "summary": "We installed and compiled the reference plugin exactly as the skill says (0 type errors), ran dist/code.js in Node against a small stub of the Figma API with a synthetic pricing card, and fed its results to the plugin's own ui.html.",
+ "method": "script+claude",
+ "environment": "Node 22 · TypeScript 5.9.3 · @figma/plugin-typings 1.143.0 · Chromium via Playwright",
+ "input": "The skill's bundled plugin files, unchanged, plus a synthetic 8-layer \"Pricing card\" frame described in a Node test harness (no real Figma file).",
+ "stats": [
+  {
+   "label": "Type errors",
+   "value": "0"
+  },
+  {
+   "label": "Install + build",
+   "value": "≈ 4.5 s"
+  },
+  {
+   "label": "Layers scanned",
+   "value": "8"
+  },
+  {
+   "label": "Contrast failures found",
+   "value": "3"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Install and compile",
+   "command": "npm install && npm run build",
+   "output": "added 2 packages, and audited 3 packages in 2s\nfound 0 vulnerabilities\n> contrast-token-linter@1.0.0 build\n> tsc -p tsconfig.json\n$ ls dist/\ncode.js",
+   "caption": "tsc compiles src/code.ts against @figma/plugin-typings into dist/code.js, the file manifest.json points to.",
+   "durationMs": 4478
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "manifest.json (as shipped)",
+   "filename": "manifest.json",
+   "lang": "json",
+   "content": "{\n  \"name\": \"Contrast & Token Linter\",\n  \"id\": \"000000000000000000\",\n  \"api\": \"1.0.0\",\n  \"main\": \"dist/code.js\",\n  \"ui\": \"ui.html\",\n  \"editorType\": [\"figma\"],\n  \"documentAccess\": \"dynamic-page\",\n  \"networkAccess\": { \"allowedDomains\": [\"none\"] }\n}",
+   "caption": "documentAccess dynamic-page and no network access: the two settings new plugins most often get wrong."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Test frame for the run",
+   "filename": "harness/run-in-node.cjs",
+   "lang": "javascript",
+   "content": "const text = (name, color, size, weight = 400) => node(\"TEXT\", name, { fills: solid(color), fontSize: size, fontWeight: weight });\nconst button = node(\"FRAME\", \"CTA / Start trial\", { fills: solid(\"#3B82F6\") }, [text(\"Label\", \"#FFFFFF\", 14, 600)]);\nconst card = node(\"FRAME\", \"Pricing card\", { fills: solid(\"#FFFFFF\"), boundVariables: { fills: [{ id: \"VariableID:bg/default\" }] } }, [\n  text(\"Plan name\", \"#111827\", 24, 700),\n  text(\"Hero price (orange)\", \"#F97316\", 28, 400),\n  text(\"Price note\", \"#9CA3AF\", 14),\n  text(\"Legal small print\", \"#6B7280\", 12),\n  button,\n  node(\"RECTANGLE\", \"Divider\", { strokes: solid(\"#E5E7EB\") }),\n]);",
+   "caption": "Excerpt of our harness: a synthetic card with an orange hero price, grey note text and a blue button with white label.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the compiled plugin against the Figma API stub",
+   "command": "node harness/run-in-node.cjs",
+   "output": "[showUI] <ui.html> {\"width\":380,\"height\":560,\"themeColors\":true}\n[notify] Scanned 8 layers: 3 contrast failures\n[ui.postMessage] 8 layers, 11 issues:\n  warn hardcoded-fill   Plan name            Fill #111827 is not a variable or style\n  fail contrast         Hero price (orange)  2.80:1 (#F97316 on #FFFFFF), needs 3:1 (large text)\n  warn hardcoded-fill   Hero price (orange)  Fill #F97316 is not a variable or style\n  fail contrast         Price note           2.54:1 (#9CA3AF on #FFFFFF), needs 4.5:1\n  warn hardcoded-fill   Price note           Fill #9CA3AF is not a variable or style\n  warn contrast         Legal small print    4.83:1 passes AA, below AAA 7:1\n  warn hardcoded-fill   Legal small print    Fill #6B7280 is not a variable or style\n  warn hardcoded-fill   CTA / Start trial    Fill #3B82F6 is not a variable or style\n  fail contrast         Label                3.68:1 (#FFFFFF on #3B82F6), needs 4.5:1\n  warn hardcoded-fill   Label                Fill #FFFFFF is not a variable or style\n  warn hardcoded-stroke Divider              Stroke #E5E7EB is not a variable or style\n[viewport] zoom to Plan name",
+   "caption": "The harness implements only what code.ts calls (showUI, ui.postMessage, notify, getNodeByIdAsync, viewport). Clicking a result selects and zooms the layer."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The plugin UI showing those results",
+   "src": "/proof/figma-plugin-scaffolder/plugin-ui-results.webp",
+   "width": 1080,
+   "height": 726,
+   "alt": "A narrow plugin panel with Scan selection and Scan page buttons, a summary line '8 layers scanned · 3 contrast failures · 8 warnings', and a list of issue cards with red or yellow left borders.",
+   "caption": "ui.html from the bundle, loaded in Chromium and sent the exact results message from the Node run."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Test plan",
+   "filename": "test-plan.md",
+   "lang": "markdown",
+   "content": "## Test plan (before importing the manifest in Figma desktop)\n| # | Scenario | Expected |\n|---|---|---|\n| 1 | Nothing selected, \"Scan selection\" | figma.notify asks to select layers; no results posted |\n| 2 | Pricing card above (8 layers) | 3 contrast failures, 8 warnings; clicking a row selects and zooms to the layer |\n| 3 | Text with mixed font sizes | treated as normal text (4.5:1) and labelled \"mixed styles\" |\n| 4 | Fills bound to variables or a colour style | no hard-coded warning for those layers |\n| 5 | 2,000-layer page, \"Scan page\" | completes; if slow, switch collect() to findAllWithCriteria and post progress every 200 nodes |\n| 6 | Figma dark theme | UI follows --figma-color-* variables (themeColors: true) |\nScenarios 1–2 were run here against the Node stub; 3–6 need Figma itself.",
+   "caption": "Written by Claude following the skill's output format; it says which scenarios ran here and which need Figma."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Figma desktop is not available in the sandbox, so the plugin was not loaded in Figma; the run used a stub of the plugin API. The UI shows fallback colours instead of Figma's theme variables."
+}

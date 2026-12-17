@@ -1,0 +1,83 @@
+{
+ "slug": "landing-page-copy-pas-aida",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote a hype-heavy landing page: you:we went 0:17 → 23:0 and hype words 9 → 0",
+ "summary": "We audited a fictional SaaS's landing copy with copy_audit.py (hype words, vague claims, us-talk, no CTA), rewrote it with PAS for problem-aware ad traffic using the client's customer quotes and proof, re-audited it and rendered a wireframe.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · Chromium (wireframe render)",
+ "input": "Fictional returns-portal SaaS “Backhaul”: current landing copy, plus a brief with price, ad headline, beta numbers and customer quotes supplied as client data.",
+ "stats": [
+  {
+   "label": "you : we ratio",
+   "value": "0:17 → 23:0"
+  },
+  {
+   "label": "Hype words",
+   "value": "9 → 0"
+  },
+  {
+   "label": "CTA lines",
+   "value": "0 → 2"
+  },
+  {
+   "label": "Hero headline",
+   "value": "11 → 7 words"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: brief and customer words",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Brief (fictional product, data supplied by the client)\n- Product: Backhaul — a returns portal for small online shops (1–20 staff). Customers start a return from a branded page; Backhaul creates the label, tracks the parcel and refunds or exchanges when it arrives.\n- Goal: start a 14-day free trial (no card). Price: £29/month, up to 300 returns.\n- Traffic: Google Ads, ad headline \"Automate returns for your online shop\" → visitors are problem-aware.\n- Proof (beta, 2026): 312 shops; median handling time per return 9 min → 2 min across 40 shops that tracked it; 4.8/5 from 96 beta reviews.\n- Customer words (support + interviews): \"I spend Monday mornings copying return addresses into the courier site.\" · \"Customers email 'where is my refund?' three times.\" · \"Exchanges are the worst — two orders, two labels, a spreadsheet.\"\n- Objections heard: price vs doing it by hand; does it work with my courier; will customers find it confusing; setup time.",
+   "caption": "Awareness, ad promise and the customer's own phrases drive the framework and the headline."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Audit the current page",
+   "command": "python scripts/copy_audit.py before.md",
+   "output": "Overall: 130 words, grade 6.4, avg sentence 7.2 words, you:we = 0:17\n\n## Hero  [51 words, grade 11.1]\n   - grade 11.1 > 8\n   - talks about us (4 we/our vs 0 you/your)\n   - hype (revolutionary, next-generation): \"Backhaul: The Revolutionary, Next-Generation Returns Platform For Modern E-Comme\"\n   - hype (seamless): \"We are a passionate team of e-commerce veterans and we built Backhaul because we\"\n   - hype (cutting-edge, best-in-class, innovative, leverage, robust, powerful): \"Our innovative, robust platform leverages cutting-edge automation to deliver a p\"\n   - hero headline is 11 words (aim for 10 or fewer)\n\n## About us  [39 words, grade 3.3]\n   - talks about us (8 we/our vs 0 you/your)\n   - vague claim without a number (fast, easy, simple): \"Our mission is to make returns easy, fast and simple for everyone.\"\n\n## Features  [28 words, grade 5.7]\n   - talks about us (3 we/our vs 0 you/your)\n   - vague claim without a number (flexible, scalable): \"Our platform is flexible and scalable.\"\n   - vague claim without a number (easy, quick): \"It is easy to set up and quick to use.\"\n   - vague claim without a number (better, efficient): \"We offer better analytics and efficient workflows.\"\n\n## Pricing  [7 words, grade 9.4]\n   - grade 9.4 > 8\n   - vague claim without a number (affordable): \"Affordable plans for every business.\"\n\nCTA lines found: 0",
+   "durationMs": 92,
+   "caption": "Every flagged sentence is a rewrite target: hype without proof, vague claims without a number, copy about 'we'."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Hero and problem, before vs after",
+   "lang": "markdown",
+   "before": {
+    "label": "before.md",
+    "content": "# Hero\nBackhaul: The Revolutionary, Next-Generation Returns Platform For Modern E-Commerce Brands Everywhere\n\nWe are a passionate team of e-commerce veterans and we built Backhaul because we believe returns should be seamless. Our innovative, robust platform leverages cutting-edge automation to deliver a powerful, best-in-class experience.\n\nLearn more\n\n# About us\nWe started Backhaul in 2024. We have worked in logistics for years and we know what our customers need. Our mission is to make returns easy, fast and simple for everyone. We are proud of our team and our values.\n\n# Features\nOur platform is flexible and scalable. It is easy to set up and quick to use. We integrate with many couriers. We offer better analytics and efficient workflows.\n\n# Pricing\nAffordable plans for every business. Contact us.\n"
+   },
+   "after": {
+    "label": "landing.md (hero → problem)",
+    "content": "Headline variants:\n1. Outcome: Returns done in 2 minutes, not 9\n2. Pain: Stop copying return addresses into courier sites\n3. Speed: Automate returns for your online shop today\n4. Identity: Returns for shops too small for a returns team\n5. Contrarian: Your Monday mornings are not for return labels\nSubheadline: Your customers start a return on your branded page. Backhaul makes the label, tracks the parcel and refunds or swaps the item when it lands.\nPrimary CTA: Start my free trial · Microcopy: 14 days free · No card needed · Cancel in one click\nProof line: 4.8/5 from 96 beta reviews · 312 shops in the beta\n\n## Problem\nYou open your inbox on Monday and there are six return emails. You copy each address into the courier site, print the labels, and log them in a spreadsheet. Then the \"where is my refund?\" emails start. Exchanges are worse: two orders, two labels, one sheet you hope is right."
+   },
+   "caption": "Outcome headline from real beta data, customer language in the problem section, one CTA with a risk reducer."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-audit the new copy",
+   "command": "python scripts/copy_audit.py landing.md",
+   "output": "Overall: 442 words, grade 4.4, avg sentence 8.0 words, you:we = 23:0\n\n## Landing page copy — Backhaul — goal: 14-day free trial  [14 words, grade 11.8]\n   - grade 11.8 > 8\n\n## Value proposition (internal)  [24 words, grade 12.9]\n   - grade 12.9 > 8\n   - avg sentence 24 words\n\n## Hero  [94 words, grade 5.5]\n   - ok\n\n## Problem  [50 words, grade 4.9]\n   - ok\n\n## Each return takes about 2 minutes  [25 words, grade 4.2]\n   - ok\n\n## Your customers stop asking where their refund is  [20 words, grade 6.0]\n   - ok\n\n## Exchanges in one flow  [17 words, grade 3.0]\n   - ok\n\n## How it works  [30 words, grade 4.8]\n   - ok\n\n## Social proof  [15 words, grade 6.0]\n   - ok\n… (6 lines omitted)\n\n## Final CTA  [14 words, grade 0.6]\n   - ok\n\n## Testing plan  [25 words, grade 4.9]\n   - ok\n\nCTA lines found: 2\n   Primary CTA: Start my free trial · Microcopy: 14 days free · No card needed · Cancel in on\n   Get your Monday mornings back. Start my free trial — 14 days free, no card needed.",
+   "durationMs": 31,
+   "caption": "Visitor-facing sections all pass; only the internal header and value-proposition line read above grade 8, which visitors never see."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The new page as a wireframe",
+   "src": "/proof/landing-page-copy-pas-aida/landing-wireframe.webp",
+   "width": 1280,
+   "height": 1032,
+   "alt": "Wireframe of the landing page: headline 'Returns done in 2 minutes, not 9', subheadline, black 'Start my free trial' button with microcopy, proof line, a problem paragraph, three benefits and a three-step how-it-works row.",
+   "caption": "Rendered from landing.md for review before design; every number on it comes from the brief."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Copy quality is checked with the bundled heuristics only; conversion was not measured. Testimonials were left out until the beta shops give written permission."
+}

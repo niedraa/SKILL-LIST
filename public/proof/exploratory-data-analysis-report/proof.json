@@ -1,0 +1,76 @@
+{
+ "slug": "exploratory-data-analysis-report",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 5 churn drivers in 6,014 rows and caught a leakage column and a mix effect",
+ "summary": "The bundled eda_profile.py profiled a synthetic churn export; a segment check and Claude's report followed the skill: data-quality issues first, 5 ranked findings with Wilson CIs, hypotheses.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · numpy · matplotlib 3.11",
+ "input": "Synthetic B2B SaaS churn export: 6,014 rows, 11 columns, with planted duplicates, leakage, biased missingness and a tracking gap.",
+ "stats": [
+  {
+   "label": "Rows profiled",
+   "value": "6,014"
+  },
+  {
+   "label": "Quality issues found",
+   "value": "6"
+  },
+  {
+   "label": "Churn: monthly vs annual",
+   "value": "46.3% vs 15.9%"
+  },
+  {
+   "label": "Run time",
+   "value": "1.6 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Churn export (first 6 of 6,014 rows)",
+   "filename": "churn.csv",
+   "lang": "csv",
+   "content": "customer_id,signup_date,plan,acquisition_channel,seats,mrr,support_tickets_90d,days_since_last_login,nps,cancellation_reason,churned\nCUS-00000,2025-07-30,annual,organic,30,575.69,2,14.0,5.0,missing feature,yes\nCUS-00001,2026-07-01,annual,partner,4,80.68,1,18.0,6.0,,no\nCUS-00002,2025-10-28,monthly,partner,10,216.14,2,1.0,8.0,,no\nCUS-00003,2026-03-01,annual,partner,28,487.82,0,3.0,10.0,,no\nCUS-00004,2025-11-23,monthly,paid_search,5,115.72,1,6.0,10.0,,no\nCUS-00005,2026-05-12,monthly,paid_search,4,111.25,1,3.0,,missing feature,yes",
+   "caption": "Synthetic SaaS customers. Planted: 14 duplicates, a leakage column, NPS that churners skip, a missing signup month.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "First pass with the bundled profiler",
+   "command": "python scripts/eda_profile.py churn.csv --target churned --positive yes --outdir eda_out",
+   "output": "# EDA profile: churn.csv\n\nRows: 6,014 | Columns: 11 | Exact duplicate rows: 14\n\n## Columns\n\n| column | dtype | missing % | unique | notes |\n|---|---|---|---|---|\n| customer_id | str | 0.0 | 6,000 |  |\n| signup_date | datetime64[us] | 0.0 | 670 |  |\n| plan | str | 0.0 | 2 |  |\n| acquisition_channel | str | 0.0 | 4 |  |\n| seats | int64 | 0.0 | 39 | 680 robust outliers |\n| mrr | float64 | 0.0 | 5,568 | skew 12.2, 281 robust outliers |\n| support_tickets_90d | int64 | 0.0 | 18 | 345 robust outliers |\n| days_since_last_login | float64 | 0.0 | 50 | 172 robust outliers |\n| nps | float64 | 29.9 | 11 | 22 robust outliers |\n| cancellation_reason | str | 65.2 | 4 |  |\n| churned | str | 0.0 | 2 |  |\n\n## Top Spearman correlations\n\n| pair | rho |\n|---|---|\n| seats / mrr | 0.98 |\n| seats / nps | 0.10 |\n| mrr / nps | 0.09 |\n| support_tickets_90d / nps | -0.06 |\n| days_since_last_login / nps | -0.04 |\n| seats / days_since_last_login | 0.02 |\n| mrr / days_since_last_login | 0.02 |\n| mrr / support_tickets_90d | 0.02 |\n| seats / support_tickets_90d | 0.01 |\n| support_tickets_90d / days_since_last_login | -0.01 |\n\n## Volume by month (signup_date: 2025-01-01 to 2026-12-01)\n\n| month | rows |\n|---|---|\n| 2025-01 | 279 |\n| 2025-02 | 220 |\n| 2025-03 | 247 |\n| 2025-04 | 250 |\n| 2025-05 | 277 |\n| 2025-06 | 255 |\n| 2025-07 | 287 |\n| 2025-08 | 279 |\n| 2025-10 | 501 |\n| 2025-11 | 245 |\n| 2025-12 | 264 |\n| 2026-01 | 263 |\n| 2026-02 | 207 |\n| 2026-03 | 279 |\n| 2026-04 | 286 |\n| 2026-05 | 279 |\n… (17 lines omitted)\n| support_tickets_90d | 1 | 2 | 0.0 | 0.0 |\n| days_since_last_login | 6 | 8 | 0.0 | 0.0 |\n| nps | 8 | 6 | 16.3 | 55.4 |\n\n### plan\n\n| value | n | rate | 95% CI (Wilson) |\n|---|---|---|---|\n| monthly | 3722 | 46.4% | 44.8% - 48.0% |\n| annual | 2292 | 15.9% | 14.4% - 17.4% |\n\n### acquisition_channel\n\n| value | n | rate | 95% CI (Wilson) |\n|---|---|---|---|\n| organic | 2382 | 35.6% | 33.7% - 37.5% |\n| paid_search | 1785 | 35.7% | 33.6% - 38.0% |\n| partner | 1168 | 29.5% | 27.0% - 32.2% |\n| outbound | 679 | 38.1% | 34.6% - 41.9% |\n\n### cancellation_reason\n\n| value | n | rate | 95% CI (Wilson) |\n|---|---|---|---|\n| (missing) | 3924 | 0.0% | 0.0% - 0.1% |\n| missing feature | 542 | 100.0% | 99.3% - 100.0% |\n| no longer needed | 517 | 100.0% | 99.3% - 100.0% |\n| switched tool | 516 | 100.0% | 99.3% - 100.0% |\n| price | 515 | 100.0% | 99.3% - 100.0% |\n\n\nHistograms written to eda_out/hist_*.png",
+   "caption": "Verbatim profile.md: it flags the 2025-09 tracking gap, the 100%-churn leakage column and NPS missing 55.4% vs 16.3%.",
+   "durationMs": 1594
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Segment check (skill step 5)",
+   "command": "python drivers.py   # dedupe, Wilson CIs per bucket, seats re-checked within each plan",
+   "output": "deduplicated: 6,000 customers, churn 34.7%\nplan\n  annual                     n= 2287  churn  15.9%  [14.5%, 17.5%]\n  monthly                    n= 3713  churn  46.3%  [44.7%, 47.9%]\ntickets\n  0                          n= 1536  churn  26.0%  [23.8%, 28.2%]\n  1                          n= 1843  churn  30.0%  [27.9%, 32.1%]\n  2                          n= 1172  churn  34.8%  [32.1%, 37.6%]\n  3-4                        n=  769  churn  40.3%  [36.9%, 43.8%]\n  5+                         n=  680  churn  61.0%  [57.3%, 64.6%]\nlogin\n  0-3                        n= 1662  churn  28.5%  [26.4%, 30.7%]\n  4-7                        n= 1724  churn  32.8%  [30.6%, 35.0%]\n  8-14                       n= 1670  churn  35.8%  [33.5%, 38.1%]\n  15-30                      n=  841  churn  46.6%  [43.3%, 50.0%]\n  31+                        n=  103  churn  53.4%  [43.8%, 62.7%]\nseat_band overall\n  1-5                        n= 1886  churn  43.7%  [41.5%, 45.9%]\n  6-10                       n= 1968  churn  41.9%  [39.8%, 44.1%]\n  11-20                      n=  974  churn  27.4%  [24.7%, 30.3%]\n  21+                        n= 1172  churn  14.3%  [12.4%, 16.5%]\nseat_band within plan\n  ('annual', '1-5')          n=  194  churn  17.5%  [12.8%, 23.5%]\n  ('annual', '6-10')         n=  286  churn  17.5%  [13.5%, 22.3%]\n  ('annual', '11-20')        n=  635  churn  17.6%  [14.9%, 20.8%]\n  ('annual', '21+')          n= 1172  churn  14.3%  [12.4%, 16.5%]\n  ('monthly', '1-5')         n= 1692  churn  46.7%  [44.3%, 49.1%]\n  ('monthly', '6-10')        n= 1682  churn  46.1%  [43.7%, 48.5%]\n  ('monthly', '11-20')       n=  339  churn  45.7%  [40.5%, 51.0%]",
+   "caption": "Real run. The seats effect disappears inside each plan: a mix effect, not a driver."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What is associated with churn",
+   "src": "/proof/exploratory-data-analysis-report/churn-drivers.webp",
+   "width": 1600,
+   "height": 480,
+   "alt": "Four panels with 95% Wilson intervals: monthly 46% vs annual 16% churn, churn rising from 26% to 61% with support tickets, seat effect flat within plans, NPS missing for 55% of churners vs 16% of retained.",
+   "caption": "Plotted from the two runs above. One message per panel, highlight colour only on the point being made, n under every bar."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "EDA report (Claude, following the skill)",
+   "filename": "eda_report.md",
+   "lang": "markdown",
+   "content": "# EDA — churn.csv (synthetic B2B SaaS customers)\n## TL;DR\n- Monthly-plan customers churn at 46.3% vs 15.9% on annual (n = 3,713 vs 2,287) — the largest effect in the data.\n- Churn rises steadily with support load: 26.0% at 0 tickets in 90 days to 61.0% at 5+ (n = 680, 11% of customers).\n- \"Bigger accounts churn less\" is mostly a plan-mix effect: within each plan, churn is flat across seat bands (monthly 45.7–46.7%, annual 14.3–17.6%).\n- Do not use `cancellation_reason` as a driver (it only exists for churners) or NPS as-is (55.4% missing for churners vs 16.3% for retained).\n- Signup tracking has a hole: no rows in Sep 2025 and a double month in Oct 2025 (501 rows).\n\n## Dataset overview\n| rows | columns | period | grain | key |\n|---|---|---|---|---|\n| 6,014 (6,000 after removing 14 exact duplicates) | 11 | signups 2025-01-01 to 2026-12-01 | one customer | customer_id |\n\n## Data quality issues\n| issue | columns | rows affected | impact | suggested fix |\n|---|---|---|---|---|\n| Exact duplicate rows | all | 14 | inflates n slightly | drop before analysis (done for findings) |\n| Leakage: filled only after churn | cancellation_reason | 2,090 (100% churn), 3,924 missing (0% churn) | would \"predict\" churn perfectly | exclude from drivers and models |\n| Missingness differs by class | nps | 29.9% overall; 55.4% churned vs 16.3% retained | NPS medians (8 vs 6) are biased | treat \"no response\" as its own category |\n| Tracking gap | signup_date | Sep 2025 = 0 rows, Oct 2025 = 501 (~2× normal) | cohort and seasonality views distorted | check the signup event pipeline for Sep–Oct 2025 |\n| Heavy tail | mrr | skew 12.2, 9 accounts above 4,000 | means misleading | report medians (213.8 vs 161) |\n| Partial month | signup_date | Dec 2026 = 7 rows | looks like a collapse | exclude the current month |\n\n## Key findings\n### 1. Monthly plans churn about 3× as often as annual plans\nEvidence: 46.3% [44.7, 47.9] vs 15.9% [14.5, 17.5]. Confidence: high. Caveat: plan choice is self-selected; this is association, not the effect of switching someone to annual.\n### 2. Churn climbs with support tickets, sharply above 4\nEvidence: 26.0% (0) → 30.0% (1) → 34.8% (2) → 40.3% (3–4) → 61.0% (5+). Confidence: high (monotonic, non-overlapping CIs at the ends). Caveat: tickets may be a symptom of an onboarding problem, not a cause.\n### 3. Inactivity is associated with churn\nEvidence: 28.5% for logins within 3 days vs 46.6% at 15–30 days and 53.4% at 31+ (n = 103, CI 43.8–62.7%). Confidence: medium for the 31+ bucket (small n).\n### 4. Seats do not independently drive churn (Simpson-style mix effect)\nEvidence: overall 43.7% (1–5 seats) → 14.3% (21+), but within monthly 46.7% → 45.7% and within annual 17.5% → 14.3%; 21+ seat accounts are all annual. Confidence: high.\n### 5. Partner-sourced customers churn less\nEvidence: partner 29.5% [27.0, 32.2] vs organic 35.6% and outbound 38.1%. Confidence: medium (check plan mix by channel first).\n\n## Hypotheses and next analyses\n- A monthly → annual nudge at day 30 lowers churn: needs an experiment, not this data.\n- High ticket counts flag a failed onboarding: split tickets by category and by account age.\n- Re-run the NPS analysis with \"no response\" as a category, and send the survey at day 14 before churn intent forms.\n\n## Appendix\nColumn profiles, Spearman pairs, monthly volumes and Wilson tables: `eda_out/profile.md`; histograms: `eda_out/hist_*.png`.",
+   "caption": "Skill format: TL;DR with denominators, data-quality table before findings, confidence and caveats per finding, hypotheses."
+  }
+ ],
+ "cover": 3
+}

@@ -1,0 +1,68 @@
+{
+ "slug": "gdpr-compliance-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Flagged 4 red and 7 amber gaps in a 6-activity ROPA, incl. health data with no Art 9 basis",
+ "summary": "We filled the skill's ROPA template for a fictional 25-person SaaS with planted gaps, ran the bundled checker, and Claude turned its findings into the gap register, roles analysis and 90-day plan the skill specifies.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (stdlib csv/re) · Chromium (Playwright) for the RAG matrix",
+ "input": "Synthetic ROPA (6 processing activities) for a fictional B2B SaaS, built from the skill's template; vendors named generically. Gaps planted: health data, missing owner, vague retention.",
+ "stats": [
+  {
+   "label": "Activities checked",
+   "value": "6"
+  },
+  {
+   "label": "Red findings",
+   "value": "4"
+  },
+  {
+   "label": "Amber findings",
+   "value": "7"
+  },
+  {
+   "label": "DPAs to confirm",
+   "value": "6 vendors"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "ROPA (Article 30 record)",
+   "caption": "One row per purpose, as the skill requires. Fictional company; rows 3 and 5 carry the planted problems.",
+   "filename": "ropa.csv",
+   "lang": "csv",
+   "content": "activity,purpose,role,lawful_basis,lia_done,data_subjects,data_categories,special_categories,source,recipients_internal,processors,third_country_transfers,transfer_safeguard,retention,security_measures,system_of_record,owner\nCustomer accounts,Provide the service under contract,controller,contract (Art 6(1)(b)),n/a,customers' users,\"name, email, company, login logs\",none,data subject,\"support, engineering\",\"Cloud hosting (EU region), Support chat vendor\",USA,SCCs,account life + 30 days,\"MFA, encryption at rest, RBAC\",Postgres (prod),CTO\nBilling,Invoice and collect payment,controller,legal obligation (Art 6(1)(c)),n/a,customers,\"billing contact, address, VAT number\",none,data subject,finance,Payments processor,USA,DPF certification,10 years (check local accounting law),access restricted to finance,Payments dashboard,CFO\nLead nurturing,Send marketing emails to leads,controller,legitimate interests (Art 6(1)(f)) / consent,no,prospects,\"name, email, company, email opens\",none,web forms,sales,CRM vendor,USA,,as long as necessary,,CRM,\nCustomer data in the app,Host data customers upload,processor,contract with customer (Art 28),n/a,customers' end users,\"names, emails, timesheets\",none,customer,engineering,Cloud hosting (EU region),none,n/a,per customer contract,\"encryption, backups\",Postgres (prod),CTO\nEmployee wellbeing survey,Measure burnout risk,controller,legitimate interests (Art 6(1)(f)),yes,employees,\"answers, sick-leave days\",health data,data subject,HR,Survey tool,USA,SCCs,indefinite,RBAC,Survey tool,Head of People\nRecruitment,Assess candidates,controller,steps prior to contract (Art 6(1)(b)),n/a,candidates,\"CV, contact, interview notes\",none,data subject,hiring managers,Applicant tracking vendor,UK,adequacy,6 months after process,RBAC,ATS,Head of People"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled ROPA checker",
+   "caption": "Exact SKILL.md command. It also spots that the in-app data row is processor activity belonging in a separate Art 30(2) record.",
+   "command": "python scripts/ropa_check.py ropa.csv --csv ropa-findings.csv",
+   "output": "\n[AMBER] Customer accounts\n   AMBER  SCCs relied on: make sure a transfer impact assessment is on file\n   CHECK  confirm a signed Art 28 DPA for: Cloud hosting (EU region), Support chat vendor\n\n[GREEN] Billing\n   CHECK  confirm a signed Art 28 DPA for: Payments processor\n\n[RED] Lead nurturing\n   RED    'security_measures' is empty (Art 30(1) requires it)\n   RED    'owner' is empty (Art 30(1) requires it)\n   RED    transfer to USA without an identified Chapter V mechanism\n   AMBER  legitimate interests without a documented LIA (balancing test)\n   AMBER  consent basis: confirm consent records (who, when, wording, withdrawal) exist\n   AMBER  several lawful bases listed: pick one primary basis per purpose\n   AMBER  retention 'as long as necessary' is not a period or objective criterion\n   CHECK  confirm a signed Art 28 DPA for: CRM vendor\n\n[GREEN] Customer data in the app\n   CHECK  confirm a signed Art 28 DPA for: Cloud hosting (EU region)\n   INFO   processor activity: belongs in the Art 30(2) processor record, not the controller ROPA\n\n[RED] Employee wellbeing survey\n   RED    special category data (health data) without an Article 9 condition in lawful_basis\n   AMBER  SCCs relied on: make sure a transfer impact assessment is on file\n   AMBER  retention 'indefinite' is not a period or objective criterion\n   CHECK  confirm a signed Art 28 DPA for: Survey tool\n\n[GREEN] Recruitment\n   CHECK  confirm a signed Art 28 DPA for: Applicant tracking vendor\n\n6 activities, 4 red and 7 amber findings. Not legal advice.\nWrote ropa-findings.csv",
+   "durationMs": 38
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "RAG matrix of the checker's findings",
+   "caption": "Rendered cell by cell from ropa-findings.csv — two activities carry all four reds.",
+   "src": "/proof/gdpr-compliance-audit/ropa-rag-matrix.webp",
+   "width": 1400,
+   "height": 754,
+   "alt": "Grid of six activities by seven GDPR areas. Lead nurturing has red cells for Art 30 fields and transfers; the employee wellbeing survey has a red cell for the Article 9 condition; most other cells say no flag or check DPA."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit report",
+   "caption": "Claude's report in the skill's format. It adds what a structural check cannot see: ePrivacy rules for email tracking, DPIA screening for employee health data, and an untested rights process.",
+   "filename": "gdpr-audit.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: informational audit support, not legal advice. Confirm conclusions with a qualified privacy professional.\n\n## Executive summary (overall: RED)\n- Red: employee wellbeing survey processes health data on legitimate interests with no Art 9 condition, no DPIA screening and \"indefinite\" retention.\n- Red: lead nurturing has no owner, no security measures, a US transfer with no Chapter V mechanism, and mixes consent and legitimate interests.\n- Amber: two SCC-based transfers with no transfer impact assessment on file.\n- Amber: 6 processor DPAs still to be located (script list).\n- Green (on paper): billing and recruitment rows are complete — operations still to be demonstrated.\n\n## Scope and roles\nController for 5 activities; **processor** for \"Customer data in the app\" — move it to an Art 30(2) processor record and offer customers a DPA.\n\n## Gap register\n| Area | GDPR ref | Finding | Evidence | RAG | Action | Owner | Due |\n|---|---|---|---|---|---|---|---|\n| Special categories | Art 9, Art 35 | Health data (sick-leave days, burnout answers) with no Art 9 condition; employees are a vulnerable group | ROPA row 5; script RED | Red | Pause survey; DPIA screening; anonymous aggregate survey or explicit-consent design reviewed by counsel | Head of People | Week 1 |\n| Lawful basis | Art 6, ePrivacy | Lead emails on \"LI / consent\"; email-open tracking | ROPA row 3; script AMBER ×2 | Red | One basis: consent for prospects (check national soft opt-in rules); record consents | Head of Sales | Week 2 |\n| Art 30 record | Art 30(1) | Lead nurturing: owner and security measures empty | script RED ×2 | Red | Name owner; document CRM access controls | CEO | Week 1 |\n| Transfers | Ch. V | CRM vendor (USA) with no mechanism | script RED | Red | Record DPF status or sign SCCs + TIA | Ops | Week 3 |\n| Transfers | Art 46 | SCCs for support chat and survey tool, no TIA | script AMBER ×2 | Amber | Complete TIAs | Ops | Week 6 |\n| Retention | Art 5(1)(e) | \"as long as necessary\", \"indefinite\" | script AMBER ×2 | Amber | Leads: 24 months after last interaction; survey: delete raw answers after 90 days | Owners | Week 4 |\n| Processors | Art 28 | 6 vendors to confirm (hosting, support chat, payments, CRM, survey tool, ATS) | script CHECK ×6 | Amber | File signed DPAs; keep sub-processor list | Ops | Week 2 |\n| Rights | Art 15–22 | No evidence provided of a tested access/erasure process | no evidence provided | Amber | Demonstrate export + deletion on a test account incl. CRM and backups | CTO | Week 6 |\n\n## 90-day plan\n- Weeks 1–2: pause wellbeing survey; fill Art 30 gaps; collect DPAs; choose the lead-email basis.\n- Weeks 3–6: transfer mechanisms + TIAs; retention schedule enforced in CRM and survey tool; rights drill on a test account.\n- Weeks 7–13: DPIA for any re-launched survey; processor record + customer DPA; breach-log dry run.\n\n## Documents to create or update\nArt 30(2) processor record · customer DPA · LIA templates · 2 TIAs · retention schedule · DPIA (wellbeing survey)\n\nDISCLAIMER: informational, not legal advice."
+  }
+ ],
+ "cover": 2,
+ "limitations": "A document-level audit of synthetic data: no interviews or test-account rights drill were possible. Not legal advice."
+}

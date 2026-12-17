@@ -1,0 +1,78 @@
+{
+ "slug": "saas-metrics-analyzer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Reconciled a 23-month MRR bridge to €0 and flagged a 20-month CAC payback",
+ "summary": "We ran the bundled script on a synthetic 4,647-row billing export, then computed CAC, payback and LTV from the spend file and wrote the diagnosis in the skill's output format: churn cancels 53% of new MRR and NRR is 88%.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.1 · matplotlib 3.11",
+ "input": "Synthetic billing export for a fictional SaaS 'Ledgerly': 475 customers, Jan 2025–Nov 2026, plans €49/149/499 + seat add-ons; 3 months of S&M spend; 80% gross margin.",
+ "stats": [
+  {
+   "label": "Customer-months",
+   "value": "4,647"
+  },
+  {
+   "label": "Bridge difference",
+   "value": "€0 in 23 months"
+  },
+  {
+   "label": "NRR (T12M)",
+   "value": "88.0%"
+  },
+  {
+   "label": "CAC payback",
+   "value": "20.2 months"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Billing export (long format)",
+   "caption": "One row per customer per month, MRR already normalized to monthly. Generated from a seeded simulation — no real customers.",
+   "filename": "subscriptions.csv",
+   "lang": "csv",
+   "content": "customer_id,month,mrr\ncus_0000,2025-01-01,149.0\ncus_0001,2025-01-01,49.0\ncus_0002,2025-01-01,49.0\ncus_0003,2025-01-01,149.0\ncus_0004,2025-01-01,49.0\ncus_0005,2025-01-01,149.0\ncus_0006,2025-01-01,499.0\ncus_0007,2025-01-01,149.0\n…",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled MRR bridge",
+   "caption": "Exactly the command in the SKILL.md. The script fills gaps with 0, splits new vs reactivation, and asserts the bridge reconciles.",
+   "command": "python scripts/saas_metrics.py --input subscriptions.csv --customer customer_id --month month --mrr mrr --out metrics.csv",
+   "output": "  month  start_mrr    new  reactivation  expansion  contraction  churned  end_mrr  start_customers  lost_customers  end_customers  logo_churn_rate  grr_monthly  nrr_monthly    arpa  mom_growth  nrr_t12m  grr_t12m\n2025-12    26075.0 3275.0           0.0     1230.0        350.0    394.0  29836.0              185               6            204            0.032        0.971        1.019 146.255       0.144       NaN       NaN\n2026-01    29836.0 3776.0           0.0      630.0        700.0    964.0  32578.0              204               6            222            0.029        0.944        0.965 146.748       0.092     0.822     0.561\n2026-02    32578.0 2731.0           0.0      940.0        550.0   1612.0  34087.0              222               8            233            0.036        0.934        0.962 146.296       0.046     0.980     0.599\n2026-03    34087.0 3641.0          49.0      750.0        820.0   1333.0  36374.0              233               7            256            0.030        0.937        0.959 142.086       0.067     1.010     0.717\n2026-04    36374.0 2083.0          98.0     1920.0        800.0    795.0  38880.0              256               5            270            0.020        0.956        1.009 144.000       0.069     0.962     0.693\n2026-05    38880.0 3072.0          49.0     1040.0        450.0   1549.0  41042.0              270              11            288            0.041        0.949        0.975 142.507       0.056     1.039     0.691\n2026-06    41042.0 2400.0         147.0      770.0        800.0    396.0  43163.0              288               4            307            0.014        0.971        0.990 140.596       0.052     1.041     0.721\n2026-07    43163.0 1801.0         247.0     2370.0        200.0   2976.0  44405.0              307              14            315            0.046        0.926        0.981 140.968       0.029     0.981     0.662\n2026-08    44405.0 2532.0          49.0     1130.0       1150.0   1913.0  45053.0              315               7            327            0.022        0.931        0.956 137.777       0.015     0.907     0.665\n2026-09    45053.0 2199.0           0.0     2410.0          0.0    741.0  48921.0              327               9            339            0.028        0.984        1.037 144.310       0.086     0.925     0.685\n2026-10    48921.0 2977.0         347.0     1320.0        100.0   2645.0  50820.0              339              15            350            0.044        0.944        0.971 145.200       0.039     0.913     0.700\n2026-11    50820.0 2475.0         318.0      990.0        550.0   2100.0  51953.0              350              10            367            0.029        0.948        0.967 141.561       0.022     0.880     0.661\n\nWrote metrics.csv",
+   "durationMs": 452
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "MRR bridge and retention, from metrics.csv",
+   "caption": "End MRR grows 74% from Dec 2025 to Nov 2026, but the retention lines show why it is fragile: NRR fell below 100% in July and kept sliding.",
+   "src": "/proof/saas-metrics-analyzer/mrr-bridge.webp",
+   "width": 1600,
+   "height": 667,
+   "alt": "Left: stacked monthly bars of new, reactivation and expansion MRR above zero and contraction and churned MRR below. Right: end MRR rising from 29.8k to 52.0k while NRR T12M drifts from about 104% to 88%."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "CAC, payback and LTV from the spend file",
+   "caption": "The step-3 arithmetic, run as a small script so every number in the report can be traced.",
+   "command": "python derive_unit_metrics.py",
+   "output": "new customers Sep-Nov: 69 | S&M spend: 123,500 | CAC: 1,790\nARPA new: 110.88 | ARPA all: 141.56 | payback: 20.2 mo\ngross revenue churn (3-mo, incl contraction): 0.0424 | logo churn 3mo: 0.0335\nimplied lifetime: 23.6 mo -> LTV 2,672 | LTV/CAC 1.49\nbridge components 12 mo: {'new': np.float64(32962.0), 'reactivation': np.float64(1304.0), 'expansion': np.float64(15500.0), 'contraction': np.float64(6470.0), 'churned': np.float64(17418.0)}\ncheck: 0.0\nrows 4647 customers 475 months 2025-01 2026-11 dups 0 neg 0",
+   "durationMs": 500
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Metrics report",
+   "caption": "Written by Claude from the two runs above, in the skill's output format, with rules of thumb labelled as such.",
+   "filename": "saas-metrics-report.md",
+   "lang": "markdown",
+   "content": "## Summary (as of Nov 2026)\nMRR: €51,953 | Growth MoM: 2.2% | Customers: 367 | ARPA: €141.56\nLogo churn (last 3 mo, from totals): 3.35% | GRR (T12M): 66.1% | NRR (T12M): 88.0%\nCAC: €1,790 | Payback: 20.2 months | LTV: €2,672 | LTV/CAC: 1.5\n\n## MRR bridge (last 12 months, totals)\nNew 32,962 · Reactivation 1,304 · Expansion 15,500 · Contraction 6,470 · Churned 17,418\nBridge check: max difference 0.0 in all 23 months.\n\n## Diagnosis\n1. Growth is acquisition-led and leaking: churned MRR (17,418) cancels 53% of new MRR (32,962) over 12 months.\n2. NRR T12M is 88%, so the installed base shrinks without new sales; expansion (15,500) does not cover churn + contraction (23,888).\n3. Payback of 20.2 months is long for a self-serve SMB motion (a commonly cited rule of thumb is under ~12 months), and LTV/CAC of 1.5 sits below the commonly cited ~3. Trust payback here: it is cash at risk today.\n4. Arithmetic: CAC = 123,500 / 69 new customers; payback = 1,790 / (110.88 × 0.80); LTV = 141.56 × 0.80 × (1 / 0.0424), lifetime 23.6 months (under the 60-month cap).\n\n## Top 3 levers\n| Lever | Expected impact | Metric to watch |\n|---|---|---|\n| Cut gross revenue churn from 4.2% to 3.2% (onboarding + dunning) | LTV +32% (lifetime 23.6 → 31.3 mo) | Churned MRR / start MRR, monthly |\n| Annual prepay offer to new 49-plan signups | Funds the 20-month payback up front | Share of new MRR on annual |\n| Push seat add-ons (expansion months peaked at 2,410) | NRR toward 100% | Expansion MRR / start MRR |\n\n## Definitions used\nRevenue churn for LTV = (churned + contraction) / start MRR over the last 3 months (4.24%). NRR/GRR T12M = same-cohort compounding, new customers excluded. CAC is blended (no paid/organic split was provided).\n\nManagement analytics on a synthetic export, not audited financials or financial advice."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The spend file covers 3 months only, so CAC is blended and unlagged. Synthetic data: the churn pattern is simulated, not observed."
+}

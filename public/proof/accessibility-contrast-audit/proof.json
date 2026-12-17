@@ -1,0 +1,76 @@
+{
+ "slug": "accessibility-contrast-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 11 of 16 colour pairs failing WCAG AA, and fixed all 11 with 7 token changes",
+ "summary": "We fed the bundled checker 16 real-usage pairs from a demo fitness app palette. It flagged 11 AA failures with foreground and background fixes; Claude chose ramp steps by role and re-ran the script, which then reported 0 failures.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · Chromium via Playwright for the render",
+ "input": "Synthetic palette for a fictional app, Lumen Fitness: 16 pairs (text, large text, UI borders, focus ring, a 70%-white overlay, dark mode), with planted failures.",
+ "stats": [
+  {
+   "label": "Pairs checked",
+   "value": "16"
+  },
+  {
+   "label": "AA failures",
+   "value": "11 → 0"
+  },
+  {
+   "label": "Token changes",
+   "value": "7"
+  },
+  {
+   "label": "Worst pair fixed",
+   "value": "1.35 → 3.66:1"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "pairs.csv — every pair with its usage",
+   "filename": "pairs.csv",
+   "lang": "csv",
+   "content": "name,foreground,background,usage\nbody-text,#1F2933,#FFFFFF,text\nbody-muted,#9AA5B1,#FFFFFF,text\ncaption-on-subtle,#7B8794,#F5F7FA,text\nlink,#2F80ED,#FFFFFF,text\nbtn-primary-label,#FFFFFF,#FF7A45,text\nbtn-secondary-label,#FF7A45,#FFFFFF,text\nhero-title-on-orange,#FFFFFF,#FF7A45,large-text\ninput-border,#D9DEE4,#FFFFFF,ui\nfocus-ring,#9FC3FF,#FFFFFF,ui\nsuccess-text,#27AE60,#FFFFFF,text\nerror-text,#E02424,#FFFFFF,text\noverlay-caption,#FFFFFFB3,#3E4C59,text\nbadge-new,#FFFFFF,#2ECC71,text\ndivider,#EEF1F4,#FFFFFF,decorative\ndark-muted,#616E7C,#111827,text\ndark-link,#2F80ED,#111827,text",
+   "caption": "Usage sets the threshold: text 4.5:1, large text 3:1, UI 3:1, decorative exempt."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the checker on the submitted palette",
+   "command": "python scripts/contrast_check.py --pairs pairs.csv --out contrast.md",
+   "output": "| Name | Foreground | Background | Usage | Ratio | AA | AAA | AA fix: foreground | AA fix: background | Note |\n|---|---|---|---|---|---|---|---|---|---|\n| body-text | #1F2933 | #FFFFFF | text | 14.76:1 | pass | pass |  |  |  |\n| body-muted | #9AA5B1 | #FFFFFF | text | 2.5:1 | FAIL | fail | #697889 | #3A3A3A |  |\n| caption-on-subtle | #7B8794 | #F5F7FA | text | 3.41:1 | FAIL | fail | #677380 | #161F2C |  |\n| link | #2F80ED | #FFFFFF | text | 3.87:1 | FAIL | fail | #1972EB | #1A1A1A |  |\n| btn-primary-label | #FFFFFF | #FF7A45 | text | 2.59:1 | FAIL | fail | #383838 | #D93E00 |  |\n| btn-secondary-label | #FF7A45 | #FFFFFF | text | 2.59:1 | FAIL | fail | #D93E00 | #383838 |  |\n| hero-title-on-orange | #FFFFFF | #FF7A45 | large-text | 2.59:1 | FAIL | fail | #525252 | #FF6123 |  |\n| input-border | #D9DEE4 | #FFFFFF | ui | 1.35:1 | FAIL | n/a | #8696A9 | #7E7E7E |  |\n| focus-ring | #9FC3FF | #FFFFFF | ui | 1.79:1 | FAIL | n/a | #5393FF | #6A6A6A |  |\n| success-text | #27AE60 | #FFFFFF | text | 2.87:1 | FAIL | fail | #1E874A | #313131 |  |\n| error-text | #E02424 | #FFFFFF | text | 4.72:1 | pass | fail |  |  |  |\n| overlay-caption | #FFFFFFB3 | #3E4C59 | text | 5.33:1 | pass | fail |  |  | fg alpha 0.70 composited -> #C5CACE |\n| badge-new | #FFFFFF | #2ECC71 | text | 2.1:1 | FAIL | fail | #454545 | #1E874B |  |\n| divider | #EEF1F4 | #FFFFFF | decorative | 1.13:1 | n/a | n/a |  |  |  |\n| dark-muted | #616E7C | #111827 | text | 3.4:1 | FAIL | fail | #738292 | #EBEFF6 |  |\n| dark-link | #2F80ED | #111827 | text | 4.59:1 | pass | fail |  |  |  |\n\n**16 pairs checked, 11 fail WCAG 2.2 AA.**\n\nexit=1",
+   "caption": "Exit code 1, so this can gate CI. Note the overlay row: the 8-digit hex was composited before measuring.",
+   "durationMs": 47
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit and token changes",
+   "filename": "audit.md",
+   "lang": "markdown",
+   "content": "Checked 16 pairs: 4 pass AA, 11 fail, 1 decorative (exempt).\n\nToken changes (fix at the ramp, then re-run every usage):\n- color.text.muted   #9AA5B1 → gray.500 #616E7C   (2.50 → 5.21:1 on white, 4.86:1 on #F5F7FA)\n- color.action.primary #FF7A45 → orange.700 #D93E00   (move the fill, keep white text: 2.59 → 4.53:1)\n  Same token fixes btn-secondary-label and hero-title-on-orange.\n- color.text.link    #2F80ED → blue.600 #1972EB   (3.87 → 4.52:1)\n- color.border.input #D9DEE4 → gray.400 #7B8794   (1.35 → 3.66:1, SC 1.4.11)\n- color.border.focus #9FC3FF → blue.500 #2F80ED   (1.79 → 3.87:1)\n- color.feedback.success #27AE60 → green.700 #1E874A (2.87 → 4.55:1); badge-new fill uses it too (2.10 → 4.55:1)\n- dark mode text.muted #616E7C → gray.300 #9AA5B1  (3.40 → 7.09:1 on #111827)\n\nKept as is: error-text 4.72:1, overlay caption (70% white composited → #C5CACE, 5.33:1), dark-link 4.59:1.\nBrand note: the bright orange #FF7A45 stays available for illustrations and large decorative shapes, not for text or button fills.\n\nOther issues to check on screens (not measurable from the palette):\n- \"Session saved\" relies on green + icon; keep the ✓ icon so meaning is not colour-only (1.4.1).\n- Links in body copy must stay underlined; #1972EB vs body text is not 3:1, so colour alone would not distinguish them.\n\nRegression rule: run `python scripts/contrast_check.py --pairs pairs.csv` in CI on the tokens pair list; it exits 1 on any AA failure.\nThis is a contrast audit, not a full WCAG conformance review; that needs manual and assistive-technology testing.",
+   "caption": "Written by Claude following the skill: move the fill for buttons, move the text for copy, map fixes to ramp steps."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-run with the fixes applied",
+   "command": "python scripts/contrast_check.py --pairs pairs_fixed.csv --out contrast_fixed.md",
+   "output": "| Name | Foreground | Background | Usage | Ratio | AA | AAA | AA fix: foreground | AA fix: background | Note |\n|---|---|---|---|---|---|---|---|---|---|\n| body-text | #1F2933 | #FFFFFF | text | 14.76:1 | pass | pass |  |  |  |\n| body-muted | #616E7C | #FFFFFF | text | 5.21:1 | pass | fail |  |  |  |\n| caption-on-subtle | #616E7C | #F5F7FA | text | 4.86:1 | pass | fail |  |  |  |\n| link | #1972EB | #FFFFFF | text | 4.52:1 | pass | fail |  |  |  |\n| btn-primary-label | #FFFFFF | #D93E00 | text | 4.53:1 | pass | fail |  |  |  |\n| btn-secondary-label | #D93E00 | #FFFFFF | text | 4.53:1 | pass | fail |  |  |  |\n| hero-title-on-orange | #FFFFFF | #D93E00 | large-text | 4.53:1 | pass | pass |  |  |  |\n| input-border | #7B8794 | #FFFFFF | ui | 3.66:1 | pass | n/a |  |  |  |\n| focus-ring | #2F80ED | #FFFFFF | ui | 3.87:1 | pass | n/a |  |  |  |\n| success-text | #1E874A | #FFFFFF | text | 4.55:1 | pass | fail |  |  |  |\n| error-text | #E02424 | #FFFFFF | text | 4.72:1 | pass | fail |  |  |  |\n| overlay-caption | #FFFFFFB3 | #3E4C59 | text | 5.33:1 | pass | fail |  |  | fg alpha 0.70 composited -> #C5CACE |\n| badge-new | #FFFFFF | #1E874A | text | 4.55:1 | pass | fail |  |  |  |\n| divider | #EEF1F4 | #FFFFFF | decorative | 1.13:1 | n/a | n/a |  |  |  |\n| dark-muted | #9AA5B1 | #111827 | text | 7.09:1 | pass | pass |  |  |  |\n| dark-link | #2F80ED | #111827 | text | 4.59:1 | pass | fail |  |  |  |\n\n**16 pairs checked, 0 fail WCAG 2.2 AA.**\n\nexit=0",
+   "caption": "Every suggestion was verified by recomputing with the script, not by eye."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The same UI, before and after",
+   "src": "/proof/accessibility-contrast-audit/before-after-screen.webp",
+   "width": 1280,
+   "height": 700,
+   "alt": "Two copies of a small fitness app screen. On the left, pale grey text, a light orange button and faint borders are tagged FAIL; on the right, darker colours are tagged pass.",
+   "caption": "HTML built from the two pair files; each tag shows the ratio the script printed for that element's pair."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Contrast only: colour-only meaning, focus order and screen-reader behaviour still need a manual review. The palette is synthetic."
+}

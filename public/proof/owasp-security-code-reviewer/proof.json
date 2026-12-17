@@ -1,0 +1,91 @@
+{
+ "slug": "owasp-security-code-reviewer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 11 flaws in a demo API, proved 7 with live requests, then closed them all",
+ "summary": "security_patterns.py listed 10 leads in a demo multi-tenant API; Claude traced each, proved 7 exploit classes with harmless requests (IDOR, 2 SQLi, command injection, SSRF, enumeration, stack traces), wrote the report and fixes, and the same requests now fail safely.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · security_patterns.py (bundled) · Node 22 + Express 5 + node:sqlite · curl",
+ "input": "A demo invoicing API (Express, 5 files) written for this run with planted flaws; two fictional orgs, test emails on example.com. Exploits ran only against this local instance.",
+ "stats": [
+  {
+   "label": "Scanner leads",
+   "value": "10"
+  },
+  {
+   "label": "Confirmed by request",
+   "value": "7 exploit classes"
+  },
+  {
+   "label": "Critical",
+   "value": "2 → 0"
+  },
+  {
+   "label": "Leads after fix",
+   "value": "4 (triaged safe)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Triage scan",
+   "command": "python scripts/security_patterns.py src",
+   "output": "CRITICAL secrets         src/server.js:3  Hard-coded secret or key\n         const WEBHOOK_SECRET = \"whsec_demo_9f2c1e7a44b0\";\nHIGH     injection       src/lib/db.js:4  Shell execution\n         db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, password_hash TEXT, org_id INTEGER, role TEXT, token TEXT);\nHIGH     injection       src/routes/invoices.js:2  Shell execution\n         const { exec } = require(\"node:child_process\");\nHIGH     injection       src/routes/invoices.js:8  SQL built with string concatenation/interpolation\n         const rows = db.prepare(`SELECT * FROM invoices WHERE org_id = ${req.user.orgId} AND status = '${status}'`).all();\nHIGH     injection       src/routes/invoices.js:19  Shell execution\n         exec(`wkhtmltopdf /tmp/${req.params.id}.html /tmp/${req.params.id}.pdf`, (err) => {\nHIGH     injection       src/routes/invoices.js:27  SQL built with string concatenation/interpolation\n         db.prepare(`UPDATE invoices SET ${fields} WHERE id = ? AND org_id = ?`).run(req.params.id, req.user.orgId);\nMEDIUM   crypto          src/lib/db.js:6  Weak hash / cipher\n         const md5 = (s) => crypto.createHash(\"md5\").update(s).digest(\"hex\");\nMEDIUM   crypto          src/routes/auth.js:13  Insecure randomness for tokens\n         const resetToken = Math.random().toString(36).slice(2);\nMEDIUM   ssrf            src/routes/preview.js:5  Server-side fetch of possibly user-controlled URL\n         const r = await fetch(req.query.url);\nMEDIUM   config          src/server.js:6  Permissive CORS\n         app.use((req, res, next) => { res.set(\"Access-Control-Allow-Origin\", \"*\"); res.set(\"Access-Control-Allow-Credentials\", \"true\"); next(); });\n\n10 leads: CRITICAL 1, HIGH 5, MEDIUM 4, LOW 0",
+   "durationMs": 35,
+   "caption": "Leads, not findings: the skill traces each hit from input to sink before reporting it."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Prove the data flows (before)",
+   "command": "./exploit.sh 4100",
+   "output": "## A01 IDOR — Ana (org A) reads org B's invoice\n$ curl -s -H 'Authorization: Bearer tok_a' http://127.0.0.1:4100/invoices/inv_b1\n{\"id\":\"inv_b1\",\"org_id\":2,\"customer\":\"Northwind Legal\",\"amount_cents\":880000,\"status\":\"open\"}\n## A03 SQL injection — status filter\n$ curl -s -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4100/invoices?status=%27%20OR%20%271%27=%271\"\n[{\"id\":\"inv_a1\",\"org_id\":1,\"customer\":\"Acme Bakery\",\"amount_cents\":12900,\"status\":\"open\"},{\"id\":\"inv_a2\",\"org_id\":1,\"customer\":\"Harbour Cafe\",\"amount_cents\":4500,\"status\":\"paid\"},{\"id\":\"inv_b1\",\"org_id\":2,\"customer\":\"Northwind Legal\",\"amount_cents\":880000,\"status\":\"open\"}]\n## A03 SQL injection — PATCH field values\n$ curl -s -X PATCH -H 'Authorization: Bearer tok_a' -H 'content-type: application/json' -d '{\"customer\":\"x\\u0027, amount_cents = \\u00271\"}' http://127.0.0.1:4100/invoices/inv_a1 && curl -s -H 'Authorization: Bearer tok_a' http://127.0.0.1:4100/invoices/inv_a1\n{\"ok\":true}{\"id\":\"inv_a1\",\"org_id\":1,\"customer\":\"x\",\"amount_cents\":1,\"status\":\"open\"}\n## A03 command injection — invoice id reaches a shell\n$ curl -s -X POST -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4100/invoices/x;touch%20pwned-marker;/pdf\" -o /dev/null -w '%{http_code}'; ls pwned-marker 2>/dev/null || echo 'no marker file'\n500pwned-marker\n\n## A07 account enumeration — two different answers\n$ curl -s -X POST -H 'content-type: application/json' -d '{\"email\":\"nobody@example.com\",\"password\":\"x\"}' http://127.0.0.1:4100/auth/login; curl -s -X POST -H 'content-type: application/json' -d '{\"email\":\"ana@example.com\",\"password\":\"x\"}' http://127.0.0.1:4100/auth/login\n{\"error\":\"No account with this email\"}{\"error\":\"Wrong password\"}\n## A10 SSRF — fetch an internal-only service\n$ curl -s -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4100/preview/logo?url=http://127.0.0.1:4199/internal\"\ninternal-only: db_password=demo\n## A05 verbose errors — malformed JSON\n$ curl -s -X POST -H 'content-type: application/json' -d '{bad' http://127.0.0.1:4100/auth/login | head -c 160\n{\"error\":\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\",\"stack\":\"SyntaxError: Expected property name or '}' in JSON at position 1 (line",
+   "durationMs": 122,
+   "caption": "Org A reads org B's invoice, a quote in a filter dumps both orgs, a PATCH rewrites an amount to 1, a shell command runs, an internal service is fetched."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "src/routes/invoices.js, before and after",
+   "lang": "javascript",
+   "before": {
+    "label": "before",
+    "content": "const express = require(\"express\");\nconst { exec } = require(\"node:child_process\");\nconst { db } = require(\"../lib/db\");\nconst router = express.Router();\n\nrouter.get(\"/\", (req, res) => {\n  const status = req.query.status || \"open\";\n  const rows = db.prepare(`SELECT * FROM invoices WHERE org_id = ${req.user.orgId} AND status = '${status}'`).all();\n  res.json(rows);\n});\n\nrouter.get(\"/:id\", (req, res) => {\n  const invoice = db.prepare(\"SELECT * FROM invoices WHERE id = ?\").get(req.params.id);\n  if (!invoice) return res.status(404).json({ error: \"not_found\" });\n  res.json(invoice);\n});\n\nrouter.post(\"/:id/pdf\", (req, res) => {\n  exec(`wkhtmltopdf /tmp/${req.params.id}.html /tmp/${req.params.id}.pdf`, (err) => {\n    if (err) return res.status(500).json({ error: err.message });\n    res.json({ ok: true });\n  });\n});\n\nrouter.patch(\"/:id\", (req, res) => {\n  const fields = Object.keys(req.body).map((k) => `${k} = '${req.body[k]}'`).join(\", \");\n  db.prepare(`UPDATE invoices SET ${fields} WHERE id = ? AND org_id = ?`).run(req.params.id, req.user.orgId);\n  res.json({ ok: true });\n});\n\nmodule.exports = router;"
+   },
+   "after": {
+    "label": "after",
+    "content": "const express = require(\"express\");\nconst { execFile } = require(\"node:child_process\");\nconst { db } = require(\"../lib/db\");\nconst router = express.Router();\n\nconst STATUSES = new Set([\"open\", \"paid\", \"void\"]);\nconst ID = /^inv_[a-z0-9]{1,20}$/;\nconst EDITABLE = { customer: \"string\", amount_cents: \"number\" };   // allow-list, never org_id or status\n\n// Every lookup is scoped to the caller's org; a foreign id is indistinguishable from a missing one (404).\nconst findForOrg = (orgId, id) => db.prepare(\"SELECT * FROM invoices WHERE id = ? AND org_id = ?\").get(id, orgId);\n\nrouter.get(\"/\", (req, res) => {\n  const status = req.query.status ?? \"open\";\n  if (!STATUSES.has(status)) return res.status(400).json({ error: \"invalid_status\" });\n  res.json(db.prepare(\"SELECT * FROM invoices WHERE org_id = ? AND status = ?\").all(req.user.orgId, status));\n});\n\nrouter.get(\"/:id\", (req, res) => {\n  const invoice = ID.test(req.params.id) && findForOrg(req.user.orgId, req.params.id);\n  if (!invoice) return res.status(404).json({ error: \"not_found\" });\n  res.json(invoice);\n});\n\nrouter.post(\"/:id/pdf\", (req, res) => {\n  if (!ID.test(req.params.id) || !findForOrg(req.user.orgId, req.params.id)) return res.status(404).json({ error: \"not_found\" });\n  // No shell: arguments are passed as an array, and the id is already validated.\n  execFile(\"wkhtmltopdf\", [`/tmp/${req.params.id}.html`, `/tmp/${req.params.id}.pdf`], (err) => {\n    if (err) return res.status(500).json({ error: \"pdf_failed\" });\n    res.json({ ok: true });\n  });\n});\n\nrouter.patch(\"/:id\", (req, res) => {\n  if (!ID.test(req.params.id) || !findForOrg(req.user.orgId, req.params.id)) return res.status(404).json({ error: \"not_found\" });\n  const entries = Object.entries(req.body).filter(([k, v]) => EDITABLE[k] && typeof v === EDITABLE[k]);\n  if (!entries.length || entries.length !== Object.keys(req.body).length) return res.status(422).json({ error: \"invalid_fields\" });\n  for (const [k, v] of entries) db.prepare(`UPDATE invoices SET ${k} = ? WHERE id = ? AND org_id = ?`).run(v, req.params.id, req.user.orgId); // k from allow-list only\n  res.json({ ok: true });\n});\n\nmodule.exports = router;"
+   },
+   "caption": "Tenant-scoped lookups with 404, bound parameters, allow-listed fields and statuses, execFile without a shell."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same requests, after the fix",
+   "command": "./exploit.sh 4101",
+   "output": "## A01 IDOR — Ana (org A) reads org B's invoice\n$ curl -s -H 'Authorization: Bearer tok_a' http://127.0.0.1:4101/invoices/inv_b1\n{\"error\":\"not_found\"}\n## A03 SQL injection — status filter\n$ curl -s -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4101/invoices?status=%27%20OR%20%271%27=%271\"\n{\"error\":\"invalid_status\"}\n## A03 SQL injection — PATCH field values\n$ curl -s -X PATCH -H 'Authorization: Bearer tok_a' -H 'content-type: application/json' -d '{\"customer\":\"x\\u0027, amount_cents = \\u00271\"}' http://127.0.0.1:4101/invoices/inv_a1 && curl -s -H 'Authorization: Bearer tok_a' http://127.0.0.1:4101/invoices/inv_a1\n{\"ok\":true}{\"id\":\"inv_a1\",\"org_id\":1,\"customer\":\"x', amount_cents = '1\",\"amount_cents\":12900,\"status\":\"open\"}\n## A03 command injection — invoice id reaches a shell\n$ curl -s -X POST -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4101/invoices/x;touch%20pwned-marker;/pdf\" -o /dev/null -w '%{http_code}'; ls pwned-marker 2>/dev/null || echo 'no marker file'\n404no marker file\n\n## A07 account enumeration — two different answers\n$ curl -s -X POST -H 'content-type: application/json' -d '{\"email\":\"nobody@example.com\",\"password\":\"x\"}' http://127.0.0.1:4101/auth/login; curl -s -X POST -H 'content-type: application/json' -d '{\"email\":\"ana@example.com\",\"password\":\"x\"}' http://127.0.0.1:4101/auth/login\n{\"error\":\"Email or password is incorrect\"}{\"error\":\"Email or password is incorrect\"}\n## A10 SSRF — fetch an internal-only service\n$ curl -s -H 'Authorization: Bearer tok_a' \"http://127.0.0.1:4101/preview/logo?url=http://127.0.0.1:4199/internal\"\n{\"error\":\"host_not_allowed\"}\n## A05 verbose errors — malformed JSON\n$ curl -s -X POST -H 'content-type: application/json' -d '{bad' http://127.0.0.1:4101/auth/login | head -c 160\n{\"error\":\"invalid_json\"}",
+   "durationMs": 128,
+   "caption": "404, 400, a literal string stored, no marker file, one login message, host_not_allowed, invalid_json — every exploit closed."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-scan",
+   "command": "python scripts/security_patterns.py src",
+   "output": "HIGH     injection       src/lib/db.js:4  Shell execution\n         db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, password_hash TEXT, org_id INTEGER, role TEXT, token TEXT);\nHIGH     injection       src/routes/invoices.js:2  Shell execution\n         const { execFile } = require(\"node:child_process\");\nHIGH     injection       src/routes/invoices.js:38  SQL built with string concatenation/interpolation\n         for (const [k, v] of entries) db.prepare(`UPDATE invoices SET ${k} = ? WHERE id = ? AND org_id = ?`).run(v, req.params.id, req.user.orgId); // k from allow-list only\nMEDIUM   ssrf            src/routes/preview.js:9  Server-side fetch of possibly user-controlled URL\n         const r = await fetch(url, { redirect: \"error\" });\n\n4 leads: CRITICAL 0, HIGH 3, MEDIUM 1, LOW 0",
+   "durationMs": 44,
+   "caption": "4 leads remain by design (SQLite exec, execFile import, allow-listed column name, allow-listed fetch); each is explained in the report."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Security review report",
+   "filename": "security-review.md",
+   "lang": "markdown",
+   "content": "## Scope & assumptions\nDemo invoicing API (Express + SQLite, 5 source files), multi-tenant rule: *users only see their organisation's invoices*. Reviewed: all routes, auth middleware, data layer. Not reviewed: dependencies (`npm audit` not run), infrastructure. Findings marked \"Exploit\" were confirmed with a request against a local instance; the others by reading the code.\n\n## Attack surface\n| Entry point | Auth | Inputs | Data |\n|---|---|---|---|\n| `POST /auth/login`, `/auth/reset` | none | body | users |\n| `GET /invoices`, `GET/PATCH /invoices/:id` | bearer | query, path, body | invoices (tenant-owned) |\n| `POST /invoices/:id/pdf` | bearer | path → shell | filesystem |\n| `GET /preview/logo` | bearer | `url` query → server fetch | internal network |\n\n## Findings\n### [CRITICAL] Command injection in PDF export — OWASP A03 / CWE-78\n**Location:** `src/routes/invoices.js:19` — `exec(\\`wkhtmltopdf /tmp/${req.params.id}.html …\\`)`\n**Exploit scenario:** `POST /invoices/x;touch%20pwned-marker;/pdf` → the shell ran `touch` (marker file created, see run).\n**Fix:** `execFile` with an argument array (no shell), `id` validated against `^inv_[a-z0-9]{1,20}$` and owned by the caller's org.\n**Regression test:** the same request returns 404 and creates nothing.\n\n### [HIGH] IDOR on invoice read — OWASP A01 / CWE-639\n**Location:** `src/routes/invoices.js:13` — lookup by `id` only.\n**Exploit scenario:** Ana (org A) requests `inv_b1` and receives org B's customer and amount.\n**Impact:** cross-tenant disclosure of every invoice whose id is known or guessable.\n**Fix:** `findForOrg(orgId, id)` for every read and write; a foreign id returns **404** (not 403).\n**Regression test:** org A → `inv_b1` = 404; org B → `inv_b1` = 200.\n\n### [HIGH] SQL injection in list filter and PATCH — OWASP A03 / CWE-89\n**Location:** `invoices.js:8` (status), `invoices.js:26–27` (field values and names).\n**Exploit:** `?status=' OR '1'='1` returned all 3 invoices of both orgs; a PATCH on `customer` rewrote `amount_cents` to 1.\n**Fix:** bound parameters; status allow-list; PATCH accepts only `customer` (string) and `amount_cents` (number) — `org_id` and `status` can never be mass-assigned.\n\n### [HIGH] SSRF in logo preview — OWASP A10 / CWE-918\n`GET /preview/logo?url=http://127.0.0.1:4199/internal` returned an internal service's response. **Fix:** https only, host allow-list, `redirect: \"error\"`.\n\n### Medium / low (confirmed)\n| Sev | Finding | Fix |\n|---|---|---|\n| Medium | A07 account enumeration: \"No account with this email\" vs \"Wrong password\" | one message for both |\n| Medium | A02 unsalted MD5 password hashes (`db.js:6`) | scrypt with per-user salt (or Argon2id); rehash on next login |\n| Medium | A05 stack traces with file paths returned to clients | generic `internal_error`; `invalid_json` → 400 |\n| Medium | A05 CORS `*` with credentials | allow-list of origins + `Vary: Origin` |\n| Medium | Reset token from `Math.random()` and echoed in the response | `crypto.randomBytes(32)`, store hashed, never return it |\n| Critical (secrets) | `WEBHOOK_SECRET` hard-coded in `server.js` | read from the secret manager; **rotate** — it is in Git history |\n\n## Triage of the scanner's leads after the fix (4 left, all reviewed)\n`db.exec` (SQLite multi-statement, not a shell) · `require(\"node:child_process\")` (only `execFile`, no shell) · `SET ${k}` (`k` comes from a fixed allow-list) · `fetch(url)` (host allow-list). None is reachable with attacker-controlled data.\n\n## Remediation plan\n1. Today: command injection, IDOR, SQLi (one PR, with the regression requests as tests). 2. Rotate the webhook secret. 3. This sprint: SSRF allow-list, auth messages, password rehash, CORS, error handler. 4. Add Semgrep and `npm audit --omit=dev` to CI.",
+   "caption": "Scope, attack surface, findings in the skill's format (OWASP + CWE, location, exploit, impact, fix, regression test) and a remediation order."
+  }
+ ],
+ "cover": 1,
+ "limitations": "Dependency audit (npm audit, osv-scanner) and gitleaks history scan were not run; a review is not a guarantee of security."
+}

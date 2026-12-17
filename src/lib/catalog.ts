@@ -6,6 +6,7 @@ import type { CategorySlug } from "@/content/types";
 import { toSummary, type Skill, type SkillContent, type SkillSummary } from "./skill-types";
 import { loadOfficialContent } from "./content-store";
 import { isWorkers } from "./runtime";
+import { getProofSummary } from "./proof";
 
 export const COMMUNITY_TAG = "community-skills";
 
@@ -77,8 +78,13 @@ export async function getAllSkills(): Promise<Skill[]> {
   return [...official, ...community.filter((c) => !officialBySlug.has(c.slug))];
 }
 
+/** Card-ready summary, with the verified-run digest for official skills. */
+export function summarize(s: Skill): SkillSummary {
+  return toSummary(s, s.source === "official" ? getProofSummary(s.slug) : undefined);
+}
+
 export async function getAllSummaries(): Promise<SkillSummary[]> {
-  return (await getAllSkills()).map(toSummary);
+  return (await getAllSkills()).map(summarize);
 }
 
 export async function getSkill(slug: string): Promise<Skill | null> {

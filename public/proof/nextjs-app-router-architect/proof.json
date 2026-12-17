@@ -1,0 +1,82 @@
+{
+ "slug": "nextjs-app-router-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a Next.js 16 app from 5/5 dynamic routes to static / and /pricing, verified by build",
+ "summary": "The bundled audit script flagged a client page and a needless 'use client'; next build showed every route as ƒ. Claude found the root-layout cookies() call and the self-fetch, applied the skill's fixes, and a second next build shows / and /pricing prerendered.",
+ "method": "script+claude",
+ "environment": "Node 22 · Next.js 16.5.3 (Turbopack) · React 19 · audit-client-boundaries.mjs (bundled)",
+ "input": "A small demo SaaS app written for this run (marketing, pricing, dashboard, one API route) with the classic mistakes: cookies() in the root layout, a self-fetch, a client page.",
+ "stats": [
+  {
+   "label": "Static routes",
+   "value": "0 → 3 of 5"
+  },
+  {
+   "label": "Client files",
+   "value": "2 → 1 (leaf)"
+  },
+  {
+   "label": "Findings",
+   "value": "4"
+  },
+  {
+   "label": "Build time",
+   "value": "≈12 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Audit the client boundaries",
+   "command": "node scripts/audit-client-boundaries.mjs app components",
+   "output": "Scanned 6 files, 2 client components (33%)\n\n! app/dashboard/page.tsx (20 lines)\n    - route file is client: whole subtree ships to client\n    - heavy imports: motion/react (consider next/dynamic)\n! components/PlanBadge.tsx (5 lines)\n    - no client-only feature detected: may not need 'use client'\n\n2 client file(s) flagged for review.",
+   "durationMs": 70,
+   "caption": "A route file marked 'use client' pulls its whole subtree to the browser; PlanBadge uses no client feature at all."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build before: everything is ƒ",
+   "command": "npx next build",
+   "output": "▲ Next.js 16.5.3 (Turbopack)\n✓ Running next.config.ts took 60ms\n\n  Creating an optimized production build ...\n… (16 lines omitted: TypeScript and page-generation progress)\n✓ Generating static pages using 3 workers (6/6) in 329ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ƒ /\n├ ƒ /_not-found\n├ ƒ /api/plans\n├ ƒ /dashboard\n└ ƒ /pricing\n\n\nƒ  (Dynamic)  server-rendered on demand",
+   "durationMs": 12155,
+   "caption": "Every route is server-rendered on demand — the symptom the skill's example describes."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Root layout, before and after",
+   "lang": "tsx",
+   "before": {
+    "label": "app/layout.tsx (before)",
+    "content": "import { cookies } from \"next/headers\";\nimport type { ReactNode } from \"react\";\n\nexport const metadata = { title: \"Acme Analytics (demo)\" };\n\nexport default async function RootLayout({ children }: { children: ReactNode }) {\n  const theme = (await cookies()).get(\"theme\")?.value ?? \"light\";\n  return (\n    <html lang=\"en\" className={theme}>\n      <body>{children}</body>\n    </html>\n  );\n}"
+   },
+   "after": {
+    "label": "app/layout.tsx (after)",
+    "content": "import type { ReactNode } from \"react\";\n\nexport const metadata = { title: \"Acme Analytics (demo)\" };\n\n// Theme is applied before paint by a tiny inline script, so the layout reads no request APIs\n// and every route below it can be prerendered.\nconst themeScript = `try{document.documentElement.className=(document.cookie.match(/(?:^|; )theme=(\\\\w+)/)||[])[1]||\"light\"}catch(e){}`;\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang=\"en\" suppressHydrationWarning>\n      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>\n      <body>{children}</body>\n    </html>\n  );\n}"
+   },
+   "caption": "One awaited cookies() in the root layout opted the whole app out of prerendering; the theme now comes from an inline script before paint."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build after: / and /pricing prerendered",
+   "command": "npx next build",
+   "output": "▲ Next.js 16.5.3 (Turbopack)\n✓ Running next.config.ts took 71ms\n\n  Creating an optimized production build ...\n… (17 lines omitted: TypeScript and page-generation progress)\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /api/plans\n├ ƒ /dashboard\n└ ○ /pricing\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand",
+   "durationMs": 12590,
+   "caption": "Only the personalised dashboard and the API route stay dynamic, by design."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Architecture review",
+   "filename": "review.md",
+   "lang": "markdown",
+   "content": "## Route tree (after)\n```\napp/\n├─ layout.tsx            root layout — no request APIs; theme set by inline script before paint\n├─ (marketing)/\n│  ├─ page.tsx           /          static\n│  └─ pricing/page.tsx   /pricing   static, data tagged \"plans\"\n├─ dashboard/\n│  ├─ loading.tsx        skeleton with the final layout's height (no CLS)\n│  └─ page.tsx           /dashboard dynamic (reads the workspace cookie)\n└─ api/plans/route.ts    /api/plans kept for partners only\n```\n\n## Route rendering table\n| Route | Before | After | Data | Cache / revalidate | Auth |\n|---|---|---|---|---|---|\n| `/` | ƒ Dynamic | ○ Static | none | build time | public |\n| `/pricing` | ƒ Dynamic | ○ Static | `getPlans()` | `unstable_cache` tag `plans` → `revalidateTag(\"plans\")` from the admin action | public |\n| `/dashboard` | ƒ Dynamic | ƒ Dynamic (intended) | workspace usage | shared reference data cached; usage per request | layout + data layer |\n| `/api/plans` | ƒ | ƒ | `getPlans()` | — | partner key (to add) |\n\n## Component boundary map\n| File | Before | After | Why |\n|---|---|---|---|\n| `app/dashboard/page.tsx` | `\"use client\"` page | Server Component | a client page ships the whole route subtree to the browser |\n| `components/UsageChart.tsx` | — | client leaf | state (range toggle) + motion animation |\n| `components/PlanBadge.tsx` | `\"use client\"` | Server Component | no state, effects or handlers — audit flagged it |\n\n## Findings\n1. **High — `app/layout.tsx`:** `await cookies()` in the root layout made every route dynamic (build output: 5/5 ƒ). *Fix:* inline theme script, no request APIs in shared layouts. *Verified:* `/` and `/pricing` now ○.\n2. **Medium — `app/(marketing)/pricing/page.tsx`:** fetched `http://localhost:3000/api/plans` from a Server Component — an extra network hop that also can't run at build time. *Fix:* call `getPlans()` directly.\n3. **Medium — `app/dashboard/page.tsx`:** whole page was a client component to power one toggle. *Fix:* server page + `UsageChart` client leaf; `loading.tsx` added.\n4. **Low — `components/PlanBadge.tsx`:** unnecessary `\"use client\"`. *Fix:* removed.\n\n## Next steps\n1. Load `UsageChart` with `next/dynamic` if the motion bundle shows up in the dashboard's JS budget (the audit still flags `motion/react`).\n2. Add `import \"server-only\"` to `lib/data/*` and authorize inside each data function.\n3. Re-run `next build` in CI and fail if `/` or `/pricing` turn ƒ again.",
+   "caption": "Route tree, a before/after rendering table, the component boundary map and four findings with severity, file, fix and how it was verified."
+  }
+ ],
+ "cover": 3,
+ "limitations": "A small demo app, not a production codebase; the build route table is the evidence, TTFB was not measured. The app uses the previous caching model (cacheComponents off)."
+}

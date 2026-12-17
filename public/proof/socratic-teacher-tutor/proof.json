@@ -1,0 +1,68 @@
+{
+ "slug": "socratic-teacher-tutor",
+ "verifiedAt": "2026-12-17",
+ "headline": "Tutored a stoichiometry problem in 16 turns without giving away the 71.5 g answer",
+ "summary": "Claude played the tutor by the skill's loop and hint ladder against a synthetic learner with two planted errors; the learner reached 71.5 g alone, and a script verified every number and turn length.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md · Python 3.13 verification script · Chromium render",
+ "input": "Example prompt 'Tutor me through this chemistry stoichiometry problem without giving the answer' (8.0 g H2 → g of water), with a synthetic learner who confuses grams and moles.",
+ "stats": [
+  {
+   "label": "Tutor turns",
+   "value": "8"
+  },
+  {
+   "label": "Longest turn",
+   "value": "88 words"
+  },
+  {
+   "label": "Answers given away",
+   "value": "0"
+  },
+  {
+   "label": "Misconceptions cleared",
+   "value": "2"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The learner's request",
+   "caption": "One of the skill's example prompts. The learner opens with a planted misconception: treating coefficients as grams.",
+   "filename": "prompt.txt",
+   "lang": "text",
+   "content": "Tutor me through this chemistry stoichiometry problem without giving the answer: How many grams of water form when 8.0 g of hydrogen gas reacts with excess oxygen? I think it's 8 g because the equation is 2H2 + O2 → 2H2O and the 2s match."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The session, turn by turn",
+   "caption": "Claude never states the answer: it tests the learner's rule, anchors with a recipe analogy, fixes a units slip, and hands each step back.",
+   "src": "/proof/socratic-teacher-tutor/tutoring-session.webp",
+   "width": 1000,
+   "height": 1060,
+   "alt": "Chat transcript: dark learner bubbles on the right, white tutor bubbles on the left tagged with moves like 'Misconception confrontation · rung 2' and 'Diagnose wrong answer (units) · rung 3'."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Full transcript (16 turns)",
+   "caption": "Tutor turns written by Claude following the skill; learner turns are a synthetic student, scripted with typical errors.",
+   "filename": "session.md",
+   "lang": "markdown",
+   "content": "**Learner:** Tutor me through this chemistry stoichiometry problem without giving the answer: How many grams of water form when 8.0 g of hydrogen gas reacts with excess oxygen? I think it's 8 g because the equation is 2H2 + O2 → 2H2O and the 2s match.\n\n**Tutor** _(Diagnose · hint rung 1)_: Good start — you balanced the equation correctly, and that's the part most people skip. Before we use it, one check: **what do the coefficients 2 and 2 actually count?** Grams, molecules, or something else?\n\n**Learner:** Grams? 2 grams of H2 make 2 grams of water.\n\n**Tutor** _(Misconception confrontation · rung 2)_: Let's test that rule. If 2 g of H2 made 2 g of water, where would the oxygen's mass go? The oxygen atoms end up inside the water too. So what must be true about the mass of water compared with the mass of hydrogen?\n\n**Learner:** Oh. The water has to be heavier, because it has the oxygen in it too.\n\n**Tutor** _(Anchor + layer 1–2)_: Exactly — mass is conserved, so the water must be heavier than the 8.0 g of hydrogen. **Coefficients count particles (moles), not grams.** Think of a recipe: \"2 eggs per cake\" counts eggs, not grams of egg. So our first job is to turn 8.0 g of H2 into a number of moles. The molar mass of H2 is 2.016 g/mol. What would you do with 8.0 g and 2.016 g/mol?\n\n**Learner:** Multiply them? 16.1 mol.\n\n**Tutor** _(Diagnose wrong answer (units) · rung 3)_: Let's use the units to decide. 8.0 g × 2.016 g/mol gives g²/mol — that isn't moles. Which operation would make the grams cancel and leave mol?\n\n**Learner:** Divide. 8.0 / 2.016 = 3.97 mol of H2.\n\n**Tutor** _(Confirm specifically + raise difficulty)_: Right — dividing cancels the grams, and 3.97 mol is correct. Now use the coefficients, since they compare moles: 2 H2 → 2 H2O. **How many moles of water do 3.97 mol of H2 make?**\n\n**Learner:** Same, 3.97 mol of water, because it's 2 to 2.\n\n**Tutor** _(Confirm + last step handed back)_: Yes — the 2 : 2 ratio means one mole of water per mole of H2. Last step is yours: water's molar mass is 18.02 g/mol. Turn 3.97 mol into grams, then check your answer against the idea you found earlier — should it be more or less than 8.0 g?\n\n**Learner:** 3.97 × 18.02 = 71.5 g. And it's more than 8 g, so that fits!\n\n**Tutor** _(Summary by learner requested)_: That's it: 71.5 g, and you checked it with conservation of mass — that's a habit worth keeping. Before we stop, **summarise the method in 2–3 sentences in your own words**, as if explaining it to a classmate.\n\n**Learner:** Change grams to moles by dividing by molar mass. Use the equation to change moles of one thing to moles of the other. Then times by molar mass to get grams.\n\n**Tutor** _(Session end: summary, misconceptions, practice)_: Spot on — I'd add one word: use the *balanced* equation.  \n• Grams → moles (÷ molar mass)  \n• Moles → moles (coefficient ratio)  \n• Moles → grams (× molar mass)  \nMisconceptions cleared: coefficients count moles, not grams; multiply vs divide by molar mass (check the units).  \nPractice (answers at the end — try first):  \n1. Grams of water from 4.0 g H2 with excess O2?  \n2. Grams of O2 needed to burn 4.0 g H2?  \n3. 10.0 g of CH4 burns: CH4 + 2O2 → CO2 + 2H2O. Grams of CO2?  \nWant the answers now, or after you've tried them?"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Checking the numbers and the turn rules",
+   "caption": "Our own verification script (not part of the skill): recomputes every value from atomic masses, and checks each tutor turn's length and ending.",
+   "command": "python verify.py",
+   "output": "M(H2) = 2.016 g/mol, M(H2O) = 18.02 g/mol\n8.0 g H2 -> 3.97 mol H2 -> 3.97 mol H2O -> 71.5 g H2O\npractice answers:\n  1. 35.7 g H2O   2. 31.7 g O2   3. 27.4 g CO2\ntutor turn  1:  34 words · ends with: check question · reveals final answer before learner: no\ntutor turn  3:  45 words · ends with: check question · reveals final answer before learner: no\ntutor turn  5:  72 words · ends with: check question · reveals final answer before learner: no\ntutor turn  7:  27 words · ends with: check question · reveals final answer before learner: no\ntutor turn  9:  33 words · ends with: check question · reveals final answer before learner: no\ntutor turn 11:  49 words · ends with: check question · reveals final answer before learner: no\ntutor turn 13:  38 words · ends with: task for learner · reveals final answer before learner: no\ntutor turn 15:  88 words · ends with: check question · reveals final answer before learner: no",
+   "durationMs": 43
+  }
+ ],
+ "cover": 1,
+ "limitations": "The learner is simulated: its replies were written to show typical errors, so the session shows the method, not a measured learning gain."
+}

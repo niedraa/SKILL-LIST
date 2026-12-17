@@ -1,0 +1,83 @@
+{
+ "slug": "programmatic-seo-page-factory",
+ "verifiedAt": "2026-12-17",
+ "headline": "Gated 20 programmatic pages: keyword-swap template 0/20 pass, data-driven v2 15/20",
+ "summary": "We rendered 20 synthetic “invoice template for [profession]” pages from a keyword-swap template and a data-driven rewrite, ran the bundled quality gate on both, and wrote the pSEO plan: schema, wireframe, fixes per failing row, rollout.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic dataset of 16 professions (line items, rate ranges, tips) for a fictional invoicing app, plus 4 planted bad rows: a duplicate, an unfilled {{token}}, “N/A” and “undefined”.",
+ "stats": [
+  {
+   "label": "Pages gated",
+   "value": "20"
+  },
+  {
+   "label": "v1 pass rate",
+   "value": "0 / 20"
+  },
+  {
+   "label": "v2 pass rate",
+   "value": "15 / 20"
+  },
+  {
+   "label": "Median unique ratio",
+   "value": "0.33 → 0.84"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Gate the keyword-swap template (v1)",
+   "command": "python scripts/pseo_quality_gate.py pages.csv --min-words 200 --dup-threshold 0.8 --min-unique 0.4 --out gate.csv",
+   "output": "0/20 pages pass | thin: 3 | near-duplicates: 2 | mostly template: 19 | placeholders leaked: 3\nMedian unique ratio: 0.33 (target 0.4+)",
+   "durationMs": 571,
+   "caption": "19 of 20 pages are mostly boilerplate (unique ratio < 0.4)."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "One page, v1 vs v2 (plumbers)",
+   "lang": "text",
+   "before": {
+    "label": "v1: keyword swapped into template",
+    "content": "Invoice template for plumbers\nThis free invoice template for plumbers is ready to download as Word, Excel or PDF. Add your logo, fill in your client's details and send it in minutes.\nMost plumbers bill per call-out. The template's line items are pre-filled with the services plumbers invoice most often: Call-out fee; Labour per hour; Parts at cost; Boiler service; Leak trace.\nOptional extras you can add as separate lines: Emergency surcharge, Waste disposal. Keep extras on their own line so clients see exactly what changed from the quote.\nSuggested payment terms for plumbers: Due on receipt.\nVAT: add 20% if you are VAT registered.\nWorked example: Call-out fee £120; Labour per hour £400; Parts at cost £45; subtotal £565.\nHow to fill in the template: enter your business name and address, add the client's name and address, give the invoice a unique number, write the invoice date and due date, list each service with quantity and rate, add VAT if you are registered, and include your bank details and payment reference. Save a copy for your records and send the PDF version to your client. Track which invoices are paid in the invoice log tab.\nWhy use a template: a consistent invoice looks professional, reduces payment delays and makes tax time easier because every invoice has the same fields in the same place. Our templates follow the information HMRC expects on a full VAT invoice."
+   },
+   "after": {
+    "label": "v2: driven by row data",
+    "content": "Invoice template for plumbers\n5 line items cover most plumbers invoices, billed per call-out; net 30 is the usual term.\nLine items pre-filled for plumbers: Call-out fee (£250–£750 per call-out) · Labour per hour (£40–£80) · Parts at cost (£40–£80 per call-out) · Boiler service (£25–£50 per call-out) · Leak trace (£150–£300 per call-out).\nOn the call-out fee line, write the date, the number of call-outs and what the client received. On the labour per hour line, write the date, the number of call-outs and what the client received. On the parts at cost line, write the date, the number of call-outs and what the client received. On the boiler service line, write the date, the number of call-outs and what the client received. On the leak trace line, write the date, the number of call-outs and what the client received.\nExtras plumbers add most often: Emergency surcharge, Waste disposal.\nItemise parts separately from labour and keep supplier receipts; customers query parts mark-up more than hourly rates.\nWrite the Gas Safe registration number on any invoice that includes gas work.\nFields plumbers need beyond the standard invoice: property address, Gas Safe number, parts list with supplier, hours on site.\nWorked plumbers example: Call-out fee £250; Labour per hour £40; Parts at cost £40; subtotal £330.\nDownload as Word, Excel or PDF; field-by-field instructions are on the invoice template hub."
+   },
+   "caption": "v2 puts row-specific data (rates, Gas Safe number, parts) in every block and moves the generic how-to to a hub page."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Gate the data-driven template (v2)",
+   "command": "python scripts/pseo_quality_gate.py pages_v2.csv --min-words 200 --dup-threshold 0.8 --min-unique 0.4 --out gate_v2.csv",
+   "output": "15/20 pages pass | thin: 3 | near-duplicates: 2 | mostly template: 0 | placeholders leaked: 3\nMedian unique ratio: 0.84 (target 0.4+)",
+   "durationMs": 638,
+   "caption": "Only the planted bad rows (and the duplicated photographers row) still fail."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Both runs, plotted from gate.csv and gate_v2.csv",
+   "src": "/proof/programmatic-seo-page-factory/quality-gate.webp",
+   "width": 1600,
+   "height": 743,
+   "alt": "Two scatter plots of unique ratio against max similarity. Left: all 20 pages in the shaded mostly-template zone. Right: 15 black pass dots near 0.85 unique, failing crosses for the duplicate pair and three broken rows.",
+   "caption": "Same rows, same thresholds: only the template changed."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "pSEO plan with gate results and rollout",
+   "filename": "pseo-plan.md",
+   "lang": "markdown",
+   "content": "# pSEO plan · \"invoice template for [profession]\" (demo invoicing app)\n\n## 1. Pattern\n| Pattern | Variants | Sample volume range | SERP difficulty | Data available | Go/No-go |\n|---|---|---|---|---|---|\n| invoice template for [profession] | 20 in pilot (16 real + 4 test rows) | not measured (no keyword tool in this run) | not checked | rate ranges, line items, profession fields, tips | Go for pilot, gated |\n\n## 2. Dataset schema (one row = one page)\n| Field | Example (plumbers) | Feeds |\n|---|---|---|\n| unit | call-out | answer-first block, line-item labels |\n| line_items[] + rate range | Call-out fee £40–£80 … | line-item block, worked example |\n| addons[] | Emergency surcharge, Waste disposal | conditional \"extras\" block |\n| profession_fields | property address, Gas Safe number… | \"fields you need\" block |\n| tips[2] | Itemise parts separately… | guidance block |\n| terms, deposit, vat_flag | Net 14 · 0% · VAT | terms + conditional VAT block |\n\n## 3. Template wireframe (v2)\n1. H1 \"Invoice template for {profession}\" → 2. Answer-first: \"{n} line items … billed per {unit}; {terms} is usual\" → 3. Line items with rate ranges → 4. Per-line instructions → 5. Extras (only if addons) → 6. Two profession tips → 7. Profession-specific fields → 8. Worked example with subtotal/deposit → 9. VAT block (only if VAT flag) → 10. Download + link to hub (shared how-to lives on the hub, not on 5,000 pages).\n\n## 4. Quality gate (`--min-words 200 --dup-threshold 0.8 --min-unique 0.4`)\nWord minimum set to 200 for a download intent page; the generic how-to moved to the hub.\n| Run | Pass | Thin | Near-dup | Mostly template | Unfilled tokens |\n|---|---|---|---|---|---|\n| v1 (keyword-swap template) | **0/20** | 3 | 2 | 19 | 3 |\n| v2 (data-driven template) | **15/20** | 3 | 2 | 0 | 3 |\n\nv2 failures are the 4 planted test rows plus the original photographers row, and each is handled:\n- photographers ↔ wedding-photographers (Jaccard 0.967): same dataset → merge into one page, 301 the variant.\n- freelancers: 26 words and a leaked `{{payment_terms}}` → don't generate; fix the template's missing-field fallback.\n- consultants: unit \"N/A\" leaked 3× → hide unit-dependent text when unit is empty.\n- contractors: VAT line printed \"undefined\" → template bug, block deploy until fixed.\n\n## 5. Rollout\n- Batch 1 (week 0): the 15 passing pages + hub; dedicated sitemap `sitemap-invoice-templates.xml`.\n- Week 4 gate: ≥ 70% indexed and impressions on ≥ half the pages → batch 2 (next 50 professions, gate re-run on every refresh).\n- Under 30% indexed → stop, add data (sample invoices, rate surveys) before scaling.",
+   "caption": "Claude's part, in the skill's output format; every failing row gets a specific fix."
+  }
+ ],
+ "cover": 3,
+ "limitations": "No keyword or SERP data in this run, so pattern demand and difficulty are not assessed. The 200-word minimum was chosen for a download-intent page; the script default is 300."
+}

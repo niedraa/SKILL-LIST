@@ -1,0 +1,66 @@
+{
+ "slug": "kpi-dashboard-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned 3 founder decisions into a 5-KPI dashboard that flags only 2-SD signals",
+ "summary": "Claude followed the skill for a fictional coffee store: decision table, KPI tree, metric definitions, wireframe and Looker Studio spec; the wireframe was then built in HTML on 26 weeks of synthetic data.",
+ "method": "claude",
+ "environment": "Claude (skill workflow) · Python 3.13 + pandas 3.1 for the signal check · Chromium screenshot",
+ "input": "Demo brief for 'Northwind Coffee' (fictional): founder, weekly, 3 decisions, Looker Studio; 26 weeks of synthetic weekly metrics with 2 planted problems.",
+ "stats": [
+  {
+   "label": "Headline KPIs",
+   "value": "5"
+  },
+  {
+   "label": "Decision rules",
+   "value": "4"
+  },
+  {
+   "label": "Rules fired this week",
+   "value": "3 of 4"
+  },
+  {
+   "label": "Noise ignored",
+   "value": "Revenue −11.8%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Prompt:** \"Which KPIs should a Shopify store owner track weekly? Make me a dashboard spec.\"\n\n- Store: Northwind Coffee (fictional), specialty coffee beans, ~5,000–6,700 sessions/week\n- Audience: the founder, Monday morning, 10 minutes\n- Decisions: (1) raise or cut the Meta ad budget, (2) which SKUs to reorder, (3) is the new checkout working\n- Data: Shopify orders + refunds, GA4 sessions/begin_checkout, Meta Ads spend, inventory export\n- Tool: Looker Studio, daily refresh at 06:00 Europe/Paris",
+   "caption": "Fictional store. The skill designs backwards from these three decisions."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Dashboard spec (Claude, following the skill)",
+   "filename": "dashboard-spec.md",
+   "lang": "markdown",
+   "content": "## 1. Decision table\n| Decision | Metric | Threshold | Owner |\n|---|---|---|---|\n| Raise / cut Meta budget | Blended ROAS = gross revenue ÷ total ad spend, weekly | < 2.50 two weeks running → cut 20%; > 3.5 four weeks → +15% | Founder |\n| Reorder a SKU | Weeks of cover = units on hand ÷ avg weekly units sold (last 4 weeks) | < 3 weeks → reorder (supplier lead time 10 days) | Ops |\n| Is the new checkout working | Checkout completion = orders ÷ sessions with begin_checkout | WoW change beyond 2 SD of the last 24 changes → investigate same day | Founder |\n| Is growth real | Net revenue vs €9,500/week target | 3 weeks in a row under target → review channel mix | Founder |\n\n## 2. KPI tree\n```\nNet revenue (north star: gross − refunds, excl. tax & shipping)\n├─ Sessions (by channel)\n├─ Conversion rate = orders ÷ sessions          counter-metric: refund rate\n│   └─ Checkout completion = orders ÷ begin_checkout sessions\n├─ AOV = net revenue ÷ orders                   counter-metric: discount share of gross\n└─ Blended ROAS = gross revenue ÷ ad spend      counter-metric: new-customer share of orders\nOperational: weeks of cover per SKU\n```\n\n## 3. Metric definition — Checkout completion\n| Field | Value |\n|---|---|\n| Business question | Do people who start checkout finish it? |\n| Decision it drives | WoW change beyond 2 SD → founder checks payment step + last deploy the same day |\n| Formula | orders ÷ sessions with begin_checkout |\n| Numerator | count distinct Shopify order_id, financial_status in (paid, partially_refunded), excl. test orders (tag = test) |\n| Denominator | count distinct GA4 session_id with event begin_checkout, excl. internal traffic filter |\n| Grain | ISO week, Monday start |\n| Time zone | Europe/Paris (both sources) |\n| Source tables | shopify.orders (id, created_at, tags); ga4.events (session_id, event_name) |\n| Refresh | daily 06:00 |\n| Direction / target | higher is better · target 45% |\n| Comparison shown | WoW + 2-SD noise band; YoY once 52 weeks exist |\n| Owner | Founder |\n| Known caveats | Shop Pay express checkouts skip begin_checkout on some themes: audit before trusting ratios above 60% |\n\n(Same template filled for net revenue, conversion, AOV, ROAS, refund rate and weeks of cover — 7 definitions in the full spec.)\n\n## 4. Page 1 wireframe (1440 px)\n```\nRow 1  [Net revenue] [Conversion] [Checkout completion] [AOV] [Blended ROAS]\n       value · % vs prev week · target · 26-wk sparkline · noise verdict (z)\nRow 2  [Net revenue by week, 26 wks, dashed target]   [Checkout completion WoW change + 2-SD band]\nRow 3  [Weeks of cover per SKU, sorted, 3-wk line]     [Actions triggered this week]\nFilters top-right: date range, channel. \"Last refreshed\" stamp. Definitions on page 2.\n```\nColour: grey everywhere; one accent (rust) only when a decision rule fires.\n\n## 5. Build spec — Looker Studio\n- Sources: Shopify orders (connector), GA4 property, Meta Ads, Google Sheet inventory export. Blend only for ROAS (orders ⨝ ads on week).\n- Calculated fields:\n  - `Net revenue` = `SUM(total_price) - SUM(refund_amount)`\n  - `Conversion rate` = `COUNT_DISTINCT(order_id) / COUNT_DISTINCT(session_id)`\n  - `Checkout completion` = `COUNT_DISTINCT(order_id) / COUNT_DISTINCT(CASE WHEN event_name = \"begin_checkout\" THEN session_id END)`\n  - `Blended ROAS` = `SUM(total_price) / SUM(spend)`\n  - `Weeks of cover` = `SUM(on_hand) / (SUM(units_sold_28d) / 4)`\n- Scorecards: comparison date range = previous period; conditional colour rust only when the rule is breached.\n- The 2-SD band is precomputed in a scheduled BigQuery/Sheets step (Looker Studio cannot compute a rolling SD of WoW changes natively).\n- Refresh: data freshness 12 h; permissions: founder edit, ops view.",
+   "caption": "All five parts of the skill's output: decision table, KPI tree with counter-metrics, filled metric template, wireframe, Looker Studio build spec."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Signal-vs-noise check on 26 weeks of demo data",
+   "command": "python kpi_signal.py   # the skill's 2-SD week-over-week rule, applied to weekly.csv",
+   "output": "weeks: 26 (2026-06-15 .. 2026-12-07); rule: |WoW change| > 2 SD of the 24 earlier WoW changes\nnet_revenue          last     8,536  prev     9,673  WoW z = -1.38  -> noise\nconversion           last     3.30%  prev     3.89%  WoW z = -2.83  -> NEEDS ATTENTION\ncheckout_completion  last     39.1%  prev     45.2%  WoW z = -3.66  -> NEEDS ATTENTION\naov                  last     39.89  prev     40.47  WoW z = -0.33  -> noise\nroas                 last      2.18  prev      2.31  WoW z = -0.32  -> noise\nrefund_rate          last     3.63%  prev     3.33%  WoW z = +0.49  -> noise\nroas threshold rule (< 2.5 two weeks running): [2.31, 2.18] -> CUT META BUDGET 20%",
+   "caption": "Real run on synthetic weekly numbers: only the checkout drop (and the conversion dip it causes) clears the 2-SD bar; revenue's -11.8% is noise."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The spec built as a working page",
+   "src": "/proof/kpi-dashboard-designer/founder-dashboard.webp",
+   "width": 1440,
+   "height": 965,
+   "alt": "Weekly founder dashboard: five KPI cards with sparklines, a net revenue line with target, a checkout completion control chart with a red bar for this week, weeks-of-cover bars and the actions that fired.",
+   "caption": "The wireframe implemented in HTML on 26 weeks of synthetic data, then screenshotted. Rust appears only where a decision rule fired."
+  }
+ ],
+ "cover": 3
+}

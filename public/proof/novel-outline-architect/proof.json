@@ -1,0 +1,68 @@
+{
+ "slug": "novel-outline-architect",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mapped an 80k-word cozy mystery: 10 beats placed across 30 chapters",
+ "summary": "From a one-paragraph premise, the bundled beat calculator placed the 10 mystery beats by word count; Claude, following the skill, wrote the logline, arc table, 30-chapter map, clue ledger and 3 weak spots with fixes.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · beat_calculator.py (bundled) · outline written by Claude following SKILL.md",
+ "input": "Synthetic author brief: cozy mystery, 80,000 words, close third POV, a burned-out pastry chef inherits a poisoned aunt's Cornish bakery. Fictional characters and village.",
+ "stats": [
+  {
+   "label": "Beats placed",
+   "value": "10"
+  },
+  {
+   "label": "Chapters mapped",
+   "value": "30"
+  },
+  {
+   "label": "Target length",
+   "value": "80,000 words"
+  },
+  {
+   "label": "Setups tracked",
+   "value": "5"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The author's brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Outline request (synthetic demo brief)\n\n**Prompt:** \"Outline my cozy mystery set in a Cornish bakery, about 80k words.\"\n\n- **Genre:** cozy mystery (culinary), adult, series starter\n- **Length:** 80,000 words\n- **POV / tense:** close third, single POV, past tense\n- **Premise:** Nell Trevick, a burned-out London pastry chef, inherits her estranged aunt Edith's bakery in the fishing village of Porthkennack. Edith was poisoned with one of her own prize-winning saffron buns, and the village suspects the newcomer.\n- **Fixed by the author:** the killer is someone Nell likes; the finale happens at the harvest fair; no graphic violence.\n- **Framework:** \"you choose\"",
+   "caption": "Everything the skill was given: premise, length, POV and the three things the author had already fixed."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Place the mystery beats",
+   "command": "python scripts/beat_calculator.py --words 80000 --framework mystery --chapter-words 2700 --csv beats.csv",
+   "output": "Framework: mystery | 80,000 words | ~30 chapters of ~2,700 words\n\nBeat                                %     Word   Ch\n----------------------------------------------------\nHook / Normal Life                  1      800    1\nCrime Discovered                    8    6,400    3\nSleuth Commits                     20   16,000    6\nFirst Suspects Interviewed         30   24,000    9\nMidpoint Twist / Second Crime      50   40,000   15\nPressure Mounts                    62   49,600   19\nFalse Solution                     75   60,000   23\nKey Clue Clicks                    85   68,000   26\nConfrontation and Reveal           92   73,600   28\nOrder Restored                     98   78,400   30\n\nWrote beats.csv",
+   "durationMs": 60,
+   "caption": "The skill picks the mystery framework for a cozy and computes each beat's word target and chapter."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Beat map plotted from beats.csv",
+   "src": "/proof/novel-outline-architect/beat-map.webp",
+   "width": 1600,
+   "height": 693,
+   "alt": "Timeline of 30 chapter blocks over 80,000 words with ten labelled beat arrows, from Hook in chapter 1 and Crime Discovered in ch 3 to Midpoint in ch 15, False Solution in ch 23 and Order Restored in ch 30.",
+   "caption": "Every arrow is a row of the script's CSV: you see at a glance that the body is found by chapter 3 and the false solution lands at 75%."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The outline Claude delivered",
+   "filename": "outline.md",
+   "lang": "markdown",
+   "content": "# The Saffron Bun Murders — outline v1\n\n## Logline (3 variants → pick)\n1. When she inherits a seaside bakery from the aunt she never met, a burned-out London pastry chef must find out who poisoned the aunt's saffron buns before the village decides she did it.\n2. A pastry chef who fled one kitchen disaster must clear her name in a Cornish village that blames her for her aunt's poisoning — while the killer keeps baking.\n3. **Chosen:** When she inherits her estranged aunt's Cornish bakery, a burned-out pastry chef who trusts recipes more than people must decode the aunt's annotated recipe book to unmask a poisoner before the harvest fair — or lose the bakery, her freedom and the first place that ever felt like home.\n   *Why:* it names the flaw (trusts recipes, not people), the concrete tool (the recipe book), the deadline (fair) and personal stakes.\n\n## Framework\nMystery beats (crime → investigation with 4 suspects, clue/red-herring ledger, false solution at ~75%, reveal in the final 10%). Beat positions from `beat_calculator.py --framework mystery`.\n\n## Character arcs\n| Character | Lie | Want | Need | Ghost | Arc |\n|---|---|---|---|---|---|\n| Nell Trevick | \"People let you down; recipes don't.\" | Clear her name, sell the bakery, go back to London | Let the village in; accept help | Public firing after a kitchen fire she was blamed for | Positive |\n| Tom Rowe (B story) | \"Staying small is staying safe.\" | Keep his fish round and his head down | Stand up in public for someone | His father's boat lost in a storm he survived | Positive |\n| Catherine Hale (killer) | \"The village owes me.\" | Buy the bakery building to expand the inn | — | Inn nearly bankrupt after two bad seasons | Negative (hidden) |\n\n## Beat sheet\n| Beat | % | Target word | Ch | What happens |\n|---|---|---|---|---|\n| Hook / Normal Life | 1 | 800 | 1 | Nell, fired and broke in London, gets the solicitor's call: the bakery is hers, the aunt was poisoned. |\n| Crime Discovered | 8 | 6,400 | 3 | Inquest notes reach Nell: saffron bun laced with yew; the batch came from Edith's own oven. |\n| Sleuth Commits | 20 | 16,000 | 6 | Nell is formally questioned; the bakery is sealed for a week — she decides to investigate instead of selling. |\n| First Suspects Interviewed | 30 | 24,000 | 9 | Vicar, rival baker Margaret, apprentice Jory, innkeeper Catherine — each lies about one thing. |\n| Midpoint Twist / Second Crime | 50 | 40,000 | 15 | Margaret, the prime suspect, is found dead in the WI tent; Nell moves from defence to hunting. |\n| Pressure Mounts | 62 | 49,600 | 19 | Bakery vandalised; the village petitions to stop the reopening; Tom's van is searched. |\n| False Solution | 75 | 60,000 | 23 | Police charge the vicar (key + flour on his cuff); Nell is relieved — and loses Jory's trust by agreeing. |\n| Key Clue Clicks | 85 | 68,000 | 26 | The cipher in the recipe book's margins decodes to the inn's supplier code for the saffron. |\n| Confrontation and Reveal | 92 | 73,600 | 28 | At the harvest fair bake-off Nell swaps the judged buns and makes Catherine refuse to taste her own entry. |\n| Order Restored | 98 | 78,400 | 30 | Bakery reopens; Nell stays; Tom brings the first catch to the back door. |\n\n## Chapter map (target ~2,670 words each, total 80,100)\n| Ch | Setting | Purpose | Beat | Ending hook |\n|---|---|---|---|---|\n| 1 | London flat | Show Nell's collapse; deliver the inheritance call | Hook | \"Your aunt didn't die of natural causes.\" |\n| 2 | Porthkennack harbour | Arrive; village coldness; meet Tom | — | Someone has chalked MURDERER on the shutter. |\n| 3 | Bakery | Inquest notes: yew in the saffron bun | Crime Discovered | The poisoned batch used Edith's own starter. |\n| 4 | The inn | Catherine kind and helpful; plant inn kitchen | — | Catherine offers to buy the building \"to help\". |\n| 5 | Bakery cellar | Find the recipe book with margin numbers | — | DS Kitto at the door with a warrant. |\n| 6 | Police station | Questioning; bakery sealed | Sleuth Commits | Nell refuses to sign the sale papers. |\n| 7 | Cellar / inn | Hide the book from Tom; learn the vicar had a key | — | \"The vicar had a key.\" |\n| 8 | Church | Vicar evasive; flour on his cuff (herring) | — | He lies about where he was that morning. |\n| 9 | Margaret's shop | Rival baker's grudge; Jory works for both | Suspects | Jory's apron has yew needles in the pocket. |\n| 10 | Clifftop yew grove | Nell + Tom test the yew theory | — | Fresh cuttings — someone was here this week. |\n| 11 | Bakery | Reopen illegally for one morning; village buys nothing | — | One customer: Catherine, who buys the lot. |\n| 12 | Harbour / Tom's boat | B story: Tom's father; trust begins | — | Tom admits he delivered to the bakery that morning. |\n| 13 | WI meeting | Fair committee; Margaret threatens Nell | — | Margaret: \"I know what Edith was writing down.\" |\n| 14 | Bakery night | Nell cracks part of the cipher (dates) | — | The last date is the day Edith died. |\n| 15 | WI tent | Margaret found dead | Midpoint / Second Crime | Nell finds her own bakery bag beside the body. |\n| 16 | Police station | Nell suspect again; Jory gives her an alibi | — | Jory's alibi is a lie — and Nell knows it. |\n| 17 | Jory's home | Why Jory lied (protecting his mum's debt) | — | The debt is owed to the inn. |\n| 18 | Inn accounts | Nell sees Catherine's books by accident | — | Catherine walks in. |\n| 19 | Bakery | Vandalised; petition against reopening | Pressure Mounts | Tom's van is towed for a search. |\n| 20 | Harbour | Tom vs. Nell: she suspected him | — | He leaves her standing on the quay. |\n| 21 | Church | Vicar confesses an affair, not murder | — | His key went missing for a week in August. |\n| 22 | Bakery | Nell alone; rebuilds starter from Edith's notes | — | Police car outside the vicarage. |\n| 23 | Village square | Vicar charged | False Solution | Jory: \"You never trusted anyone here, did you?\" |\n| 24 | Nell's flat above shop | Dark night; packs to leave | — | The recipe book falls open at the supplier page. |\n| 25 | Inn kitchen | Pretext visit; saffron tins with codes | — | The code matches the margin numbers. |\n| 26 | Bakery | Full cipher solved; Edith knew | Key Clue Clicks | Edith's last note: \"C. — saffron — not ours.\" |\n| 27 | Harbour | Nell asks Tom and Jory for help (Need) | — | Tom: \"Then we do it at the fair.\" |\n| 28 | Harvest fair | Bun swap; Catherine refuses to taste | Confrontation | Catherine grabs the judging knife. |\n| 29 | Fair tent | Nell talks her down; Kitto arrests | — | The vicar is released. |\n| 30 | Bakery | Reopening; Nell stays | Order Restored | First order: twelve saffron buns, for the church. |\n\n## Setup / payoff ledger\n| Setup | Planted | Paid off |\n|---|---|---|\n| Recipe-book margin numbers | Ch 5 | Ch 26 |\n| Inn kitchen saffron tins | Ch 4 | Ch 25 |\n| Vicar's flour-dusted cuff (red herring) | Ch 8 | Ch 21 |\n| Jory's debt | Ch 9 | Ch 17 |\n| Catherine buys the whole tray | Ch 11 | Ch 28 (she knows which buns are safe) |\n\n## Weak spots + fixes\n1. **Catherine has only 3 on-page scenes before Ch 25.** Fair-play risk. *Fix:* give her a helpful scene in Ch 14 (brings soup during the cipher night) so the reveal recontextualises kindness.\n2. **Ch 10–12 are investigation without cost.** *Fix:* Ch 11's illegal reopening earns a formal warning — the try fails *and* costs Nell her licence hearing date.\n3. **Tom's suspicion arc (Ch 12 → 20) could read as contrived.** *Fix:* plant his unexplained delivery in Ch 2 so Ch 12's admission pays something off.",
+   "caption": "Logline variants, arcs with Lie/Want/Need, a 30-row chapter map where every chapter ends on a hook, the clue ledger and the weak spots it found in its own plan."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The beat percentages are genre conventions, not rules; the outline is a first plan for the author to react to, not a drafted book."
+}

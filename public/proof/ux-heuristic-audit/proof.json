@@ -1,0 +1,69 @@
+{
+ "slug": "ux-heuristic-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Audited a 3-screen signup flow: 10 findings, 1 severity-4, 6 quick wins, 1 dark pattern",
+ "summary": "We built a synthetic mobile signup flow with planted problems and gave it to Claude with the skill's example prompt. Following the SKILL.md, Claude walked the flow, rated 10 findings with evidence and fixes, flagged a consent dark pattern and wrote a validation plan.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md and audit template · screens built in HTML and captured with Chromium (Playwright)",
+ "input": "Synthetic 3-screen signup for a fictional budgeting app (Kitebank), 375 px, with planted issues and a synthetic stat: 38% drop on the bank-connection step.",
+ "stats": [
+  {
+   "label": "Findings",
+   "value": "10"
+  },
+  {
+   "label": "Severity 4 / 3",
+   "value": "1 / 4"
+  },
+  {
+   "label": "Quick wins",
+   "value": "6"
+  },
+  {
+   "label": "Worst contrast",
+   "value": "1.53:1 (skip)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "Prompt: \"Audit the UX of our signup flow, here are the screens.\"\nProduct: Kitebank (fictional budgeting app), mobile-first (≈ 80% iOS/Android).\nPrimary task: a new user creates an account and connects their first bank account.\nKnown data (synthetic): 38% of users who reach S2 never reach S3; the bank connection takes 10–20 s.\nArtifacts: 3 screens (S1 Create account, S2 Connecting, S3 Choose your bank), 375 px wide.",
+   "caption": "One example prompt from the skill plus the product context a real audit needs."
+  },
+  {
+   "kind": "image",
+   "role": "input",
+   "title": "The screens as handed over",
+   "src": "/proof/ux-heuristic-audit/signup-screens-input.webp",
+   "width": 1260,
+   "height": 860,
+   "alt": "Three phone screens: a sign-up form with four fields labelled only by faint hint text and a grey Continue button, a blank screen with a spinner, and a long list of banks with a faint skip link.",
+   "caption": "Synthetic screens we built for the test (fictional app, fictional banks), with problems planted on purpose."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Findings pinned to the screens",
+   "src": "/proof/ux-heuristic-audit/signup-audit-annotated.webp",
+   "width": 1600,
+   "height": 800,
+   "alt": "The same three phone screens with ten numbered markers coloured by severity, next to a list of the ten findings with their heuristic codes.",
+   "caption": "Claude's findings placed on the screens; colour = severity (dark red 4, red 3, orange 2, grey 1)."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Audit report (skill template)",
+   "filename": "audit-report.md",
+   "lang": "markdown",
+   "content": "# UX Heuristic Audit — Kitebank signup\n**Primary task:** create an account and connect a first bank. **Users & context:** new users, mobile (375 px), once per user.\n\n## Executive summary\n- Findings: 10 (sev 4: 1, sev 3: 4, sev 2: 3, sev 1: 2) · Quick wins (sev ≥ 2, effort S): #1, #2, #3, #4, #7, #8\n- Biggest risk: #1 — 10–20 s spinner with no text or cancel on S2, where 38% of users drop.\n- Flagged, never recommended: #5 bundles marketing consent into the Terms checkbox-less sentence.\n\n## Flow walkthrough\n| Step | Screen | User expectation | What happens | Issues |\n|---|---|---|---|---|\n| 1 | S1 Create account | \"Fill a short form\" | 4 fields with hint-text-only labels; button looks disabled | #2 #3 #4 #5 #6 #10 |\n| 2 | S2 Connecting | \"Something is happening\" | blank screen + spinner for 10–20 s, no way out | #1 |\n| 3 | S3 Choose bank | \"Find my bank fast\" | alphabetical list, 32 px rows, faint \"skip\" | #7 #8 #9 |\n\n## Findings\n| # | Screen / element | Heuristic | Sev | Evidence | Recommendation | Effort |\n|---|---|---|---|---|---|---|\n| 1 | S2 spinner | H1 Visibility of status | 4 (impact + frequency) | Spinner only, no text, no cancel, 10–20 s; step with 38% drop | Step text \"Connecting securely to your bank… usually 10–20 s\", progress steps, Cancel; on timeout explain + Retry | S |\n| 2 | S1 Continue | H1 + A | 3 (frequency) | White on #C4C4C4 = 1.74:1, reads as disabled before any input | Primary style always (e.g. #4F46E5 + white, 6.3:1); validate on submit with inline errors | S |\n| 3 | S1 inputs | H6 + A | 3 (frequency) | Labels exist only as in-field hint text #B8C0CA (1.84:1); disappear while typing | Visible labels above fields; in-field hints only for format examples | S |\n| 4 | S1 password | H5 Error prevention | 3 (frequency) | Rules hidden until a failed submit | Show rules under the field; check live; reveal toggle | S |\n| 5 | S1 fine print | T Trust (dark pattern) | 3 (persistence; legal risk) | Marketing consent bundled into \"By continuing…\" | Separate, unticked opt-in for marketing; Terms link stays | S |\n| 6 | S1 phone + DOB | H8 + C | 2 (impact) | 4 fields before any value; no reason given for phone/DOB | Ask email + password only; collect the rest when needed, with a one-line why | M |\n| 7 | S3 bank rows | A · target size | 2 (frequency) | Rows 32 px (passes 24 px AA minimum, below 44 px touch guidance) | 48 px rows with logo + name | S |\n| 8 | S3 \"skip\" | H3 + C | 2 (impact) | 11 px, #CBD2D9 on white = 1.53:1, consequence unclear | \"Connect later\" as a visible secondary button; say what is lost | S |\n| 9 | S3 list | H6 | 1 | 16 banks A–Z, no popular/recent, grey stand-in logos | Top 6 banks for the user's country first, real logos, search focused | M |\n| 10 | S1 subtitle | A | 1 | #9AA5B1 on white = 2.5:1 | Use text.muted ≥ 4.5:1 | S |\n\n## What works well\n- One task per screen and a clear title on each.\n- Search field above the bank list.\n- Short, plain headings (\"Create your account\", \"Choose your bank\").\n\n## Missing artifacts / not reviewed\n- Error states (wrong password, bank login failure, timeout), the bank's own login step, keyboard/autofill behaviour.\n\n## Validation plan\n| Finding | Method | Success signal |\n|---|---|---|\n| #1 | 5-user moderated test on S2 + S2→S3 drop-off after the fix | 4/5 wait without asking; drop below the current 38% |\n| #2–#4 | First-click test on S1 | ≥ 80% tap the button first try; fewer failed submits |\n| #5 | Legal/privacy review | consent is separate and unticked |\n\n*This is an expert review. It predicts likely usability issues; confirm high-severity items with user research or analytics. Contrast ratios computed with the WCAG 2.x formula from the screen colours.*",
+   "caption": "Every finding has location, evidence, a designable fix, severity with the factor that drove it, and effort."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Claude produced this by following the skill, as an expert review; no users were tested. The screens and the drop-off figure are synthetic."
+}

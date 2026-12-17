@@ -1,0 +1,76 @@
+{
+ "slug": "inventory-reorder-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Planned a €9,018 reorder for 7 SKUs and caught a stockout today's PO cannot prevent",
+ "summary": "The bundled planner ran on 16 weeks of synthetic sales (stockout days excluded) and stock data; Claude drafted the PO, an expedite plan, an overstock action and a lumpy-demand warning.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3 · bundled reorder_plan.py · matplotlib",
+ "input": "Demo candle shop: 7 SKUs, 16 weeks of synthetic daily sales, stock and supplier terms, and a planted 9-day stockout on the best seller.",
+ "stats": [
+  {
+   "label": "SKUs planned",
+   "value": "7"
+  },
+  {
+   "label": "Order value",
+   "value": "€9,018"
+  },
+  {
+   "label": "Order now / top-up",
+   "value": "1 / 2"
+  },
+  {
+   "label": "Stockout days excluded",
+   "value": "9"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Stock position and supplier terms",
+   "caption": "Synthetic demo candle shop: on hand, on order, lead time and its variability, MOQ, case pack, unit cost. Sales history is 16 weeks of synthetic daily units.",
+   "filename": "stock.csv",
+   "lang": "csv",
+   "content": "sku,on_hand,on_order,lead_time_days,lead_time_std_days,moq,case_pack,unit_cost\nCANDLE-L,240,0,35,7,300,12,14.00\nCANDLE-M,980,0,35,7,300,12,9.50\nMINI-TRIO,610,200,21,3,100,24,6.20\nWICK-TRIM,410,0,28,4,50,10,3.10\nGIFTBOX,260,0,14,2,100,25,2.40\nREFILL-OIL,190,0,21,5,60,12,4.80\nMATCHES-XL,95,0,10,2,50,50,1.10"
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Known stockout days",
+   "caption": "A planted 9-day stockout: those zero-sales days are lost sales, not zero demand, so the script excludes them.",
+   "filename": "stockouts.csv",
+   "lang": "csv",
+   "content": "sku,date\nCANDLE-L,2026-11-20\nCANDLE-L,2026-11-21\nCANDLE-L,2026-11-22\nCANDLE-L,2026-11-23\nCANDLE-L,2026-11-24\nCANDLE-L,2026-11-25\nCANDLE-L,2026-11-26\nCANDLE-L,2026-11-27\nCANDLE-L,2026-11-28"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Compute safety stock, reorder points and orders",
+   "caption": "ABC class, service level, safety stock, reorder point, cover and order decision for every SKU, rounded to MOQ and case pack.",
+   "command": "python scripts/reorder_plan.py sales.csv stock.csv --review-days 30 --stockouts stockouts.csv --out reorder_plan.csv",
+   "output": "       sku class  service_level  avg_daily  oos_days_excluded  std_daily  lead_time_days  safety_stock  reorder_point  inventory_position  weeks_of_cover order_now  recommended_qty  order_value          flag\n  CANDLE-L     A           0.97       9.32                  9       3.55            35.0           129            456               240.0             3.7       YES              420       5880.0 STOCKOUT RISK\n  CANDLE-M     A           0.97      14.10                  0       4.40            35.0           192            686               980.0             9.9    TOP-UP              300       2850.0              \nREFILL-OIL     B           0.93       4.39                  0       2.12            21.0            36            128               190.0             6.2    TOP-UP               60        288.0              \n MINI-TRIO     A           0.97       6.73                  0       2.40            21.0            44            185               810.0            13.0        no                0          0.0              \n WICK-TRIM     C           0.88       1.13                  0       1.18            28.0            10             41               410.0            51.8        no                0          0.0     OVERSTOCK\n   GIFTBOX     C           0.88       2.55                  0       1.81            14.0            10             46               260.0            14.6        no                0          0.0              \nMATCHES-XL     C           0.88       0.86                  0       1.90            10.0             8             16                95.0            15.8        no                0          0.0              \n\nTotal order value: 9,018.00  -> reorder_plan.csv",
+   "durationMs": 565
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cover vs lead time, and the CANDLE-L projection",
+   "caption": "Left: cover per SKU against supplier lead time from reorder_plan.csv. Right: CANDLE-L runs out before even today's order can land.",
+   "src": "/proof/inventory-reorder-planner/reorder-plan.webp",
+   "width": 1600,
+   "height": 655,
+   "alt": "Left: horizontal bars of weeks of cover for 7 SKUs, CANDLE-L orange and shorter than its lead-time marker. Right: CANDLE-L stock falling from 240 to zero by day 26, a shaded stockout until the 420-unit order lands on day 35."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Assumptions, PO draft and risk actions by Claude",
+   "caption": "Claude's deliverable from the script output: PO draft, expedite plan for the A item at risk, overstock action, and a warning where the maths does not hold.",
+   "filename": "reorder_memo.md",
+   "lang": "markdown",
+   "content": "## Assumptions\n| Item | Value |\n|---|---|\n| History window | 12 weeks to 16 Dec 2026, daily; 9 CANDLE-L stockout days (20–28 Nov) excluded |\n| Service levels | A 97% · B 93% · C 88% (script defaults by ABC class at cost) |\n| Review period | 30 days (next PO run mid-January) |\n| Forecast | Moving average of in-stock days; no promo adjustment (none planned) |\n\n## Order today — PO draft for the candle supplier (FOB, confirm incoterms)\n| SKU | Qty | Unit cost | Value | Reason |\n|---|---|---|---|---|\n| CANDLE-L | 420 | €14.00 | €5,880 | Position 240 < ROP 456; stock lasts ~26 days vs 35-day lead time |\n| CANDLE-M | 300 | €9.50 | €2,850 | TOP-UP: above ROP but will not cover 30 + 35 days; MOQ 300 |\n| REFILL-OIL | 60 | €4.80 | €288 | TOP-UP, B item; MOQ 60 |\n| **Total** | | | **€9,018** | |\n\n## Stockout risk → actions\n- **CANDLE-L (A):** even ordered today, it runs out around day 26 and the PO lands on day 35 — about 86 units of lost sales. Ask the supplier for a partial air shipment of ~100 units (covers 11 days), and pause CANDLE-L ads from day 20 so spend moves to CANDLE-M.\n\n## Overstock → actions\n- **WICK-TRIM (C):** 51.8 weeks of cover. Stop reorders; bundle with CANDLE-L/M as a gift add-on.\n\n## Data warnings\n- **MATCHES-XL:** daily σ 1.90 is 2.2× its mean 0.86 (lumpy demand) — the normal-based safety stock is unreliable. Use a fixed 4 weeks of cover as safety stock and review monthly."
+  }
+ ],
+ "cover": 3
+}

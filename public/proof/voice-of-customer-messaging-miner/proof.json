@@ -1,0 +1,69 @@
+{
+ "slug": "voice-of-customer-messaging-miner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Mined 380 reviews into 8 themes, 3 pillars and 10 headlines in customers' own words",
+ "summary": "We ran voc_phrases.py on synthetic own and competitor reviews split by rating, read the reviews behind each phrase (catching a dropped 'not'), then coded themes, pillars, headlines, ad angles and a question bank per the SKILL.md.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "380 synthetic reviews: 160 for a fictional charity-payroll product and 220 for two anonymised competitors, with star ratings; no real reviewer data.",
+ "stats": [
+  {
+   "label": "Reviews analysed",
+   "value": "380"
+  },
+  {
+   "label": "Groups compared",
+   "value": "6 source × rating"
+  },
+  {
+   "label": "Themes coded",
+   "value": "8"
+  },
+  {
+   "label": "Run time",
+   "value": "0.4 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: reviews with source and rating",
+   "filename": "feedback.csv",
+   "lang": "csv",
+   "content": "id,source,rating,text\nR001,own,1,We are a small charity with 6 staff. Mobile app is basic.\nR002,competitor_a,3,We are a small charity with 8 staff. Support takes days to reply. Price went up again. Not built for charities.\nR003,competitor_b,1,Been using it for 4 months. Locked into annual contract. Not built for charities.\nR004,competitor_a,1,We are a small charity with 5 staff. Hidden fees for every payslip. Not built for charities.\nR005,competitor_b,3,We are a small charity with 7 staff. Reports are good. Export is a nightmare. Hidden fees for every payslip.\nR006,competitor_a,1,Been using it for 13 months. Support takes days to reply. Price went up again.\nR007,competitor_b,1,Overall disappointed. Not built for charities. Locked into annual contract. Support takes days to reply.\n… (373 lines omitted)",
+   "elided": true,
+   "caption": "One row per piece of feedback; own and competitor reviews kept apart."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Count phrases per source and rating band",
+   "command": "python scripts/voc_phrases.py feedback.csv --text-col text --rating-col rating --group-col source --top 8 --out phrases.csv",
+   "output": "== competitor_a / low (1-3): 77 pieces of feedback ==\n   22   28.6%  fees for every payslip\n   22   28.6%  hidden fees for every\n   20   26.0%  pension errors every month\n   19   24.7%  built for charities\n   19   24.7%  switched last spring\n   18   23.4%  takes days to reply\n   18   23.4%  export is a nightmare\n   18   23.4%  support takes days\n\n== competitor_a / high (4-5): 33 pieces of feedback ==\n   25   75.8%  everything we need\n   21   63.6%  used by our accountant\n   21   63.6%  reports are good\n    8   24.2%  switched last spring\n    7   21.2%  accountant reports are good\n    7   21.2%  everything we need reports\n    7   21.2%  need reports are good\n    5   15.2%  everything we need used\n\n== competitor_b / low (1-3): 86 pieces of feedback ==\n   32   37.2%  takes days to reply\n   32   37.2%  support takes days\n   26   30.2%  locked into annual contract\n   24   27.9%  hidden fees for every\n   24   27.9%  fees for every payslip\n   24   27.9%  built for charities\n   23   26.7%  price went up again\n   20   23.3%  switched last spring\n\n== competitor_b / high (4-5): 24 pieces of feedback ==\n   20   83.3%  used by our accountant\n   17   70.8%  everything we need\n   16   66.7%  reports are good\n    9   37.5%  small charity\n    7   29.2%  reports are good used\n    6   25.0%  switched last spring\n    6   25.0%  good does everything\n    5   20.8%  everything we need used\n\n== own / low (1-3): 45 pieces of feedback ==\n   16   35.6%  gift aid\n   13   28.9%  pension setup was confusing\n   12   26.7%  mobile app is basic\n   10   22.2%  aid assistant missed two\n   10   22.2%  gift aid assistant missed\n   10   22.2%  assistant missed two donations\n   10   22.2%  switched last spring\n    9   20.0%  wish it handled expenses\n… (2 lines omitted)\n   39   33.9%  small charity\n   35   30.4%  support actually answers\n   33   28.7%  up in an afternoon\n   33   28.7%  set it up\n   32   27.8%  takes ten minutes now\n   32   27.8%  payroll takes ten minutes\n   31   27.0%  spreadsheets for pensions\n   29   25.2%  aid claim was ready\n\nWrote phrases.csv",
+   "durationMs": 396,
+   "caption": "Counted once per review, sub-phrases collapsed. 'Switched last spring' shows up everywhere: frequency alone is not importance."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "What customers repeat, by group",
+   "src": "/proof/voice-of-customer-messaging-miner/phrase-map.webp",
+   "width": 1600,
+   "height": 860,
+   "alt": "Four bar charts of phrase shares: own 4–5 star led by 'support actually answers' (30 percent); own 1–3 star by 'pension setup was confusing'; competitors' 1–3 star by 'support takes days' and 'hidden fees'.",
+   "caption": "Plotted from phrases.csv. One label restores a negation the script drops, after reading the reviews."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Themes, pillars, headlines, angles, questions",
+   "filename": "messaging.md",
+   "lang": "markdown",
+   "content": "# Voice-of-customer messaging · Pebble Payroll (fictional) · 380 reviews (160 own, 220 from 2 competitors, synthetic)\n\n## 1. Themes\n| Theme | Type | Frequency | Intensity | Segment | Top verbatims |\n|---|---|---|---|---|---|\n| Fast payroll | outcome | 28% of own 4–5★ | medium | small charities | \"payroll takes ten minutes now\" |\n| Support that replies | outcome / competitor gap | 30% own 4–5★; competitor B 1–3★ \"support takes days\" 37% | high | all | \"support actually answers\" · \"support takes days to reply\" |\n| Quick setup | outcome | 29% own 4–5★ | medium | volunteer treasurers | \"set it up in an afternoon\" |\n| Pensions off spreadsheets | outcome (before/after) | 27% own 4–5★ | high | — | \"no more spreadsheets for pensions\" · \"our treasurer finally sleeps\" |\n| Fees and lock-in | trigger (competitors) | hidden fees 28–29%; annual contract 30% (B); price rises 27% (B) | high | switchers | \"hidden fees for every payslip\" · \"locked into annual contract\" |\n| Not made for charities | trigger (competitors) | 25–28% | high | charities | \"not built for charities\" (the script counts it as \"built for charities\" — read before use) |\n| Pension setup confusing | objection (own) | 29% of own 1–3★ | medium | new customers | \"pension setup was confusing\" |\n| Gift Aid misses | objection (own) | 22% of own 1–3★ | high | — | \"gift aid assistant missed two donations\" → product issue, fix before promising |\n\n## 2. Messaging pillars\n1. **Payroll in ten minutes, set up in an afternoon** — proof: own reviews (28–29%), onboarding data to confirm.\n2. **Support that actually answers** — proof: 30% of own 4–5★; contrast with \"support takes days\" (37% of competitor B's 1–3★).\n3. **Built for charities, priced per person, no contract** — answers the two strongest competitor triggers (fees/lock-in, not built for charities).\nNot a pillar yet: Gift Aid. 22% of own low ratings say it missed donations — fix and verify before it appears in headlines.\n\n## 3. Headlines (customer language)\n1. Payroll that takes ten minutes, not your Sunday.\n2. Set it up this afternoon. Run payroll in ten minutes.\n3. Support that actually answers — the same day.\n4. No more spreadsheets for pensions.\n5. Payroll built for charities, not adapted for them.\n6. Per-person pricing. No annual contract. No payslip fees.\n7. Let your treasurer sleep on payday.\n8. The payroll your volunteers can run.\n9. HMRC filing that just happens.\n10. Switch in an afternoon — and stop paying per payslip.\n\n## 4. Ad angles\nPain: Sunday-night payroll · Pain: pension spreadsheets · Trigger: annual contract renewal · Trigger: another price rise · Trigger: support tickets waiting days · Identity: volunteer treasurer · Outcome: ten-minute payroll · Outcome: afternoon setup · Objection: \"is switching hard?\" · Proof: \"support actually answers\" (with reviewer permission only).\n\n## 5. Question bank\nInterview: \"What was happening at the charity the week you started looking?\" · \"What nearly stopped you from switching?\" · \"Who else had to agree?\" · Survey (post-setup): \"What was the most confusing step in pension setup?\" · (post-cancel): \"What would have made you stay?\"",
+   "caption": "Claude's part: themes ranked by frequency and intensity, a product issue kept out of the headlines, competitor insights labelled as such."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Reviews are synthetic. Quoting real reviewers in ads needs their permission and the platform's terms; headlines still need an A/B or 5-second test."
+}

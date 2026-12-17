@@ -1,0 +1,74 @@
+{
+ "slug": "dockerfile-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Shrank a Next.js image 3.04 GB → 416 MB, warm rebuilds 52 s → 12 s, token removed",
+ "summary": "The skill's example Dockerfile (node:latest, COPY . ., baked token, shell CMD) and its bundled multi-stage template were both built with real docker for the same Next.js 16 app, then compared with hadolint, docker history, id, a rebuild timer and a stop timer.",
+ "method": "script+claude",
+ "environment": "Docker 29.9 (BuildKit) · hadolint (container) · Next.js 16.5.3 · Dockerfile.nextjs + .dockerignore (bundled templates)",
+ "input": "The SKILL.md example Dockerfile applied to a demo Next.js app (5 routes) with a 3 MB docs/ folder and a .env file in the repo — the mistakes the skill audits.",
+ "stats": [
+  {
+   "label": "Image size",
+   "value": "3.04 GB → 416 MB"
+  },
+  {
+   "label": "Warm rebuild",
+   "value": "52.0 s → 12.3 s"
+  },
+  {
+   "label": "docker stop",
+   "value": "10.1 s → 0.08 s"
+  },
+  {
+   "label": "Secret layers",
+   "value": "1 → 0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Dockerfile, before and after",
+   "lang": "dockerfile",
+   "before": {
+    "label": "Dockerfile.before (SKILL.md example)",
+    "content": "FROM local/node:latest\nWORKDIR /app\nCOPY . .\nRUN npm install && npm run build\nENV NPM_TOKEN=abc123\nCMD npm start"
+   },
+   "after": {
+    "label": "Dockerfile.after (bundled template)",
+    "content": "# syntax=docker/dockerfile:1\n# Production image for a Next.js app with output: \"standalone\" in next.config.\n# Build: docker build -t web:latest .\nARG NODE_VERSION=22\n\nFROM local/node:${NODE_VERSION}-bookworm-slim AS base\nENV NEXT_TELEMETRY_DISABLED=1\nWORKDIR /app\n\n# ---- deps: install with cache mount, only manifests copied ----\nFROM base AS deps\nCOPY package.json package-lock.json ./\nRUN --mount=type=cache,target=/root/.npm npm ci\n\n# ---- build ----\nFROM base AS build\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\n# Public build-time env vars only. Never pass secrets as ARG.\nRUN npm run build\n\n# ---- runtime ----\nFROM local/node:${NODE_VERSION}-bookworm-slim AS runtime\nENV NODE_ENV=production \\\n    NEXT_TELEMETRY_DISABLED=1 \\\n    PORT=3000 \\\n    HOSTNAME=0.0.0.0\nWORKDIR /app\n# The official node image ships a non-root \"node\" user (uid 1000).\nCOPY --from=build --chown=node:node /app/public ./public\nCOPY --from=build --chown=node:node /app/.next/standalone ./\nCOPY --from=build --chown=node:node /app/.next/static ./.next/static\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]"
+   },
+   "caption": "Build tools and dev dependencies stay in earlier stages; only the standalone server, static assets and public/ reach the runtime image, owned by the node user."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Measure both images",
+   "command": "./verify.sh",
+   "output": "== hadolint\n-- Dockerfile.before\n-:1 DL3007 warning: Using latest is prone to errors if the image will ever update. Pin the version explicitly to a release tag\n-:5 DL3064 warning: Potentially sensitive data should not be used in the `ARG` or `ENV` commands\n-:6 DL3025 warning: Use arguments JSON notation for CMD and ENTRYPOINT arguments\n-- Dockerfile.after\n-:33 DL3066 info: Non-numeric user-id may not be resolvable by host system\n\n== image size\nacme-web:after  416MB\nacme-web:before  3.04GB\n\n== secrets in layer history\n-- acme-web:before: 1 layer(s) mention NPM_TOKEN\n-- acme-web:after: 0 layer(s) mention NPM_TOKEN\nENV NPM_TOKEN=abc123\n\n== user\n-- acme-web:before: uid=0(root) gid=0(root) groups=0(root)\n-- acme-web:after: uid=1000(node) gid=1000(node) groups=1000(node)\n\n== what ships in /app (after)\n.next\nnode_modules\npackage.json\npublic\nserver.js\n61M\t/app/node_modules\ndocs/ absent\n.env absent\n-- before:\n563M\t/app/node_modules\n.env present\ndocs/ present\n\n== warm rebuild after a one-line change in app/(marketing)/page.tsx\nbefore: 52024 ms\nafter:  12307 ms (npm ci layer reused from cache)\n\n== runtime: start, request, graceful stop\nacme-web:before  GET /pricing -> 200   docker stop took 10117 ms\nacme-web:after  GET /pricing -> 200   docker stop took 81 ms",
+   "durationMs": 78585,
+   "caption": "hadolint, size, docker history, user id, what ships in /app, a warm rebuild after a one-line change, and how fast each container stops."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Before vs after, four measurements",
+   "src": "/proof/dockerfile-optimizer/docker-before-after.webp",
+   "width": 1600,
+   "height": 520,
+   "alt": "Four bar charts: image size 3.04 GB to 0.42 GB, warm rebuild 52.0 s to 12.3 s, docker stop 10.12 s to 0.08 s, node_modules shipped 563 MB to 61 MB.",
+   "caption": "Plotted from verify.sh's output. The stop time shows the shell-form CMD bug: SIGTERM never reached Node."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Findings and results",
+   "filename": "dockerfile-review.md",
+   "lang": "markdown",
+   "content": "## Findings\n| Severity | Line | Issue | Fix |\n|---|---|---|---|\n| Critical | 5 | `ENV NPM_TOKEN=abc123` is baked into the image — `docker history` shows it | Remove; rotate the token; a BuildKit secret mount for `.npmrc` if a private registry is needed |\n| High | 1 | `node:latest` (full Debian, unpinned), runs as root (`uid=0`) | `node:22-bookworm-slim` pinned (digest via Renovate), `USER node` (`uid=1000`) |\n| High | 3–4 | `COPY . .` before install: every code change re-runs `npm install` (52 s warm rebuild); dev dependencies, `docs/` and `.env` ship in the image | Multi-stage: manifests → `npm ci` with a cache mount → build → copy `.next/standalone` only; `.dockerignore` |\n| Medium | 6 | Shell-form `CMD npm start`: SIGTERM goes to `sh`, Docker waits the full 10 s and kills | `CMD [\"node\", \"server.js\"]` — stops in 81 ms |\n| Low | — | `next.config.ts` needs `output: \"standalone\"` for the template | added |\n\n## Results (from `verify.sh`)\n| | Before | After |\n|---|---|---|\n| Image size (`docker image ls`) | 3.04 GB | 416 MB |\n| Warm rebuild, one-line code change | 52.0 s | 12.3 s |\n| `NPM_TOKEN` in layer history | 1 layer | 0 |\n| User | root | node (1000) |\n| `.env` / `docs/` in image | present / present | absent / absent |\n| Graceful stop | 10.1 s (killed) | 0.08 s |\n| hadolint | 3 warnings | 1 info (DL3066, `USER node` is fine on the official image) |\n\n## Follow-ups\nPin the base by digest with Renovate; add `docker buildx build --cache-to type=gha,mode=max --cache-from type=gha` in CI; scan with `trivy image` (not run here); generate an SBOM.",
+   "caption": "Each finding with severity, line and fix, plus the results table the skill asks for, filled from the real run."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Docker Hub was rate-limited here, so both builds used the same node images from Google's mirror plus our sandbox's proxy CA (one extra file, identical for both). trivy was not run."
+}

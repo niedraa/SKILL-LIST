@@ -1,0 +1,67 @@
+{
+ "slug": "lesson-plan-designer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote a 50-minute 5E ratios lesson with a hinge question and a keyed 3-item exit ticket",
+ "summary": "Claude followed the skill for its example prompt and produced a complete Grade 7 lesson plan; a check script confirmed the minutes add to 50 and every block has a check for understanding.",
+ "method": "claude",
+ "environment": "Claude following SKILL.md + lesson-plan template · Python 3.13 check script · Chromium render",
+ "input": "Example prompt 'Write a 50-minute 7th grade lesson on ratios using the 5E model' with a synthetic class: 27 students, 3 English learners, 2 IEPs.",
+ "stats": [
+  {
+   "label": "Minutes planned",
+   "value": "50 / 50"
+  },
+  {
+   "label": "Checks for understanding",
+   "value": "7"
+  },
+  {
+   "label": "With decision rules",
+   "value": "3"
+  },
+  {
+   "label": "Exit ticket items",
+   "value": "3, keyed"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The request and class context",
+   "caption": "One of the skill's example prompts with a synthetic class profile.",
+   "filename": "request.md",
+   "lang": "markdown",
+   "content": "**Prompt (from the skill's examples):** \"Write a 50-minute 7th grade lesson on ratios using the 5E model.\"\n\n**Context given (synthetic class):** 27 students, 3 English learners (Spanish L1), 2 students with IEP accommodations (extended time, read-aloud). Last lesson: unit rates with whole numbers. Materials available: mini whiteboards, linking cubes, a projector."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Lesson at a glance",
+   "caption": "Rendered from the plan's agenda table: seven 5E blocks sized by minutes, each with what students do and a check for understanding.",
+   "src": "/proof/lesson-plan-designer/lesson-at-a-glance.webp",
+   "width": 1500,
+   "height": 600,
+   "alt": "Horizontal timeline of a 50-minute lesson: Do Now, Engage, Explore, Explain, Elaborate, Evaluate, Closure, with student tasks in white cards and orange checks below, and a 3-item exit ticket with answer key."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Full lesson plan written by Claude",
+   "caption": "Uses the skill's template: SWBAT objective, scripted questions with wait time, a hinge question with a reteach rule, named scaffolds and a keyed 3-item exit ticket.",
+   "filename": "lesson-plan.md",
+   "lang": "markdown",
+   "content": "# LESSON: Same Purple? Equivalent ratios\nMath · Grade 7 · 50 min · 27 students · Model: 5E — chosen because equivalence is best discovered from a concrete mixture before it is formalised\n\n**Standard:** CCSS 7.RP.A.2a — decide whether two quantities are in a proportional relationship (confirm against your pacing guide)\n**Objective (SWBAT):** decide whether two ratios are equivalent using a ratio table or unit rate, with 3 of 4 pairs correct and a written justification.\n**I can:** tell if two recipes make the same colour and prove it with a table or a unit rate.\n**Success criteria:**\n- builds a ratio table by multiplying both quantities by the same number\n- compares unit rates (blue per 1 red) correctly\n- justifies with \"because… so…\"\n**Language objective (ELs):** explain equivalence using \"for every ___ there are ___, so…\".\n**Prior knowledge assumed:** unit rates with whole numbers · **Next lesson:** graphing proportional relationships\n\n## Materials & prep (15 min prep)\n- 3 clear cups of pre-mixed paint (2 blue : 3 red, 4 blue : 6 red, 3 blue : 4 red), labelled A, B, C\n- Linking cubes (blue/red), 1 bag per pair\n- Recipe cards (6 recipes) and ratio-table half-sheets\n- Mini whiteboards + markers; exit tickets (1 per student)\n\n## Agenda (minutes add up to 50)\n| Time | Phase | Teacher does (key moves, scripted lines) | Students do | Check for understanding + decision rule |\n|---|---|---|---|---|\n| 0–5 | Do Now | Projects 3 retrieval Qs; circulates | Last lesson: \"$12 for 4 notebooks, cost of 1?\" · Last week: \"Simplify 18/24\" · Last month: \"3 × 2.5 = ?\" | Scan whiteboards; if < 80% get Q1, add one unit-rate example to Explain |\n| 5–10 | Engage | Holds up cups A and B: \"Same purple or not? Think silently for 5 seconds.\" | Vote with fingers (1 = same, 2 = different), one-line reason on whiteboard | Tally votes — disagreement is the hook, no answer given yet |\n| 10–22 | Explore | Hands out cubes + recipe cards; listens, asks \"How could you make recipe A twice as big?\" | Pairs build each recipe with cubes, sort 6 recipe cards into \"same as A\" / \"not\", record in ratio table | Circulate with clipboard: pairs that sort by \"add the same number\" get the prompt card \"Try doubling\" |\n| 22–30 | Explain | Two pairs share (one correct, one \"add 2 to both\"); formalises: equivalent ratios = multiply both by the same number; unit rate blue per 1 red | Note the definition + one worked ratio table in notebook | **Hinge:** \"Recipe 6 blue : 9 red is the same purple as 2 : 3 because… A) both add 4 to the blue B) both are 2/3 blue per red C) 6 and 9 are both multiples of 3\". < 80% B → reteach with cube towers side by side before Elaborate |\n| 30–41 | Elaborate | Completion problem on board (table half filled); then releases | Complete the half-filled table, then transfer task: \"Lemonade: 3 scoops per 2 L. Is 7.5 scoops per 5 L the same strength?\" | Fist-to-five after completion problem; ≤ 2 fingers → join teacher table for the lemonade task |\n| 41–47 | Evaluate | Reads items aloud (IEP read-aloud) | Exit ticket, 3 items | Collected and sorted tonight (scoring below) |\n| 47–50 | Closure | \"Which recipe would you choose for the class mural, and how do you know it's the same purple?\" | Turn-and-talk, 2 volunteers share using the frame | Listen for \"for every… so…\" |\n\n## Key questions (scripted)\n1. (Recall) \"What is the unit rate of blue per red in recipe A?\"\n2. (Higher-order) \"Why doesn't adding 2 cups to both colours keep the same purple?\" — wait 5 s before cold call\n3. (Higher-order) \"If a recipe has a unit rate of 0.75 blue per red, will it look lighter or darker than A? Why?\"\n\n## Anticipated misconceptions → response\n| Misconception | How it shows up | Teacher response |\n|---|---|---|\n| Additive reasoning | \"4 : 5 is the same as 2 : 3 because I added 2 to each\" | Build both with cubes, compare blue per red: 0.8 vs 0.67 |\n| Order of quantities | Writes red : blue in one table and blue : red in another | Column headers fixed on the half-sheet; ask \"which colour comes first?\" |\n| Unit rate inverted | Divides red by blue for one recipe only | Cover-up check: \"per 1 red\" written on top of the column |\n\n## Differentiation\n- **Support:** worked-example card with a filled 2 : 3 ratio table; reduced Explore set (4 recipe cards instead of 6)\n- **Core:** as planned\n- **Extension:** \"Design a recipe that is exactly halfway in colour between A and C. Prove it.\" (transfer, not more of the same)\n- **English learners:** pre-taught words *ratio, equivalent, per, mixture* with picture cards; sentence frame \"For every ___ blue there are ___ red, so…\"\n- **Accommodations:** extended time and read-aloud per the IEP data you hold for the 2 students — follow your own records, nothing here replaces them\n\n## Exit ticket (with key)\n1. Are 5 : 8 and 15 : 24 equivalent? Show a table. **Key:** yes, × 3 → 15 : 24. *(core skill)*\n2. Kai says 3 : 4 and 5 : 6 are equivalent \"because you add 2\". Explain the mistake. **Key:** adding changes the unit rate (0.75 vs 0.83); you must multiply. *(misconception)*\n3. A bike shop sells 4 helmets per 10 bikes. Another sells 6 per 15. Same rate? **Key:** yes, both 0.4 helmets per bike. *(transfer)*\nScoring: 3/3 mastered · 2/3 partial · ≤1 reteach group tomorrow\n\n## Next-lesson adjustment rule\nIf 30% or more score ≤ 1 → whole-class reteach with cube towers in the first 10 minutes; otherwise → small-group reteach during the Do Now while others start graphing."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Checking the plan against the skill's checklist",
+   "caption": "Our own verification script (not part of the skill): timings are contiguous and add to exactly 50 minutes, every block has a check, the exit ticket has a key.",
+   "command": "python check_plan.py",
+   "output": "0–5    Do Now       5 min  CFU: yes\n5–10   Engage       5 min  CFU: yes\n10–22  Explore     12 min  CFU: yes\n22–30  Explain      8 min  CFU: yes\n30–41  Elaborate   11 min  CFU: yes\n41–47  Evaluate     6 min  CFU: yes\n47–50  Closure      3 min  CFU: yes\ntotal 50 min (class length 50) -> OK\nphases: ['Do Now', 'Engage', 'Explore', 'Explain', 'Elaborate', 'Evaluate', 'Closure']\nchecks with a decision rule: 3\nhigher-order questions scripted: 2\nexit ticket items with key: 3\ninvented student details: none",
+   "durationMs": 48
+  }
+ ],
+ "cover": 1
+}

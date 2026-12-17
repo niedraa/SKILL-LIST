@@ -1,0 +1,73 @@
+{
+ "slug": "instagram-caption-hashtag-pro",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote a 20-hashtag caption into a saves-first carousel: 86-char hook, 4 tags",
+ "summary": "Claude followed the skill on one of its example prompts for a fictional physio studio: search keyword first, 7-slide copy, 3 caption lengths with one save CTA, 4 specific hashtags and alt text. A small check compared the user's draft with the recommended caption.",
+ "method": "claude",
+ "environment": "Claude following the skill's SKILL.md and caption-formulas reference · Python 3.13 for the caption check · Chromium (Playwright)",
+ "input": "Example prompt \"Carousel copy and caption for '5 stretches for desk workers'\" for a fictional physio studio in Lyon, plus a synthetic draft caption written the way the skill warns against.",
+ "stats": [
+  {
+   "label": "First line",
+   "value": "223 → 86 chars"
+  },
+  {
+   "label": "Hashtags",
+   "value": "20 → 4"
+  },
+  {
+   "label": "Slides",
+   "value": "7 (4:5)"
+  },
+  {
+   "label": "CTAs",
+   "value": "1 (save)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The caption: draft vs recommended option",
+   "lang": "text",
+   "before": {
+    "label": "before.txt (draft)",
+    "content": "Happy Monday everyone!! 💪💪 New post! Here are some stretches you can do at your desk because sitting all day is bad for you. Swipe to see them all and let us know what you think!! Link in bio for our website www.example.com\n#fitness #love #instagood #health #stretch #workout #motivation #instadaily #physio #wellness #desk #office #yoga #healthy #fitfam #photooftheday #mondaymotivation #selfcare #body #pain"
+   },
+   "after": {
+    "label": "after.txt (option B)",
+    "content": "Save this for your 3 pm slump: desk stretches for a stiff neck and back, in 2 minutes.\nSitting isn't the problem, staying still is. Every 45–60 minutes, pick two of these and move.\nGo gently: stretch to mild tension, never pain. If a stretch causes tingling or numbness, stop and get it checked.\nSave this so it's there next time your shoulders creep up to your ears.\n#deskstretches #officeworkers #lyonphysio #mobilisphysio"
+   },
+   "caption": "Keyword and payoff in the first 86 characters, a safety line for a health topic, one CTA matched to the goal, tags chosen by slot instead of volume."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check both captions",
+   "command": "python check.py",
+   "output": "before.txt  first line 223 chars (feed shows ~125) | hashtags 20 | keyword 'desk stretches' in first line: False | opens with greeting: True\nafter.txt   first line  86 chars (feed shows ~125) | hashtags  4 | keyword 'desk stretches' in first line: True | opens with greeting: False",
+   "caption": "A 7-line check we wrote for this run (not bundled): length of the first line, hashtag count, keyword placement, greeting opener."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The 7 carousel slides",
+   "src": "/proof/instagram-caption-hashtag-pro/desk-stretches-carousel.webp",
+   "width": 1600,
+   "height": 322,
+   "alt": "Seven portrait slides: a dark green cover '5 desk stretches for a stiff neck and back', five numbered stretch slides with hold times in orange pills, and a dark recap slide.",
+   "caption": "Slides laid out from Claude's slide copy at 1080×1350 and shown at 20%. Review caught one slip: a doorway stretch on a 'no leaving your chair' cover, replaced by a seated one."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Full deliverable",
+   "filename": "caption.md",
+   "lang": "markdown",
+   "content": "Post goal: saves · Account: Mobilis Physio (fictional physiotherapy studio, Lyon) · Format: 7-slide carousel · emoji policy: light\nSearch keyword: \"desk stretches\" (candidates tested: \"desk stretches\", \"office stretches\", \"neck pain desk\"; the first is the phrase people search)\n\nCarousel slides\n1 — Cover: \"5 desk stretches for a stiff neck and back\" · \"2 minutes, no mat, no leaving your chair\"\n2 — Chin tucks · Sit tall, slide your chin straight back, hold 5 s · 10 reps\n3 — Seated thoracic twist · Hand on the opposite knee, rotate from the mid-back · 20 s each side\n4 — Seated chest opener · Hands clasped behind the chair back, lift the chest · 30 s\n5 — Seated figure-4 · Ankle on the opposite knee, lean forward with a long back · 30 s each side\n6 — Wrist flexor stretch · Arm straight, palm up, gently pull the fingers back · 20 s each hand\n7 — Recap + CTA: the 5 names on one slide · \"Save this for your 3 pm slump\"\n\nOption A (short):\nDesk stretches cheat sheet I wish I'd had 5 years ago 👇 Save it for your 3 pm slump.\n\nOption B (medium) ← recommended for saves\nSave this for your 3 pm slump: desk stretches for a stiff neck and back, in 2 minutes.\nSitting isn't the problem, staying still is. Every 45–60 minutes, pick two of these and move.\nGo gently: stretch to mild tension, never pain. If a stretch causes tingling or numbness, stop and get it checked.\nSave this so it's there next time your shoulders creep up to your ears.\n\nOption C (long): B + a short paragraph on desk height and screen position, ending with the same save CTA.\n\nHashtags: #deskstretches #officeworkers #lyonphysio #mobilisphysio\nAlt text (slide 1): \"A physiotherapist sitting at a desk demonstrates a seated twist, one hand on the opposite knee. Text in image: '5 desk stretches for a stiff neck and back'.\"\nCover/first-slide text: \"5 desk stretches for a stiff neck and back\"\nCompliance: general mobility advice, no treatment claims; the pain/tingling line points people to care.",
+   "caption": "In the skill's output format: options A/B/C, hashtags by slot, alt text, cover text."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Claude produced this by following the skill; it was not posted. The keyword choice should be confirmed by typing the candidates into Instagram search, as the skill's worksheet says."
+}

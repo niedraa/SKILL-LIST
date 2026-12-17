@@ -1,0 +1,92 @@
+{
+ "slug": "citation-formatter-apa-mla-chicago",
+ "verifiedAt": "2026-12-17",
+ "headline": "Verified 4 DOIs live on Crossref, caught 1 fake DOI and rebuilt a clean APA 7 list",
+ "summary": "The bundled script fetched Crossref metadata for 4 DOIs (one fake), drafting APA/MLA/Chicago/IEEE/BibTeX; Claude applied sentence case, fixed pages and wrote in-text citations and an audit.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · bundled doi_to_reference.py · live Crossref REST API · Chromium render",
+ "input": "A synthetic student reference list: 3 real published papers typed with errors, plus 1 invented source with a DOI that does not exist.",
+ "stats": [
+  {
+   "label": "DOIs looked up",
+   "value": "4"
+  },
+  {
+   "label": "Unregistered DOI caught",
+   "value": "1"
+  },
+  {
+   "label": "Styles per DOI",
+   "value": "5"
+  },
+  {
+   "label": "Lookup time",
+   "value": "0.7 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "A student's hand-typed reference list",
+   "caption": "Synthetic draft with typical errors: mixed styles, Title Case, a missing subtitle, invented page numbers and one DOI that does not exist.",
+   "filename": "refs_draft.md",
+   "lang": "markdown",
+   "content": "References (student draft, typed by hand)\n\n- dunlosky et al 2013, Improving students learning with effective learning techniques, Psych Science in the Public Interest 14(1) 4-58\n- Bandura A. 1977 \"Self-Efficacy: Toward A Unifying Theory Of Behavioral Change\" Psychological Review 84, 191-215.\n- Ioannidis (2005). Why most published research findings are false. PLoS Med. pp 1-6. doi:10.1371/journal.pmed.0020124\n- Moreau, L. & Kaur, P. (2020). Spacing in the classroom. Learning and Instruction. doi 10.1016/j.learninstruc.2020.999999\n\nIn-text (draft): \"... spaced practice works (Dunlosky 2013; Moreau and Kaur, 2020), although single studies can mislead (Ioannidis, 2005) ...\""
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Resolve every DOI against Crossref",
+   "caption": "Live lookups on the public Crossref API: three references drafted, and the fabricated DOI caught before it reached the paper.",
+   "command": "python scripts/doi_to_reference.py --file dois.txt --style apa",
+   "output": "# 10.1016/j.learninstruc.2020.999999: not registered with Crossref - check the DOI, or it may be a DataCite DOI (datasets, theses)\n## 10.1177/1529100612453266 (journal-article)\nAPA: Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving Students’ Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology. *Psychological Science in the Public Interest*, *14*(1), 4–58. https://doi.org/10.1177/1529100612453266\nCHECK: title capitalization follows the registered record - apply the style's case rule by hand\n\n## 10.1037/0033-295X.84.2.191 (journal-article)\nAPA: Bandura, A. (1977). Self-efficacy: Toward a unifying theory of behavioral change. *Psychological Review*, *84*(2), 191–215. https://doi.org/10.1037/0033-295X.84.2.191\nCHECK: title capitalization follows the registered record - apply the style's case rule by hand\n\n## 10.1371/journal.pmed.0020124 (journal-article)\nAPA: Ioannidis, J. P. A. (2005). Why Most Published Research Findings Are False. *PLoS Medicine*, *2*(8), e124. https://doi.org/10.1371/journal.pmed.0020124\nCHECK: title capitalization follows the registered record - apply the style's case rule by hand",
+   "durationMs": 655
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "One DOI, five styles",
+   "caption": "The same record drafted in APA, MLA, Chicago author-date, IEEE and BibTeX.",
+   "command": "python scripts/doi_to_reference.py 10.1371/journal.pmed.0020124 --style all",
+   "output": "## 10.1371/journal.pmed.0020124 (journal-article)\nAPA: Ioannidis, J. P. A. (2005). Why Most Published Research Findings Are False. *PLoS Medicine*, *2*(8), e124. https://doi.org/10.1371/journal.pmed.0020124\nMLA: Ioannidis, John P. A. “Why Most Published Research Findings Are False.” *PLoS Medicine*, vol. 2, no. 8, 2005, pp. e124. https://doi.org/10.1371/journal.pmed.0020124.\nCHICAGO: Ioannidis, John P. A. 2005. “Why Most Published Research Findings Are False.” *PLoS Medicine* 2 (8): e124. https://doi.org/10.1371/journal.pmed.0020124.\nIEEE: [1] J. P. A. Ioannidis, “Why Most Published Research Findings Are False,” *PLoS Med*, vol. 2, no. 8, Art. no. e124, 2005, doi: 10.1371/journal.pmed.0020124.\n@article{ioannidis2005,\n  author = {Ioannidis, John P. A.},\n  title = {{Why Most Published Research Findings Are False}},\n  journal = {PLoS Medicine},\n  year = {2005},\n  volume = {2},\n  number = {8},\n  pages = {e124},\n  publisher = {Public Library of Science (PLoS)},\n  doi = {10.1371/journal.pmed.0020124}\n}\nCHECK: title capitalization follows the registered record - apply the style's case rule by hand",
+   "durationMs": 324
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Draft list → verified APA 7 list",
+   "caption": "Sentence case applied by hand (proper nouns kept), subtitle restored, article number instead of invented pages, unverifiable source removed.",
+   "lang": "markdown",
+   "before": {
+    "label": "Student draft",
+    "content": "- dunlosky et al 2013, Improving students learning with effective learning techniques, Psych Science in the Public Interest 14(1) 4-58\n- Bandura A. 1977 \"Self-Efficacy: Toward A Unifying Theory Of Behavioral Change\" Psychological Review 84, 191-215.\n- Ioannidis (2005). Why most published research findings are false. PLoS Med. pp 1-6. doi:10.1371/journal.pmed.0020124\n- Moreau, L. & Kaur, P. (2020). Spacing in the classroom. Learning and Instruction. doi 10.1016/j.learninstruc.2020.999999"
+   },
+   "after": {
+    "label": "After Claude's pass",
+    "content": "Bandura, A. (1977). Self-efficacy: Toward a unifying theory of behavioral change. *Psychological Review*, *84*(2), 191–215. https://doi.org/10.1037/0033-295X.84.2.191\n\nDunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students' learning with effective learning techniques: Promising directions from cognitive and educational psychology. *Psychological Science in the Public Interest*, *14*(1), 4–58. https://doi.org/10.1177/1529100612453266\n\nIoannidis, J. P. A. (2005). Why most published research findings are false. *PLoS Medicine*, *2*(8), Article e124. https://doi.org/10.1371/journal.pmed.0020124"
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Final references, in-text citations and audit",
+   "caption": "Claude's deliverable, following the skill's workflow: formatted list, parenthetical and narrative citations, and an audit of orphans and fixes.",
+   "filename": "references_apa.md",
+   "lang": "markdown",
+   "content": "## References (APA 7)\n\nBandura, A. (1977). Self-efficacy: Toward a unifying theory of behavioral change. *Psychological Review*, *84*(2), 191–215. https://doi.org/10.1037/0033-295X.84.2.191\n\nDunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students' learning with effective learning techniques: Promising directions from cognitive and educational psychology. *Psychological Science in the Public Interest*, *14*(1), 4–58. https://doi.org/10.1177/1529100612453266\n\nIoannidis, J. P. A. (2005). Why most published research findings are false. *PLoS Medicine*, *2*(8), Article e124. https://doi.org/10.1371/journal.pmed.0020124\n\n*Hanging indent 0.5 in (1.27 cm), double-spaced, alphabetical by first author.*\n\n## In-text citations\n\n| Source | Parenthetical | Narrative |\n|---|---|---|\n| Bandura (1977) | (Bandura, 1977) | Bandura (1977) |\n| Dunlosky et al. (2013) | (Dunlosky et al., 2013) | Dunlosky et al. (2013) |\n| Ioannidis (2005) | (Ioannidis, 2005) | Ioannidis (2005) |\n\n## Audit notes\n1. **Moreau & Kaur (2020) — not verifiable.** DOI 10.1016/j.learninstruc.2020.999999 is not registered with Crossref. Removed from the list; send the PDF or a correct DOI before it is cited again. Its in-text citation is now an orphan — delete or replace it.\n2. **Dunlosky et al.** — the draft dropped the subtitle, the issue's page range was written with a hyphen, and the author list was cut to \"et al\". APA 7 lists up to 20 authors in the reference.\n3. **Ioannidis** — \"pp 1-6\" was invented: the article has an article number, not pages. Now \"Article e124\".\n4. **Bandura** — the draft used Title Case and omitted the issue number (2). Converted to sentence case, keeping the capital after the colon.\n5. **Bandura (1977)** is in the list but not cited in the draft text — cite it or remove it."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The list as it will look in the manuscript",
+   "caption": "Rendered from references_apa.md with double spacing and a 0.5 in hanging indent, as APA requires.",
+   "src": "/proof/citation-formatter-apa-mla-chicago/reference-page.webp",
+   "width": 976,
+   "height": 403,
+   "alt": "A white manuscript page titled References with three APA 7 entries — Bandura 1977, Dunlosky et al. 2013, Ioannidis 2005 — in serif type with hanging indents and italic journal names."
+  }
+ ],
+ "cover": 5,
+ "limitations": "Crossref rate-limits bursts (HTTP 429); we waited and re-ran. We fixed two script bugs found during this run: a doubled period after initials in MLA/Chicago, and dropped subtitles."
+}

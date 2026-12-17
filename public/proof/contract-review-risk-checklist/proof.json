@@ -1,0 +1,69 @@
+{
+ "slug": "contract-review-risk-checklist",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 10 issues (4 High) in a SaaS contract, incl. a €9k liability cap and a missing DPA",
+ "summary": "We wrote a fictional vendor agreement with planted risky clauses, ran the bundled clause scanner on the .docx, then Claude reviewed every clause per the skill: it caught a price-increase right the scan missed and dismissed two false positives.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · python-docx 1.2 · Chromium (Playwright) for the annotated render",
+ "input": "Synthetic 15-clause SaaS subscription agreement between fictional companies; customer side, 40 users, €36k/year. Risky clauses planted on purpose (renewal, cap, AI training, DPA).",
+ "stats": [
+  {
+   "label": "Clauses scanned",
+   "value": "16 paragraphs"
+  },
+  {
+   "label": "Issues found",
+   "value": "10 (4 High)"
+  },
+  {
+   "label": "Liability cap in money",
+   "value": "≈ €9,000"
+  },
+  {
+   "label": "Scanner misses caught",
+   "value": "1 + 2 false hits"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Contract excerpt (planted clauses)",
+   "caption": "Fictional parties, written for this test. The full contract has 15 clauses; the scanner read the .docx.",
+   "filename": "contract.docx",
+   "lang": "text",
+   "content": "SOFTWARE SUBSCRIPTION AGREEMENT\nbetween Cloudmetric Analytics SL (\"Provider\") and Harbor & Pine Studio Ltd (\"Customer\"). Fictional parties, demo document.\n\n3. Fees. Customer shall pay the annual Fees of EUR 36,000 in advance, net 15. Late payments bear interest at the rate of 1.5% per month, and Provider may suspend the Services for any overdue amount without notice.\n\n5. Customer Data. Customer grants Provider a perpetual, irrevocable licence to use Customer Data, including personal data, in anonymised or aggregated form to improve the Services and to train machine learning models.\n\n9. Limitation of Liability.\n9.1 In no event shall Provider be liable for any indirect or consequential damages, including loss of data.\n9.2 Provider's aggregate liability shall not exceed the Fees paid in the three (3) months preceding the claim.\n\n12. Term and Renewal.\n12.1 This Agreement renews automatically for successive 36-month terms unless either party gives notice at least 90 days before the end of the then-current term.\n12.2 Provider may terminate this Agreement for convenience on 30 days' notice.\n12.3 On termination, Customer Data will be deleted within 7 days.\n12.4 Provider may revise the Fees on each renewal.\n\n15. Entire Agreement. This Agreement, the Order Form and the Data Processing Addendum in Schedule 3 form the entire agreement.",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Run the bundled clause scanner",
+   "caption": "The locator step from the SKILL.md. Note what it gets wrong: \"non-exclusive\" and \"exclusive jurisdiction\" flagged as exclusivity, and 12.4's price revision not flagged at all.",
+   "command": "python scripts/clause_scan.py contract.docx > scan.md && cat scan.md",
+   "output": "# Clause scan: contract.docx\n\nNavigation aid only, not legal advice.\n\n| Category | Para # | Excerpt |\n|---|---|---|\n| Exclusivity / non-compete | 3 | ...2. Subscription. Provider grants Customer a non-exclusive right to use the Services for 40 named users during the Term.... |\n| Payment terms / late fees | 4 | ...3. Fees. Customer shall pay the annual Fees of EUR 36,000 in advance, net 15. Late payments bear interest at the rate of 1.5% per month, and Provider may suspend the Services for any overdue amoun... |\n| Incorporated by reference | 5 | ...ceptable Use. Customer shall comply with the Acceptable Use Policy available at https://cloudmetric.example/aup, as updated from time to time.... |\n| Data / AI training | 6 | ...rants Provider a perpetual, irrevocable licence to use Customer Data, including personal data, in anonymised or aggregated form to improve the Services and to train machine learning models.... |\n| Termination | 8 | ... shall keep the other's Confidential Information secret for two (2) years after termination.... |\n| Indemnity | 9 | ...8. Indemnity. Customer shall indemnify and hold harmless Provider against any claim arising from Customer Data.... |\n| Liability cap / exclusion | 10 | ...9. Limitation of Liability. 9.1 In no event shall Provider be liable for any indirect or consequential damages, including loss of data. 9.2 Provid... |\n| Non-solicitation | 11 | ...10. Non-solicitation. During the Term and for 24 months thereafter, Customer shall not solicit or hire any employee of Provider.... |\n| Unilateral changes | 12 | ...11. Changes. Provider reserves the right to modify these terms at any time by posting the updated terms on its website.... |\n| Auto-renewal | 13 | ...12. Term and Renewal. 12.1 This Agreement renews automatically for successive 36-month terms unless either party gives notice at least 90 days before the end of the then-current term... |\n| Termination | 13 | ...ice at least 90 days before the end of the then-current term. 12.2 Provider may terminate this Agreement for convenience on 30 days' notice. 12.3 On termination, Customer Data will be deleted within 7 days. 12... |\n| Assignment / change of control | 14 | ...13. Assignment. Provider may assign this Agreement to any affiliate or successor, including on a change of control, without consent.... |\n| Exclusivity / non-compete | 15 | ...This Agreement is governed by the laws of Ireland and the courts of Dublin have exclusive jurisdiction.... |\n| Governing law / venue | 15 | ...14. Governing Law. This Agreement is governed by the laws of Ireland and the courts of Dublin have exclusive jurisdiction.... |\n| Data / AI training | 16 | ...15. Entire Agreement. This Agreement, the Order Form and the Data Processing Addendum in Schedule 3 form the entire agreement.... |\n\n## Categories with no match (check they are truly absent)\n\n- Unlimited / uncapped\n- Price increase\n- IP ownership / assignment\n- Audit rights",
+   "durationMs": 118
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Annotated contract",
+   "caption": "The review rendered against the text, so a founder sees at a glance which clauses to push back on.",
+   "src": "/proof/contract-review-risk-checklist/annotated-contract.webp",
+   "width": 1280,
+   "height": 1024,
+   "alt": "Contract page with flagged clauses highlighted in red, amber or grey and margin notes such as 'HIGH Cap about 9,000 euros = 3 months of fees' and 'HIGH Schedule 3 DPA referenced but not attached'."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Review in the skill's format",
+   "caption": "Key terms, top 5, issue register with proposed change and fallback, drafting issues and questions — disclaimer top and bottom.",
+   "filename": "contract-review.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: informational review, not legal advice. Have a qualified lawyer review before signing.\n\n## Summary of key terms\n| Term | Value | Clause |\n|---|---|---|\n| Parties | Cloudmetric Analytics SL (Provider) / Harbor & Pine Studio Ltd (Customer) | header |\n| Fees | €36,000/yr in advance, net 15; 1.5%/month late interest | 3 |\n| Term / renewal | Auto-renews for **36 months**; cancel ≥ 90 days before term end | 12.1 |\n| Price on renewal | Provider \"may revise the Fees\" — no cap, no notice | 12.4 |\n| Liability cap | Fees paid in prior 3 months ≈ **€9,000** | 9.2 |\n| Termination | Provider for convenience on 30 days; Customer: none | 12.2 |\n| Governing law | Ireland, Dublin courts exclusive | 14 |\n\n## Top 5 issues\n1. 36-month auto-renewal, 90-day window, uncapped renewal price (12.1, 12.4) — **High**\n2. Cap of ~€9,000 with loss of data excluded and no data-breach carve-out (9.1, 9.2) — **High**\n3. Perpetual licence to use Customer Data, incl. personal data, to train ML models (5) — **High**\n4. DPA \"in Schedule 3\" is referenced but not attached (15) — **High** (personal data with no Art. 28 terms)\n5. Unilateral changes by posting online + AUP \"as updated from time to time\" (11, 4) — **Medium**\n\n## Issue register\n| # | Clause | Issue | Risk | Proposed change | Fallback |\n|---|---|---|---|---|---|\n| 1 | 12.1 / 12.4 | Locked in for 3 more years at a price Provider sets | High | 12-month renewals; 30-day notice; increases capped at 5% or CPI with 60 days' notice | 24-month renewal with the cap |\n| 2 | 9.1 / 9.2 | €9k cap; \"loss of data\" excluded entirely | High | Cap at 12 months' fees (€36k); super-cap of 2× annual fees for data protection and confidentiality; remove \"loss of data\" from 9.1 | 12 months' fees with data-breach carve-out only |\n| 3 | 5 | Perpetual, irrevocable licence incl. personal data for ML training | High | Delete; or aggregated, non-personal usage statistics only, ending at termination | Opt-out right, no personal data |\n| 4 | 15 | Schedule 3 DPA missing | High | Attach a DPA with Art. 28 terms before signature | Sign only once DPA is countersigned |\n| 5 | 11 / 4 | Terms change by website posting | Medium | Changes need 30 days' written notice; Customer may terminate with pro-rata refund | Material changes only with notice |\n| 6 | 12.2 | Provider-only termination for convenience | Medium | Mutual, or Provider needs 90 days + refund of prepaid fees | Refund of prepaid fees |\n| 7 | 12.3 | Data deleted within 7 days of termination | Medium | 30-day export window, then deletion with certificate | 14 days |\n| 8 | 3 | Suspension \"without notice\" for any overdue amount | Medium | 10 days' written notice; not for disputed invoices | 5 days' notice |\n| 9 | 8 | One-way indemnity from Customer | Medium | Mutual; Provider indemnifies for IP infringement | Add IP indemnity only |\n| 10 | 10 | 24-month non-solicitation after term | Low | 12 months; exclude general job ads | Keep 12 months |\n\n## Consistency and drafting issues\n- Schedule 3 and the Order Form are referenced but not provided.\n- \"Confidential Information\" is used in 7 but never defined.\n- Scanner false positives checked and dismissed: \"non-exclusive\" (2) and \"exclusive jurisdiction\" (14) are not exclusivity covenants.\n- Scanner miss: 12.4 \"revise the Fees\" is a price-increase right that the keyword scan did not flag.\n\n## Questions for the counterparty\n- Can you send Schedule 3 (DPA) and the Order Form?\n- Which sub-processors host Customer Data, and where?\n\n## Questions for your lawyer\n- Is 12.1 enforceable as drafted for a business customer under Irish law?\n- Does clause 5 create a controller relationship for the ML training use?\n\nCalendar action: end of term minus 90 days → add to the contract owner's calendar today.\n\nDISCLAIMER: informational review, not legal advice."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Informational review of a synthetic contract, not legal advice. Enforceability under Irish law is left as a question for counsel, as the skill requires."
+}

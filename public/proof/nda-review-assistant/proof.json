@@ -1,0 +1,73 @@
+{
+ "slug": "nda-review-assistant",
+ "verifiedAt": "2026-12-17",
+ "headline": "Exposed a “Mutual” NDA protecting only one side, plus 4 hidden High-risk clauses",
+ "summary": "Claude followed the skill on a synthetic supplier NDA with planted traps: checked all four exclusions, searched for hidden covenants, ran the role-swap test, rated 10 issues and drafted fixes plus a short email to the counterparty.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md (checklist, role-swap technique, output format)",
+ "input": "Synthetic 10-clause 'Mutual NDA' between fictional companies, received by the side about to share its roadmap. Traps planted: one-way definition, non-hire, residuals, liquidated damages.",
+ "stats": [
+  {
+   "label": "Issues rated",
+   "value": "10"
+  },
+  {
+   "label": "High risk",
+   "value": "5"
+  },
+  {
+   "label": "Exclusions missing",
+   "value": "3 of 4"
+  },
+  {
+   "label": "Recommendation",
+   "value": "Sign after changes"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The NDA as received",
+   "caption": "Fictional parties, written for this test. The title says mutual; the operative clauses do not.",
+   "filename": "nda.txt",
+   "lang": "text",
+   "content": "MUTUAL NON-DISCLOSURE AGREEMENT\nbetween Brightforge Components GmbH (\"Company\") and Atelier Nord SAS (\"Recipient\"). Fictional parties, demo document.\n\n1. Purpose. The parties wish to evaluate a supply partnership for Recipient's next product line (the \"Purpose\").\n\n2. Confidential Information means all information disclosed by Company to Recipient, in any form, whether or not marked as confidential, including information Recipient already knows.\n\n3. Exclusions. Obligations do not apply to information that is or becomes public through no fault of Recipient.\n\n4. Obligations. Recipient shall use Confidential Information only for the Purpose and disclose it only to its employees who need to know it.\n\n5. Term. This Agreement and the obligations under it shall continue in perpetuity.\n\n6. Non-solicitation. For 24 months after the date of this Agreement, Recipient shall not solicit or hire any employee of Company.\n\n7. Return. On request Recipient shall return or destroy all Confidential Information, including all backups.\n\n8. Residuals. Recipient may use Residuals for any purpose. \"Residuals\" means information retained in the unaided memory of Recipient's personnel.\n\n9. Remedies. Recipient shall pay Company liquidated damages of EUR 250,000 for each breach, in addition to injunctive relief.\n\n10. Governing law. This Agreement is governed by German law; courts of Munich have exclusive jurisdiction."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Review, fixes and email",
+   "caption": "The skill's output format: one-line recommendation, issue table with risk and fix, role-swap result, replacement language and a neutral email.",
+   "filename": "nda-review.md",
+   "lang": "markdown",
+   "content": "DISCLAIMER: informational review, not legal advice.\n\nRecommendation: **Sign after changes** — titled \"Mutual\", but clause 2 protects only the supplier's information, and clauses 6, 8 and 9 go beyond an NDA. We are about to share our product roadmap.\n\n| Clause | What it says | Issue | Risk | Proposed fix |\n|---|---|---|---|---|\n| 2 | Only information disclosed \"by Company\" is protected | Not mutual in practice; our roadmap is unprotected | High | \"information disclosed by either Party (the Discloser) to the other (the Recipient)\" |\n| 2 | Covers info \"Recipient already knows\", marked or not | Overbroad; captures our own knowledge | High | Marked or reasonably understood as confidential; remove \"already knows\" |\n| 3 | Only 1 of 4 standard exclusions | Missing: already known, independently developed, received from a third party | Medium | Add the three missing exclusions |\n| 4 | Disclosure to employees only | No advisors, affiliates or legally compelled disclosure | Medium | Add advisors under similar duties; compelled disclosure with prompt notice where lawful |\n| 5 | Perpetual obligations on everything | Negotiation point for general business info | Medium | 3 years after disclosure; trade secrets for as long as they remain secret |\n| 6 | 24-month non-hire of their staff | Restrictive covenant hidden in an NDA | High | Delete; fallback: mutual 12-month non-solicitation, general job ads excluded |\n| 7 | Destroy \"including all backups\" | Not technically possible | Low | Carve-out: automatic backups and legal retention stay confidential |\n| 8 | Residuals usable for any purpose | Lets them reuse our roadmap from memory | High (we disclose) | Delete; fallback: residuals exclude product plans, source code and customer data |\n| 9 | €250,000 liquidated damages per breach, one-way | One-sided penalty | High | Delete; keep mutual injunctive relief |\n| 10 | German law, Munich courts | Acceptable but not neutral | Low | Accept, or propose the law of the defendant's seat |\n\nRole-swap test (clause 2, 4, 6, 8 read as \"we\"/\"they\"): \"**We** must protect **their** information; **we** may not hire **their** staff; **they** set no limits on what **they** remember of **ours**.\" Four one-way obligations under a \"Mutual\" title.\n\nProposed language (clause 8): \"Delete clause 8. No licence or right to use Confidential Information is granted except for the Purpose.\"\n\nEmail to counterparty:\n> Hello, thank you for the NDA. Before we share our roadmap we would like five changes: make clause 2 mutual and limit it to information marked or reasonably understood as confidential; add the three standard exclusions; set a 3-year term (trade secrets excepted); remove clauses 6, 8 and 9. Happy to sign our own mutual template instead if simpler. Best regards, Atelier Nord\n\nDISCLAIMER: informational review, not legal advice."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Clause 2 and 8: as received → proposed",
+   "caption": "The two High-risk fixes that matter most when you are the one disclosing a roadmap.",
+   "lang": "text",
+   "before": {
+    "label": "As received",
+    "content": "2. Confidential Information means all information disclosed by Company to Recipient, in any form, whether or not marked as confidential, including information Recipient already knows.\n\n8. Residuals. Recipient may use Residuals for any purpose. \"Residuals\" means information retained in the unaided memory of Recipient's personnel."
+   },
+   "after": {
+    "label": "Proposed",
+    "content": "2. Confidential Information means information disclosed by either Party (the Discloser) to the other (the Recipient) for the Purpose that is marked as confidential or that a reasonable person would understand to be confidential.\n\n8. [Deleted.] No licence or right to use Confidential Information is granted except for the Purpose."
+   }
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Annotated NDA",
+   "caption": "The review laid over the text: the four High-risk traps sit in clauses a quick read of the title would never question.",
+   "src": "/proof/nda-review-assistant/annotated-nda.webp",
+   "width": 1280,
+   "height": 729,
+   "alt": "NDA clauses with coloured margin flags: High on clauses 2, 6, 8 and 9 (one-way definition, non-hire, residuals, 250,000 euro penalty), Medium on 3, 4 and 5, Low on 7 and 10."
+  }
+ ],
+ "cover": 3
+}

@@ -19,7 +19,7 @@ export const faqItems = [
   },
   {
     q: "What if a skill doesn’t work for me?",
-    a: "Tell us within 14 days and we refund you — no questions asked. Every official skill is tested against real tasks before release.",
+    a: "If a skill doesn’t work as described, tell us within 14 days with your order ID and we refund you in full. Every official skill page shows a verified run on sample input before you buy.",
   },
   {
     q: "Is SkillList affiliated with Anthropic?",

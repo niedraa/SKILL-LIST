@@ -1,0 +1,70 @@
+{
+ "slug": "saas-onboarding-email-flows",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found the activation step in 2,400 trial users (67% vs 14% retained) and built the flows",
+ "summary": "We ran activation_candidates.py on a synthetic 2,400-user trial cohort; adding the returns link in week one had the biggest retention gap. Claude then designed behaviour-triggered flows with exits, holdouts, email copy and the tracking plan.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic cohort of 2,400 trial users for a fictional returns-portal SaaS: day-30 retention flag plus counts of 7 candidate events in the first 7 days.",
+ "stats": [
+  {
+   "label": "Users in cohort",
+   "value": "2,400"
+  },
+  {
+   "label": "Baseline retention",
+   "value": "28.7%"
+  },
+  {
+   "label": "Milestone gap",
+   "value": "67.0% vs 13.6%"
+  },
+  {
+   "label": "Reached milestone",
+   "value": "28.4%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: one row per trial user",
+   "filename": "users.csv",
+   "lang": "csv",
+   "content": "user_id,retained,shop_connected_7d,courier_connected_7d,return_link_added_7d,returns_processed_7d,branding_customised_7d,teammates_invited_7d,logins_7d\nu0001,1,1,0,0,0,0,0,11\nu0002,1,1,1,0,1,0,2,4\nu0003,0,1,1,0,1,1,0,3\nu0004,0,1,1,0,0,1,0,3\nu0005,0,1,0,0,0,1,0,7\nu0006,1,1,1,1,0,1,2,10\nu0007,1,1,1,1,12,1,0,3\n… (2393 lines omitted)",
+   "elided": true,
+   "caption": "Retained 1/0 and week-one event counts, the shape the script expects."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Rank candidate activation milestones",
+   "command": "python scripts/activation_candidates.py users.csv --min-users 50 --top 12",
+   "output": "2400 users, baseline retention 28.7%, 7 candidate events\n\n                 milestone  coverage%  retained_if_reached%  retained_if_not%  gap_pts  lift  score\n return_link_added_7d >= 1       28.4                  67.0              13.6     53.4  4.94   41.9\n returns_processed_7d >= 2       20.3                  67.1              18.9     48.2  3.55   33.9\n courier_connected_7d >= 1       51.7                  44.1              12.3     31.8  3.60   31.3\n returns_processed_7d >= 3       16.5                  66.6              21.2     45.3  3.13   30.1\n returns_processed_7d >= 5       12.0                  64.9              23.8     41.2  2.73   25.5\n returns_processed_7d >= 1       41.9                  44.1              17.6     26.4  2.50   24.3\nreturns_processed_7d >= 10        4.0                  69.1              27.0     42.1  2.56   22.7\n    shop_connected_7d >= 1       82.0                  32.0              13.6     18.4  2.35   12.5\n            logins_7d >= 2       91.9                  29.3              21.5      7.8  1.36    4.5\n teammates_invited_7d >= 2       19.6                  32.5              27.8      4.7  1.17    3.3\n           logins_7d >= 10       25.5                  31.5              27.7      3.8  1.14    2.9\n            logins_7d >= 3       83.3                  29.3              25.8      3.5  1.14    2.3\n\nStrongest candidate: 'return_link_added_7d >= 1' — 67.0% retained when reached vs 13.6% when not, reached by 28.4% of users.\nNext: make this the onboarding flow's goal event, then test causality with an email holdout.",
+   "durationMs": 463,
+   "caption": "Logins and teammate invites barely separate retained users; adding the return link does."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Retention if reached vs not",
+   "src": "/proof/saas-onboarding-email-flows/activation-gap.webp",
+   "width": 1600,
+   "height": 693,
+   "alt": "Dumbbell chart of 8 candidate milestones: return_link_added at the top with 67 percent retained if reached vs 13.6 percent if not, logins near the bottom with almost no gap.",
+   "caption": "Plotted from the script's table; coverage shows how many users onboarding can still move."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Lifecycle map, email specs and tracking plan",
+   "filename": "lifecycle.md",
+   "lang": "markdown",
+   "content": "# Lifecycle email program — Backhaul (fictional returns portal), 14-day trial\nActivation milestone: **return_link_added ≥ 1 within 7 days** (evidence: 67.0% retained when reached vs 13.6% when not; reached by 28.4% of 2,400 trial users). Hypothesis until the onboarding holdout confirms it.\nPath to value: shop_connected (82%) → courier_connected (51.7%) → return_link_added (28.4%) → returns_processed ≥ 2 (20.3%).\nFrequency cap: max 1 lifecycle email per user per day · Quiet hours: local 21:00–08:00\n\n## Flows\n| Flow | Entry trigger | Exit condition | Emails (delay) | Goal metric | Holdout |\n|---|---|---|---|---|---|\n| Welcome | signed_up | — | W1 (0 min) | shop_connected within 24 h | 10% |\n| Onboarding | signed_up AND NOT return_link_added | return_link_added | O1 (+1 d, no shop), O2 (+2 d, no courier), O3 (+4 d, no link) | return_link_added within 7 d | 10% |\n| Trial conversion | trial_started | subscription_started | T1 (day 7), T2 (−3 d), T3 (−1 d), T4 (expiry) | trial-to-paid | — |\n| Re-engagement | no login for 2× the median gap of active users | login | R1, R2 (+5 d) | return within 14 d | 10% |\n\n## Email spec\n### Welcome — W1 — \"Your returns page in 3 steps\"\n- Trigger: signed_up, immediately · plain text from a named founder\n- Subject: Your returns page in 3 steps · Preview: The first one takes 2 minutes\n- Body: Hi {first_name}, I'm Ana, I run Backhaul. Most shops get their returns page live in an afternoon: connect your shop, connect your courier, add the \"Start a return\" link to your order emails. Start with the shop — it takes about 2 minutes.\n- CTA: Connect my shop → /settings/shop · P.S. What made you look for a returns tool this week? Just hit reply.\n- Success = shop_connected within 48 h\n\n### Onboarding — O2 — \"Labels need your courier\"\n- Send only if: shop_connected AND NOT courier_connected after 2 days · Suppress if: support ticket open\n- Subject: Labels need your courier account · Preview: Connect it once and every return gets a label\n- Body: Your shop is connected. The next step is your courier account, so Backhaul can create a label for every approved return. You'll need your courier login; it takes about 5 minutes.\n- CTA: Connect my courier → /settings/couriers\n- Success = courier_connected within 48 h\n\n### Onboarding — O3 — \"One link, and customers can start returns\"\n- Send only if: courier_connected AND NOT return_link_added after 4 days\n- Subject: The link your customers are missing · Preview: Paste it into your order confirmation email\n- Body: Everything's set up except one thing: customers can't find your returns page yet. Copy your \"Start a return\" link and paste it into your order confirmation template. Shops that add it in week one keep using Backhaul far more often.\n- CTA: Copy my returns link → /returns-page/share\n- Success = return_link_added within 48 h\n\n### Trial — T2 — usage-based, 3 days before end\n- Subject: Your {returns_processed} returns after {trial_end_date} · Body: what stays (data kept 30 days read-only on cancel), what stops (new labels), the price (£29/month, 300 returns). CTA: Keep my returns page live → /billing\n\n## Event tracking plan\n| Event | When it fires | Properties | Used by |\n|---|---|---|---|\n| signed_up | account created | plan, signup_source, shop_platform | all flows |\n| shop_connected | shop OAuth complete | platform | W1 exit, O1 |\n| courier_connected | courier credentials saved | courier | O2 exit |\n| return_link_added | link copied or email template updated | method | onboarding exit (activation) |\n… (6 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part, from templates/lifecycle-map.md: each onboarding email targets the next missing step and exits on it; holdouts test whether the milestone is causal."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The cohort is synthetic and the result is correlational; the SKILL.md requires a holdout before treating the milestone as causal. No emails were sent."
+}

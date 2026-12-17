@@ -1,0 +1,91 @@
+{
+ "slug": "google-sheets-apps-script-automation",
+ "verifiedAt": "2026-12-17",
+ "headline": "Ran the adapted Apps Script on mocked Google services: 2 digests, no duplicate triggers",
+ "summary": "Claude adapted the bundled Code.gs to the skill's example (Paris team, \"Won't do\" status, digest only), then we executed it in Node with mocked SpreadsheetApp, MailApp, Utilities and ScriptApp to check the digest, HTML escaping, onEdit stamps and trigger idempotence.",
+ "method": "script+claude",
+ "environment": "Node 22 (vm sandbox) with mocked Apps Script services · Chromium for the email render",
+ "input": "The skill's example request (overdue digest at 8, Paris, statuses To do/Doing/Done/Won't do) and a 7-row synthetic task sheet with @example.com owners and planted edge cases.",
+ "stats": [
+  {
+   "label": "Digest emails",
+   "value": "2 owners, 3 rows"
+  },
+  {
+   "label": "Edge cases excluded",
+   "value": "4 rows"
+  },
+  {
+   "label": "Triggers after 2 installs",
+   "value": "1"
+  },
+  {
+   "label": "Mock run",
+   "value": "0.1 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Task sheet used by the mock",
+   "caption": "Planted: a Done task, a Won't-do task, a future deadline, a blank deadline and an HTML-unsafe task name.",
+   "filename": "Tasks.csv",
+   "lang": "csv",
+   "content": "Task,Assignee (email),Deadline,Status\nSend Q4 invoices,lea@example.com,2026-12-15,Doing\nUpdate <pricing> page,lea@example.com,2026-12-09,To do\nBook venue,lea@example.com,2026-12-16,Done\nRenew SSL,omar@example.com,2026-12-01,Won't do\nCall supplier,omar@example.com,2026-12-12,To do\nPlan offsite,omar@example.com,2027-01-20,To do\nNo deadline yet,omar@example.com,,To do"
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Bundled Code.gs → adapted for this team",
+   "caption": "Two changes matter: \"Won't do\" counts as closed, and the unused hourly import trigger is dropped so it cannot fail every hour.",
+   "lang": "javascript",
+   "before": {
+    "label": "Bundled",
+    "content": "const CONFIG = {\n  ...\n  doneStatuses: ['done', 'cancelled'],\n  digestHour: 8,\n};\n...\n  ScriptApp.newTrigger('importCsvFromUrl').timeBased().everyHours(1).create();"
+   },
+   "after": {
+    "label": "Adapted (Claude)",
+    "content": "const CONFIG = {\n  ...\n  doneStatuses: ['done', \"won't do\"],   // compared in lower case\n  digestHour: 8,\n};\n...\n  // No CSV import in this sheet: the hourly import trigger is not installed."
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Execute the adapted script with mocked services",
+   "caption": "Real Code.gs, fake Google services. Lea gets 2 rows, Omar 1; editing Status stamps column E; installTriggers is idempotent.",
+   "command": "node mock-run.js",
+   "output": "today (Europe/Paris): 2026-12-17\nDigest sent to 2 owner(s)\nmail -> lea@example.com | \"You have 2 overdue task(s)\" | rows=2 | escaped <pricing>: true\nmail -> omar@example.com | \"You have 1 overdue task(s)\" | rows=1 | escaped <pricing>: false\nonEdit status change rows 3-4 -> timestamps written: [{\"r\":3,\"c\":5,\"n\":2}]\nonEdit on Task column -> writes still 1\nTriggers installed\nTriggers installed\ninstallTriggers run twice -> triggers: [{\"handler\":\"sendOverdueDigest\",\"everyDays\":1,\"atHour\":8}]",
+   "durationMs": 109
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Same mock against the unadapted script",
+   "caption": "Why the CONFIG edit matters: the bundled status list sends Omar a reminder for a task the team marked \"Won't do\".",
+   "command": "node mock-run.js Code.bundled.gs",
+   "output": "… (2 lines omitted)\nmail -> lea@example.com | \"You have 2 overdue task(s)\" | rows=2 | escaped <pricing>: true\nmail -> omar@example.com | \"You have 2 overdue task(s)\" | rows=2 | escaped <pricing>: false\n… (5 lines omitted)",
+   "durationMs": 73
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The digest email Lea would receive",
+   "caption": "htmlBody captured from the mock MailApp call; the <pricing> tag is escaped, sorted by due date.",
+   "src": "/proof/google-sheets-apps-script-automation/digest-email.webp",
+   "width": 860,
+   "height": 329,
+   "alt": "Email to lea@example.com with subject 'You have 2 overdue task(s)' and a table listing 'Update <pricing> page' due 2026-12-09 and 'Send Q4 invoices' due 2026-12-15."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Plan, setup and test steps",
+   "filename": "setup.md",
+   "lang": "markdown",
+   "content": "1. **Plan:** installable time-driven trigger, daily at 8 (script time zone); simple onOpen menu for a manual test; onEdit only stamps \"Last updated\".\n2. **Setup:** Project Settings › Time zone = Europe/Paris. Extensions › Apps Script › paste Code.gs › Save › select `installTriggers` › Run › authorize (\"Advanced › Go to project (unsafe)\" appears for unverified personal scripts).\n3. **Test:** add a row with yesterday's deadline and your own email, run Automation › Send overdue digest now → expect one email with one row. Mark it Done, rerun → no email.\n4. **Limits:** the trigger fires at a random minute between 8:00 and 9:00; consumer accounts have a daily email quota (the script checks `getRemainingDailyQuota()` before sending)."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Google services were mocked: no real spreadsheet, email or trigger was created, and the CSV import function was not exercised."
+}

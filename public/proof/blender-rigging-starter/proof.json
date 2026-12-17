@@ -1,0 +1,68 @@
+{
+ "slug": "blender-rigging-starter",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a 4-bone rigid lamp rig and an 8-bone IK tentacle; both deformed in the test pose",
+ "summary": "We ran the bundled rig builder in both modes. The rigid lamp got hinge-locked bones with rotation limits and 1.0 vertex groups (0.763 m test-pose displacement); the bendy chain got 8 deform bones, IK with a pole and automatic weights (2.951 m).",
+ "method": "script",
+ "environment": "Python 3.13 · Blender 5.1.2 (bpy module) · Cycles CPU for the re-renders",
+ "input": "No input files: the script builds both reference models (a desk lamp from primitives, a tapered tentacle) and rigs them, as the skill's workflow A and B describe.",
+ "stats": [
+  {
+   "label": "Lamp rig",
+   "value": "4 bones, 3 limits"
+  },
+  {
+   "label": "Tentacle rig",
+   "value": "8 DEF + 2 CTRL"
+  },
+  {
+   "label": "Test-pose displacement",
+   "value": "0.763 / 2.951 m"
+  },
+  {
+   "label": "Build time",
+   "value": "7–8 s each"
+  }
+ ],
+ "items": [
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Rest pose vs test pose, bones drawn in orange",
+   "src": "/proof/blender-rigging-starter/rest-vs-test-pose.webp",
+   "width": 1600,
+   "height": 421,
+   "alt": "Four renders: a desk lamp at rest and bent forward at its hinges, and a straight tentacle at rest and curled by IK; orange bone shapes show through a semi-transparent blue-grey mesh.",
+   "caption": "Our re-renders of the two saved .blend files. Bones are drawn as orange sticks generated from the real pose-bone heads and tails, because armatures don't render in Cycles."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Workflow A: rigid mechanical prop",
+   "command": "blender -b -P scripts/rig_builder.py -- --type rigid --test-pose --render lamp_pose.png --out lamp_rig.blend",
+   "output": "[rig] rigid: 4 bones, vertex groups ['root', 'lower', 'upper', 'head']\n[rig] max vertex displacement in test pose: 0.763 m\n00:06.684  render           | Saved: 'lamp_pose.png'\nInfo: Saved as \"lamp_rig.blend\"\n[rig] saved lamp_rig.blend",
+   "caption": "Each part is weighted 100% to one bone: no smeared metal at the hinges.",
+   "durationMs": 6982
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Workflow B: bendy chain with IK",
+   "command": "blender -b -P scripts/rig_builder.py -- --type chain --bones 8 --length 4 --test-pose --render tentacle.png --out tentacle_rig.blend",
+   "output": "[rig] chain: 8 deform bones, 8 weighted vertex groups, IK + pole\n[rig] max vertex displacement in test pose: 2.951 m\n00:07.527  render           | Saved: 'tentacle.png'\nInfo: Saved as \"tentacle_rig.blend\"\n[rig] saved tentacle_rig.blend",
+   "caption": "A non-zero displacement is the script's own proof that binding worked (0 would mean it failed).",
+   "durationMs": 7910
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "What the rigs contain, read back with bpy",
+   "filename": "inspect.txt",
+   "lang": "text",
+   "content": "LampRig: 4 bones, collections []\n  root       parent=-        deform=True  lock_rot=-    \n  lower      parent=root     deform=True  lock_rot=YZ   LimitRot X -60..60°\n  upper      parent=lower    deform=True  lock_rot=YZ   LimitRot X -80..45°\n  head       parent=upper    deform=True  lock_rot=YZ   LimitRot X -70..70°\nLamp: 595 verts, vertex groups ['root', 'lower', 'upper', 'head']\nTentacleRig: 10 bones, collections ['Deform', 'Controls']\n  DEF_tentacle.00 parent=-        deform=True  lock_rot=-    \n  DEF_tentacle.01 parent=DEF_tentacle.00 deform=True  lock_rot=-    \n  DEF_tentacle.02 parent=DEF_tentacle.01 deform=True  lock_rot=-    \n  DEF_tentacle.03 parent=DEF_tentacle.02 deform=True  lock_rot=-    \n  DEF_tentacle.04 parent=DEF_tentacle.03 deform=True  lock_rot=-    \n  DEF_tentacle.05 parent=DEF_tentacle.04 deform=True  lock_rot=-    \n  DEF_tentacle.06 parent=DEF_tentacle.05 deform=True  lock_rot=-    \n  DEF_tentacle.07 parent=DEF_tentacle.06 deform=True  lock_rot=-    IK target=TentacleRig pole=CTRL_pole chain=8\n  CTRL_ik    parent=-        deform=False lock_rot=-    \n  CTRL_pole  parent=-        deform=False lock_rot=-    \nTentacle: 25344 verts, vertex groups ['DEF_tentacle.00', 'DEF_tentacle.01', 'DEF_tentacle.02', 'DEF_tentacle.03', 'DEF_tentacle.04', 'DEF_tentacle.05', 'DEF_tentacle.06', 'DEF_tentacle.07']",
+   "caption": "Lamp: Y/Z rotation locked, X limited per hinge. Tentacle: deform bones in a Deform collection, non-deforming controls in Controls, IK chain of 8 with a pole."
+  }
+ ],
+ "cover": 0,
+ "limitations": "Rigify humanoid generation (workflow C) is guidance in the skill, not a script, and was not run. Weights were not exported to a game engine."
+}

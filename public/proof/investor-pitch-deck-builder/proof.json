@@ -1,0 +1,74 @@
+{
+ "slug": "investor-pitch-deck-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Turned an 11-label seed deck into a headline-only storyline and flagged 4 data gaps",
+ "summary": "Claude followed the skill on its own example (freight-invoice SaaS, 40k MRR, $2.5M SAFE): picked a traction-led spine, rewrote every title as a takeaway, specified slides with evidence, flagged missing data instead of inventing it, and rendered six key slides.",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md · slides rendered as HTML in headless Chromium (Playwright)",
+ "input": "The skill's example brief for a fictional company 'Tarifly': seed, $2.5M post-money SAFE, 40k MRR (22k six months ago), 31 customers, plus a demo deck with label-only titles.",
+ "stats": [
+  {
+   "label": "Slides in storyline",
+   "value": "11"
+  },
+  {
+   "label": "Data gaps flagged",
+   "value": "4"
+  },
+  {
+   "label": "MRR growth shown",
+   "value": "+82% in 6 months"
+  },
+  {
+   "label": "Investor questions",
+   "value": "10 drafted"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Founder brief and current deck titles",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Founder brief (fictional company \"Tarifly\")**\nSeed, raising $2.5M on a post-money SAFE, target close March 2027. B2B SaaS that audits freight invoices for mid-size shippers (2,000+ carrier invoices a month).\n- Traction: 40k MRR in June, up from 22k in January; 31 customers; no churned logos since launch (7 months).\n- Pricing: platform fee + 0.5% of audited spend; ACV about $15.5k.\n- Team: both founders ran carrier billing at a 3PL for 6 years.\n- Use of funds: not decided yet.\n\n**Current deck titles:** Title · Problem · Solution · Market · Product · Traction · Business Model · Competition · Team · Financials · Ask"
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Slide titles: labels → takeaways",
+   "caption": "The skill's core test: read only the titles. Before, they say nothing; after, they tell the whole fundraising story, with team pulled forward.",
+   "lang": "text",
+   "before": {
+    "label": "Founder's titles",
+    "content": "1. Title\n2. Problem\n3. Solution\n4. Market\n5. Product\n6. Traction\n7. Business Model\n8. Competition\n9. Team\n10. Financials\n11. Ask"
+   },
+   "after": {
+    "label": "Headline storyline (Claude)",
+    "content": "1. Tarifly catches the freight-invoice errors that mid-size shippers pay without noticing — raising $2.5M seed.\n2. 40k MRR, up 82% in six months, with zero logo churn since launch.\n3. Mid-size shippers overpay carriers because nobody checks 2,000 invoices a month by hand.\n4. We ran carrier billing at a 3PL for six years and know where the errors hide.\n5. Tarifly audits every invoice against the contracted rate and files the dispute for you.\n6. Carrier invoices now arrive as structured data, so audits that needed analysts can run on every line.\n7. Each customer pays a platform fee plus 0.5% of audited spend — about $15.5k a year.\n8. 31 customers today, and the beachhead is shippers with 2,000+ invoices a month.\n9. Shippers choose between a spreadsheet, a pay-on-recovery auditor, and us.\n10. Logistics managers buy after one audited month — we will repeat that with two AEs.\n11. $2.5M buys 18 months to $1.2M ARR and Series A metrics."
+   }
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Six slides rendered from the outline",
+   "caption": "Rendered from the outline's specs. The dashed bars are deliberate: Feb–May MRR was not provided, so the deck shows the gap instead of inventing numbers.",
+   "src": "/proof/investor-pitch-deck-builder/slide-renders.webp",
+   "width": 1320,
+   "height": 560,
+   "alt": "Six slide thumbnails: dark title slide, traction slide with 22k and 40k bars and four dashed bars marked missing, invoice-error problem slide, team slide, competition 2x2 and a dark ask slide with use-of-funds table."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Deck outline (template format)",
+   "caption": "Per-slide visual, copy, speaker notes and evidence — with every unsupported claim marked MISSING.",
+   "filename": "deck-outline.md",
+   "lang": "markdown",
+   "content": "# Tarifly — Seed Deck Outline\nRound: $2.5M on a post-money SAFE — target close March 2027\nSpine: **traction-led** (MRR above 20k, about 10% monthly growth); team pulled forward to slide 4 because the domain proof is unusual.\n\n## Headline storyline\n1. Tarifly catches the freight-invoice errors that mid-size shippers pay without noticing — raising $2.5M seed.\n2. 40k MRR, up 82% in six months, with zero logo churn since launch.\n3. Mid-size shippers overpay carriers because nobody checks 2,000 invoices a month by hand.\n4. We ran carrier billing at a 3PL for six years and know where the errors hide.\n5. Tarifly audits every invoice against the contracted rate and files the dispute for you.\n6. Carrier invoices now arrive as structured data, so audits that needed analysts can run on every line.\n7. Each customer pays a platform fee plus 0.5% of audited spend — about $15.5k a year.\n8. 31 customers today, and the beachhead is shippers with 2,000+ invoices a month.\n9. Shippers choose between a spreadsheet, a pay-on-recovery auditor, and us.\n10. Logistics managers buy after one audited month — we will repeat that with two AEs.\n11. $2.5M buys 18 months to $1.2M ARR and Series A metrics.\n\n## Slides (excerpt)\n### Slide 2 — 40k MRR, up 82% in six months, with zero logo churn since launch.\nVisual: bar chart, MRR by month Jan–Jun, y-axis from 0; callouts on the two largest new logos.\nOn-slide copy: $40k MRR (June) · 31 customers · 0 churned logos in 7 months.\nSpeaker notes: \"We started January at 22k. Every customer came from a referral or a single audited month. Zero churn is over a short window — seven months — so we track usage depth as the leading signal…\"\nEvidence: Jan 22k and Jun 40k from founder; Feb–May monthly values MISSING — ask founder for the billing export.\n\n### Slide 3 — Mid-size shippers overpay carriers because nobody checks 2,000 invoices a month by hand.\nVisual: one invoice with three highlighted line errors (duplicate accessorial, wrong fuel surcharge, rate not matching contract).\nOn-slide copy: 2,000+ invoices/month · 1 analyst · errors paid by default.\nSpeaker notes: walk through one real (anonymised) invoice from a design partner.\nEvidence: share of freight spend lost to errors — MISSING, ask founder for median recovered amount as % of audited spend across the 31 customers.\n\n### Slide 6 — Carrier invoices now arrive as structured data, so audits that needed analysts can run on every line.\nWhy-now test: \"could a team have built this in 2019?\" Only if the dated change is real — founder to name it (e-invoicing mandate or carrier API) with a date; otherwise merge into slide 3.\n\n### Slide 11 — $2.5M buys 18 months to $1.2M ARR and Series A metrics.\n| Bucket | % | Milestone it unlocks |\n|---|---|---|\n| Engineering (4 hires) | 45% | Auto-dispute for top 20 carriers |\n| Go-to-market (2 AEs + 1 SDR) | 35% | 80 customers, $1.2M ARR |\n| Operations | 10% | Onboarding in under 2 weeks |\n| Buffer | 10% | 3 extra months of runway |\nUse-of-funds split is a proposal for the founder to confirm.\n\n## Investor Q&A\n1. Q: Zero churn over seven months proves little. A: Agreed — we show usage depth (invoices audited per customer per month) as the leading indicator.\n2. Q: Why won't a TMS vendor ship this? A: Their buyers are carriers' counterparts in ops; audits need contract-level rate data we ingest per customer.\n3. Q: How is 0.5% of spend defended at renewal? A: Each invoice shows recovered dollars; the fee is below one month of recoveries (founder to confirm with data).\n4. Q: Is the ACV big enough for a venture outcome? A: Market slide shows the bottom-up count; if under $1B, add the adjacent segment (3PLs) slide.\n5. Q: What does CAC look like? A: Not yet measured — all 31 came from referrals or one audited month; flagged as a gap, not claimed.\n6. Q: Why is this team the one to win? A: Six years running carrier billing at a 3PL: they know which accessorials and surcharges carriers mis-bill.\n7. Q: What happens when carriers fix their own billing? A: Contract terms differ per shipper; the audit checks each invoice against that shipper's contract, not a public tariff.\n8. Q: Gross margin? A: Founder to provide; ask for hosting + data-ingestion cost per customer.\n9. Q: Why does the round need 18 months? A: Two AEs need two quarters to ramp; the Series A bar ($1.2M ARR) needs the third and fourth.\n10. Q: What if growth stalls at 40k? A: The audited-month offer is the repeatable motion; if conversion drops, the GTM bucket shifts to partner channels.\n\n## Data gaps to close before sending\n- [ ] Feb–May MRR values (billing export)\n- [ ] % of freight spend recovered (median across customers)\n- [ ] Dated \"why now\" change\n- [ ] Bottom-up count of shippers with 2,000+ invoices/month\n\nValuations, round terms and securities rules vary by jurisdiction; have counsel review the round documents. Not financial or legal advice.",
+   "elided": true
+  }
+ ],
+ "cover": 2,
+ "limitations": "The outline writes out 4 of the 11 slide specs in full; the rest follow the same format. Use-of-funds percentages are a proposal for the founder to confirm."
+}

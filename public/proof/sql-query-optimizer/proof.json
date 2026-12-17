@@ -1,0 +1,83 @@
+{
+ "slug": "sql-query-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Cut a 123 ms Postgres query to 0.15 ms: 200,501 buffers down to 4, same 50 rows",
+ "summary": "Claude followed the skill on a slow query over 400k synthetic orders, diagnosed it from a real EXPLAIN ANALYZE, then proved the fix: index + rewrite re-run on PGlite, identical result set.",
+ "method": "claude",
+ "environment": "PGlite 0.6.3 (PostgreSQL 19 in WASM) · Node 22 · matplotlib 3.11",
+ "input": "Synthetic demo shop: 400,000 orders, 20,000 customers, one slow 'latest paid orders of the day' query with planted anti-patterns.",
+ "stats": [
+  {
+   "label": "Execution time",
+   "value": "123 → 0.15 ms"
+  },
+  {
+   "label": "Buffers touched",
+   "value": "200,501 → 4"
+  },
+  {
+   "label": "Rows filtered away",
+   "value": "199,902 → 0"
+  },
+  {
+   "label": "Result diff",
+   "value": "0 rows"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The slow query and table",
+   "filename": "schema-and-query.sql",
+   "lang": "sql",
+   "content": "-- synthetic demo shop: 400,000 orders, 20,000 customers (generated with generate_series)\nCREATE TABLE orders (id bigint PRIMARY KEY, customer_id int, status text,\n  total numeric(10,2), created_at timestamptz, notes text);\nCREATE INDEX orders_created_at_idx ON orders (created_at);\n\n-- \"This Postgres query is slow, here is the EXPLAIN ANALYZE — what's wrong?\"\nSELECT * FROM orders\nWHERE date(created_at) = '2026-03-01' AND status = 'paid'\nORDER BY created_at DESC LIMIT 50;",
+   "caption": "Planted problems: a function around the indexed column, status not indexed, SELECT *."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Real EXPLAIN ANALYZE, before and after",
+   "command": "node run.mjs   # PGlite: loads data, EXPLAIN (ANALYZE, BUFFERS) before, applies the fix, EXPLAIN again, diffs results",
+   "output": "-- loaded 400,000 orders / 20,000 customers in 4353 ms (PGlite PostgreSQL 19.0 (PGlite 0.6.3))\n-- rows matching the day+status: 1669\n\n== BEFORE: original query (warm cache, 2nd run) ==\nLimit (actual time=123.229..123.348 rows=50.00 loops=1)\n  Buffers: shared hit=200501\n  ->  Index Scan Backward using orders_created_at_idx on orders (actual time=123.216..123.295 rows=50.00 loops=1)\n        Filter: ((status = 'paid'::text) AND (date(created_at) = '2026-03-01'::date))\n        Rows Removed by Filter: 199902\n        Index Searches: 1\n        Buffers: shared hit=200501\nPlanning Time: 0.170 ms\nExecution Time: 123.394 ms\n\n== AFTER: CREATE INDEX orders_status_created_idx + rewritten query ==\nLimit (actual time=0.043..0.108 rows=50.00 loops=1)\n  Buffers: shared hit=4\n  ->  Index Only Scan using orders_status_created_idx on orders (actual time=0.040..0.067 rows=50.00 loops=1)\n        Index Cond: ((status = 'paid'::text) AND (created_at >= '2026-03-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-03-02 00:00:00+00'::timestamp with time zone))\n        Heap Fetches: 0\n        Index Searches: 1\n        Buffers: shared hit=4\nPlanning Time: 0.161 ms\nExecution Time: 0.153 ms\n-- result equivalence: {\"only_old\":0,\"only_new\":0}",
+   "caption": "Both plans are pasted verbatim from PGlite (Postgres compiled to WASM). The EXCEPT check proves the rewrite returns the same rows.",
+   "durationMs": 15981
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Measured gain on the same 50 rows",
+   "src": "/proof/sql-query-optimizer/before-after.webp",
+   "width": 1600,
+   "height": 567,
+   "alt": "Three log-scale bar pairs: execution time 123 ms to 0.153 ms, buffers 200,501 to 4, rows read 199,952 to 50.",
+   "caption": "Plotted from the two plans above: 806× faster, 50,125× fewer buffers. No number was typed by hand."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis written by following the skill",
+   "filename": "diagnosis.md",
+   "lang": "markdown",
+   "content": "## Diagnosis\nBottleneck: `Index Scan Backward using orders_created_at_idx` — the index is only used for the ORDER BY. Because `date(created_at)` wraps the column, the day cannot be an Index Cond, so Postgres walks the index from the newest order backwards and applies the predicate as a Filter: **Rows Removed by Filter: 199,902** to keep 50, **200,501 shared buffers**, 123 ms.\nSecondary issues:\n- `status = 'paid'` is also a Filter, not an index condition (no index contains `status`).\n- `SELECT *` drags the 120-byte `notes` column along and rules out an index-only scan.\n- The cost grows with how far 2026-03-01 is from the newest row: the same query for an older day reads even more.\n\n## Rewritten query\nSELECT id, customer_id, total, created_at\nFROM orders\nWHERE created_at >= '2026-03-01' AND created_at < '2026-03-02'\n  AND status = 'paid'\nORDER BY created_at DESC\nLIMIT 50;\n\n## Changes and why\n| # | Change | Evidence | Expected effect |\n|---|---|---|---|\n| 1 | `date(created_at) = d` → half-open range on `created_at` | Filter line contains `date(created_at)`; 199,902 rows removed | Day becomes an Index Cond |\n| 2 | Composite index `(status, created_at DESC)` | `status` only appears in Filter | Equality first, range/sort second: the 50 rows come straight off the index, no Sort node |\n| 3 | `INCLUDE (id, customer_id, total)` + explicit column list | `SELECT *` + Heap reads | Index Only Scan, Heap Fetches 0 after VACUUM |\n\nSemantics: same rows (EXCEPT both ways = 0 and 0). Ordering identical (`created_at DESC`). Timezone: the range assumes the session TimeZone used by `date()`; both ran under UTC.\n\n## Index / storage recommendations\nCREATE INDEX CONCURRENTLY orders_status_created_idx\n  ON orders (status, created_at DESC) INCLUDE (id, customer_id, total);\n-- Write cost: one more b-tree on every INSERT/UPDATE of status. orders is append-mostly\n-- here; if write rate exceeds ~1k/s, measure insert latency before and after.\n-- orders_created_at_idx stays: other queries sort on created_at alone.\n\n## Verify\nEXPLAIN (ANALYZE, BUFFERS) <rewritten query>;\n-- expected shape: Limit -> Index Only Scan using orders_status_created_idx, Index Cond on status AND created_at range, Heap Fetches: 0, no Filter, no Sort.\n(SELECT id FROM old_q EXCEPT SELECT id FROM new_q) and the reverse → both 0 rows.",
+   "caption": "The skill's exact output format: bottleneck cited from a plan line, change table with evidence, production-safe DDL, verify step."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Query: before → after",
+   "lang": "sql",
+   "before": {
+    "label": "Original",
+    "content": "SELECT * FROM orders\nWHERE date(created_at) = '2026-03-01'\n  AND status = 'paid'\nORDER BY created_at DESC LIMIT 50;"
+   },
+   "after": {
+    "label": "Rewritten (+ composite covering index)",
+    "content": "SELECT id, customer_id, total, created_at\nFROM orders\nWHERE created_at >= '2026-03-01'\n  AND created_at <  '2026-03-02'\n  AND status = 'paid'\nORDER BY created_at DESC LIMIT 50;"
+   },
+   "caption": "Sargable range + covering index = Index Only Scan with 0 heap fetches."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Measured on PGlite in-process with a warm cache, not a tuned server; absolute times will differ, the plan shapes and buffer counts are what transfer."
+}

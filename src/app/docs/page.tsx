@@ -12,6 +12,23 @@ export const metadata: Metadata = {
 export default function DocsPage() {
   return (
     <ProsePage eyebrow="Docs" title="Install & use your skills" description="Every skill is a standard Agent Skill folder. Here is how to use it everywhere Claude runs.">
+      <h2 id="verification">How every skill is tested</h2>
+      <p>
+        Each official skill page has a <strong>Proof</strong> section: a real run of the skill on sample input, recorded as numbered exhibits — the input we gave it,
+        the exact command, the terminal output, and the files, renders or screenshots it produced.
+      </p>
+      <ul>
+        <li>
+          <strong>Skills with bundled scripts</strong> are run headless exactly as their SKILL.md documents (Python, Node, Blender via <code>bpy</code>, ffmpeg…). Output is
+          pasted verbatim; long logs are trimmed with an explicit “lines omitted” marker.
+        </li>
+        <li>
+          <strong>Instruction-only skills</strong> are run by Claude following the SKILL.md on one of the skill’s example prompts; the deliverable it produced is shown.
+        </li>
+        <li>Sample inputs are synthetic or demo data, and say so. We never show real client data or claim real-world rankings or revenue.</li>
+        <li>Anything we could not run (a paid API, a GPU) is stated under “Limits” on the proof.</li>
+      </ul>
+
       <h2>What’s inside a skill</h2>
       <pre>{`my-skill/
 ├── SKILL.md        # frontmatter (name, description) + instructions

@@ -1,0 +1,67 @@
+{
+ "slug": "obsidian-pkm-system-builder",
+ "verifiedAt": "2026-12-17",
+ "headline": "Built a working Obsidian vault for a PhD workflow; 4 Dataview queries linted, 0 errors",
+ "summary": "Claude followed the skill on its own PhD example: chose note-type folders over PARA, wrote templates with consistent properties, claim-titled notes and Dataview dashboards, then generated the vault on disk and linted it (fields exist in templates, links resolve).",
+ "method": "claude",
+ "environment": "Claude following the SKILL.md and templates/obsidian-templates.md · Python 3.13 lint · Chromium render",
+ "input": "The skill's example: a PhD student reading 10 papers a week with Zotero, writing a thesis. Sample notes use fictional sources (@Demo2025a/b).",
+ "stats": [
+  {
+   "label": "Folders",
+   "value": "8"
+  },
+  {
+   "label": "Templates",
+   "value": "4"
+  },
+  {
+   "label": "Dataview queries linted",
+   "value": "4, 0 errors"
+  },
+  {
+   "label": "Broken links",
+   "value": "0"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Request",
+   "filename": "brief.txt",
+   "lang": "text",
+   "content": "Set up an Obsidian vault for a PhD student who reads 10 papers a week, uses Zotero, writes a thesis."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Generate the vault and lint it",
+   "caption": "The skill's checklist item \"Dataview queries reference real property names from the templates\", checked by a small lint script rather than by eye.",
+   "command": "find vault -name '*.md' | sort && python3 check_vault.py vault",
+   "output": "vault/10 Daily/2026-12-16.md\nvault/20 Literature/@Demo2025a.md\nvault/20 Literature/@Demo2025b.md\nvault/30 Notes/Retrieval practice beats rereading for retention after one week.md\nvault/40 Projects/Thesis Chapter 2.md\nvault/50 MOCs/MOC Chapter 2.md\nvault/90 Templates/Chapter.md\nvault/90 Templates/Daily.md\nvault/90 Templates/Literature.md\nvault/90 Templates/Note.md\nvault/Home.md\n11 notes · 8 template properties · 4 Dataview queries checked · untyped notes: 0\nOK: no missing fields or broken links",
+   "durationMs": 126
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The generated vault",
+   "caption": "Read from the files on disk: one home folder per note type, a claim-titled note linked to its source and its chapter MOC.",
+   "src": "/proof/obsidian-pkm-system-builder/vault-tree.webp",
+   "width": 1280,
+   "height": 600,
+   "alt": "Folder tree of the vault from 00 Inbox to 99 Archive with sample files, next to a claim-titled permanent note with YAML properties and the chapter MOC's Dataview query."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Vault design",
+   "caption": "The skill's output format: structure with the PARA trade-off stated, note-type table, conventions, a realistic weekly target, routines and a short plugin list.",
+   "filename": "vault-design.md",
+   "lang": "markdown",
+   "content": "## Vault structure\nNote-type folders: 00 Inbox · 10 Daily · 20 Literature · 30 Notes · 40 Projects (one per thesis chapter and paper) · 50 MOCs · 90 Templates · 99 Archive. PARA rejected: the main output is knowledge, not tasks.\n\n## Note types\n| Type | Folder | Template | Required properties |\n|---|---|---|---|\n| daily | 10 Daily | Daily.md | type, created |\n| literature | 20 Literature | Literature.md | type, status, citekey, author, year, created |\n| note | 30 Notes | Note.md | type, status, created, aliases |\n| project | 40 Projects | Chapter.md | type, status, due, created |\n\n## Conventions\n- Literature notes named `@citekey` (Zotero + Better BibTeX citekeys), created by a Zotero integration plugin.\n- Permanent notes titled as **claims**, e.g. \"Retrieval practice beats rereading for retention after one week\".\n- Tags only for status; topics are links and MOCs.\n\n## Weekly target for 10 papers\n10 literature notes, but only 3–5 new permanent notes; the rest stay literature notes until an idea earns its own note.\n\n## Routines\n- Daily (2 min): process \"Literature to process\" on Home.\n- Weekly (20 min): empty 00 Inbox, link new notes to a MOC, check orphan notes.\n- Monthly: archive finished chapters, prune tags.\n\n## Plugins\nCore: Templates, Daily notes, Backlinks. Community: Dataview (dashboards), Zotero integration (literature notes), Obsidian Git (backup independent of sync)."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Dataview and the Zotero plugin were not run inside Obsidian here; the lint checks field names and links statically."
+}

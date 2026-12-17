@@ -1,0 +1,83 @@
+{
+ "slug": "okr-planning-coach",
+ "verifiedAt": "2026-12-17",
+ "headline": "Linted a 9-KR draft (4 task-style KRs, 5 objectives) and scored the rewrite at week 6",
+ "summary": "The bundled linter ran on a messy demo OKR draft and flagged tasks, missing baselines, owners and sources. Claude rewrote it per the skill (3 objectives, 7 KRs with guardrail), then the script scored week-6 progress and flagged a KR behind pace.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (stdlib csv) · matplotlib 3.11 for the chart",
+ "input": "Synthetic Q1 OKR draft for a fictional 12-person SaaS, built on the skill's example (\"Launch health score\", \"Reduce churn\"…) plus 3 more planted bad objectives.",
+ "stats": [
+  {
+   "label": "Issues flagged in draft",
+   "value": "28 + 1 warning"
+  },
+  {
+   "label": "Task-style KRs caught",
+   "value": "4 of 9"
+  },
+  {
+   "label": "Objectives",
+   "value": "5 → 3"
+  },
+  {
+   "label": "KR behind pace",
+   "value": "1 (0.12 vs 0.46)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the draft",
+   "caption": "Planning mode (no current values): every KR is checked for task verbs, metric, baseline, target, owner and data source.",
+   "command": "python scripts/okr_score.py --input draft.csv",
+   "output": "WARNING: 5 objectives; keep 2-4 per team.\n\nO: Improve retention\n   KR: Launch health score\n      - reads like a task/output: rewrite as a metric moving from baseline to target, move the task to initiatives\n      - no measurable metric detected in the KR text\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no single owner\n      - no data source: how will it be measured without debate?\n   KR: Do 30 customer calls\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no data source: how will it be measured without debate?\n   KR: Reduce churn\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no single owner\n      - no data source: how will it be measured without debate?\n\nO: Grow revenue\n   KR: Hire 2 account executives\n      - reads like a task/output: rewrite as a metric moving from baseline to target, move the task to initiatives\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no data source: how will it be measured without debate?\n   KR: New MRR per month from 9000 to 14000\n      - no data source: how will it be measured without debate?\n\nO: Ship faster\n   KR: Migrate to new CI\n      - reads like a task/output: rewrite as a metric moving from baseline to target, move the task to initiatives\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no data source: how will it be measured without debate?\n   KR: Deploys per week from 3 to 10\n      - no data source: how will it be measured without debate?\n\nO: Be a great place to work\n   KR: eNPS from 12 to 30\n      - no single owner\n\nO: Improve docs\n   KR: Publish 20 help articles\n      - reads like a task/output: rewrite as a metric moving from baseline to target, move the task to initiatives\n      - baseline missing: first initiative = measure it by week 2\n      - target missing\n      - no data source: how will it be measured without debate?\n\nScoring: (current - baseline) / (target - baseline), clamped 0-1; works for metrics that should go down.\nConvention: committed KRs expect 1.0; aspirational around 0.7 is a good result.",
+   "durationMs": 50
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Draft vs rewritten OKRs",
+   "caption": "Tasks became initiatives, vague KRs got baselines, targets, owners and sources, and a guardrail protects support load. \"Do 30 customer calls\" slipped past the linter; the rewrite still moves it to initiatives.",
+   "lang": "csv",
+   "before": {
+    "label": "Draft (as written)",
+    "content": "objective,kr,type,baseline,target,current,owner,source\nImprove retention,Launch health score,committed,,,,,\nImprove retention,Do 30 customer calls,committed,,,,Head of CS,\nImprove retention,Reduce churn,committed,,,,,\nGrow revenue,Hire 2 account executives,committed,,,,CEO,\nGrow revenue,New MRR per month from 9000 to 14000,aspirational,9000,14000,,Head of Sales,\nShip faster,Migrate to new CI,committed,,,,CTO,\nShip faster,Deploys per week from 3 to 10,aspirational,3,10,,CTO,\nBe a great place to work,eNPS from 12 to 30,aspirational,12,30,,,Culture Amp\nImprove docs,Publish 20 help articles,committed,,,,Support lead,"
+   },
+   "after": {
+    "label": "Rewritten by Claude",
+    "content": "objective,kr,type,baseline,target,current,owner,source\nCustomers who start with us stay with us,Monthly logo churn from 3.1% to 2.2% (3-month average),committed,3.1,2.2,2.8,Head of CS,billing analytics\nCustomers who start with us stay with us,Accounts reaching 3 active users in 30 days from 41% to 60%,committed,41,60,47,PM Onboarding,product analytics\nCustomers who start with us stay with us,Support tickets per account per month at or below 1.4 (guardrail),committed,1.4,1.4,1.3,Support lead,helpdesk report\nGrow new revenue efficiently,New MRR per month from 9000 to 14000,aspirational,9000,14000,11800,Head of Sales,billing analytics\nGrow new revenue efficiently,Trial-to-paid conversion from 11% to 15%,aspirational,11,15,11.5,Growth PM,product analytics\nShip value to customers faster,Median lead time from merge to production from 26 hours to 4 hours,aspirational,26,4,9,CTO,CI dashboard\nShip value to customers faster,Deploys per week from 3 to 10,aspirational,3,10,6,CTO,CI dashboard"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Score at week 6 of 13",
+   "caption": "Same script in scoring mode: the formula handles metrics that go down (churn, lead time) because baseline and target carry the direction.",
+   "command": "python scripts/okr_score.py --input okrs.csv --week 6 --weeks 13",
+   "output": "\nO: Customers who start with us stay with us\n   KR: Monthly logo churn from 3.1% to 2.2% (3-month average)  -> score 0.33\n   KR: Accounts reaching 3 active users in 30 days from 41% to 60%  -> score 0.32\n   KR: Support tickets per account per month at or below 1.4 (guardrail)\n   Objective score (mean of KRs): 0.32\n\nO: Grow new revenue efficiently\n   KR: New MRR per month from 9000 to 14000  -> score 0.56\n   KR: Trial-to-paid conversion from 11% to 15%  -> score 0.12  (behind pace: expected about 0.46 by week 6)\n   Objective score (mean of KRs): 0.34\n\nO: Ship value to customers faster\n   KR: Median lead time from merge to production from 26 hours to 4 hours  -> score 0.77\n   KR: Deploys per week from 3 to 10  -> score 0.43\n   Objective score (mean of KRs): 0.60\n\nScoring: (current - baseline) / (target - baseline), clamped 0-1; works for metrics that should go down.\nConvention: committed KRs expect 1.0; aspirational around 0.7 is a good result.",
+   "durationMs": 55
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Week-6 scorecard",
+   "caption": "Plotted from the scoring run: one glance shows which KR needs the mid-quarter discussion.",
+   "src": "/proof/okr-planning-coach/midquarter-scores.webp",
+   "width": 1600,
+   "height": 698,
+   "alt": "Horizontal bars of six KR scores against a dashed expected-pace line at 0.46: lead time 0.77, new MRR 0.56, deploys 0.43, churn 0.33, activation 0.32 and trial-to-paid 0.12 highlighted in red."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "OKR document",
+   "caption": "The skill's output format: objectives with alignment, owners, sources, initiatives, guardrail and target math.",
+   "filename": "okrs-q1.md",
+   "lang": "markdown",
+   "content": "## Demo SaaS OKRs — Q1 (12 people)\n### O1: Customers who start with us stay with us (committed)\nAligned to: company objective \"Retention first\"\n- KR1: Monthly logo churn from 3.1% to 2.2% (3-month average) — Head of CS — billing analytics\n- KR2: Accounts reaching 3 active users in 30 days from 41% to 60% — PM Onboarding — product analytics\nInitiatives: health score (was KR1), 30 customer calls (was KR2), save-desk playbook\nGuardrail: support tickets per account stay at or below 1.4 per month\nTarget math: 2.2% means losing about 5 fewer accounts per month at today's base of 560.\n\n### O2: Grow new revenue efficiently (aspirational)\n- KR1: New MRR per month from 9,000 to 14,000 — Head of Sales — billing analytics\n- KR2: Trial-to-paid conversion from 11% to 15% — Growth PM — product analytics\nInitiatives: hire 2 AEs (was a KR), pricing-page test, onboarding emails\n\n### O3: Ship value to customers faster (aspirational)\n- KR1: Median merge-to-production lead time from 26 h to 4 h — CTO — CI dashboard\n- KR2: Deploys per week from 3 to 10 — CTO — CI dashboard\nInitiatives: migrate to new CI (was a KR)\n\nDropped: \"Be a great place to work\" (eNPS stays a tracked KPI) and \"Improve docs\" (20 help articles becomes an initiative under O1).\n\n## Week-6 check-in reading\nTrial-to-paid is the only KR the script flags behind pace (0.12 vs 0.46 expected): move the pricing-page test forward. O1's two committed KRs sit at 0.33 and 0.32 — below linear pace, so the mid-quarter review should decide whether the health-score initiative is landing."
+  }
+ ],
+ "cover": 3,
+ "limitations": "The linter does not treat \"do\" as a task verb, so \"Do 30 customer calls\" was only caught in Claude's review. Week-6 values are synthetic."
+}

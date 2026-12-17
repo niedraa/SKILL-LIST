@@ -422,3 +422,60 @@
 .faq-item::details-content { block-size: 0; overflow: clip; transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete; }
 .faq-item[open]::details-content { block-size: auto; }
 @media (prefers-reduced-motion: reduce) { .faq-item::details-content { transition: none; } }
+
+/* ── Proof exhibits ── */
+.exhibit-panel:not([hidden]) { animation: fade-in 0.35s ease-out both; }
+.exhibit-panel:not([hidden]) .term-line { animation: term-in 0.25s ease-out both; animation-delay: calc(var(--i, 0) * 28ms + 120ms); }
+@keyframes term-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.lightbox[open] { animation: fade-in 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .exhibit-panel:not([hidden]), .exhibit-panel:not([hidden]) .term-line, .lightbox[open] { animation: none; }
+}
+
+/* ── Plate finish: paper grain + verified seal ── */
+.art-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url(/grain.png);
+  background-size: 160px;
+  mix-blend-mode: multiply;
+  opacity: 0.22;
+  z-index: 1;
+}
+:root.dark .art-grain::after,
+[data-theme="dark"] .art-grain::after { mix-blend-mode: screen; opacity: 0.1; }
+.art-grain > :not(svg) { z-index: 2; }
+.seal .seal-ring { transform-origin: 50px 50px; transform-box: view-box; }
+.group\/art:hover .seal .seal-ring,
+.group:hover .seal .seal-ring { animation: seal-spin 14s linear infinite; }
+@keyframes seal-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .seal .seal-ring { animation: none !important; } }
+
+/* Proof plates */
+.plate-hatch {
+  background-image: repeating-linear-gradient(45deg, color-mix(in oklab, var(--fg) 55%, transparent) 0 1.1px, transparent 1.1px 4px);
+}
+.plate-photo { filter: grayscale(1) contrast(1.06) brightness(1.03); transition: filter 0.6s ease; }
+.group\/art:hover .plate-photo,
+.group:hover .plate-photo { filter: none; }
+.plate-halftone {
+  background-image: radial-gradient(color-mix(in oklab, var(--fg) 40%, transparent) 0.55px, transparent 0.75px);
+  background-size: 3px 3px;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  transition: opacity 0.6s ease;
+}
+.group\/art:hover .plate-halftone,
+.group:hover .plate-halftone { opacity: 0; }
+.dark .plate-halftone { mix-blend-mode: screen; opacity: 0.15; }
+@keyframes reel-progress { from { width: 0; } to { width: 100%; } }
+
+/* Hand-drawn ink underline on the hero claim */
+.ink-mark {
+  background: linear-gradient(var(--fg), var(--fg)) no-repeat 0 92% / 0% 0.11em;
+  animation: ink-draw 1s 0.5s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+@keyframes ink-draw { to { background-size: 100% 0.11em; } }
+@media (prefers-reduced-motion: reduce) { .ink-mark { animation: none; background-size: 100% 0.11em; } }

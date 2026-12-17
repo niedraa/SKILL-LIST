@@ -1,0 +1,68 @@
+{
+ "slug": "self-publishing-launch-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Planned a KDP launch backwards from Mar 14: 34 dated tasks from T-84 to T+31",
+ "summary": "The bundled calendar script generated every dated task for a March 14 release with KDP Select and a $300 ads budget; Claude followed the skill for the strategy, an ARC plan sized to a 180-subscriber list, 4 email templates, promo stack, ads kill rules and KPIs.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · launch_calendar.py (bundled) · plan by Claude following SKILL.md",
+ "input": "The skill's example prompt with a synthetic author: cozy fantasy book 1 of 3, release 2027-03-14 on KDP, 180 newsletter subscribers, $300 ads, edit and cover done.",
+ "stats": [
+  {
+   "label": "Dated tasks",
+   "value": "34"
+  },
+  {
+   "label": "Plan span",
+   "value": "T-84 → T+31"
+  },
+  {
+   "label": "Ads cap",
+   "value": "$10/day × 30"
+  },
+  {
+   "label": "ARC readers to recruit",
+   "value": "60–90"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The author's situation",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "# Request (synthetic demo author)\n\"My cozy fantasy comes out March 14 on KDP — build my full launch plan.\"\n\n- Book 1 of 3, ~85k words; book 2 drafted, due summer 2027\n- Formats: ebook + paperback · Distribution: undecided (KDP Select or wide?)\n- Newsletter: 180 subscribers · Social: 600 followers on one platform · No previous books\n- Ads budget: $300 total · Done: edit and cover; not done: proofread, formatting, metadata",
+   "caption": "Small list, no backlist, a fixed date — the plan has to work with that audience, not an ideal one."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Generate the dated calendar",
+   "command": "python scripts/launch_calendar.py --release 2027-03-14 --ads-budget 300 --kdp-select --csv launch.csv",
+   "output": "2026-12-20 Sun  T-84  production  Lock final manuscript for copyedit/proofread \n2026-12-27 Sun  T-77  production  Brief cover designer (ebook + print wrap) with comps \n2027-01-03 Sun  T-70  metadata    Draft title/subtitle, 7 keywords, 3 categories, description \n2027-01-10 Sun  T-63  production  Proofread complete; start interior formatting \n2027-01-13 Wed  T-60  arc         Open ARC team sign-up (newsletter, groups, ARC platforms) \n2027-01-17 Sun  T-56  production  Final page count known; order full-wrap cover \n2027-01-24 Sun  T-49  marketing   Build launch assets: mockups, quote graphics, video hooks \n2027-01-31 Sun  T-42  newsletter  Cover reveal email + social posts \n2027-01-31 Sun  T-42  promo       Apply to BookBub Featured Deal / book promo sites for launch week \n2027-02-07 Sun  T-35  production  Order printed proof copy; check spine, margins, bleed \n2027-02-12 Fri  T-30  arc         Send ARC copies via BookFunnel; share review guidelines (honest reviews only) \n2027-02-14 Sun  T-28  launch      Open ebook pre-order (28 days) \n2027-02-14 Sun  T-28  newsletter  Send first chapter / excerpt email \n2027-02-21 Sun  T-21  metadata    Set up author page, A+ Content, series page \n2027-02-28 Sun  T-14  ads         Prepare Amazon Ads campaigns (auto, keyword, product targeting) in draft \n2027-03-04 Thu  T-10  production  Upload final ebook file well ahead of the KDP pre-order deadline \n2027-03-07 Sun   T-7  newsletter  Pre-order reminder email \n2027-03-11 Thu   T-3  arc         ARC reminder: book goes live in 3 days \n2027-03-14 Sun   T+0  ads         Activate Amazon Ads campaigns \n2027-03-14 Sun   T+0  ads         Daily ads budget cap ~10.00 (total 300 over 30 days) \n2027-03-14 Sun   T+0  arc         ARC reminder #1: reviews can now be posted \n2027-03-14 Sun   T+0  launch      LAUNCH: verify all store links, formats linked, price correct \n2027-03-14 Sun   T+0  newsletter  Launch-day email + social posts \n2027-03-15 Mon   T+1  tracking    Record rank, units, KENP, reviews (daily for 7 days) \n2027-03-17 Wed   T+3  arc         ARC reminder #2 \n2027-03-19 Fri   T+5  newsletter  Last call for launch price email \n2027-03-21 Sun   T+7  ads         First search-term review: pause non-converters, harvest winners \n2027-03-22 Mon   T+8  pricing     Raise price to regular list price (if launch discount) \n2027-03-24 Wed  T+10  arc         ARC reminder #3 (final) \n2027-03-28 Sun  T+14  ads         Weekly ads review; adjust bids \n2027-03-28 Sun  T+14  newsletter  Thank-you email + review request + next-book tease \n2027-04-04 Sun  T+21  ads         Weekly ads review; adjust bids \n2027-04-13 Tue  T+30  tracking    Launch retrospective: what drove sales, cost per sale, lessons \n2027-04-14 Wed  T+31  promo       Eligible window: plan a Kindle Countdown Deal or free days (KDP Select) \n\nWrote 34 tasks to launch.csv",
+   "durationMs": 53,
+   "caption": "Every task gets a real date, weekday and owner, counted back from release day."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The calendar by workstream",
+   "src": "/proof/self-publishing-launch-planner/launch-calendar.webp",
+   "width": 1600,
+   "height": 717,
+   "alt": "Swimlane timeline from 20 December to mid-April with dots for 34 tasks in ten workstream lanes from production to tracking; a shaded 28-day pre-order window ends at the release line on 14 March.",
+   "caption": "Plotted from launch.csv: production finishes before pre-orders open, and nothing critical lands in release week."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The launch plan",
+   "filename": "launch-plan.md",
+   "lang": "markdown",
+   "content": "## Strategy summary\n- **KDP Select for the first 90 days.** Cozy fantasy is a Kindle Unlimited-heavy genre; check how many of your top 20 comps are in KU before you enroll. Re-evaluate at day 90 (June 12, 2027).\n- **Ebook pre-order from Feb 14 (28 days).** Final file uploaded Mar 4 (T-10), well ahead of KDP's deadline — check the current window in KDP help.\n- **Price:** launch at $2.99, list price $4.99 from Mar 22 (T+8). Check the 70% royalty band for each marketplace.\n- **Series:** book 2 within 60–90 days of launch, so judge ads at day 30 on read-through, not on book 1 profit alone.\n\n## Audience reality\n180 subscribers won't carry rank on their own → recruit **60–90 ARC readers** (2–3× the 30 reviews you hope for), starting Jan 13 (T-60): your newsletter, two cozy-fantasy reader groups, and one ARC platform (BookSirens or Booksprout).\n\n## Calendar\n34 dated tasks from `launch_calendar.py` (see the run). Marked done: none — the script's T-84 manuscript lock falls on Dec 20, three days from today.\n\n## ARC plan + 4 email templates\nRules in every message: reviews must be honest; nothing is conditional on a positive review; no reviews from family or close friends.\n1. **Sign-up (Jan 13):** \"I'm looking for 60 early readers for a cozy fantasy about a tea shop that only opens in the rain. You get a free ebook three weeks before launch; if you enjoy it — or don't — an honest review on release day helps more than you know.\"\n2. **Delivery (Feb 12):** BookFunnel link + \"Reviews can go live on March 14. Honest is the only kind I want.\"\n3. **Release day (Mar 14):** \"It's live — here's the link to post your review.\"\n4. **Final reminder (Mar 24):** \"Last nudge, promise. If you didn't finish it, that's fine — tell me why, it helps book 2.\"\n\n## Promo stack\n| Date | Site | Cost | Status |\n|---|---|---|---|\n| Jan 31 | BookBub Featured Deal application (expect rejection for a new release; apply anyway) | — | to apply |\n| Mar 15–19 | Two or three small genre promo newsletters, one per day, not stacked on a single day | $20–60 each | to book in January |\n\n## Ads plan ($300 over 30 days = $10/day cap)\n| Campaign | Targets | Daily budget |\n|---|---|---|\n| Auto | low bids | $3 |\n| Keyword | 30 reader phrases (\"cozy fantasy\", \"low stakes fantasy\", \"tea shop fantasy\"…) | $4 |\n| Product targeting | 15 comp ASINs | $3 |\n**Review cadence:** Mar 21, Mar 28, Apr 4. **Kill rule:** pause any term that has spent about 2× the book price (~$6) with no sale; move converting search terms to exact match.\n\n## KPIs (record daily for 7 days, then weekly)\nKindle Store rank · units · KENP pages read · review count · list growth · ads ACOS. Expectations are ranges, never promises.",
+   "caption": "Select vs wide decided with a date to re-check, review requests that follow Amazon's rules, and ads with a written kill rule."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Royalty bands, pre-order deadlines and promo-site prices change; the plan tells the author which ones to re-check. No sales outcome is promised."
+}

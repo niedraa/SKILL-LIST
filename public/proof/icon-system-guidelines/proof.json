@@ -1,0 +1,89 @@
+{
+ "slug": "icon-system-guidelines",
+ "verifiedAt": "2026-12-17",
+ "headline": "Linted 8 exported icons: 9 errors → 0 after SVGO and 5 source fixes",
+ "summary": "We exported 8 synthetic icons with typical Figma problems and ran the bundled linter, the bundled SVGO v4 config and the linter again. SVGO cleared colours and cruft; the 4 remaining errors needed source fixes, after which the set linted clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library) · SVGO 4.1.0 · Node 22 · Chromium via Playwright for the render",
+ "input": "8 synthetic SVG icons written for this run with planted export problems: hard-coded #1E1E1E, a text badge, a 1.5 px stroke, a dangling clip-path, square caps, a non-kebab name.",
+ "stats": [
+  {
+   "label": "Icons",
+   "value": "8"
+  },
+  {
+   "label": "Errors",
+   "value": "9 → 4 → 0"
+  },
+  {
+   "label": "Warnings",
+   "value": "8 → 3 → 0"
+  },
+  {
+   "label": "Biggest size cut",
+   "value": "−41% (calendar)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the raw export",
+   "command": "python scripts/svg_icon_lint.py exported/ --size 24 --stroke 2 --style outline --json lint.json",
+   "output": "[FAIL] Search_Icon.svg\n        ERROR file name 'Search_Icon.svg' is not kebab-case\n        ERROR <circle> stroke='#1E1E1E' - use currentColor\n        ERROR <path> stroke='#1E1E1E' - use currentColor\n        warn  <clipPath> present - usually a Figma frame-clip export artifact; remove it (uncheck 'Clip content' on the icon frame) unless the icon really needs it\n        warn  id='clip0_12_34' is not file-prefixed - collides when several icons are inlined (SVGO prefixIds)\n[ok  ] arrow-left.svg\n[FAIL] bell.svg\n        ERROR <circle> fill='#E02424' - use currentColor\n        ERROR forbidden element <text>\n        ERROR <text> fill='#FFFFFF' - use currentColor\n        warn  <svg> class='icon icon-bell' - editor leftovers\n[warn] calendar.svg\n        warn  editor metadata/namespaces present - strip with SVGO\n        warn  coordinates with > 2 decimals - round (SVGO floatPrecision: 2)\n        warn  <g> transform='translate(0.000001 0)' - flatten transforms into path data\n[FAIL] filter.svg\n        ERROR stroke-width 1.5 differs from system stroke 2.0\n[FAIL] map-pin.svg\n        ERROR dangling reference #clip0_9_2 - the element it points to was removed (check your SVGO config)\n[FAIL] trash-2.svg\n        ERROR <path> fill='#000000' - use currentColor\n        warn  stroke-linecap ['square'] - family uses round\n        warn  stroke-linejoin ['miter'] - family uses round\n[ok  ] user-plus.svg\n\n8 icons, 9 errors, 8 warnings\nexit=1",
+   "caption": "Errors block publishing (exit 1); warnings are cleanup SVGO can do."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Optimise with the bundled SVGO config, then lint again",
+   "command": "npx svgo -f exported/ -o dist/icons/ --config templates/svgo.config.mjs && python scripts/svg_icon_lint.py dist/icons/ --size 24 --stroke 2 --style outline",
+   "output": "Processing directory 'exported/':\n\n\nmap-pin.svg:\nDone in 5 ms!\n0.348 KiB - 15.7% = 0.293 KiB\n\nSearch_Icon.svg:\nDone in 25 ms!\n… (25 lines omitted)\n[FAIL] Search_Icon.svg\n        ERROR file name 'Search_Icon.svg' is not kebab-case\n        warn  <clipPath> present - usually a Figma frame-clip export artifact; remove it (uncheck 'Clip content' on the icon frame) unless the icon really needs it\n[ok  ] arrow-left.svg\n[FAIL] bell.svg\n        ERROR forbidden element <text>\n[ok  ] calendar.svg\n[FAIL] filter.svg\n        ERROR stroke-width 1.5 differs from system stroke 2.0\n[FAIL] map-pin.svg\n        ERROR dangling reference #map-pin_svg__clip0_9_2 - the element it points to was removed (check your SVGO config)\n[warn] trash-2.svg\n        warn  stroke-linecap ['square'] - family uses round\n        warn  stroke-linejoin not set (defaults to butt/miter)\n[ok  ] user-plus.svg\n\n8 icons, 4 errors, 3 warnings\nexit=1",
+   "caption": "SVGO fixed colours, cruft and precision. It cannot fix a wrong stroke width, a <text> badge or a reference to an id that was never exported: those go back to the source."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The set before and after",
+   "src": "/proof/icon-system-guidelines/icons-before-after.webp",
+   "width": 1280,
+   "height": 603,
+   "alt": "Two rows of eight icons on a teal-tinted grid. In the top row the search icon is black and the bell has a red badge with a 3; in the bottom row all icons are the same teal with matching strokes.",
+   "caption": "Inline SVGs with CSS color teal: hard-coded colours ignore it. Tags are the linter's per-file results."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "search icon: Figma export vs published",
+   "lang": "xml",
+   "before": {
+    "label": "exported/Search_Icon.svg",
+    "content": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<g clip-path=\"url(#clip0_12_34)\">\n<circle cx=\"11\" cy=\"11\" r=\"7\" stroke=\"#1E1E1E\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<path d=\"M20 20L16.65 16.65\" stroke=\"#1E1E1E\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</g>\n<defs>\n<clipPath id=\"clip0_12_34\">\n<rect width=\"24\" height=\"24\" fill=\"white\"/>\n</clipPath>\n</defs>\n</svg>"
+   },
+   "after": {
+    "label": "dist2/icons/search.svg",
+    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.35-3.35\"/></svg>"
+   },
+   "caption": "Kebab-case name, currentColor, no frame clipPath, rounded coordinates."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the re-exported set",
+   "command": "python scripts/svg_icon_lint.py dist2/icons/ --size 24 --stroke 2 --style outline --json lint.json",
+   "output": "[ok  ] arrow-left.svg\n[ok  ] bell.svg\n[ok  ] calendar.svg\n[ok  ] filter.svg\n[ok  ] map-pin.svg\n[ok  ] search.svg\n[ok  ] trash-2.svg\n[ok  ] user-plus.svg\n\n8 icons, 0 errors, 0 warnings\nexit=0",
+   "caption": "Exit 0, so the CI gate passes."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Spec table and inventory",
+   "filename": "icon-guidelines.md",
+   "lang": "markdown",
+   "content": "## Icon spec (24 px family)\n| Rule | Value |\n|---|---|\n| Artboard / live area | 24×24, 2 px padding → 20×20 |\n| Keylines | circle 20 Ø · square 18×18 · portrait 16×20 · landscape 20×16 |\n| Stroke | 2 px, centred, round caps + round joins |\n| Corner radius | 2 px outer |\n| Colour | currentColor only, no fills except shapes meant to be solid |\n| Export | SVG, no frame clip (\"Clip content\" off), ids prefixed by SVGO |\n\n## Inventory after this pass\n| Icon | Metaphor | Status | Note |\n|---|---|---|---|\n| search | magnifier | fixed | renamed from Search_Icon, colour + frame clip removed |\n| bell | bell | fixed | \"3\" badge removed: counts belong to the Badge component, not the icon |\n| filter | funnel | redrawn | 1.5 px → 2 px at the source, not patched in the SVG |\n| map-pin | pin | fixed | dangling clip-path removed by re-exporting without clip |\n| trash-2 | bin | fixed | square caps → round, solid #000 lid → stroke |\n| calendar | calendar | cleaned | SVGO removed data-name, transform and 7-decimal coordinates |\n| arrow-left, user-plus | — | ok | already on spec |",
+   "caption": "Written by Claude following the skill's guideline sections, to record why each icon changed."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The \"fix at the source\" step was done by editing the SVG sources here; in a real team it happens in Figma and is re-exported. Icons are synthetic."
+}

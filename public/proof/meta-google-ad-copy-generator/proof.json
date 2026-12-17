@@ -1,0 +1,84 @@
+{
+ "slug": "meta-google-ad-copy-generator",
+ "verifiedAt": "2026-12-17",
+ "headline": "Replaced an ad set with 6 policy and limit errors by 2 RSAs and 3 Meta concepts, 0 issues",
+ "summary": "We linted a fictional SaaS's draft ads with ad_lint.py (over-limit headlines, '!', caps, one description), wrote angle-based RSAs and Meta concepts per the SKILL.md from the client's real proof points, and re-linted all 44 assets clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · Chromium (asset sheet render)",
+ "input": "Fictional returns-portal SaaS “Backhaul”: draft ads CSV (Google + Meta) and the product brief with prices, beta numbers and customer quotes.",
+ "stats": [
+  {
+   "label": "Lint before",
+   "value": "6 errors, 7 warn"
+  },
+  {
+   "label": "Lint after",
+   "value": "0 errors, 0 warn"
+  },
+  {
+   "label": "RSA headlines",
+   "value": "5 → 14 + 13"
+  },
+  {
+   "label": "Assets checked",
+   "value": "44"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the draft ads",
+   "command": "python scripts/ad_lint.py ads_v0.csv",
+   "output": "ERROR line 2: google headline is 37 chars (max 30): {KeyWord:Returns Management Software For Shops}\nWARN  line 3: all-caps words may be disapproved: BEST\nERROR line 4: exclamation mark not allowed in Google headlines: Automate Your Returns Today!\nWARN  line 5: duplicate asset: Returns Made Easy\nWARN  line 6: duplicate asset: Returns Made Easy\nERROR line 7: google headline is 39 chars (max 30): Try Backhaul Free For Fourteen Days Now\nERROR line 8: google description is 125 chars (max 90): Backhaul is the revolutionary returns platform that every online shop needs. Sign up now and transform your returns forever!!\nWARN  line 8: more than one exclamation mark in description: Backhaul is the revolutionary returns platform that every online shop needs. Sign up now and transform your returns forever!!\nERROR line 9: google path is 16 chars (max 15): returns-software\nWARN  line 10: meta primary_text is 206 chars (recommended 125): Are you a stressed shop owner drowning in returns? Backhaul ...\nWARN  line 11: meta headline is 65 chars (recommended 40): The ultimate returns management platform for growing online ...\nWARN  ad group 'returns software': only 5 distinct headlines (aim for 10+ for ad strength and testing)\nERROR ad group 'returns software': 1 distinct descriptions (RSA needs 2-4)\n10 assets checked: 6 errors, 7 warnings",
+   "durationMs": 48,
+   "caption": "Hard limits and policy basics: a 37-character DKI default, '!' in a headline, a 125-character description, only 1 description per RSA."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Upload sheet, before vs after (first rows)",
+   "lang": "csv",
+   "before": {
+    "label": "ads_v0.csv",
+    "content": "platform,ad_group,field,text\ngoogle,returns software,headline,{KeyWord:Returns Management Software For Shops}\ngoogle,returns software,headline,The BEST Returns Software\ngoogle,returns software,headline,Automate Your Returns Today!\ngoogle,returns software,headline,Returns Made Easy\ngoogle,returns software,headline,Returns Made Easy\ngoogle,returns software,headline,Try Backhaul Free For Fourteen Days Now\ngoogle,returns software,description,Backhaul is the revolutionary returns platform that every online shop needs. Sign up now and transform your returns forever!!\ngoogle,returns software,path,returns-software\nmeta,cold-shop-owners,primary_text,\"Are you a stressed shop owner drowning in returns? Backhaul is the all-in-one returns management platform built by e-commerce veterans for modern brands who care about customer experience and want to scale.\"\nmeta,cold-shop-owners,headline,The ultimate returns management platform for growing online shops"
+   },
+   "after": {
+    "label": "ads.csv (22 of 44 rows)",
+    "content": "platform,ad_group,field,text\ngoogle,returns software,headline,{KeyWord:Returns Software}\ngoogle,returns software,headline,Returns Software for Shops\ngoogle,returns software,headline,Automate Returns for Your Shop\ngoogle,returns software,headline,Online Returns Portal\ngoogle,returns software,headline,Each Return Done in 2 Minutes\ngoogle,returns software,headline,Labels Made for You\ngoogle,returns software,headline,Refund When the Parcel Lands\ngoogle,returns software,headline,Rated 4.8/5 by Beta Shops\ngoogle,returns software,headline,Used by 312 Beta Shops\ngoogle,returns software,headline,\"£29 a Month, 300 Returns\"\ngoogle,returns software,headline,\"14-Day Free Trial, No Card\"\ngoogle,returns software,headline,Start Your Free Trial\ngoogle,returns software,headline,See How Backhaul Works\ngoogle,returns software,headline,Backhaul Returns Portal\ngoogle,returns software,description,Customers start returns on your branded page. Labels and tracking are done for you.\ngoogle,returns software,description,Median time per return fell from 9 to 2 minutes across 40 beta shops. Try it free.\ngoogle,returns software,description,\"From £29 a month for up to 300 returns. 14 days free, no card needed.\"\ngoogle,returns software,description,\"Exchanges in one flow: one label, and the new order is created for you.\"\ngoogle,returns software,path,returns\ngoogle,returns software,path,small-shops\ngoogle,exchanges,headline,{KeyWord:Exchange Management}"
+   },
+   "caption": "Every headline has one job (keyword, benefit, proof, offer, CTA, brand) and stands alone in any combination."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the new set",
+   "command": "python scripts/ad_lint.py ads.csv",
+   "output": "44 assets checked: 0 errors, 0 warnings",
+   "durationMs": 32,
+   "caption": "All 44 assets within Google's hard limits and Meta's visible-text limits."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Asset sheet with character budgets",
+   "src": "/proof/meta-google-ad-copy-generator/asset-sheet.webp",
+   "width": 1280,
+   "height": 752,
+   "alt": "Asset sheet: two columns of Google RSA headlines and descriptions with black length bars against 30 and 90 character limits, and three Meta concept cards below.",
+   "caption": "Rendered from ads.csv; bar length is the counted length, DKI measured on its default text."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Angle map, RSA tables and Meta concepts",
+   "filename": "ad-plan.md",
+   "lang": "markdown",
+   "content": "# Ad copy · Backhaul (fictional returns portal) · goal: free trial\n\n## 1. Angle map\n| Angle | Insight (from brief) | Example line |\n|---|---|---|\n| Outcome | median 9 → 2 min per return (40 beta shops) | Each Return Done in 2 Minutes |\n| Pain | \"I spend Monday mornings copying return addresses\" | Shop owners: if Monday starts with copying return addresses… |\n| Proof | 4.8/5 from 96 beta reviews; 312 beta shops | Rated 4.8/5 by Beta Shops |\n| Offer | £29/month, 300 returns; 14 days free, no card | 14-Day Free Trial, No Card |\n| Objection | \"exchanges are the worst\" | Size Exchanges in One Flow |\nRemoved from the old set: \"Are you a stressed shop owner…\" — asserts a personal attribute of the viewer (Meta policy), and the linter cannot catch it.\n\n## 2. Google RSA · ad group \"returns software\"\n| # | Headline | Chars |\n|---|---|---|\n| 1 | {KeyWord:Returns Software} | 16 |\n| 2 | Returns Software for Shops | 26 |\n| 3 | Automate Returns for Your Shop | 30 |\n| 4 | Online Returns Portal | 21 |\n| 5 | Each Return Done in 2 Minutes | 29 |\n| 6 | Labels Made for You | 19 |\n| 7 | Refund When the Parcel Lands | 28 |\n| 8 | Rated 4.8/5 by Beta Shops | 25 |\n| 9 | Used by 312 Beta Shops | 22 |\n| 10 | £29 a Month, 300 Returns | 24 |\n| 11 | 14-Day Free Trial, No Card | 26 |\n| 12 | Start Your Free Trial | 21 |\n| 13 | See How Backhaul Works | 22 |\n| 14 | Backhaul Returns Portal | 23 |\n\n… (48 lines omitted)",
+   "elided": true,
+   "caption": "Claude's part: angle map tied to the brief's evidence, the Meta personal-attribute problem the linter cannot see, video hooks and a test plan."
+  }
+ ],
+ "cover": 3,
+ "limitations": "No ads were uploaded or run, so performance is not measured; policy review beyond the linter's checks is by hand."
+}

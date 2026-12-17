@@ -49,6 +49,8 @@ export function CartDrawer() {
   if (!isOpen) return null;
   const items = cart.items.map((s) => index.find((x) => x.slug === s)).filter((s): s is SkillSummary => !!s);
   const total = cart.items.length * PRICE_CENTS;
+  const cats = new Set(items.map((i) => i.category));
+  const suggest = index.filter((x) => cats.has(x.category) && !cart.items.includes(x.slug) && x.proof).slice(0, 2);
 
   return (
     <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label="Cart" data-testid="cart-drawer">
@@ -81,6 +83,25 @@ export function CartDrawer() {
               </button>
             </li>
           ))}
+          {suggest.length > 0 && (
+            <li className="bg-bg-sunken px-5 py-4" data-testid="drawer-suggest">
+              <div className="meta mb-2">Often added with these</div>
+              {suggest.map((x) => (
+                <div key={x.slug} className="flex items-center gap-3 py-1.5">
+                  <SkillArt slug={x.slug} category={x.category} tools={x.tools} title={x.title} size="thumb" className="w-12 shrink-0 border border-border" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/skills/${x.slug}`} onClick={close} className="line-clamp-1 text-[13px] font-medium hover:underline">
+                      {x.title}
+                    </Link>
+                    <div className="line-clamp-1 text-[11.5px] text-muted">{x.proof?.headline}</div>
+                  </div>
+                  <button onClick={() => cart.add(x.slug)} className="shrink-0 border border-fg px-2 py-1 font-mono text-[10.5px] hover:bg-fg hover:text-bg" aria-label={`Add ${x.title} to cart`}>
+                    + {PRICE_LABEL}
+                  </button>
+                </div>
+              ))}
+            </li>
+          )}
         </ul>
         <footer className="space-y-2 border-t border-fg p-5">
           <Button
@@ -106,6 +127,7 @@ export function CartDrawer() {
           <Link href="/cart" onClick={close} className="block text-center text-[13px] underline underline-offset-4">
             View full cart
           </Link>
+          <p className="pt-1 text-center font-mono text-[10.5px] text-muted">Instant download · 14-day refund · Stripe</p>
         </footer>
       </aside>
     </div>

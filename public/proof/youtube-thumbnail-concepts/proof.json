@@ -1,0 +1,76 @@
+{
+ "slug": "youtube-thumbnail-concepts",
+ "verifiedAt": "2026-12-17",
+ "headline": "Designed 2 thumbnail concepts and showed the current one fails at 160 px",
+ "summary": "Claude followed the skill to write two concepts and critique the current thumbnail; mockups of all three were rendered and the bundled thumb_check.py measured them and built the mobile-size, grayscale and badge-corner sheet.",
+ "method": "script+claude",
+ "environment": "Python 3.13 + Pillow · Chromium (HTML mockups) · thumb_check.py",
+ "input": "Fictional grinder-review video brief and three 1280×720 mockups drawn in HTML (two new concepts, one deliberately weak 'current' thumbnail).",
+ "stats": [
+  {
+   "label": "Variants checked",
+   "value": "3"
+  },
+  {
+   "label": "Best RMS contrast",
+   "value": "80 (B)"
+  },
+  {
+   "label": "Contrast, current one",
+   "value": "RMS 26 vs 50–80"
+  },
+  {
+   "label": "Text under badge",
+   "value": "1 (C)"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Brief",
+   "filename": "brief.md",
+   "lang": "markdown",
+   "content": "**Video:** \"I Tested 5 Espresso Grinders Under €300\" (fictional channel)\n\n- Best moment: the €299 grinder wins the blind tasting; the €129 one wastes 1.2 g per shot\n- Assets: product shots, kitchen scale footage; no face on this channel\n- Current thumbnail: five grinders in a row with \"5 GRINDERS TESTED\" (thumbC.png)",
+   "caption": "Fictional video from a demo channel; mockups are HTML-drawn shapes, no real products or logos."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Concept A mockup at full size",
+   "src": "/proof/youtube-thumbnail-concepts/concept-a.webp",
+   "width": 1280,
+   "height": 720,
+   "alt": "Dark thumbnail with large white text BLIND TEST and amber '1 clear winner' on the left, four dark grinders and one large lit rust-coloured grinder on the right.",
+   "caption": "1280×720 mockup of the recommended concept, rendered from HTML in Chromium."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check all three variants",
+   "command": "python scripts/thumb_check.py thumbA.png thumbB.png thumbC.png --sheet compare.png --dark",
+   "output": "$ python scripts/thumb_check.py thumbA.png thumbB.png thumbC.png --sheet compare.png --dark\n| file | size px | ratio | KB | format | mean lum | RMS contrast | colourfulness | issues |\n|---|---|---|---|---|---|---|---|---|\n| thumbA.png | 1280x720 | 1.778 | 265 | PNG | 54 | 50 | 42 | ok |\n| thumbB.png | 1280x720 | 1.778 | 35 | PNG | 77 | 80 | 48 | ok |\n| thumbC.png | 1280x720 | 1.778 | 227 | PNG | 124 | 26 | 7 | ok |\n\nHighest value contrast: thumbB.png. Contrast and colourfulness are relative signals only; judge the 160 px column for whether the idea reads in one glance.\nWrote compare.png\nexit 0",
+   "caption": "Verbatim. Specs pass for all three; the relative numbers already flag C: RMS contrast 26 and colourfulness 7 against 50–80 and 42–48."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The script's mobile-size comparison sheet",
+   "src": "/proof/youtube-thumbnail-concepts/compare-sheet.webp",
+   "width": 704,
+   "height": 640,
+   "alt": "Comparison sheet in dark mode: each thumbnail at 320 px, 160 px and in grayscale with a black box over the duration badge; variant C's text is hidden under the badge and it turns into flat grey.",
+   "caption": "compare.png exactly as thumb_check.py wrote it: at 160 px A and B still read, C's only text is under the badge and its grinders vanish in grayscale."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Concepts, critique and test plan (Claude, following the skill)",
+   "filename": "thumbnail-concepts.md",
+   "lang": "markdown",
+   "content": "## Concept A — \"The blind test\"\nPromise: one grinder clearly won, and you can't guess which | Pairs with title: I Tested 5 Espresso Grinders Under €300\nLayout: left third — \"BLIND TEST\" stacked; right two-thirds — five grinders in a row, four dark, the winner lit and 1.5× larger\nText: \"BLIND TEST\" (Inter Display Black, white, 5 px black outline) + \"1 clear winner\" (amber); top-left, clear of the badge corner\nSubject & emotion: curiosity — which one?\nBackground & color: near-black with a warm pool of light behind the winner; rust grinder against cold dark = value and hue separation\nAssets needed: product shot of the 5 grinders on a dark table, one key light; label sides turned away (no brand logos)\n## Concept B — \"1.2 g wasted\"\nPromise: the cheap grinder secretly costs you coffee | Pairs with title: The €129 Grinder That Wastes a Gram Every Shot\nLayout: left two-thirds — scale reading 1.2g, huge; right third — \"EVERY SHOT\"\nText: \"EVERY SHOT\" (Black, coral with white outline) — the title says \"€129\", so the thumbnail does not repeat it\nBackground & color: deep teal vs green LCD digits vs coral text; highest value contrast of the three (RMS 80)\nAssets needed: macro photo of the scale after a retention test; real reading from the video\n## Concept C — the current thumbnail (critique)\nScores (0–2): focal point 0 (five equal objects) | promise 0 | text legibility 0 | contrast 0 (RMS 26, colourfulness 7) | title complementarity 0 (repeats the title) | badge corner 0 (\"5 GRINDERS TESTED\" sits under the duration badge) | honesty 2.\nFix: replace with A or B; never put text bottom-right.\n## Test plan\nTest & Compare on the published video: A vs B vs C. Hypothesis: B (a specific loss) beats A (mystery) on watch-time share for browse traffic; A wins for search. Decide when YouTube reports a winner; write the lesson in the channel's thumbnail notes.\nRights: all mockup elements are drawn shapes; the shoot uses the creator's own products with logos turned away.",
+   "caption": "The skill's format per concept, a scored critique of the current thumbnail, and a Test & Compare plan with a written hypothesis."
+  }
+ ],
+ "cover": 3
+}

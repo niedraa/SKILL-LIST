@@ -1,0 +1,77 @@
+{
+ "slug": "ga4-bigquery-analysis",
+ "verifiedAt": "2026-12-17",
+ "headline": "Traced a 20.3% organic drop to one URL change, plus 2 hidden tracking bugs",
+ "summary": "Claude followed the skill to write BigQuery SQL for an organic-traffic drop; the queries ran as a 1:1 DuckDB port on a synthetic GA4-shaped export and pinned the loss to /product/* landings after a release.",
+ "method": "claude",
+ "environment": "Claude (skill workflow) · DuckDB 2.0 on GA4-schema JSON · Python 3.13 · matplotlib",
+ "input": "Synthetic GA4-shaped export for a fictional shop: 14 daily tables, 72,706 events, 25k sessions; planted URL change, payment-gateway referrals, duplicate purchases.",
+ "stats": [
+  {
+   "label": "Organic sessions",
+   "value": "6,197 → 4,939"
+  },
+  {
+   "label": "/product/* landings",
+   "value": "−61.7%"
+  },
+  {
+   "label": "Purchases → paypal.com",
+   "value": "27.3%"
+  },
+  {
+   "label": "Duplicate transactions",
+   "value": "60"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "One event from the synthetic GA4-shaped export",
+   "filename": "events_20261208.json",
+   "lang": "json",
+   "content": "{\n \"event_date\": \"20261208\",\n \"event_timestamp\": 1796755080000001,\n \"event_name\": \"page_view\",\n \"user_pseudo_id\": \"137018914.15503\",\n \"event_params\": [\n  {\n   \"key\": \"ga_session_id\",\n   \"value\": {\n    \"string_value\": null,\n    \"int_value\": 1796688000,\n    \"double_value\": null\n   }\n  },\n  {\n   \"key\": \"page_location\",\n   \"value\": {\n    \"string_value\": \"https://shop.example/p/house-espresso\",\n    \"int_value\": null,\n    \"double_value\": null\n   }\n  },\n  {\n   \"key\": \"entrances\",\n   \"value\": {\n    \"string_value\": null,\n    \"int_value\": 1,\n    \"double_value\": null\n   }\n  }\n ],\n \"collected_traffic_source\": {\n  \"manual_source\": \"google\",\n  \"manual_medium\": \"organic\"\n },\n \"ecommerce\": {\n  \"transaction_id\": null,\n  \"purchase_revenue\": null\n }\n}",
+   "caption": "Synthetic export (14 daily files, 72,706 events) with the real GA4 schema: nested event_params, collected_traffic_source, ecommerce. Planted: a URL change, PayPal self-referrals, duplicate purchases.",
+   "elided": true
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "BigQuery SQL written by following the skill",
+   "filename": "organic_drop.sql",
+   "lang": "sql",
+   "content": "-- Organic sessions by landing-page template, last week vs the week before (same weekdays)\n-- Scope: session = user_pseudo_id + ga_session_id. Source/medium = first event in the session carrying\n-- collected_traffic_source (never traffic_source.*, which is the user's first-ever source).\n-- Dry run before executing: bq query --dry_run --use_legacy_sql=false < organic_drop.sql\nWITH ev AS (\n  SELECT\n    PARSE_DATE('%Y%m%d', event_date) AS day,\n    user_pseudo_id,\n    (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS session_id,\n    event_timestamp,\n    collected_traffic_source.manual_source AS src,\n    collected_traffic_source.manual_medium AS med,\n    IF((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'entrances') = 1,\n       REGEXP_REPLACE((SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location'), r'\\?.*$', ''),\n       NULL) AS landing_url\n  FROM `project.analytics_123456789.events_*`\n  WHERE _TABLE_SUFFIX BETWEEN '20261130' AND '20261213'          -- daily tables only, no intraday\n),\nsessions AS (\n  SELECT\n    user_pseudo_id, session_id,\n    MIN(day) AS day,\n    ARRAY_AGG(med IGNORE NULLS ORDER BY event_timestamp LIMIT 1)[SAFE_OFFSET(0)] AS medium,\n    ARRAY_AGG(landing_url IGNORE NULLS ORDER BY event_timestamp LIMIT 1)[SAFE_OFFSET(0)] AS landing_url\n  FROM ev\n  GROUP BY 1, 2\n)\nSELECT\n  CASE\n    WHEN REGEXP_CONTAINS(landing_url, r'/(product|p)/') THEN '/product/* (incl. /p/*)'\n    WHEN REGEXP_CONTAINS(landing_url, r'/blog/') THEN '/blog/*'\n    WHEN REGEXP_CONTAINS(landing_url, r'/category/') THEN '/category/*'\n    ELSE 'home & other'\n  END AS landing_template,\n  COUNTIF(day BETWEEN '2026-11-30' AND '2026-12-06') AS sessions_prev_week,\n  COUNTIF(day BETWEEN '2026-12-07' AND '2026-12-13') AS sessions_last_week,\n  SAFE_DIVIDE(COUNTIF(day >= '2026-12-07'), COUNTIF(day <= '2026-12-06')) - 1 AS change\nFROM sessions\nWHERE medium = 'organic'\nGROUP BY landing_template\nORDER BY sessions_prev_week DESC;\n\n-- Tracking audit 1: duplicate purchase events per transaction_id\nSELECT ecommerce.transaction_id, COUNT(*) AS purchase_events\nFROM `project.analytics_123456789.events_*`\nWHERE _TABLE_SUFFIX BETWEEN '20261130' AND '20261213' AND event_name = 'purchase'\nGROUP BY 1 HAVING COUNT(*) > 1;\n\n-- Tracking audit 2: purchases credited to a payment gateway (missing referral exclusion)\nSELECT collected_traffic_source.manual_source AS source, COUNT(*) AS purchases\nFROM `project.analytics_123456789.events_*`\nWHERE _TABLE_SUFFIX BETWEEN '20261130' AND '20261213' AND event_name = 'purchase'\nGROUP BY 1 ORDER BY purchases DESC;",
+   "caption": "Session-scoped source (not traffic_source.*), user+session key, _TABLE_SUFFIX on every query, plus the skill's tracking-audit queries."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Execute the same logic on the export",
+   "command": "python run_duckdb.py   # line-for-line DuckDB port of organic_drop.sql on the 14 daily files",
+   "output": "loaded 72,706 events from 14 daily tables events_20261130..events_20261213\n\n-- organic sessions by landing template\n┌─────────────────────────┬────────────────────┬────────────────────┬────────────┐\n│    landing_template     │ sessions_prev_week │ sessions_last_week │ change_pct │\n│         varchar         │       int64        │       int64        │   double   │\n├─────────────────────────┼────────────────────┼────────────────────┼────────────┤\n│ /blog/*                 │               2798 │               2815 │        0.6 │\n│ /product/* (incl. /p/*) │               1951 │                747 │      -61.7 │\n│ /category/*             │                790 │                782 │       -1.0 │\n│ home & other            │                658 │                595 │       -9.6 │\n└─────────────────────────┴────────────────────┴────────────────────┴────────────┘\n\n\n-- audit 1: duplicate purchase events per transaction_id\n┌─────────────────────────┬─────────────────┐\n│ duplicated_transactions │ purchase_events │\n│          int64          │     int128      │\n├─────────────────────────┼─────────────────┤\n│                      60 │             120 │\n└─────────────────────────┴─────────────────┘\n\n-- audit 2: purchases by session source\n┌──────────────────────┬───────────┬────────┐\n│        source        │ purchases │  pct   │\n│       varchar        │   int64   │ double │\n├──────────────────────┼───────────┼────────┤\n│ google               │       408 │   42.6 │\n│ paypal.com           │       261 │   27.3 │\n│ (direct)             │       149 │   15.6 │\n│ partner-blog.example │        74 │    7.7 │\n│ newsletter           │        65 │    6.8 │\n└──────────────────────┴───────────┴────────┘\n\ndone in 9.1 s",
+   "caption": "Real run. BigQuery itself was not available here, so the SQL was ported 1:1 to DuckDB (UNNEST → list_filter, ARRAY_AGG … LIMIT 1 → arg_min)."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where the organic drop lives",
+   "src": "/proof/ga4-bigquery-analysis/organic-drop.webp",
+   "width": 1600,
+   "height": 542,
+   "alt": "Daily organic sessions split by landing on product pages vs other pages, with the product share collapsing after release 4.12 on 8 December, and a bar chart where /product/* falls 61.7% while other templates are flat.",
+   "caption": "Plotted from the query results: 96% of the lost organic sessions are /product/* landings, starting the day the URLs changed."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Diagnosis report (Claude, following the skill)",
+   "filename": "organic_drop_report.md",
+   "lang": "markdown",
+   "content": "## Question\n\"Organic traffic dropped about 20% last week in GA4 — help me find out why.\" Is the drop in organic sessions (Mon 7 – Sun 13 Dec 2026 vs Mon 30 Nov – Sun 6 Dec) real, and where is it concentrated?\n\n## Method\nTables: `analytics_123456789.events_20261130` … `events_20261213`, daily tables only (no intraday, so nothing is double counted).\nSession = user_pseudo_id + ga_session_id. Source/medium = `collected_traffic_source` of the first event in the session that carries one (`traffic_source.*` is the user's first-ever source and would hide the change). Organic = medium `organic`. Landing page = `page_location` of the page_view with `entrances = 1`, query string stripped.\nDry run before executing: `bq query --dry_run` on organic_drop.sql.\n\n## SQL\nSee organic_drop.sql (3 statements: the template breakdown and two tracking audits).\n\n## Results\n| Landing template | Sessions prev | Sessions last | Change |\n|---|---|---|---|\n| /blog/* | 2,798 | 2,815 | +0.6% |\n| /product/* (incl. /p/*) | 1,951 | 747 | **−61.7%** |\n| /category/* | 790 | 782 | −1.0% |\n| home & other | 658 | 595 | −9.6% |\n| **Total organic** | 6,197 | 4,939 | **−20.3%** |\n\nThe drop is almost entirely organic landings on product pages: 1,204 of the 1,258 lost sessions (96%). It starts on Tue 8 Dec, the day release 4.12 renamed product URLs from /product/ to /p/; blog and category landings are flat. Pattern = search engines still send people to the old URLs, which no longer resolve into a tracked page.\n\n## Discrepancies and caveats\n- Release on a Tuesday: the \"last week\" includes one pre-release day (Mon 7 Dec), so the full weekly effect is slightly understated.\n- Check that it is a real traffic loss, not a tagging loss: compare Search Console clicks for /product/* (expected to fall too if the old URLs 404) with server logs for /product/* status codes.\n- The UI may show slightly different session counts (HyperLogLog++ and consent modelling); BigQuery counts here are exact.\n\n## Next steps / tracking fixes\n| Priority | Fix | Evidence | Effort | Owner |\n|---|---|---|---|---|\n| P0 | 301-redirect every /product/<slug> to /p/<slug>; update canonicals and sitemap | −61.7% on /product/* only, from release day | S | Web dev |\n| P1 | Add paypal.com to the referral exclusion list | 261 of 957 purchase events (27.3%) are credited to paypal.com / referral | XS | Analytics |\n| P1 | Deduplicate purchases on transaction_id (fire once per order, guard the thank-you page) | 60 transactions sent twice (120 events) | S | Web dev |\n| P2 | Re-run this query daily for a week after the redirects ship | recovery check | XS | Analytics |",
+   "caption": "Skill format: question, method with scopes, results, caveats, prioritised fixes. The audits also caught PayPal stealing 27% of purchase credit."
+  }
+ ],
+ "cover": 3,
+ "limitations": "No BigQuery access here: the delivered BigQuery SQL was validated through a line-for-line DuckDB port on synthetic data, not executed on BigQuery itself, and no GA4 UI reconciliation was possible."
+}

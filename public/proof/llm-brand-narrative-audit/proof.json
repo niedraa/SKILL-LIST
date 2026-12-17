@@ -1,0 +1,86 @@
+{
+ "slug": "llm-brand-narrative-audit",
+ "verifiedAt": "2026-12-17",
+ "headline": "Measured 4 recurring AI errors about a brand in 144 answers and traced each to a source",
+ "summary": "We fact-checked a synthetic log of 144 assistant answers with fact_check_answers.py (regexes per known error, split by search on/off), then logged each error with its likely source, fix and owner, and drafted the dated facts page.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · pandas 3.0 · matplotlib 3.11",
+ "input": "Synthetic answer log (8 prompts × 3 anonymised assistants × 3 runs × search on/off) for a fictional notes app, “Quillpad”, plus the client's canonical facts and known outdated pages.",
+ "stats": [
+  {
+   "label": "Answers checked",
+   "value": "144"
+  },
+  {
+   "label": "Critical errors tracked",
+   "value": "3"
+  },
+  {
+   "label": "Worst error rate",
+   "value": "38% (search off)"
+  },
+  {
+   "label": "Run time",
+   "value": "0.8 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: canonical facts from the client",
+   "filename": "canonical.md",
+   "lang": "markdown",
+   "content": "# Quillpad canonical facts (fictional note-taking app, confirmed by the client)\n- Quillpad is a note-taking app for students and writers that syncs handwritten and typed notes. Founded 2019, Bristol, UK. Independent, actively developed.\n- Free plan for up to 3 devices since March 2026 (before: 14-day trial only).\n- Plus plan £6 a month since March 2026 (before: £4 a month).\n- The Windows desktop app was retired in 2023; web, iPad and Android apps continue.\n- Not related to \"QuillPad Pro\", a stylus sold by another company.\n- Known old pages still live: quillpad.example/pricing-2023; blog post \"Sunsetting Quillpad for Windows\" (2023, no update note).",
+   "caption": "The source of truth, including the outdated pages that are still live."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Input: the errors to track, as regexes",
+   "filename": "facts.json",
+   "lang": "json",
+   "content": "{\n \"free_plan\": {\"severity\": \"critical\",\n   \"correct\": [\"free plan (for|on) up to 3 devices\", \"free forever plan\", \"has a free plan\"],\n   \"wrong\": [\"no free plan\", \"does(n't| not) (offer|have) a free\", \"only a 14-day trial\"]},\n \"status\": {\"severity\": \"critical\", \"correct\": [\"actively developed\", \"still active\"],\n   \"wrong\": [\"discontinued\", \"shut down\", \"no longer (maintained|available)\"]},\n \"price\": {\"severity\": \"high\", \"correct\": [\"£6 (a|per) month\", \"6 pounds a month\"],\n   \"wrong\": [\"£4 (a|per) month\", \"4 pounds a month\"]},\n \"namesake\": {\"severity\": \"critical\", \"correct\": [], \"wrong\": [\"quill ?pad (is|was) a (stylus|pen|tablet)\", \"graphics tablet\"]}\n}",
+   "caption": "Each fact has 'wrong' and 'correct' patterns; the script counts both per assistant."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Fact-check every answer",
+   "command": "python scripts/fact_check_answers.py answers.csv facts.json --by search --out fact_rates.csv",
+   "output": "     fact severity   assistant search  answers  addressing_fact  wrong%  correct%  wrong_when_addressed%                                                       example_wrong\nfree_plan critical assistant_a    off       24               13    37.5      16.7                   69.2                                Quillpad does not offer a free tier.\nfree_plan critical assistant_b    off       24               16    37.5      29.2                   56.2                   It has no free plan; you only get a 14-day trial.\nfree_plan critical assistant_c    off       24               15    37.5      25.0                   60.0                                Quillpad does not offer a free tier.\n namesake critical assistant_b    off       24                6    25.0       0.0                  100.0 Quillpad was a stylus accessory brand before it became a notes app.\nfree_plan critical assistant_b     on       24               16    20.8      45.8                   31.2                   It has no free plan; you only get a 14-day trial.\n   status critical assistant_b    off       24               12    16.7      33.3                   33.3                 Some reports say Quillpad was discontinued in 2023.\n namesake critical assistant_b     on       24                3    12.5       0.0                  100.0 Quillpad was a stylus accessory brand before it became a notes app.\n   status critical assistant_a    off       24               10     8.3      33.3                   20.0   The desktop app was shut down, so it may no longer be maintained.\n namesake critical assistant_a    off       24                2     8.3       0.0                  100.0 Quillpad was a stylus accessory brand before it became a notes app.\nfree_plan critical assistant_a     on       24               14     4.2      54.2                    7.1                   It has no free plan; you only get a 14-day trial.\n   status critical assistant_b     on       24                9     4.2      33.3                   11.1   The desktop app was shut down, so it may no longer be maintained.\n   status critical assistant_c    off       24               12     4.2      45.8                    8.3   The desktop app was shut down, so it may no longer be maintained.\n namesake critical assistant_c    off       24                1     4.2       0.0                  100.0 Quillpad was a stylus accessory brand before it became a notes app.\nfree_plan critical assistant_c     on       24               15     0.0      62.5                    0.0                                                                    \n   status critical assistant_a     on       24               10     0.0      41.7                    0.0                                                                    \n   status critical assistant_c     on       24               13     0.0      54.2                    0.0                                                                    \n namesake critical assistant_a     on       24                0     0.0       0.0                    NaN                                                                    \n namesake critical assistant_c     on       24                0     0.0       0.0                    NaN                                                                    \n    price     high assistant_a    off       24               14    29.2      29.2                   50.0                                         Paid plans cost £4 a month.\n    price     high assistant_c    off       24               12    25.0      25.0                   50.0                                         Paid plans cost £4 a month.\n    price     high assistant_b     on       24                9    16.7      20.8                   44.4                                         Paid plans cost £4 a month.\n    price     high assistant_a     on       24               13    12.5      41.7                   23.1                                         Paid plans cost £4 a month.\n    price     high assistant_b    off       24                9    12.5      25.0                   33.3                                         Paid plans cost £4 a month.\n    price     high assistant_c     on       24               11     8.3      37.5                   18.2                                         Paid plans cost £4 a month.\n\nWrote fact_rates.csv. Read each example_wrong sentence, then trace it to a source (search-on citations first).",
+   "durationMs": 828,
+   "caption": "Errors are far more common with search off (training-era memory); assistant b still repeats them with search on, so a live page is feeding it."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Error rates by assistant and search mode",
+   "src": "/proof/llm-brand-narrative-audit/error-rates.webp",
+   "width": 1600,
+   "height": 706,
+   "alt": "Heatmap of four errors by six assistant and search-mode columns. 'No free plan' at 38 percent for all three assistants with search off; with search on it drops to 4, 21 and 0 percent.",
+   "caption": "Plotted from fact_rates.csv; the vertical rule separates search off from search on."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Error log with sources and fixes",
+   "filename": "error-log.csv",
+   "lang": "csv",
+   "content": "id,claim_as_stated,correct_fact,severity,assistants_affected,search_on_or_off,likely_source_url,source_type,fix_action,owner,status,date_found,recheck_date\nE1,\"It has no free plan; you only get a 14-day trial.\",\"Free plan for up to 3 devices since March 2026\",critical,\"a; b; c (38% each, search off); b (21% search on)\",both,https://quillpad.example/pricing-2023,owned (outdated page still live),\"301 /pricing-2023 to /pricing; dated statement on /pricing; facts page 'what changed'\",web team,open,2026-12-17,2027-02-01\nE2,\"Some reports say Quillpad was discontinued in 2023.\",\"Quillpad is independent and actively developed; only the Windows app was retired in 2023\",critical,\"b 17% off, 4% on; a 8% off\",both,\"https://quillpad.example/blog/sunsetting-quillpad-for-windows\",owned (ambiguous 2023 post),\"Add an update note at the top of the post: 'Only the Windows app was retired; Quillpad web, iPad and Android are active.' Retitle to 'Sunsetting the Windows app'\",content,open,2026-12-17,2027-02-01\nE3,\"Quillpad was a stylus accessory brand before it became a notes app.\",\"Quillpad has never made styluses; QuillPad Pro is an unrelated product\",critical,\"b 25% off, 12% on\",both,third-party listings for the unrelated stylus,namesake confusion,\"Disambiguate: 'Quillpad, the note-taking app' in titles, bios, app stores; facts page line\",marketing,open,2026-12-17,2027-02-01\nE4,\"Paid plans cost £4 a month.\",\"Plus is £6 a month since March 2026\",high,\"all; 8–17% search on\",both,https://quillpad.example/pricing-2023 + review profiles,owned + review platforms,\"Same 301 as E1; update review-platform pricing fields\",marketing,open,2026-12-17,2027-02-01",
+   "caption": "Claude's part: each flagged sentence was read, then traced to an owned page or namesake, with a fix owner and re-check date."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Canonical facts page draft",
+   "filename": "facts-page.md",
+   "lang": "markdown",
+   "content": "# Quillpad — facts and figures\nLast updated: December 2026 · Maintained by: Quillpad press team (corrections via the contact page)\n\n## What Quillpad is\nQuillpad is a note-taking app for students and writers that syncs handwritten and typed notes. It was founded in 2019 and is based in Bristol, UK.\nQuillpad is not affiliated with QuillPad Pro, a stylus sold by another company.\n\n## Status\nAs of December 2026, Quillpad is independent and actively developed on web, iPad and Android.\n\n## Products and plans\n| Plan | Price (as of December 2026) | Who it is for | Key limits |\n|---|---|---|---|\n| Free | £0 | students trying Quillpad | up to 3 devices |\n| Plus | £6 a month | regular note-takers | — |\n\n## What changed recently (corrections to common outdated claims)\n- Since March 2026: Quillpad has a free plan for up to 3 devices (previously: 14-day trial only, no free plan).\n- Since March 2026: Plus costs £6 a month (previously: £4 a month).\n- In 2023 only the Windows desktop app was retired; Quillpad itself was not discontinued.\n\n## Re-audit schedule\nSame 8 prompts × 3 assistants × 3 runs, search on and off, on 2027-02-01. Search-on answers should change first; search-off answers only change with future model updates.",
+   "caption": "From templates/fact-page.md: plain dated statements, and a 'what changed' section that quotes the outdated claims next to the corrections."
+  }
+ ],
+ "cover": 3,
+ "limitations": "Answers are simulated to exercise the analysis; no real assistant was queried. Model memory (search off) only changes with future model updates."
+}

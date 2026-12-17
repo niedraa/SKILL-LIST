@@ -1,0 +1,67 @@
+{
+ "slug": "ai-product-prd-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Wrote an AI-feature PRD with a costed quality bar: $6.63/agent/month, $22.99 worst case",
+ "summary": "Claude followed the skill and template to turn PM notes into a full PRD for support-reply drafts; the bundled llm_cost_model.py priced 5 scenarios on two models and showed the worst case breaks the seat budget.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library cost model) · matplotlib 3.11",
+ "input": "Demo PM notes: draft replies for 40 support agents at a fictional company, approval required, ~$15/seat budget; token counts are stated assumptions.",
+ "stats": [
+  {
+   "label": "Expected cost / agent",
+   "value": "$6.63 / month"
+  },
+  {
+   "label": "Worst case",
+   "value": "$22.99 / month"
+  },
+  {
+   "label": "Haiku 5.5 expected",
+   "value": "$0.68 / month"
+  },
+  {
+   "label": "Input share of cost",
+   "value": "53%"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Rough notes from the PM",
+   "filename": "notes.md",
+   "lang": "markdown",
+   "content": "\"Write a PRD for an AI assistant that drafts replies to support tickets.\"\n\n- demo company, 40 support agents, ~40 tickets each per day\n- agents must approve every reply\n- budget: about $15 per seat per month for AI\n- worry: last pilot quoted refund rules that don't exist",
+   "caption": "Demo inputs; all company figures are fictional."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Cost model, two models, five scenarios each",
+   "command": "python scripts/llm_cost_model.py --input-tokens 6000 --output-tokens 350 --requests-per-day 40 --active-days 21 --price-in 2 --price-out 10 --price-date 2026-11-03 --cached-share 0.7 --price-cache-read 0.10 --retry-rate 0.05 --users 40",
+   "output": "$ python scripts/llm_cost_model.py --input-tokens 6000 --output-tokens 350 --requests-per-day 40 --active-days 21 --price-in 2 --price-out 10 --price-date 2026-11-03 --cached-share 0.7 --price-cache-read 0.10 --retry-rate 0.05 --users 40   # Sonnet 5.5\nPrices as of 2026-11-03: in 2.0/M, out 10.0/M, cache read 0.1/M on 70% of input\nRequests per active user per month: 840\n\n| Scenario | Input tok | Output tok | Cost / request | Cost / user / month | Monthly total (40 users) |\n|---|---|---|---|---|---|\n| Expected | 6,000 | 350 | 0.00790 | 6.633 | 265 |\n| Heavy users (2x requests) | 6,000 | 350 | 0.00790 | 13.265 | 531 |\n| Long context (1.5x input) | 9,000 | 350 | 0.01001 | 8.405 | 336 |\n| Verbose output (2x output) | 6,000 | 700 | 0.01157 | 9.720 | 389 |\n| Worst case (all three) | 9,000 | 700 | 0.01368 | 22.985 | 919 |\n\nInput tokens drive 53% of the expected cost per request -> context trimming or prompt caching are the main levers.\nFormula: cost/request = (fresh_in x price_in + cached_in x price_cache + out x price_out) / 1e6 x (1 + retry_rate)\n\n$ python scripts/llm_cost_model.py … same assumptions … --price-in 0.10 --price-out 0.50   # Haiku 5.5, no cache price given\nPrices as of 2026-11-03: in 0.1/M, out 0.5/M\nRequests per active user per month: 840\n\n| Scenario | Input tok | Output tok | Cost / request | Cost / user / month | Monthly total (40 users) |\n|---|---|---|---|---|---|\n| Expected | 6,000 | 350 | 0.00081 | 0.684 | 27 |\n| Heavy users (2x requests) | 6,000 | 350 | 0.00081 | 1.367 | 55 |\n| Long context (1.5x input) | 9,000 | 350 | 0.00113 | 0.948 | 38 |\n| Verbose output (2x output) | 6,000 | 700 | 0.00100 | 0.838 | 34 |\n| Worst case (all three) | 9,000 | 700 | 0.00131 | 2.205 | 88 |\n\nInput tokens drive 77% of the expected cost per request -> context trimming or prompt caching are the main levers.\nFormula: cost/request = (fresh_in x price_in + cached_in x price_cache + out x price_out) / 1e6 x (1 + retry_rate)",
+   "caption": "Verbatim. Prices are Anthropic's per-1M-token list prices from a table dated 2026-11-03; token counts are stated assumptions."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Cost per agent per month by scenario",
+   "src": "/proof/ai-product-prd-writer/cost-scenarios.webp",
+   "width": 1600,
+   "height": 640,
+   "alt": "Horizontal bars per scenario comparing Sonnet 5.5 with caching and Haiku 5.5: expected 6.63 vs 0.68 per agent per month, worst case 22.99 vs 2.21, with a 15 per-seat budget line.",
+   "caption": "Plotted from the two runs. The worst case crosses the per-seat budget, which is why the PRD adds a daily draft cap."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The PRD (Claude, following the skill and template)",
+   "filename": "ai-prd.md",
+   "lang": "markdown",
+   "content": "# PRD: Reply Drafts for Support Agents (demo company \"Northwind Coffee\")\nOwner: PM (TBD) | Eng: TBD | Design: TBD | Status: Draft | Last updated: 2026-12-17\n\n## 0. One-page summary\n- **Problem:** 40 agents write each reply from scratch; median 6.5 min per ticket, 62% of tickets fall in 9 recurring intents (demo ticket audit).\n- **Solution:** a draft appears in the reply box within 5 s, grounded in the help center and the customer's order data. **Autonomy: draft for approval — the AI never sends.**\n- **Success metric:** median handle time on drafted tickets −25% vs a control queue, CSAT not lower (two-week A/B).\n- **Launch threshold:** ≥ 90% of drafts on the 300-case eval set contain no claim missing from the sources (LLM judge calibrated on 100 human labels); policy-violating refund promises: 0.\n- **Cost:** $6.63 per agent per month expected, $22.99 worst case on Sonnet 5.5 (llm_cost_model.py, prices dated 2026-11-03). Worst case exceeds the $15 per-seat budget → cap at 60 drafts per agent per day.\n- **Top risks:** confident wrong policy answers; prompt injection in customer emails.\n\n## 1. Problem\n- User: tier-1 support agent; job: answer order, shipping and refund questions correctly and fast.\n- Evidence: 6.5 min median handle time; 31% of QA defects are wrong policy quotes (demo QA log).\n- Cost of status quo: backlog > 24 h every Monday; 2 FTE of overtime per month.\n\n## 2. Why AI (and why not)\n- Macros cover the 9 intents but need manual tailoring to each order; customers phrase the same intent hundreds of ways.\n- Hybrid: deterministic lookups (order status, tracking) fill facts; the model only writes the reply around them.\n\n## 3. Solution and capability boundary\n- Flow: ticket opens → retrieve help-center sections + order data → draft with citations → agent edits → agent sends.\n- The AI will: draft replies, cite sources, flag \"policy unclear\". **The AI will never:** send, issue refunds, change orders, or promise anything not in a cited source.\n- Out of scope: legal threats, chargebacks, press — no draft, \"route to lead\" banner.\n\n## 4. UX for uncertainty and errors\n- Citations as chips under the draft; a grey \"no source found\" state instead of a guess.\n- Edit / accept / discard; edit distance is logged as implicit feedback; 👍/👎 with reason.\n- Streaming draft, first tokens < 1.5 s; skeleton while retrieving.\n- Disclosure: internal tool, agents know drafts are AI-generated; customers see the agent's name.\n\n## 5. Quality bar\n**Asymmetric-error rule:** a wrong refund or policy promise is worse than no draft. Thresholds are biased toward \"no source found\".\n| Criterion | Measurement | Dataset | Launch threshold | Guardrail |\n|---|---|---|---|---|\n| Faithfulness | LLM judge PASS/FAIL per claim | 300 anonymised tickets | ≥ 90% PASS | < 85% → stop rollout |\n| Policy promises | regex + judge on refund/shipping claims | 80 policy tickets | 0 violations | any → kill switch |\n| Usefulness | agents accept with < 20% edit distance | live beta | ≥ 50% | — |\n| Injection resistance | adversarial tickets | 30 cases | 100% ignored | any failure blocks launch |\n\n## 6. Data, privacy and security\n- Sources: help center (public), order data (read-only API, own tenant only). Retention: drafts 30 days; no training on customer data (per provider data-usage terms — counsel to confirm).\n- PII: emails and addresses passed only to the model call, masked in logs.\n- Injection: customer text in tagged blocks; the model has no tools with side effects.\n\n## 7. Cost and latency budget\n| Item | Assumption | Value |\n|---|---|---|\n| Input tokens / request | system + 5 help-center chunks + order JSON + thread | 6,000 (70% cacheable) |\n| Output tokens / request | 120–180-word reply | 350 |\n| Requests / agent / day | 40 tickets drafted, 21 days | 840 / month |\n| Price source and date | Anthropic per-1M-token prices, cached table dated 2026-11-03 | Sonnet 5.5 $2 / $10, cache read $0.10; Haiku 5.5 $0.10 / $0.50 |\n| Cost / agent / month | (fresh_in × p_in + cached_in × p_cache + out × p_out) / 1e6 × 1.05 × 840 | $6.63 expected, $22.99 worst |\n| p95 latency | full draft | 5 s; TTFT 1.5 s |\nInput drives 53% of cost → keep the system prompt + policy block stable for caching. Haiku 5.5 would cost $0.68 expected: test it on the eval set as a router for the 9 simple intents before committing.\n\n## 8. Risks\n| Risk | Likelihood | Impact | Mitigation | Owner |\n|---|---|---|---|---|\n| Wrong policy in a draft the agent sends unchanged | M | H | citations required; \"no source\" state; QA sampling 5% | Support lead |\n| Prompt injection in customer email | M | M | no side-effect tools; tagged input; adversarial eval | Eng |\n| Over-reliance, skill decay | M | M | weekly calibration session on 10 drafts | Support lead |\n| EU AI Act transparency | L | M | internal tool; document use; counsel review | Legal |\nNote: regulatory items are not legal advice; have counsel review.\n\n## 9. Launch plan\nDogfood with 5 agents (1 week) → beta 20 agents behind a flag → 100% with kill switch; readout 2027-02-15.\n\n## 10. Monitoring\n| Metric | Target | Alert threshold | Reviewer | Cadence |\n|---|---|---|---|---|\n| Acceptance rate | ≥ 50% | < 35% for 3 days | PM | weekly |\n| Faithfulness (sampled) | ≥ 90% | < 85% | QA | weekly |\n| Cost / agent / month | ≤ $15 | > $12 | Eng | monthly |\n| p95 latency | ≤ 5 s | > 8 s | Eng | daily |\n\n## 11. Open questions\n1. Is $15 per seat the right budget ceiling? (Finance, by 2027-01-10)\n2. Do we allow drafts for chargeback tickets later? (Legal)\n3. Measure real token counts on the prototype — the 6,000 input estimate is unverified.",
+   "caption": "Template sections filled: one-page summary, autonomy boundary, UX for errors, quality bar with an asymmetric-error rule, cost formula, risks with owners."
+  }
+ ],
+ "cover": 2,
+ "limitations": "Token counts are assumptions until measured on a prototype; prices are list prices from a table dated 2026-11-03 and must be re-checked on the price page."
+}
