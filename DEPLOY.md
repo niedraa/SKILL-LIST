@@ -44,8 +44,11 @@ At boot the server refuses to start without the required variables and logs a wa
 
 ### Option B — Cloudflare Workers (OpenNext)
 
-The repo ships a ready `wrangler.jsonc` (Worker **`skill-list`**) and `open-next.config.ts`:
-R2 for the ISR cache (`skill-list-opennext-cache`, created automatically on first deploy) and a Durable Object tag cache for on-demand revalidation. The full E2E suite passes on the Workers runtime against Neon.
+The repo ships a ready `wrangler.jsonc` (Worker **`skill-list`**) and `open-next.config.ts`. It needs **no R2, KV or Durable Objects**: pages are rendered on request from Neon (always fresh). The full E2E suite passes on the Workers runtime against Neon.
+
+> **Plan limits:** the Worker is ~4.6 MB gzipped and server-renders every page, so it needs the **Workers Paid** plan (10 MB script limit, no 10 ms CPU cap). The Free plan caps scripts at 3 MB and CPU at 10 ms per request — too small for a full Next.js app. Free alternative: Vercel (Option A).
+>
+> **Optional caching:** enable R2 on the account, then use `r2IncrementalCache` in `open-next.config.ts` and add the `NEXT_INC_CACHE_R2_BUCKET` binding (bucket `skill-list-opennext-cache`) to `wrangler.jsonc` — pages then become ISR-cached (60 s).
 
 **Workers Builds settings** (Worker → Settings → Build):
 
