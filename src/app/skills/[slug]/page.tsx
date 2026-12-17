@@ -9,13 +9,13 @@ import { InstallTabs } from "@/components/skills/install-tabs";
 import { Reviews } from "@/components/skills/reviews";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { CopyButton } from "@/components/ui/copy-button";
-import { headings, renderMarkdown } from "@/lib/markdown";
+import { renderMarkdown } from "@/lib/markdown";
 import { PRICE_CENTS, PRICE_LABEL, site } from "@/lib/config";
-import { compatLabel, formatDate, levelLabel } from "@/lib/utils";
-import { catNo, categoryCode, figNo } from "@/lib/format";
-import { SkillArt, ToolChips } from "@/components/skill-art";
+import { compatLabel, levelLabel } from "@/lib/utils";
+import { catNo } from "@/lib/format";
+import { SkillArt } from "@/components/skill-art";
 import { getProofSummary, loadProof } from "@/lib/proof";
-import { ProofSection, Terminal } from "@/components/proof/proof-section";
+import { ProofSection } from "@/components/proof/proof-section";
 import { StickyBuyBar } from "@/components/skills/sticky-buy-bar";
 import { AddAllButton } from "@/components/skills/add-all-button";
 import { TrustList } from "@/components/skills/trust-list";
@@ -51,12 +51,12 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
   // Runs at build time for official skills (pages are prerendered), so the full text never ships in the server bundle.
   const { body } = await getSkillContent(skill);
   const { preview, truncated } = previewBody(body, Math.min(0.35, 2400 / Math.max(1, body.length)));
-  const toc = headings(body);
   const words = skill.words;
   const files = ["SKILL.md", "README.md", ...skill.filePaths];
   const locked = Math.max(0, 100 - Math.round((preview.length / Math.max(1, skill.bodyLength)) * 100));
   const proof = skill.source === "official" ? await loadProof(skill.slug) : null;
-  const firstRun = proof?.items.find((i) => i.kind === "terminal");
+  const summary = getProofSummary(skill.slug);
+  const cover = summary?.thumb;
   const siblings = getSkillsByCategory(getOfficialSkills(), skill.category);
 
   const jsonLd = {
@@ -101,77 +101,55 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       </nav>
 
       {/* ── Specimen sheet ── */}
-      <div className="grid gap-10 pt-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-        <figure className="reveal relative">
-          <div className="crop border border-border">
-            <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="hero" proof={proof ? getProofSummary(skill.slug) : null} />
-          </div>
-          <figcaption className="mt-3 flex justify-between gap-4 font-mono text-[10.5px] text-muted">
-            <span>
-              {figNo(skill.no)} — {skill.title}
-            </span>
-            <span className={firstRun ? "md:hidden" : undefined}>
-              {categoryCode[skill.category]} / plate {skill.slug.length.toString().padStart(2, "0")}
-            </span>
-          </figcaption>
-          {firstRun && firstRun.kind === "terminal" && (
-            <a href="#proof" className="group absolute -bottom-6 right-4 hidden w-[min(26rem,70%)] md:block" aria-label="Jump to the verified run">
-              <div className="transition-transform duration-300 group-hover:-translate-y-1">
-                <Terminal command={firstRun.command.length > 90 ? firstRun.command.slice(0, 88) + "…" : firstRun.command} output={firstRun.output.split("\n").slice(0, 5).join("\n")} durationMs={firstRun.durationMs} compact />
-              </div>
+      <div className="grid gap-10 pt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <figure className="reveal">
+          {cover ? (
+            <a href="#proof" className="group crop relative block border border-border bg-bg-sunken" aria-label="See the verified run">
+              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
+              <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} className="mx-auto block h-auto max-h-[30rem] w-auto max-w-full" />
+              <span className="absolute bottom-3 left-3 border border-fg bg-bg-elev px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em]">Real output · see the run ↓</span>
             </a>
+          ) : (
+            <div className="crop border border-border">
+              <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="hero" proof={summary ?? null} />
+            </div>
           )}
+          {cover && <figcaption className="mt-2.5 text-[12.5px] text-muted">{cover.alt}</figcaption>}
         </figure>
 
         <div className="lg:pt-1">
           <div className="meta flex flex-wrap gap-x-3 gap-y-1">
-            <span className="text-fg">{catNo(skill.no)}</span>
             <Link href={`/categories/${cat.slug}`} className="hover:text-fg">
               {cat.name}
             </Link>
             <span>{levelLabel[skill.level]}</span>
-            <span>{skill.source === "official" ? "SkillList Studio" : `By ${skill.author.name}`}</span>
+            {skill.source === "community" && <span>By {skill.author.name}</span>}
           </div>
-          <h1 className="mt-4 text-[clamp(1.9rem,3.3vw,3rem)] font-medium leading-[1.02] tracking-[-0.04em]">{skill.title}</h1>
-          <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-muted">{skill.tagline}</p>
+          <h1 className="mt-3 text-[clamp(1.9rem,3.3vw,3rem)] font-medium leading-[1.02] tracking-[-0.04em]">{skill.title}</h1>
+          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-muted">{skill.tagline}</p>
 
-          {proof && (
-            <a href="#proof" className="group mt-5 flex items-start gap-3 border-l-2 border-fg py-1 pl-3 text-[13.5px] leading-snug" data-testid="proof-claim">
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Proof</span>
-              <span className="flex-1">
-                {proof.headline} <span className="arrow inline-block text-muted">→</span>
-              </span>
+          {proof && proof.stats.length > 0 && (
+            <a href="#proof" className="mt-6 grid grid-cols-3 border-y border-fg" data-testid="proof-claim">
+              {proof.stats.slice(0, 3).map((s) => (
+                <span key={s.label} className="border-r border-border py-3 pr-3 last:border-r-0 [&:not(:first-child)]:pl-3">
+                  <span className="block font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">{s.label}</span>
+                  <span className="font-display mt-1 block text-[1.15rem] leading-tight">{s.value}</span>
+                </span>
+              ))}
             </a>
           )}
 
           <div id="buy-box" className="mt-6 border border-fg bg-bg-elev p-5 shadow-[6px_6px_0_0_var(--fg)]">
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <span className="font-display text-2xl">{PRICE_LABEL}</span>
-              <span className="meta text-right">One-time · VAT incl. · lifetime updates</span>
+              <span className="meta text-right">One-time · lifetime updates</span>
             </div>
             <PurchasePanel slug={skill.slug} title={skill.title} />
-            <TrustList className="mt-4 border-t border-border pt-4" />
+            <TrustList compact className="mt-4 border-t border-border pt-4" />
           </div>
-
-          <dl className="mt-6 text-[12.5px]">
-            {[
-              ["Package", `${files.length} files`],
-              ["Instructions", `${words.toLocaleString("en")} words`],
-              ["Level", levelLabel[skill.level]],
-              ["Works with", skill.compatibility.map((c) => compatLabel[c]).join(", ")],
-              ["Updated", formatDate(skill.publishedAt)],
-              ...(proof ? [["Last verified", formatDate(proof.verifiedAt)]] : []),
-            ].map(([k, v]) => (
-              <div key={String(k)} className="flex items-baseline gap-2 py-1">
-                <dt className="text-muted">{k}</dt>
-                <span className="leader" aria-hidden />
-                <dd className="text-right">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-4">
-            <ToolChips tools={skill.tools} category={skill.category} max={6} />
-          </div>
+          <p className="mt-4 font-mono text-[11px] text-muted">
+            {files.length} files · {words.toLocaleString("en")} words · {skill.compatibility.map((c) => compatLabel[c]).join(", ")}
+          </p>
         </div>
       </div>
 
@@ -222,53 +200,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
           </ul>
         </Section>
 
-        <Section n="03" title="Skill vs. a plain prompt">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-[13.5px]" data-testid="vs-table">
-              <thead>
-                <tr className="border-b border-fg text-left">
-                  <th className="py-2 pr-4 font-normal text-muted" />
-                  <th className="py-2 pr-4 font-medium">This skill</th>
-                  <th className="py-2 font-normal text-muted">A prompt you write</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  ["Method", `Written expert workflow · ${words.toLocaleString("en")} words`, "Whatever you remember to ask"],
-                  ["Tools", skill.filePaths.length ? `${skill.filePaths.length} bundled file${skill.filePaths.length > 1 ? "s" : ""} (scripts, templates)` : "Templates & checklists inside SKILL.md", "None"],
-                  ["Consistency", "Same output format every run", "Varies from chat to chat"],
-                  ["Quality gate", "Built-in checklist before Claude answers", "You check it yourself"],
-                  ["Evidence", proof ? `Verified run, ${formatDate(proof.verifiedAt)}` : "Reviewed by the SkillList team", "—"],
-                ].map(([k, a, b]) => (
-                  <tr key={k} className="border-b border-border">
-                    <td className="py-2.5 pr-4 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{k}</td>
-                    <td className="py-2.5 pr-4">
-                      <span className="mr-2 font-mono">✓</span>
-                      {a}
-                    </td>
-                    <td className="py-2.5 text-muted">{b}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Section>
-
-        <Section n="04" title="When Claude uses it">
-          <p className="max-w-2xl text-[14px] leading-relaxed">{skill.description}</p>
-          {toc.length > 0 && (
-            <ol className="mt-4 grid max-w-2xl gap-x-6 font-mono text-[11px] text-muted sm:grid-cols-2">
-              {toc.map((h, i) => (
-                <li key={h} className="flex gap-2 py-0.5">
-                  <span>§{i + 1}</span>
-                  <span className="truncate">{h}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Section>
-
-        <Section n="05" title="SKILL.md" aside={truncated ? `Preview · ${locked}% locked` : "Full skill"}>
+        <Section n="03" title="SKILL.md" aside={truncated ? `Preview · ${locked}% locked` : "Full skill"}>
           <div id="preview" className="relative border border-border bg-bg-elev">
             <div className="flex justify-between border-b border-border px-4 py-2 font-mono text-[10.5px] text-muted">
               <span>{skill.slug}/SKILL.md</span>
@@ -286,15 +218,15 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
           </div>
         </Section>
 
-        <Section n="06" title="Install">
+        <Section n="04" title="Install">
           <InstallTabs slug={skill.slug} />
         </Section>
 
-        <Section n="07" title="Reviews" id="reviews">
+        <Section n="05" title="Reviews" id="reviews">
           <Reviews slug={skill.slug} />
         </Section>
 
-        <Section n="08" title="Before you buy">
+        <Section n="06" title="Before you buy">
           <div className="divide-y divide-border border-y border-border">
             {[
               ["What exactly do I download?", `A .zip with SKILL.md (${words.toLocaleString("en")} words of instructions)${skill.filePaths.length ? ` plus ${skill.filePaths.length} bundled file${skill.filePaths.length > 1 ? "s" : ""}` : ""}. It is a standard Agent Skill folder.`],

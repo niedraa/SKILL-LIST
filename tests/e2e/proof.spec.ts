@@ -32,7 +32,6 @@ test("skill page shows a verified run with switchable exhibits", async ({ page }
   expect((await page.request.get(src!)).status()).toBe(200);
   // What's in the zip + comparison + trust
   await expect(page.getByTestId("package-tree")).toContainText("SKILL.md");
-  await expect(page.getByTestId("vs-table")).toBeVisible();
   await expect(page.getByTestId("trust-list").first()).toContainText("14-day refund");
   expect(errors).toEqual([]);
 });
@@ -49,15 +48,13 @@ test("sticky buy bar appears after the buy box and buys", async ({ page }) => {
   await expect(page.getByTestId("cart-items")).toContainText("Blender Procedural Building Generator");
 });
 
-test("home shows the proof reel, cards carry proofs, kits add a whole craft", async ({ page }) => {
+test("home is a short intro then the catalogue; covers show a measured result", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("proof-reel")).toBeVisible();
-  await expect(page.getByTestId("card-proof").first()).toBeVisible();
-  const kits = page.getByTestId("kits");
-  await kits.scrollIntoViewIfNeeded();
-  await kits.getByTestId("add-kit").first().click();
-  await expect(page.getByTestId("cart-drawer")).toBeVisible();
-  await expect(page.getByTestId("cart-count")).toHaveText("10");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const first = page.getByTestId("skill-card").first();
+  await expect(first).toBeVisible();
+  await expect(page.locator("[data-plate=stat]").first()).toContainText("Measured in a real run");
+  await expect(page.getByTestId("proof-reel")).toHaveCount(0);
 });
 
 test("browsing a craft offers its complete kit", async ({ page }) => {

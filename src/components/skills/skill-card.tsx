@@ -6,8 +6,8 @@ import type { SkillSummary } from "@/lib/skill-types";
 import type { SkillStats } from "@/lib/search";
 import { PRICE_LABEL } from "@/lib/config";
 import { cn, levelLabel } from "@/lib/utils";
-import { catNo, figNo } from "@/lib/format";
-import { SkillArt, ToolChips } from "@/components/skill-art";
+import { catNo } from "@/lib/format";
+import { SkillArt } from "@/components/skill-art";
 import { AddToCartIcon } from "./cart-buttons";
 
 /** Catalogue card: illustrated plate, caption strip, title, tagline, tool logos, price. */
@@ -63,7 +63,6 @@ export function SkillCard({
       <div className={cn("relative border-b border-border", feature && "md:flex md:w-[56%] md:items-center md:border-b-0 md:border-r md:bg-[var(--card,#fbfaf6)]")}>
         <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="card" proof={skill.proof} className={feature ? "w-full" : undefined} />
         <div className="absolute left-2.5 top-2.5 z-[4] flex gap-1">
-          <span className="border border-fg bg-bg-elev px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em]">{figNo(skill.no)}</span>
           {isNew && <span className="bg-fg px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-bg">New</span>}
         </div>
         {!owned && (
@@ -75,29 +74,18 @@ export function SkillCard({
         )}
       </div>
       <div className={cn("flex flex-1 flex-col", feature ? "p-6 md:p-8" : "p-4")}>
-        <div className="flex items-baseline justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.07em] text-muted">
-          <span className="truncate">
-            {cat.name} · {levelLabel[skill.level]}
-          </span>
-          <span className="shrink-0 text-[11px] text-fg">{owned ? "Owned" : PRICE_LABEL}</span>
-        </div>
-        <h3 className={cn("mt-2.5 font-medium leading-[1.18] tracking-[-0.02em]", feature ? "text-[1.9rem] leading-[1.05] tracking-[-0.035em]" : "text-[16px]")}>
+        <h3 className={cn("font-medium leading-[1.2] tracking-[-0.02em]", feature ? "text-[1.9rem] leading-[1.05] tracking-[-0.035em]" : "text-[16px]")}>
           <Link href={href} prefetch={priority ? true : undefined} className="after:absolute after:inset-0 focus-visible:outline-none group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
             {skill.title}
           </Link>
         </h3>
-        <p className={cn("mt-2 text-muted", feature ? "max-w-md text-[15px] leading-relaxed" : "line-clamp-2 text-[13px] leading-[1.5]")}>{skill.tagline}</p>
-        {skill.proof && (
-          <p className={cn("mt-3 flex gap-2 border-l-2 border-fg pl-2.5 text-fg-soft", feature ? "text-[13px]" : "text-[12px] leading-snug")} data-testid="card-proof">
-            <span className="line-clamp-2">
-              <span className="mr-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Proof</span>
-              {skill.proof.headline}
-            </span>
-          </p>
-        )}
-        <div className={cn("mt-auto flex items-center justify-between gap-3 border-t border-border", feature ? "pt-5" : "pt-3.5", "mt-5")}>
-          <ToolChips tools={skill.tools} category={skill.category} max={feature ? 4 : 3} />
-          {rating ? <span className="shrink-0 font-mono text-[10.5px]">{rating}</span> : skill.source === "community" ? <span className="shrink-0 truncate font-mono text-[10px] text-muted">by {skill.author}</span> : null}
+        <p className={cn("mt-1.5 text-muted", feature ? "max-w-md text-[15px] leading-relaxed" : "line-clamp-1 text-[13px]")}>{skill.tagline}</p>
+        <div className="mt-auto flex items-baseline justify-between gap-3 pt-4 font-mono text-[10.5px] uppercase tracking-[0.07em]">
+          <span className="truncate text-muted">
+            {cat.name}
+            {rating ? ` · ${rating}` : skill.source === "community" ? ` · by ${skill.author}` : ""}
+          </span>
+          <span className="shrink-0 text-[12px] text-fg">{owned ? "Owned" : PRICE_LABEL}</span>
         </div>
         {feature && (
           <span className="arrow-nudge mt-6 inline-flex items-center gap-2 text-[13px] font-medium">

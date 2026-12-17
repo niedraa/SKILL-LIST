@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { categories } from "@/content/categories";
 import { SkillCard, SkillGrid } from "./skill-card";
-import { KitBanner, KitsRow } from "./kits";
+import { KitBanner } from "./kits";
 import { filterSkills, filtersToParams, paramsToFilters, type Filters, type SortKey } from "@/lib/search";
 import type { CategorySlug, SkillSummary } from "@/lib/skill-types";
 import { useCommunitySkills, useOwned, useStats } from "@/lib/client-data";
@@ -72,7 +72,8 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
   const setCat = (c: CategorySlug | null) => setF((p) => ({ ...p, categories: c ? [c] : [] }));
   const filtered = f.levels.length > 0 || f.tools.length > 0 || f.source !== "all";
   const pristine = !lockedCategory && !f.q && !activeCat && !filtered && f.sort === "relevance";
-  const featured = pristine ? results.filter((s) => s.featured).slice(0, 2) : [];
+  // The catalogue starts straight with the grid: no editorial block or kits in front of the skills.
+  const featured: SkillSummary[] = [];
   const rest = pristine ? results.filter((s) => !featured.includes(s)) : results;
 
   return (
@@ -220,8 +221,6 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
                   </div>
                 </section>
               )}
-              {pristine && <KitsRow skills={skills} />}
-              {pristine && <h2 className="meta mb-3 text-fg">The catalogue</h2>}
               {(activeCat ?? lockedCategory) && !f.q && <KitBanner category={(activeCat ?? lockedCategory)!} skills={skills} />}
               {layout === "grid" ? (
                 <SkillGrid>

@@ -26,7 +26,7 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
   return (
     <section id="proof" className="reveal mt-16 scroll-mt-20 border border-fg bg-bg-elev" aria-labelledby="proof-title" data-testid="proof">
       {/* Masthead */}
-      <div className="grid gap-8 border-b border-fg p-6 md:p-8 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
+      <div className="border-b border-fg p-6 md:p-8">
         <div>
           <div className="meta flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 bg-fg px-1.5 py-0.5 text-bg">
@@ -43,16 +43,6 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
           </h2>
           <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-muted">{proof.summary}</p>
         </div>
-        {proof.stats.length > 0 && (
-          <dl className="grid grid-cols-2 self-end border-l border-t border-border">
-            {proof.stats.map((s) => (
-              <div key={s.label} className="border-b border-r border-border p-4">
-                <dt className="meta">{s.label}</dt>
-                <dd className="font-display mt-1.5 text-[clamp(1.2rem,2vw,1.6rem)] leading-none">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
       </div>
 
       <ExhibitTabs

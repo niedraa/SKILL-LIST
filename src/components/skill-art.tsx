@@ -724,7 +724,11 @@ export function SkillArt({
   /** Verified-run digest. When present, the plate is built from the real output (render, screenshot or document). */
   proof?: ProofSummary | null;
 }) {
-  if (proof && size !== "thumb" && (proof.thumb || proof.excerpt)) return <ProofPlate slug={slug} category={category} tools={tools} title={title} className={className} size={size} proof={proof} />;
+  if (proof && size !== "thumb") {
+    // 3D renders read well at card size; everywhere else the run's headline number does.
+    if (proof.stat && !(category === "blender-3d" && proof.thumb)) return <StatCover slug={slug} category={category} tools={tools} title={title} className={className} size={size} proof={proof} />;
+    if (proof.thumb || proof.excerpt) return <ProofPlate slug={slug} category={category} tools={tools} title={title} className={className} size={size} proof={proof} />;
+  }
   const seed = hash(slug);
   const id = `a${seed.toString(36)}`;
   const tool = primaryTool(tools, category, title);
@@ -854,7 +858,7 @@ function PlateBadges({ tools, category, size, sealId, title }: { tools: string[]
           </span>
         </span>
       )}
-      <VerifiedSeal id={sealId} className={cn("absolute z-[2]", size === "hero" ? "bottom-4 right-4 size-[5.5rem]" : "bottom-2.5 right-2.5 size-12")} />
+      {size === "hero" && <VerifiedSeal id={sealId} className="absolute bottom-4 right-4 z-[2] size-[5.5rem]" />}
     </>
   );
 }
@@ -980,5 +984,66 @@ function DocumentSheet({ id, excerpt, title, tilt }: { id: string; excerpt: NonN
         </g>
       </g>
     </svg>
+  );
+}
+
+/**
+ * Typographic cover: the one number the verified run produced ("123 → 0.15 ms"), big enough to read
+ * in a grid, with the tool it works in. Says what the skill does at a glance, no squinting at charts.
+ */
+export function StatCover({
+  slug,
+  category,
+  tools,
+  title,
+  className,
+  size,
+  proof,
+}: {
+  slug: string;
+  category: CategorySlug;
+  tools: string[];
+  title: string;
+  className?: string;
+  size: "card" | "hero";
+  proof: ProofSummary;
+}) {
+  const seed = hash(slug);
+  const id = `s${seed.toString(36)}`;
+  const motif = motifs[motifFor[category] ?? "rings"];
+  const tool = primaryTool(tools, category, title);
+  const stat = proof.stat!;
+  const n = stat.value.length;
+  const big = size === "hero" ? (n <= 6 ? "text-[5.5rem]" : n <= 10 ? "text-[4.2rem]" : n <= 14 ? "text-[3.3rem]" : "text-[2.6rem]") : n <= 6 ? "text-[3.4rem]" : n <= 10 ? "text-[2.6rem]" : n <= 14 ? "text-[2.05rem]" : "text-[1.6rem]";
+  return (
+    <div
+      className={cn("group/art art-grain relative isolate flex aspect-[4/3] flex-col overflow-hidden", className)}
+      style={{ ["--cover-bg" as string]: "var(--card, #fbfaf6)", background: "var(--cover-bg)" }}
+      data-plate="stat"
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full text-fg" aria-hidden preserveAspectRatio="xMidYMid slice">
+        <g opacity={0.055} className="origin-center transition-transform duration-[1.2s] ease-out group-hover/art:scale-[1.06]">
+          {motif(rng(seed), id, category)}
+        </g>
+      </svg>
+      <div className={cn("relative z-[2] flex items-center gap-2", size === "hero" ? "p-6" : "p-4")}>
+        {tool.name && (
+          <span className={cn("grid place-items-center border border-fg bg-bg-elev text-fg", size === "hero" ? "size-12 p-2.5" : "size-9 p-2")} title={`Works with ${tool.name}`}>
+            <ToolLogo icon={tool.icon} name={tool.name} className="size-full" />
+          </span>
+        )}
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{tool.name}</span>
+      </div>
+      <div className={cn("relative z-[2] mt-auto", size === "hero" ? "p-6 pt-0" : "p-4 pt-0")}>
+        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">{stat.label}</div>
+        <div className={cn("font-display mt-1 leading-[0.95] tracking-[-0.02em]", big)}>{stat.value}</div>
+        <div className="mt-3 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em]">
+          <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
+            <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          Measured in a real run
+        </div>
+      </div>
+    </div>
   );
 }
