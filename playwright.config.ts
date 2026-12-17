@@ -21,7 +21,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      DATABASE_URL: "file:.data/e2e",
+      DATABASE_URL: process.env.E2E_DATABASE_URL ?? "file:.data/e2e",
       ADMIN_EMAILS: "admin@e2e.test",
       ENABLE_DEMO_CHECKOUT: "true",
       DISABLE_RATE_LIMIT: "true",

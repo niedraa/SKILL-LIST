@@ -66,11 +66,7 @@ To become admin, put your email in `ADMIN_EMAILS` **before** signing up.
 
 ## Deploying to production
 
-1. Provision Postgres (Neon, Supabase, RDS…) and set `DATABASE_URL`. Migrations run on boot; set `AUTO_MIGRATE=false` to run `npm run db:migrate` in CI instead.
-2. Set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `NEXT_PUBLIC_SITE_URL` and `ADMIN_EMAILS`.
-3. Stripe: set `STRIPE_SECRET_KEY`, then add a webhook to `https://<domain>/api/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` and `charge.refunded`, and set `STRIPE_WEBHOOK_SECRET`. Optionally enable Stripe Tax (`STRIPE_AUTOMATIC_TAX=true`). Prices are VAT-inclusive.
-4. Resend: set `RESEND_API_KEY` and `EMAIL_FROM` with a verified domain.
-5. Before launch, have a lawyer review the Terms/Privacy templates and the refund policy.
+See **[DEPLOY.md](DEPLOY.md)**: Neon database (already provisioned), environment variables, Vercel or Docker, Stripe webhook script, Resend, and a go-live checklist. `GET /api/health` reports database and payment status.
 
 **Scaling notes:** the rate limiter and the `use cache` store are per instance. For multi-region deployments, add Redis/Upstash and a remote cache handler. Creator payouts are computed (70%) but not yet automated; Stripe Connect is the natural next step.
 

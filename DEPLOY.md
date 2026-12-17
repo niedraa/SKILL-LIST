@@ -1,0 +1,75 @@
+# Deploying SkillList
+
+The app is a standard Next.js 16 server. Recommended setup: **Vercel (fra1) + Neon Postgres (eu-central-1) + Stripe + Resend**. A Docker image is also provided for any container host (Railway, Fly.io, Render, a VPS).
+
+## 1. Database — Neon (done)
+
+A dedicated Neon project **`skilllist`** (Postgres 17, AWS eu-central-1 / Frankfurt) was created, with two branches:
+
+| Branch | Use |
+|---|---|
+| `main` | **Production.** Migrations applied (11 tables), empty. |
+| `e2e` | Testing / preview deployments. The full E2E suite passed against it. |
+
+Get the connection string: Neon Console → project `skilllist` → **Connect** → branch `main`, pooled connection → copy. Use it as `DATABASE_URL`.
+
+The app detects `*.neon.tech` URLs and connects over WebSockets (`@neondatabase/serverless`), which works on serverless platforms and supports transactions. Migrations run automatically on boot; to run them yourself set `AUTO_MIGRATE=false` and run `npm run db:migrate` in your pipeline.
+
+## 2. Environment variables
+
+| Variable | Required | Value |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Neon `main` connection string |
+| `BETTER_AUTH_SECRET` | ✅ | `openssl rand -base64 32` (≥ 32 chars, keep it stable) |
+| `NEXT_PUBLIC_SITE_URL` | ✅ | `https://your-domain.com` (no trailing slash) |
+| `ADMIN_EMAILS` | ✅ | Your email — sign up with it to become admin |
+| `STRIPE_SECRET_KEY` | ✅ to sell | `sk_live_…` (or `sk_test_…` to rehearse) |
+| `STRIPE_WEBHOOK_SECRET` | ✅ to sell | Printed by `scripts/stripe-setup.ts` (step 4) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | recommended | Receipts, password resets, moderation emails |
+| `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET` | optional | Social sign-in (callback: `https://your-domain.com/api/auth/callback/github` / `…/google`) |
+| `ANTHROPIC_API_KEY` | optional | Enables "Draft with Claude" in the Workshop |
+| `STRIPE_AUTOMATIC_TAX` | optional | `true` once Stripe Tax is configured (EU VAT) |
+
+Never set `ENABLE_DEMO_CHECKOUT=true` in production — it makes every skill free.
+
+At boot the server refuses to start without the required variables and logs a warning for each optional one that is missing.
+
+## 3. Hosting
+
+### Option A — Vercel (recommended)
+1. vercel.com → **Add New Project** → import `niedraa/SKILL-LIST` (framework auto-detected).
+2. Paste the environment variables above (Production + Preview; use the Neon `e2e` branch for Preview).
+3. Deploy. `vercel.json` pins functions to **fra1** (Frankfurt), next to the database.
+4. Add your domain, then update `NEXT_PUBLIC_SITE_URL` and redeploy.
+
+### Option B — Docker
+```bash
+docker build --build-arg NEXT_PUBLIC_SITE_URL=https://your-domain.com -t skilllist .
+docker run -p 3000:3000 --env-file .env.production skilllist
+```
+The image is a multi-stage, non-root, standalone build with a `/api/health` health check.
+
+## 4. Stripe
+1. Activate your Stripe account (business details, bank account), enable the payment methods you want, and optionally Stripe Tax.
+2. Create the webhook automatically:
+   ```bash
+   STRIPE_SECRET_KEY=sk_live_... npx tsx scripts/stripe-setup.ts https://your-domain.com
+   ```
+   Copy the printed `STRIPE_WEBHOOK_SECRET` to your host and redeploy.
+3. Rehearse first with `sk_test_…` keys and the card `4242 4242 4242 4242`.
+
+## 5. Email (Resend)
+Add and verify your domain in Resend (SPF/DKIM DNS records), create an API key, set `RESEND_API_KEY` and `EMAIL_FROM="SkillList <noreply@your-domain.com>"`.
+
+## 6. Go-live checklist
+- [ ] `https://your-domain.com/api/health` returns `{"status":"ok","db":"ok","payments":"stripe"}`
+- [ ] Sign up with the admin email → the **Admin** entry appears in the user menu
+- [ ] Test purchase in Stripe test mode → skill appears in the library, receipt email arrives
+- [ ] Webhook shows `200` deliveries in the Stripe dashboard
+- [ ] Password reset email arrives
+- [ ] Terms, Privacy and the 14-day refund promise reviewed by a lawyer
+- [ ] Submit `https://your-domain.com/sitemap.xml` to Google Search Console
+- [ ] Uptime monitor on `/api/health`
+
+## CI
+`.github/workflows/ci.yml` runs content validation, typecheck, lint, unit tests, a production build and the Playwright E2E suite on every push and pull request.

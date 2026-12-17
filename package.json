@@ -13,13 +13,14 @@
     "test:e2e": "playwright test --trace off",
     "validate:content": "tsx scripts/validate-content.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "tsx scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "check": "npm run validate:content && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
     "@electric-sql/pglite": "^0.6.3",
+    "@neondatabase/serverless": "^1.2.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@tailwindcss/typography": "^0.5.20",
@@ -42,6 +43,7 @@
     "stripe": "^23.3.0",
     "tailwind-merge": "^3.7.3",
     "three": "^0.187.0",
+    "ws": "^8.23.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -51,6 +53,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",

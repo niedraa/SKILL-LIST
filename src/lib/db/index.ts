@@ -14,7 +14,25 @@ declare global {
 
 async function create(): Promise<DB> {
   const url = process.env.DATABASE_URL;
-  if (url && /^postgres(ql)?:\/\//.test(url)) {
+  const isPostgres = !!url && /^postgres(ql)?:\/\//.test(url);
+  const driver = process.env.DATABASE_DRIVER ?? (isPostgres && /\.neon\.tech([:/]|$)/.test(new URL(url!).host) ? "neon" : "postgres");
+
+  if (isPostgres && driver === "neon") {
+    // Neon over WebSockets: works on serverless platforms and supports interactive transactions.
+    const { Pool, neonConfig } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-serverless");
+    const { default: ws } = await import("ws");
+    neonConfig.webSocketConstructor = ws;
+    const pool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_SIZE ?? 5) });
+    const db = drizzle(pool, { schema });
+    if (process.env.AUTO_MIGRATE !== "false") {
+      const { migrate } = await import("drizzle-orm/neon-serverless/migrator");
+      await migrate(db, { migrationsFolder: MIGRATIONS });
+    }
+    return db as unknown as DB;
+  }
+
+  if (isPostgres) {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const client = postgres(url, { max: Number(process.env.DATABASE_POOL_SIZE ?? 5), prepare: false });

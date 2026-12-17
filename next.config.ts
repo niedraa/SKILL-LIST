@@ -31,7 +31,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactStrictMode: true,
   poweredByHeader: false,
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // Self-contained server bundle for Docker / VPS (Vercel ignores this).
+  ...(process.env.BUILD_STANDALONE === "true" ? { output: "standalone" as const } : {}),
+  serverExternalPackages: ["@electric-sql/pglite", "@neondatabase/serverless", "ws", "postgres"],
   outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },
   experimental: { optimizePackageImports: ["lucide-react", "@react-three/drei"] },
   turbopack: {

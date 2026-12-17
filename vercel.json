@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "functions": {
+    "src/app/api/v1/skills/[slug]/download/route.ts": { "maxDuration": 30 },
+    "src/app/api/stripe/webhook/route.ts": { "maxDuration": 30 }
+  }
+}
