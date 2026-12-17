@@ -24,12 +24,12 @@ export function kindLabel(it: ProofItem) {
 export function ProofSection({ proof, title }: { proof: ProofDoc; title: string }) {
   const cover = proof.cover ?? Math.max(0, proof.items.findIndex((i) => i.kind === "image"));
   return (
-    <section id="proof" className="reveal mt-16 scroll-mt-20 border border-fg bg-bg-elev" aria-labelledby="proof-title" data-testid="proof">
+    <section id="proof" className="reveal scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-bg-elev" aria-labelledby="proof-title" data-testid="proof">
       {/* Masthead */}
-      <div className="border-b border-fg p-6 md:p-8">
+      <div className="border-b border-border p-5 md:p-6">
         <div>
           <div className="meta flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 bg-fg px-1.5 py-0.5 text-bg">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-fg px-2.5 py-0.5 text-bg">
               <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                 <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="1.8" />
               </svg>
@@ -38,7 +38,7 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
             <span>{formatDate(proof.verifiedAt)}</span>
             <span>{methodLabel[proof.method]}</span>
           </div>
-          <h2 id="proof-title" className="mt-4 max-w-2xl text-[clamp(1.35rem,2.3vw,2rem)] font-medium leading-[1.12] tracking-[-0.03em]">
+          <h2 id="proof-title" className="mt-3 max-w-2xl text-[clamp(1.2rem,1.9vw,1.6rem)] font-semibold leading-[1.15] tracking-[-0.025em]">
             {proof.headline}
           </h2>
           <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-muted">{proof.summary}</p>
@@ -54,7 +54,7 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
         ))}
       </ExhibitTabs>
 
-      <dl className="grid gap-px border-t border-fg bg-border text-[12.5px] md:grid-cols-3">
+      <dl className="grid gap-px border-t border-border bg-border text-[12.5px] md:grid-cols-3">
         {[
           ["Sample input", proof.input],
           ["Environment", proof.environment],

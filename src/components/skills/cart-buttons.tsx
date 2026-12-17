@@ -46,7 +46,7 @@ export function WishlistButton({ slug, className, withLabel = false }: { slug: s
       aria-label={on ? "Remove from wishlist" : "Save to wishlist"}
       className={cn(
         "relative z-10",
-        withLabel ? "h-10 border border-border px-4 text-sm hover:border-fg" : "font-mono text-[11px] uppercase tracking-[0.06em] hover:underline hover:underline-offset-4",
+        withLabel ? "h-10 rounded-xl border border-border px-4 text-sm hover:border-fg" : "font-mono text-[11px] uppercase tracking-[0.06em] hover:underline hover:underline-offset-4",
         className,
       )}
     >
@@ -62,7 +62,7 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
   return (
     <div className="grid gap-2">
       <Button
-        className="w-full justify-between"
+        className="h-12 w-full justify-between rounded-xl text-[15px]"
         onClick={() => {
           cart.add(slug);
           router.push("/cart");
@@ -75,6 +75,7 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <Button
           variant="secondary"
+          className="rounded-xl"
           onClick={() => {
             cart.toggle(slug);
             if (inCart) toast(`${title} — removed from cart`);

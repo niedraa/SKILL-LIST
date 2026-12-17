@@ -17,7 +17,7 @@ export function ExhibitTabs({ tabs, initial = 0, children }: { tabs: Tab[]; init
   };
   return (
     <div>
-      <div className="flex items-stretch border-b border-fg">
+      <div className="flex items-stretch border-b border-border">
         <div role="tablist" aria-label="Exhibits" className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((t, i) => {
             const on = i === active;
@@ -68,7 +68,7 @@ export function ExhibitTabs({ tabs, initial = 0, children }: { tabs: Tab[]; init
           id={`${uid}-panel-${i}`}
           aria-labelledby={`${uid}-tab-${i}`}
           hidden={i !== active}
-          className="exhibit-panel p-4 md:p-8"
+          className="exhibit-panel p-4 md:p-6"
           data-testid="exhibit-panel"
         >
           {p}

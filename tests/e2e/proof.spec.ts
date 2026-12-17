@@ -30,13 +30,16 @@ test("skill page shows a verified run with switchable exhibits", async ({ page }
   // Proof images are served
   const src = await proof.locator("img").first().getAttribute("src");
   expect((await page.request.get(src!)).status()).toBe(200);
-  // What's in the zip + comparison + trust
+  // Desktop buy card stays in view while reading the proof
+  await expect(page.locator("#buy-box")).toBeInViewport();
+  // What's in the zip + trust
   await expect(page.getByTestId("package-tree")).toContainText("SKILL.md");
   await expect(page.getByTestId("trust-list").first()).toContainText("14-day refund");
   expect(errors).toEqual([]);
 });
 
-test("sticky buy bar appears after the buy box and buys", async ({ page }) => {
+test("sticky buy bar appears after the buy box and buys (mobile)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/skills/${SLUG}`);
   const bar = page.getByTestId("sticky-buy");
   await expect(bar).toHaveAttribute("aria-hidden", "true");

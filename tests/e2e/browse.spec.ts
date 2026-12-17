@@ -59,8 +59,8 @@ test("command palette opens with ⌘K and navigates", async ({ page }) => {
 test("skill page shows preview, install guide and JSON-LD", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("skill-card").first().getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "SKILL.md", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Install", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preview the SKILL.md", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Install in under a minute", exact: true })).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
   expect(JSON.parse(ld!)["@graph"][0]["@type"]).toBe("Product");
 });
