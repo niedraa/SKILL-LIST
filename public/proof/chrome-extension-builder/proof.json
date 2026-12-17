@@ -1,0 +1,91 @@
+{
+ "headline": "Built an MV3 extension with zero install warnings and drove it in headless Chromium",
+ "summary": "Claude scaffolded \"ReadMeter\" (word count + reading time) from the skill's templates, the validator passed it and packaged a 4 KB zip, and a Playwright run loaded it unpacked, measured a demo article and highlighted its 2 long paragraphs.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · validate_manifest.py + make_icons.py (stdlib) · Chromium 1243 via Playwright, headless",
+ "input": "Prompt: \"Build a Chrome extension that shows the word count and reading time of the current page\" + a synthetic MV2-style first draft with planted errors, and a demo article (placeholder text).",
+ "stats": [
+  {
+   "label": "Draft errors caught",
+   "value": "9"
+  },
+  {
+   "label": "Install warnings",
+   "value": "3 → 0"
+  },
+  {
+   "label": "Console errors in test",
+   "value": "0"
+  },
+  {
+   "label": "Headless test",
+   "value": "1.8 s"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validator on a first draft (MV2 habits)",
+   "command": "python scripts/validate_manifest.py draft",
+   "caption": "The draft used MV2 keys, an inline popup script and <all_urls>. Chrome would refuse to load it, and the store would show three permission warnings.",
+   "output": "ReadMeter 1.0.01 · MV2 · 2 JS file(s) · 1 HTML page(s)\npermissions: tabs, <all_urls>, storage, notifications · host_permissions: none\ninstall warning(s) users will see: Display notifications; Read and change all your data on all websites; Read your browsing history\n\nERROR background: MV2 background page/scripts; MV3 needs {\"service_worker\": \"file.js\"}\nERROR browser_action: MV2 key; use \"action\"\nERROR description: 177 chars (max 132)\nERROR manifest_version: is 2; the Chrome Web Store only accepts 3\nERROR permissions: '<all_urls>' is a host pattern; MV3 puts it in host_permissions\nERROR popup.html: inline <script> is blocked by the extension CSP; move it to a .js file\nERROR popup.html: inline event handler attribute is blocked by the CSP; use addEventListener\nERROR version: '1.0.01' must be 1-4 dot-separated integers 0-65535 without leading zeros\nERROR web_accessible_resources: MV2 string list; MV3 needs [{\"resources\": [...], \"matches\": [...]}]\nWARN  content_scripts[0]: runs on every site ('<all_urls>'); if it only acts on click, inject with activeTab + scripting instead\nWARN  icons: no 16px icon (16 toolbar/favicon, 48 extensions page, 128 store/install)\nWARN  icons: no 48px icon (16 toolbar/favicon, 48 extensions page, 128 store/install)\nWARN  icons: no 128px icon (16 toolbar/favicon, 48 extensions page, 128 store/install)\nWARN  permissions: 'notifications' declared but chrome.notifications is never used: remove it\nWARN  permissions: 'tabs' shows 'Read your browsing history'; if you only need the current tab on click, use activeTab\n\n9 error(s), 6 warning(s) · FIX BEFORE LOADING"
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "manifest.json: draft vs. delivered",
+   "lang": "json",
+   "caption": "activeTab + scripting replaces tabs, <all_urls> and an always-on content script: the code only runs on the page the user clicks, so there is no install warning.",
+   "before": {
+    "label": "Draft",
+    "content": "{\n  \"manifest_version\": 2,\n  \"name\": \"ReadMeter\",\n  \"version\": \"1.0.01\",\n  \"description\": \"ReadMeter counts the words on any web page you visit and tells you how long it will take to read, and it can also highlight paragraphs that are too long for comfortable reading.\",\n  \"browser_action\": { \"default_popup\": \"popup.html\", \"default_icon\": \"icon.svg\" },\n  \"background\": { \"scripts\": [\"background.js\"], \"persistent\": true },\n  \"permissions\": [\"tabs\", \"<all_urls>\", \"storage\", \"notifications\"],\n  \"content_scripts\": [{ \"matches\": [\"<all_urls>\"], \"js\": [\"content.js\"] }],\n  \"web_accessible_resources\": [\"popup.css\"]\n}"
+   },
+   "after": {
+    "label": "Delivered",
+    "content": "{\n  \"manifest_version\": 3,\n  \"name\": \"ReadMeter\",\n  \"short_name\": \"ReadMeter\",\n  \"description\": \"Word count and reading time for the page you are on, and one click to flag paragraphs that are too long.\",\n  \"version\": \"1.0.0\",\n  \"minimum_chrome_version\": \"116\",\n  \"action\": {\n    \"default_title\": \"ReadMeter\",\n    \"default_popup\": \"popup.html\",\n    \"default_icon\": { \"16\": \"icons/icon16.png\", \"48\": \"icons/icon48.png\", \"128\": \"icons/icon128.png\" }\n  },\n  \"icons\": { \"16\": \"icons/icon16.png\", \"48\": \"icons/icon48.png\", \"128\": \"icons/icon128.png\" },\n  \"background\": { \"service_worker\": \"service-worker.js\" },\n  \"permissions\": [\"activeTab\", \"scripting\", \"storage\"]\n}"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Icons, validation and the store zip",
+   "command": "python scripts/make_icons.py readmeter && python scripts/validate_manifest.py readmeter --zip dist/readmeter.zip",
+   "caption": "Verbatim. The zip is written only when there are no errors.",
+   "output": "$ python scripts/make_icons.py readmeter\nwrote icons/icon16.png (16x16)\nwrote icons/icon48.png (48x48)\nwrote icons/icon128.png (128x128)\n\n$ python scripts/validate_manifest.py readmeter --zip dist/readmeter.zip\nReadMeter 1.0.0 · MV3 · 3 JS file(s) · 1 HTML page(s)\npermissions: activeTab, scripting, storage · host_permissions: none\ninstall warning(s) users will see: none\n\n\n0 error(s), 0 warning(s) · READY TO LOAD\npackaged 9 files → dist/readmeter.zip (4,394 bytes)"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Headless Chromium smoke test",
+   "command": "node smoke.mjs readmeter-test",
+   "caption": "smoke.mjs is the test harness. activeTab is granted only by a real toolbar click, so the test copy adds host_permissions for 127.0.0.1 (the skill's documented testing approach).",
+   "output": "service worker registered: /service-worker.js\nstorage after onInstalled: {\"wpm\":230}\npopup opened on its own tab → message: \"Open a regular web page (http or https) and click ReadMeter again.\"\nmeasureTab(article) → {\"longParagraphs\":2,\"paragraphs\":10,\"threshold\":120,\"title\":\"Life in the Hadal Zone (demo article)\",\"words\":854}\npopup shows: 854 | words | 4 min | at 230 wpm | 10 | paragraphs | 2 | over 120 words | Life in the Hadal Zone (demo article)\nafter wpm=300: 3 min at 300 wpm · stored {\"wpm\":300}\nhighlight → 2 paragraphs outlined on the page; popup closed: true\nerrors: none · 1.8 s",
+   "durationMs": 2193
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The popup, rendered by Chromium during the test",
+   "caption": "Real popup.html after measuring the demo article: 854 words, 4 min at 230 wpm, 2 paragraphs over 120 words.",
+   "src": "/proof/chrome-extension-builder/popup.webp",
+   "width": 664,
+   "height": 612,
+   "alt": "ReadMeter popup showing 854 words, 4 min at 230 wpm, 10 paragraphs, 2 over 120 words, the page title, a reading-speed field and a highlight button."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The demo article after \"Highlight long paragraphs\"",
+   "caption": "Screenshot of the test page: the two paragraphs over 120 words got the yellow outline injected by chrome.scripting.",
+   "src": "/proof/chrome-extension-builder/highlighted-page.webp",
+   "width": 900,
+   "height": 1400,
+   "alt": "Article page with placeholder text; two long paragraphs are outlined in yellow."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Tested in Playwright's Chromium build, not branded Chrome, and not submitted to the Chrome Web Store. The demo article uses placeholder text.",
+ "slug": "chrome-extension-builder",
+ "verifiedAt": "2026-12-17"
+}

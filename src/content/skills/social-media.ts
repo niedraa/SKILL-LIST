@@ -3,6 +3,7 @@ import type { SkillDefinition } from "../types";
 const skills: SkillDefinition[] = [
   {
     slug: "x-thread-growth-engine",
+    trending: true,
     title: "X Thread & Growth Engine",
     category: "social-media",
     tagline: "Write X threads that get read to the last post, plus a weekly system to grow a real audience.",
@@ -194,6 +195,7 @@ N/ The pattern behind all of it: [principle]
   },
   {
     slug: "linkedin-post-carousel-studio",
+    trending: true,
     title: "LinkedIn Post & Carousel Studio",
     category: "social-media",
     tagline: "Thought-leadership posts and swipeable PDF carousels that B2B buyers actually stop to read.",
@@ -394,6 +396,7 @@ Founders: what was the first role you hired to get yourself out of the way?
   },
   {
     slug: "tiktok-reels-script-writer",
+    trending: true,
     title: "TikTok & Reels Script Writer",
     category: "social-media",
     tagline: "Shot-by-shot short-form video scripts with hooks, on-screen text and retention beats.",

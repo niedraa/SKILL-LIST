@@ -3,6 +3,7 @@ import type { SkillDefinition } from "../types";
 const skills: SkillDefinition[] = [
   {
     slug: "technical-seo-audit-pro",
+    trending: true,
     title: "Technical SEO Audit Pro",
     category: "seo",
     tagline: "A senior-consultant technical audit: crawlability, indexation, rendering and speed, ranked by impact.",

@@ -1,0 +1,85 @@
+{
+ "headline": "Generated a 29-file SaaS that builds on Next 16 and blocks 4 data-abuse cases in SQL",
+ "summary": "Claude turned a one-paragraph invoicing idea into a spec; the bundled scaffold wrote a Next.js + Supabase + Stripe project. It type-checked, built, served its pages, rejected a forged Stripe event, and its SQL blocked cross-tenant reads, a self-upgrade and an over-limit insert.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · Node 22 · Next.js 16.5.3 · TypeScript 5.9 · @supabase/ssr 0.7 · stripe 18.5 · PostgreSQL 16",
+ "input": "Example prompt: freelancers send invoices and track who paid; Free 3 clients, Pro $12 (fictional app \"InvoiceNest\"). Postgres test used the bundled auth shim with 2 synthetic users.",
+ "stats": [
+  {
+   "label": "Files generated",
+   "value": "29"
+  },
+  {
+   "label": "RLS policies",
+   "value": "9"
+  },
+  {
+   "label": "next build",
+   "value": "11 routes, 3.6 s"
+  },
+  {
+   "label": "Attacks blocked (SQL)",
+   "value": "4 / 4"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Step 1: the plan Claude wrote from the idea",
+   "filename": "plan.md",
+   "lang": "markdown",
+   "caption": "Claude following the skill: one core loop, 2 entities, 2 plans, and a paywall rule enforced in the database.",
+   "content": "## Plan: InvoiceNest (from the one-paragraph idea)\nWho pays: freelancers who invoice 3-20 clients a month · Job: send an invoice and know who has paid\nCore loop: add a client → create an invoice → mark it sent / paid\nEntities:\n- clients: name (text, required), email (text), company (text)\n- invoices: client_id (ref client, required), number (text, required), amount_cents (int, required), status (draft | sent | paid, default draft), due_date (date)\nPlans: Free ($0: 3 clients, 10 invoices) · Pro ($12/mo: unlimited)\nPaywall rule: the 4th client / 11th invoice on Free is rejected by the database with PLAN_LIMIT; the UI shows \"Upgrade to add more\" and the checkout button\nLater (not in v1): PDF export, emailing invoices, Stripe payment links on invoices, team accounts\n\n## spec.json → scaffold\nEntities and plans above encoded 1:1 (money as amount_cents int; plans[0] free; Pro price id in STRIPE_PRICE_PRO)."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Scaffold, type-check, build",
+   "command": "python scripts/scaffold.py spec.json my-saas && cd my-saas && npm install && npm run typecheck && npm run build",
+   "caption": "Builds with an empty .env.local: the Stripe client is created lazily, so no secrets are needed at build time.",
+   "output": "InvoiceNest: wrote 29 files to my-saas\n  SQL: 3 tables, 9 RLS policies, plan-limit trigger on 2 table(s)\n  pages: /, /pricing, /login, /dashboard, /dashboard/clients, /dashboard/invoices\n  api: /auth/callback, /api/stripe/checkout, /api/stripe/portal, /api/stripe/webhook\nnext: npm install && cp .env.example .env.local && npm run typecheck\n\n$ npm run typecheck\n> invoicenest@0.1.0 typecheck\n> tsc --noEmit\n\n$ npm run build\n> invoicenest@0.1.0 build\n> next build\n\n▲ Next.js 16.5.3 (Turbopack)\n- Environments: .env.local\n✓ Running next.config.ts took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 632ms\n  Running TypeScript ...\n  Finished TypeScript in 1707ms ...\n  Collecting page data using 3 workers ...\n  Generating static pages using 3 workers (0/12) ...\n  Generating static pages using 3 workers (3/12) \n  Generating static pages using 3 workers (6/12) \n  Generating static pages using 3 workers (9/12) \n✓ Generating static pages using 3 workers (12/12) in 197ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /api/stripe/checkout\n├ ƒ /api/stripe/portal\n├ ƒ /api/stripe/webhook\n├ ƒ /auth/callback\n├ ƒ /dashboard\n├ ƒ /dashboard/clients\n├ ƒ /dashboard/invoices\n├ ○ /login\n└ ○ /pricing\n\n\nƒ Proxy (Middleware)\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand",
+   "durationMs": 5635
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "RLS smoke test on PostgreSQL 16",
+   "command": "psql -f scripts/local_supabase_shim.sql && psql -f supabase/migrations/0001_init.sql && psql -f supabase/tests/rls_smoke.sql",
+   "caption": "Bob cannot see Alice's rows, cannot attach an invoice to her client, cannot set his own plan to Pro, and the 4th free client is rejected. The ERROR lines are the expected outcomes.",
+   "output": "migration applied\nBEGIN\nINSERT 0 2\n             check              \n--------------------------------\n profiles created by trigger: 2\n(1 row)\n\nSET\nINSERT 0 1\nINSERT 0 1\nRESET\nSET\n           check           \n---------------------------\n clients visible to bob: 0\n(1 row)\n\n           check            \n----------------------------\n invoices visible to bob: 0\n(1 row)\n\n-- bob tries to attach a invoice to alice's client (expect FK violation):\npsql:supabase/tests/rls_smoke.sql:17: ERROR:  insert or update on table \"invoices\" violates foreign key constraint \"invoices_client_id_user_id_fkey\"\nDETAIL:  Key is not present in table \"clients\".\nSAVEPOINT\n-- bob tries to upgrade himself to a paid plan (expect 0 rows updated):\nUPDATE 0\nROLLBACK\nRESET\nSET\n-- free plan limit on clients = 3: inserting 4 rows (expect PLAN_LIMIT on the last):\nINSERT 0 1\nINSERT 0 1\nINSERT 0 1\npsql:supabase/tests/rls_smoke.sql:33: ERROR:  PLAN_LIMIT: the free plan allows 3 clients\nCONTEXT:  PL/pgSQL function public.enforce_plan_limit() line 15 at RAISE\n                check                \n-------------------------------------\n clients owned by bob after limit: 3\n(1 row)\n\nRESET\nROLLBACK"
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Generated migration (excerpt)",
+   "filename": "supabase/migrations/0001_init.sql",
+   "lang": "sql",
+   "elided": true,
+   "caption": "Composite foreign key (client_id, user_id) makes cross-tenant references impossible; the plan-limit trigger can't be bypassed from the client.",
+   "content": "-- Plan limits enforced in the database, so no client or API route can bypass them.\ncreate function public.enforce_plan_limit() returns trigger language plpgsql security definer set search_path = '' as $$\ndeclare\n  p text;\n  lim integer;\n  cnt integer;\nbegin\n  select plan into p from public.profiles where id = new.user_id;\n  lim := case tg_table_name || ':' || coalesce(p, 'free')\n    when 'clients:free' then 3\n    when 'invoices:free' then 10\n    else null end;\n  if lim is not null then\n    execute format('select count(*) from public.%I where user_id = $1', tg_table_name) into cnt using new.user_id;\n    if cnt >= lim then\n      raise exception 'PLAN_LIMIT: the % plan allows % %', coalesce(p, 'free'), lim, tg_table_name using errcode = 'P0001';\n    end if;\n  end if;\n  return new;\nend $$;\n\n… (profiles, clients omitted)\n\ncreate table public.invoices (\n  id uuid primary key default gen_random_uuid(),\n  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,\n  client_id uuid not null,\n  number text not null,\n  amount_cents integer not null check (amount_cents >= 0),\n  status text not null default 'draft' check (status in ('draft', 'sent', 'paid')),\n  due_date date,\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  unique (id, user_id),\n  foreign key (client_id, user_id) references public.clients (id, user_id) on delete cascade\n);\ncreate index invoices_user_id_created_idx on public.invoices (user_id, created_at desc);\ncreate index invoices_client_id_idx on public.invoices (client_id);\nalter table public.invoices enable row level security;\ncreate policy \"invoices_select_own\" on public.invoices for select to authenticated using ((select auth.uid()) = user_id);\ncreate policy \"invoices_insert_own\" on public.invoices for insert to authenticated with check ((select auth.uid()) = user_id);\ncreate policy \"invoices_update_own\" on public.invoices for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);\ncreate policy \"invoices_delete_own\" on public.invoices for delete to authenticated using ((select auth.uid()) = user_id);\ncreate trigger invoices_updated_at before update on public.invoices for each row execute function public.set_updated_at();\ncreate trigger invoices_plan_limit before insert on public.invoices for each row execute function public.enforce_plan_limit();"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Running the production build",
+   "command": "npx next start -p 3124  # then curl the routes and post two Stripe events",
+   "caption": "/dashboard redirects signed-out users. A correctly signed event passes verification and then returns 500 because no Supabase is running here, so Stripe would retry; a tampered body is rejected.",
+   "output": "GET /                   → 200 \nGET /pricing            → 200 \nGET /login              → 200 \nGET /dashboard          → 307 /login\nGET /dashboard/clients  → 307 /login\nPOST /api/stripe/webhook (signed event) → 500 Profile update failed\nPOST /api/stripe/webhook (tampered body) → 400 Invalid signature"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Generated landing + pricing page",
+   "caption": "Screenshot of the generated / route served by next start; prices and limits come from spec.json.",
+   "src": "/proof/vibe-coding-saas-starter/landing.webp",
+   "width": 1280,
+   "height": 932,
+   "alt": "InvoiceNest landing page: headline, Get started free button, and a pricing section with a Free plan ($0, 3 clients, 10 invoices) and a highlighted Pro plan ($12/month, unlimited)."
+  }
+ ],
+ "cover": 5,
+ "limitations": "No real Supabase project or Stripe account was used: auth sign-in, checkout and the webhook's database write were not exercised end to end. The Postgres test used the bundled auth shim instead of Supabase.",
+ "slug": "vibe-coding-saas-starter",
+ "verifiedAt": "2026-12-17"
+}

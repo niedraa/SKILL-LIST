@@ -99,7 +99,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
           <Command.Input
             value={q}
             onValueChange={setQ}
-            placeholder="Search 180+ skills, tools, categories…"
+            placeholder="Search skills, tools, categories…"
             className="h-14 flex-1 bg-transparent text-lg tracking-tight outline-none placeholder:text-muted"
           />
           <span className="kbd">ESC</span>

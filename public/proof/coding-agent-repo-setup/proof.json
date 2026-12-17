@@ -1,0 +1,93 @@
+{
+ "headline": "Cut a 192-line CLAUDE.md to 29 lines and took a repo's setup from 21 lint findings to 0",
+ "summary": "The bundled linter audited a demo repo's Claude Code setup (CLAUDE.md, settings, a command, an agent). Claude rebuilt it following the skill; the linter then passed in --strict mode and the new protect-files hook blocked edits to .env.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · lint_agent_setup.py (stdlib) · bash hooks",
+ "input": "Demo repo \"pawprint-api\" (synthetic): pnpm lockfile, CI workflow, .env, and a planted messy setup: stale npm commands, contradictions, Bash(*) allowed, unknown hook event.",
+ "stats": [
+  {
+   "label": "Findings before",
+   "value": "9 E · 9 W · 3 I"
+  },
+  {
+   "label": "Findings after (--strict)",
+   "value": "0"
+  },
+  {
+   "label": "CLAUDE.md lines",
+   "value": "192 → 29"
+  },
+  {
+   "label": "Hook tests",
+   "value": "3 / 3 as expected"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The demo repo's CLAUDE.md before",
+   "filename": "CLAUDE.md",
+   "lang": "markdown",
+   "elided": true,
+   "caption": "Planted problems: npm commands in a pnpm repo, a script that doesn't exist, contradictory rules, and an API reference pasted into memory.",
+   "content": "# Pawprint API\n\nThis is the Pawprint API. IMPORTANT: Always write clean code and follow best practices.\n\n## Setup\nRun `npm install` then `npm run dev`.\n\n## Testing\nRun `npm run test:unit` before committing.\n\n## Style\n- Always use default exports.\n- Use single quotes.\n- Prefer double quotes in JSON-like strings and use double quotes in TS.\n- Be careful with the database.\n- Never use default exports.\n\n## Files\n- Routes live in `src/routes/` and the main entry is `src/index.ts`.\n- Database helpers are in `src/lib/db.ts`.\n\n## API reference (copied from the README)\n- GET /v1/pets/{id}/records/1: returns record 1 for a pet (fields: id, pet_id, kind, value, created_at)\n- GET /v1/pets/{id}/records/2: returns record 2 for a pet (fields: id, pet_id, kind, value, created_at)\n… (166 lines omitted, all pasted API reference rows)\n- GET /v1/pets/{id}/records/169: returns record 169 for a pet (fields: id, pet_id, kind, value, created_at)\n- GET /v1/pets/{id}/records/170: returns record 170 for a pet (fields: id, pet_id, kind, value, created_at)"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Linting the existing setup",
+   "command": "python scripts/lint_agent_setup.py pawprint-api",
+   "caption": "Verbatim output. Every error is something the agent would act on wrongly.",
+   "output": "Scanned: CLAUDE.md · 1 command(s) · 1 agent(s) · 0 skill(s) · package manager: pnpm\n\nERROR .claude/agents/reviewer.md: frontmatter needs name and description\nERROR .claude/commands/fix.md: argument-hint set but body never uses $ARGUMENTS / $1\nERROR .claude/settings.json: allow 'Bash(*)' allows every shell command without asking\nERROR .claude/settings.json: 'Bash(git push:*)' is in both allow and deny\nERROR .claude/settings.json: unknown hook event 'PostEdit'\nERROR CLAUDE.md: 'npm run test:unit' but package.json has no script 'test:unit'\nERROR CLAUDE.md: lockfile says pnpm but the file tells the agent to use npm\nERROR CLAUDE.md: contradiction: both 'always default exports' and 'never default exports'\nERROR CLAUDE.md: contradiction: says to use both single quotes and double quotes\nWARN  .claude/commands/fix.md: no description in frontmatter (shown in the / menu)\nWARN  .claude/commands/fix.md: command body is too thin to be worth a command\nWARN  .claude/settings.json: unknown top-level key 'permisions' (typo? it will be ignored)\nWARN  .claude/settings.json: allow 'Bash(git push:*)' allows pushing without review\nWARN  .claude/settings.json: repo has a .env file but no deny rule like Read(./.env) / Read(./.env.*)\nWARN  CLAUDE.md: 192 lines: aim for under ~150; every line costs context on every request\nWARN  CLAUDE.md: no build command\nWARN  CLAUDE.md: no lint/typecheck command\nWARN  CLAUDE.md: mentions `src/index.ts`, which does not exist (stale path)\nINFO  CLAUDE.md:15: vague instruction 'be careful' changes nothing; replace with a checkable rule or delete\nINFO  CLAUDE.md:3: vague instruction 'write clean code' changes nothing; replace with a checkable rule or delete\nINFO  CLAUDE.md:3: vague instruction 'follow best practices' changes nothing; replace with a checkable rule or delete\n\n9 error(s), 9 warning(s), 3 info · FAIL",
+   "durationMs": 38
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": ".claude/settings.json, before and after",
+   "lang": "json",
+   "caption": "Bash(*) and the allow/deny clash are gone; read-only and test commands are pre-approved, push and migrations ask first, .env reads are denied, and hooks run on edits.",
+   "before": {
+    "label": "Before",
+    "content": "{\n  \"permissions\": {\n    \"allow\": [\"Bash(*)\", \"Read\", \"Edit\", \"Bash(git push:*)\"],\n    \"deny\": [\"Bash(git push:*)\"],\n    \"defaultMode\": \"acceptEdits\"\n  },\n  \"hooks\": {\n    \"PostEdit\": [{ \"hooks\": [{ \"type\": \"command\", \"command\": \"prettier --write .\" }] }]\n  },\n  \"permisions\": {}\n}"
+   },
+   "after": {
+    "label": "After (written following the skill)",
+    "content": "{\n  \"$schema\": \"https://json.schemastore.org/claude-code-settings.json\",\n  \"permissions\": {\n    \"allow\": [\n      \"Bash(pnpm test:*)\",\n      \"Bash(pnpm lint:*)\",\n      \"Bash(pnpm typecheck:*)\",\n      \"Bash(pnpm build:*)\",\n      \"Bash(pnpm codegen:*)\",\n      \"Bash(git status:*)\",\n      \"Bash(git diff:*)\",\n      \"Bash(git log:*)\"\n    ],\n    \"ask\": [\n      \"Bash(git push:*)\",\n      \"Bash(pnpm add:*)\",\n      \"Bash(pnpm db:migrate:*)\"\n    ],\n    \"deny\": [\n      \"Read(./.env)\",\n      \"Read(./.env.*)\",\n      \"Bash(rm -rf:*)\",\n      \"Bash(curl:*)\"\n    ]\n  },\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Edit|Write|MultiEdit\",\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"\\\"$CLAUDE_PROJECT_DIR\\\"/.claude/hooks/protect-files.sh\" }]\n      }\n    ],\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit|Write|MultiEdit\",\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"\\\"$CLAUDE_PROJECT_DIR\\\"/.claude/hooks/format-on-edit.sh\", \"timeout\": 30 }]\n      }\n    ]\n  }\n}"
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "The new CLAUDE.md (complete)",
+   "filename": "CLAUDE.md",
+   "lang": "markdown",
+   "caption": "29 lines, built from package.json and the CI workflow: exact pnpm commands, how to run one test, an architecture map and the rules a linter can't enforce.",
+   "content": "# Pawprint API\n\nREST API for pet health records (Node + TypeScript, Postgres). Consumed by the Pawprint mobile app.\n\n## Commands (pnpm only: the lockfile is pnpm-lock.yaml)\n- Install: `pnpm install`\n- Dev server: `pnpm dev` (tsx watch on src/server.ts)\n- Build: `pnpm build`\n- Test all: `pnpm test` · one file: `pnpm test src/routes/pets.test.ts`\n- Lint + types: `pnpm lint` and `pnpm typecheck`\n- Migrations: `pnpm db:migrate` · API types: `pnpm codegen`\nRun lint, typecheck and the affected tests before saying a task is done (CI runs all three).\n\n## Architecture\n- `src/server.ts`: entry point, registers routes\n- `src/routes/`: one file per resource; handlers validate input, then call `src/lib/`\n- `src/lib/db.ts`: the only place that talks to Postgres\n- `db/migrations/`: numbered SQL files; add a new file, never edit an applied one\n- `src/generated/`: output of `pnpm codegen` from openapi.yaml\n\n## Conventions (not enforced by the linter)\n- Named exports only (easier grep and refactors).\n- Single quotes in TS; the formatter handles the rest.\n- Every new route gets a test next to it (`*.test.ts`) covering one success and one 4xx.\n\n## Do not\n- Edit `src/generated/` by hand; change openapi.yaml and run `pnpm codegen`.\n- Read, print or commit `.env`.\n- Paste API reference here: openapi.yaml is the source of truth."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint after, and the protect-files hook in action",
+   "command": "python scripts/lint_agent_setup.py after --strict  # then feed the PreToolUse hook three edit events",
+   "caption": "Exit code 2 blocks the edit in Claude Code and shows the message to Claude; ordinary source files pass with exit 0.",
+   "output": "Scanned: CLAUDE.md · 2 command(s) · 1 agent(s) · 0 skill(s) · package manager: pnpm\n\n\n0 error(s), 0 warning(s), 0 info · PASS\n\n$ echo '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\".env\"}}' | .claude/hooks/protect-files.sh\nBlocked: .env is protected (secrets, lockfile or generated code). Use the package manager or codegen command instead.\nexit 2\n$ echo '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"src/generated/api.ts\"}}' | .claude/hooks/protect-files.sh\nBlocked: src/generated/api.ts is protected (secrets, lockfile or generated code). Use the package manager or codegen command instead.\nexit 2\n$ echo '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"src/routes/pets.ts\"}}' | .claude/hooks/protect-files.sh\nexit 0",
+   "durationMs": 34
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Where the 21 findings were",
+   "caption": "Plotted from the linter's --json output for the original setup; the rebuilt setup has none.",
+   "src": "/proof/coding-agent-repo-setup/findings.webp",
+   "width": 1360,
+   "height": 576,
+   "alt": "Horizontal stacked bar chart: CLAUDE.md 4 errors, 4 warnings, 3 info; settings.json 3 errors, 3 warnings; commands/fix.md 1 error, 2 warnings; agents/reviewer.md 1 error."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The setup was linted and the hooks were exercised directly with sample events; no live Claude Code session was recorded.",
+ "slug": "coding-agent-repo-setup",
+ "verifiedAt": "2026-12-17"
+}

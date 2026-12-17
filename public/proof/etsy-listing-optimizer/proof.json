@@ -1,0 +1,83 @@
+{
+ "headline": "Fixed 8 Etsy-rejecting errors and 29 warnings across 3 listings, then passed --strict",
+ "summary": "Three synthetic listings with planted problems were checked by the bundled script (console + HTML report). Claude rewrote titles, all 13 tags, attributes and descriptions following the skill; the re-check passed in strict mode with every target phrase covered.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · check_listing.py (stdlib) · Chromium for the HTML report screenshot",
+ "input": "Demo shop \"Fernhollow Studio\" (fictional): a mug, a candle and a print-on-demand tote with planted issues: stuffed title, trademarks, a medical claim, 14 tags, 'handmade' on a partner-made item.",
+ "stats": [
+  {
+   "label": "Errors before → after",
+   "value": "8 → 0"
+  },
+  {
+   "label": "Warnings before → after",
+   "value": "29 → 0"
+  },
+  {
+   "label": "Tags per listing",
+   "value": "6/12/14 → 13 each"
+  },
+  {
+   "label": "Target phrases exact",
+   "value": "9 / 9"
+  }
+ ],
+ "items": [
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Checker on the original listings",
+   "command": "python scripts/check_listing.py before.json --html before.html",
+   "caption": "Verbatim. ERROR = Etsy would reject it or it is a policy risk; WARN = a house rule from the skill.",
+   "output": "== mug-01: BEST Mug!!! Handmade Mug Coffee Mug Ceramic Mug Gift Mug for Her Mug L…\n   title 79/140 chars · tags 6/13 · keywords covered 2/3 · 0 error(s), 18 warning(s)\n   WARN  title: repeats mug 3+ times (keyword stuffing reads as spam)\n   WARN  title: ALL-CAPS words: BEST\n   WARN  title: primary keyword 'speckled ceramic mug' is not in the title as a phrase\n   WARN  tags: only 6/13 tags: every empty slot is a search phrase you are not matching\n   WARN  tags: single-word tag 'mug': multi-word phrases match how shoppers search\n   WARN  tags: 'mugs' ≈ 'mug' (singular/plural): Etsy treats them alike, use the slot for a new phrase\n   WARN  tags: single-word tag 'mugs': multi-word phrases match how shoppers search\n   WARN  tags: single-word tag 'ceramic': multi-word phrases match how shoppers search\n   WARN  title: 'best' in the title: unverifiable/promotional wording, use the space for search phrases\n   WARN  title: 'sale' in the title: unverifiable/promotional wording, use the space for search phrases\n   WARN  description: first sentence does not contain 'speckled ceramic mug' (it is the snippet shoppers and search engines see)\n   WARN  description: 55 chars: too thin to answer buyer questions\n   WARN  description: no size or dimensions\n   WARN  description: no materials\n   WARN  description: no care instructions\n   WARN  description: no processing or shipping time\n   WARN  attributes: no attributes: colour, occasion, holiday etc. are filters shoppers click; fill every one that applies\n   WARN  keywords: target 'speckled ceramic mug' not covered by title or tags\n   coverage: speckled ceramic mug [missing] · handmade coffee mug [words] · coffee lover gift [words]\n\n== candle-02: Hogwarts Library Candle - Soy Candle that heals anxiety & stress & hel…\n   title 78/140 chars · tags 12/13 · keywords covered 3/3 · 6 error(s), 6 warning(s)\n   ERROR title: '&' used 2× (Etsy allows it once)\n   ERROR tags: 'bookish candle gift for readers' is 31 chars (max 20)\n   ERROR tags: duplicate tag 'Soy Candle'\n   ERROR policy: trademark 'harry potter': using brand/character names you are not licensed for gets listings removed\n   ERROR policy: trademark 'hogwarts': using brand/character names you are not licensed for gets listings removed\n   ERROR policy: medical claim 'heals': not allowed on Etsy\n   WARN  title: primary keyword 'book lover candle' is not in the title as a phrase\n   WARN  tags: only 12/13 tags: every empty slot is a search phrase you are not matching\n   WARN  tags: single-word tag 'aromatherapy': multi-word phrases match how shoppers search\n   WARN  description: first sentence does not contain 'book lover candle' (it is the snippet shoppers and search engines see)\n   WARN  description: 152 chars: too thin to answer buyer questions\n   WARN  description: no care instructions\n   coverage: book lover candle [words] · old books candle [words] · dark academia gift [words]\n\n== tote-03: Vintage Botanical Tote Bag | Handmade Linen Tote | Fern Print Shopping…\n   title 139/140 chars · tags 14/13 · keywords covered 3/3 · 2 error(s), 5 warning(s)\n   ERROR tags: 14 tags (Etsy max 13)\n   ERROR policy: says 'handmade' but made_by=production_partner: disclose the production partner and drop the claim\n   WARN  title: 21 words: keep it to ~15 so shoppers can read it; move extra phrases to tags\n   WARN  title: repeats bag 3+ times (keyword stuffing reads as spam)\n   WARN  policy: 'vintage' on Etsy means 20+ years old: set vintage=true only if that is true, otherwise use 'retro' or 'vintage style'\n   WARN  description: first sentence does not contain 'botanical tote bag' (it is the snippet shoppers and search engines see)\n   WARN  description: 177 chars: too thin to answer buyer questions\n   coverage: botanical tote bag [exact] · linen tote bag [words] · plant lover gift [exact]\n\n3 listing(s): 8 error(s), 29 warning(s) · FAIL",
+   "durationMs": 39
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The HTML report for the original listings",
+   "caption": "Generated by --html: red tags are the ones Etsy would reject or that waste a slot.",
+   "src": "/proof/etsy-listing-optimizer/check-before.webp",
+   "width": 1300,
+   "height": 991,
+   "alt": "Three listing cards with title and tag counts, tag chips (some in red), and a list of ERROR and WARN findings per listing."
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Listing candle-02, before and after",
+   "lang": "text",
+   "caption": "Trademark and medical claim removed, tags inside Etsy's 20-character limit, the primary phrase leads the title and the description.",
+   "before": {
+    "label": "Before",
+    "content": "Title (78/140): Hogwarts Library Candle - Soy Candle that heals anxiety & stress & helps sleep\nTags (12): harry potter candle · bookish candle gift for readers · soy candle · Soy Candle · book lover gift · library candle · aromatherapy · relaxing candle · old books scent · dark academia · wizard candle · candle gift\n\nDescription:\nSmell the magic of Hogwarts! This candle heals anxiety and helps you sleep. 8 oz soy wax, cotton wick, burns about 45 hours. Ships in 2-3 business days."
+   },
+   "after": {
+    "label": "After (Claude, following the skill)",
+    "content": "Title (84/140): Book Lover Candle, Old Books Scented Soy Candle 8 oz, Dark Academia Gift for Readers\nTags (13): book lover candle · old books candle · dark academia gift · bookish candle · library candle · soy candle 8 oz · gift for readers · reading candle · book club gift · cozy candle · cedar vanilla candle · teacher gift · librarian gift\n\nDescription:\nThis book lover candle smells like a quiet library: old paper, cedarwood and a soft vanilla finish.\n\nSize: 8 oz amber jar, about 45 hours of burn time.\nMaterials: 100% soy wax, cotton wick, phthalate-free fragrance oil.\nCare: on the first light, burn 2 hours until the top melts edge to edge; trim the wick to 5 mm before each use; never leave a burning candle unattended.\nShipping: poured to order, ships in 2-3 business days.\nInspired by reading nooks and dark academia aesthetics; not affiliated with any book or film franchise."
+   }
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "All three rewritten listings",
+   "filename": "listings-optimized.md",
+   "lang": "markdown",
+   "caption": "Claude's deliverable in the skill's output format, ready to paste into Shop Manager.",
+   "content": "### mug-01\nPrimary phrase: speckled ceramic mug · Secondary: handmade coffee mug, coffee lover gift\nTitle (81/140): Speckled Ceramic Mug, 12 oz Handmade Stoneware Coffee Cup, Gift for Coffee Lovers\nTags (13): speckled ceramic mug · handmade coffee mug · coffee lover gift · stoneware mug · pottery mug · 12 oz coffee cup · minimalist mug · rustic coffee cup · wheel thrown mug · housewarming gift · gift for her · tea lover gift · speckle glaze cup\nAttributes: primary color Beige, secondary color White, occasion Housewarming, style Minimalist\nDescription:\nThis speckled ceramic mug is wheel thrown by hand in our studio and glazed in a warm oatmeal speckle, made for slow morning coffee.\n\nSize: holds 12 oz (350 ml); 9 cm tall, 8.5 cm across, with a comfortable three-finger handle.\nMaterials: stoneware clay, lead-free glaze, fired to cone 6.\nCare: dishwasher and microwave safe; hand washing keeps the glaze glossy longer.\nEach mug is one of a kind, so speckles and glaze drips vary slightly from the photos.\nShipping: ready to ship in 1-3 business days, wrapped in recycled paper.\nWhy: the primary phrase now opens the title and the description; 'mug' appears twice instead of six times; 13 distinct two- and three-word tags replace 6 tags (3 single words, 1 plural twin); size, materials, care and shipping answer buyer questions.\n\n### candle-02\nPrimary phrase: book lover candle · Secondary: old books candle, dark academia gift\nTitle (84/140): Book Lover Candle, Old Books Scented Soy Candle 8 oz, Dark Academia Gift for Readers\nTags (13): book lover candle · old books candle · dark academia gift · bookish candle · library candle · soy candle 8 oz · gift for readers · reading candle · book club gift · cozy candle · cedar vanilla candle · teacher gift · librarian gift\nAttributes: scent Old books, primary color Amber, occasion Birthday, style Dark academia\nDescription:\nThis book lover candle smells like a quiet library: old paper, cedarwood and a soft vanilla finish.\n\nSize: 8 oz amber jar, about 45 hours of burn time.\nMaterials: 100% soy wax, cotton wick, phthalate-free fragrance oil.\nCare: on the first light, burn 2 hours until the top melts edge to edge; trim the wick to 5 mm before each use; never leave a burning candle unattended.\nShipping: poured to order, ships in 2-3 business days.\nInspired by reading nooks and dark academia aesthetics; not affiliated with any book or film franchise.\nWhy: 'Harry Potter' and 'Hogwarts' are trademarks and 'heals anxiety' is a medical claim, so all three are gone; the 31-character tag is split; the duplicate 'Soy Candle' slot now holds 'cedar vanilla candle'.\n\n### tote-03\nPrimary phrase: botanical tote bag · Secondary: linen tote bag, plant lover gift\nTitle (83/140): Botanical Tote Bag, Fern Print Linen Tote, Plant Lover Gift and Reusable Market Bag\nTags (13): botanical tote bag · linen tote bag · plant lover gift · fern print tote · reusable market bag · eco friendly tote · grocery tote · gardener gift · botanical print bag · book tote bag · beach tote · cottagecore tote · nature lover gift\nAttributes: primary color Natural, secondary color Green, material Linen, style Cottagecore\nDescription:\nThis botanical tote bag carries our hand-drawn fern illustration on natural linen, roomy enough for groceries, books or a day at the market.\n\nSize: 38 x 42 cm with 65 cm handles, fits a 13-inch laptop.\nMaterials: 100% linen, water-based ink.\nCare: machine wash cold inside out, line dry, iron on the reverse.\nMade with a production partner: we design the artwork; our print partner prints and ships each bag within 3-5 business days.\nWhy: printed by a production partner, so 'Handmade' is removed and the partner is disclosed; 'Vintage' (20+ years on Etsy) is dropped; 21 words become 14; 14 tags become 13."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Checker on the rewritten listings",
+   "command": "python scripts/check_listing.py after.json --html after.html --strict",
+   "caption": "Strict mode fails on any warning; all three pass with every target phrase matched exactly.",
+   "output": "== mug-01: Speckled Ceramic Mug, 12 oz Handmade Stoneware Coffee Cup, Gift for Co…\n   title 81/140 chars · tags 13/13 · keywords covered 3/3 · 0 error(s), 0 warning(s)\n   coverage: speckled ceramic mug [exact] · handmade coffee mug [exact] · coffee lover gift [exact]\n\n== candle-02: Book Lover Candle, Old Books Scented Soy Candle 8 oz, Dark Academia Gi…\n   title 84/140 chars · tags 13/13 · keywords covered 3/3 · 0 error(s), 0 warning(s)\n   coverage: book lover candle [exact] · old books candle [exact] · dark academia gift [exact]\n\n== tote-03: Botanical Tote Bag, Fern Print Linen Tote, Plant Lover Gift and Reusab…\n   title 83/140 chars · tags 13/13 · keywords covered 3/3 · 0 error(s), 0 warning(s)\n   coverage: botanical tote bag [exact] · linen tote bag [exact] · plant lover gift [exact]\n\n3 listing(s): 0 error(s), 0 warning(s) · PASS",
+   "durationMs": 38
+  }
+ ],
+ "cover": 1,
+ "limitations": "Checks cover Etsy's documented limits and common policy red flags, not search rankings. No listing was published and no traffic or sales results are claimed.",
+ "slug": "etsy-listing-optimizer",
+ "verifiedAt": "2026-12-17"
+}

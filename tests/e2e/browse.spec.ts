@@ -48,7 +48,7 @@ test("empty search offers to build the skill in the Workshop", async ({ page }) 
 test("command palette opens with ⌘K and navigates", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("ControlOrMeta+k");
-  const input = page.getByPlaceholder(/Search 180\+ skills/);
+  const input = page.getByPlaceholder(/Search skills, tools/);
   await expect(input).toBeVisible();
   await input.fill("figma tokens");
   await expect(page.locator("[cmdk-item]").first()).toHaveAttribute("data-value", /^skill-/);

@@ -1,0 +1,93 @@
+{
+ "headline": "Planned 30 faceless videos into an 8-week calendar after the checker caught 5 title issues",
+ "summary": "Claude followed the skill for a fictional deep-sea channel: niche scorecard, 4 pillars and a 30-video plan. The bundled script flagged a 101-character title, a near-duplicate and a missing hook; after fixes it built CSV, ICS (60 events) and HTML calendars.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · build_calendar.py (stdlib) · Chromium for the calendar screenshot",
+ "input": "Fictional channel \"The Abyssal Files\", deep-sea niche, 2 long + 2 Shorts a week from 4 Jan 2027. Plan written by Claude; no real channel data or analytics were used.",
+ "stats": [
+  {
+   "label": "Videos scheduled",
+   "value": "16 long, 14 Shorts"
+  },
+  {
+   "label": "Issues on first run",
+   "value": "5 (1 error)"
+  },
+  {
+   "label": "Max title length",
+   "value": "101 → 57 chars"
+  },
+  {
+   "label": "Calendar span",
+   "value": "5 Jan – 27 Feb"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Niche scorecard and pillars (Claude, following the skill)",
+   "filename": "channel-plan.md",
+   "lang": "markdown",
+   "caption": "Demand evidence is marked \"to verify\" instead of invented: the skill forbids made-up view counts or RPMs.",
+   "content": "## Niche scorecard: deep-sea creatures & exploration (faceless)\n| Criterion | Score | Evidence / to verify |\n|---|---|---|\n| Demand | 4 | Ocean and deep-sea explainers are a recurring documentary genre; verify 5+ channels whose last-90-day uploads beat their subscriber count (vidIQ/TubeBuddy), not done in this run |\n| Depth | 5 | 4 pillars × 20+ ideas listed (Creatures, Places, Expeditions, Mysteries); the first 30 below use 16 long + 14 Shorts |\n| Visual supply | 3 | Research-institution footage, public-domain government archives and motion graphics; check every clip's licence before use |\n| Monetisation | 4 | Advertiser-friendly science topic; affiliate path via books, documentaries, aquarium/education products (to verify) |\n| Edge | 3 | One question per video answered with a diagram-first style; weaker than a unique format, revisit after 10 uploads |\nTotal: 19/25 → GO (narrow edge: commit to \"one question, one diagram\" as the format)\n\n## Pillars\n1. Creatures: how specific animals survive (pressure, dark, cold)\n2. Places: trenches, vents, zones, whale falls\n3. Expeditions: dives, vehicles, mapping, mining\n4. Mysteries: unexplained sounds, unidentified animals, scattering layers\n\n## Cadence\n2 long (Tue, Sat) + 2 Shorts (Thu, Sun); each Short cut from the long video of the same week and pointing to it.\nProduction leads: script 7 days, voiceover 5, edit 3, thumbnail 2 days before publish."
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The 30-video plan fed to the script (first 8 rows)",
+   "filename": "plan.csv",
+   "lang": "csv",
+   "elided": true,
+   "caption": "One row per video: pillar, format, opening hook line and publish priority.",
+   "content": "id,title,pillar,format,hook,priority\nl01,The Fish That Lives 8 km Down (And How It Survives),Creatures,long,\"At 8,000 metres the pressure would crush a car, yet this small pale fish swims there.\",1\nl02,What Actually Happens at the Bottom of the Mariana Trench,Places,long,Fewer people have reached the deepest point on Earth than have walked on the Moon.,2\nl03,The 1960 Dive That Nobody Could Repeat for 52 Years,Expeditions,long,\"In 1960 two men sank 11 kilometres in a steel ball, and then nobody went back for half a century.\",3\nl04,The Bloop: The Ocean Sound That Baffled Scientists,Mysteries,long,In 1997 underwater microphones picked up a sound louder than anything known to live in the sea.,4\nl05,Why Deep-Sea Animals Are Giant (Or Tiny),Creatures,long,\"Some deep-sea squid are longer than a bus, while their shallow cousins fit in your hand.\",5\nl06,Inside a Hydrothermal Vent: Life Without Sunlight,Places,long,There is a whole ecosystem down there that has never needed the Sun.,6\nl07,How Do Submarines Survive the Crushing Deep?,Expeditions,long,Every 10 metres down adds the weight of the entire atmosphere again.,7\nl08,The Ghost Shark Nobody Filmed Until 2016,Mysteries,long,This fish is older than the dinosaurs and we barely have footage of it.,8"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "First run on the draft plan",
+   "command": "python scripts/build_calendar.py plan-v1.csv --start 2027-01-04 --slots \"Tue:long,Thu:short,Sat:long,Sun:short\" --channel \"The Abyssal Files\" --out out",
+   "caption": "Verbatim. The over-limit title, two near-identical videos and a missing hook were all in Claude's own first draft.",
+   "output": "The Abyssal Files: 30 uploads (16 long, 14 shorts) from 2027-01-05 to 2027-02-27\ntitle length: min 19, median 40, max 101 chars · pillars: Creatures 4, Places 4, Expeditions 4, Mysteries 4\nwrote out/calendar.csv, calendar.ics, calendar.html\n\nERROR l04: title is 101 chars; YouTube's limit is 100\nWARN  l12/l16: titles 89% similar: they will compete for the same viewers\nWARN  l13: no hook line: write the first sentence before scripting\nWARN  l16: title is 64 chars; past ~60 it is often cut off in search and suggested on phones\nWARN  s04: title is only 19 chars; probably too vague to earn the click\n\n1 error(s), 4 warning(s)",
+   "durationMs": 64
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "The 4 rows the checker made us change",
+   "lang": "text",
+   "caption": "l16 became a different idea rather than a reworded duplicate of l12.",
+   "before": {
+    "label": "Draft",
+    "content": "l04 [Mysteries] The Bloop: The Loudest Unexplained Sound Ever Recorded Underwater and What Scientists Later Concluded (101 chars)\n   hook: In 1997 underwater microphones picked up a sound louder than anything known to live in the sea.\nl13 [Creatures] How Bioluminescence Works (And Why Deep Animals Glow) (53 chars)\n   hook: (missing)\nl16 [Mysteries] Why the Deep Sea Creatures Scientists Still Can't Explain Matter (64 chars)\n   hook: Unknown animals are not just curiosities.\ns04 [Mysteries] The Bloop explained (19 chars)\n   hook: The sound that puzzled scientists for years."
+   },
+   "after": {
+    "label": "Final",
+    "content": "l04 [Mysteries] The Bloop: The Ocean Sound That Baffled Scientists (50 chars)\n   hook: In 1997 underwater microphones picked up a sound louder than anything known to live in the sea.\nl13 [Creatures] How Bioluminescence Works (And Why Deep Animals Glow) (53 chars)\n   hook: Turn off the lights a kilometre down and the darkness starts to flash.\nl16 [Mysteries] The Mystery of the Deep Scattering Layer (40 chars)\n   hook: Wartime sonar operators once mistook a layer of living animals for the seafloor.\ns04 [Mysteries] What was the Bloop? Explained in 30 s (37 chars)\n   hook: The sound that puzzled scientists for years."
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Final run and the calendar files",
+   "command": "python scripts/build_calendar.py plan.csv --start 2027-01-04 --slots \"Tue:long,Thu:short,Sat:long,Sun:short\" --channel \"The Abyssal Files\" --out out && head -11 out/calendar.csv",
+   "caption": "Each row carries the publish date and the due dates for script, voiceover, edit and thumbnail.",
+   "output": "The Abyssal Files: 30 uploads (16 long, 14 shorts) from 2027-01-05 to 2027-02-27\ntitle length: min 21, median 40, max 57 chars · pillars: Creatures 4, Places 4, Expeditions 4, Mysteries 4\nwrote out/calendar.csv, calendar.ics, calendar.html\n\n\n0 error(s), 0 warning(s)\n\n$ head -11 out/calendar.csv\npublish_date,weekday,id,format,pillar,title,title_chars,script_due,voice_due,edit_due,thumb_due\n2027-01-05,Tue,l01,long,Creatures,The Fish That Lives 8 km Down (And How It Survives),51,2026-12-29,2026-12-31,2027-01-02,2027-01-03\n2027-01-07,Thu,s01,short,Creatures,This fish has a see-through head,32,2026-12-31,2027-01-02,2027-01-04,2027-01-05\n2027-01-09,Sat,l02,long,Places,What Actually Happens at the Bottom of the Mariana Trench,57,2027-01-02,2027-01-04,2027-01-06,2027-01-07\n2027-01-10,Sun,s02,short,Places,The deepest point on Earth in 30 seconds,40,2027-01-03,2027-01-05,2027-01-07,2027-01-08\n2027-01-12,Tue,l03,long,Expeditions,The 1960 Dive That Nobody Could Repeat for 52 Years,51,2027-01-05,2027-01-07,2027-01-09,2027-01-10\n2027-01-14,Thu,s03,short,Expeditions,The steel ball that went 11 km deep,35,2027-01-07,2027-01-09,2027-01-11,2027-01-12\n2027-01-16,Sat,l04,long,Mysteries,The Bloop: The Ocean Sound That Baffled Scientists,50,2027-01-09,2027-01-11,2027-01-13,2027-01-14\n2027-01-17,Sun,s04,short,Mysteries,What was the Bloop? Explained in 30 s,37,2027-01-10,2027-01-12,2027-01-14,2027-01-15\n2027-01-19,Tue,l05,long,Creatures,Why Deep-Sea Animals Are Giant (Or Tiny),40,2027-01-12,2027-01-14,2027-01-16,2027-01-17\n2027-01-21,Thu,s05,short,Creatures,A squid longer than a bus,25,2027-01-14,2027-01-16,2027-01-18,2027-01-19",
+   "durationMs": 54
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "calendar.html, as generated",
+   "caption": "Screenshot of the generated HTML calendar: long videos filled by pillar colour, Shorts outlined, pillars interleaved.",
+   "src": "/proof/faceless-youtube-channel-planner/calendar.webp",
+   "width": 1000,
+   "height": 1067,
+   "alt": "Two month grids, January and February 2027, with long videos on Tuesdays and Saturdays in four pillar colours and outlined Shorts on Thursdays and Sundays."
+  }
+ ],
+ "cover": 5,
+ "limitations": "The niche scorecard is a judgement with explicit to-verify items; no YouTube data was pulled, and no video was produced or published.",
+ "slug": "faceless-youtube-channel-planner",
+ "verifiedAt": "2026-12-17"
+}

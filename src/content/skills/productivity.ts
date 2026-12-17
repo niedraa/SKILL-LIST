@@ -3,6 +3,7 @@ import type { SkillDefinition } from "../types";
 const skills: SkillDefinition[] = [
   {
     slug: "excel-formula-expert",
+    trending: true,
     title: "Excel Formula Expert",
     category: "productivity",
     tagline: "Get the right Excel or Google Sheets formula first time — modern dynamic arrays, explained and error-proofed.",
@@ -641,6 +642,7 @@ Technique: before adding any relation, write the question it answers ("Which cli
   },
   {
     slug: "meeting-notes-to-action-items",
+    trending: true,
     title: "Meeting Notes to Action Items",
     category: "productivity",
     tagline: "Turn messy transcripts and notes into decisions, owners and deadlines your team actually follows up on.",
@@ -1505,6 +1507,7 @@ Timing budget: [X] min × 0.9 = [Y] min of content (10% buffer for questions and
   },
   {
     slug: "professional-email-writer",
+    trending: true,
     title: "Professional Email Writer",
     category: "productivity",
     tagline: "Write clear, well-pitched emails in seconds — follow-ups, hard news, requests, cold outreach and replies.",

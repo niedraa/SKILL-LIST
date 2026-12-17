@@ -1,0 +1,93 @@
+{
+ "slug": "linkedin-profile-optimizer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Took a profile from 2/8 to 8/8 recruiter keywords and 15 issues to 0",
+ "summary": "We ran the bundled checker on a fictional LinkedIn profile with 8 target keywords, then Claude rewrote the headline, About, roles and skills by following the skill, and the checker found every keyword in place and every field within limits.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · chart: matplotlib 3.11",
+ "input": "Fictional marketing analyst's LinkedIn profile as JSON (planted: buzzwords, 5 emoji, third-person About, thin roles) plus 8 keywords taken from the demo job posting.",
+ "stats": [
+  {
+   "label": "Keywords present",
+   "value": "2/8 → 8/8"
+  },
+  {
+   "label": "In headline or About",
+   "value": "0/8 → 8/8"
+  },
+  {
+   "label": "Issues",
+   "value": "15 → 0"
+  },
+  {
+   "label": "About length",
+   "value": "195 → 1,251 chars"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Current profile (fictional), as JSON",
+   "caption": "Buzzword headline, a 195-character About in the third person, one-line roles, 3 skills.",
+   "filename": "before.json",
+   "lang": "json",
+   "content": "{\n  \"headline\": \"Passionate marketing professional | Data lover | Team player 🚀📊✨💡\",\n  \"about\": \"Jordan is a results-driven, hard-working marketing professional with a passion for numbers. He has worked in travel and consulting and loves solving problems. Always looking for new challenges! 🚀\",\n  \"custom_url\": \"jordan-avery-8b21a7193\",\n  \"experience\": [\n    {\"title\": \"Marketing Analyst\", \"company\": \"Fellbrook Travel (fictional)\", \"description\": \"Reporting and dashboards for the marketing team.\"},\n    {\"title\": \"Junior Data Assistant\", \"company\": \"Harbour Insights (fictional)\", \"description\": \"Supported analysts with data cleaning and presentations.\"}\n  ],\n  \"skills\": [\"Marketing\", \"Excel\", \"Teamwork\"]\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check it against limits and 8 target keywords",
+   "caption": "2 of 8 recruiter keywords present, none in the headline or About, 15 issues.",
+   "command": "python scripts/linkedin_check.py --profile before.json --keywords-file keywords.txt --json check-before.json",
+   "output": "FIELD LENGTHS\n  headline                  65 / 220   ok   #########\n  about                    195 / 2600  ok   ##\n  custom_url                22 / 100   ok   #######\n  exp1.title                17 / 100   ok   #####\n  exp1.description          48 / 2000  ok   #\n  exp2.title                21 / 100   ok   ######\n  exp2.description          56 / 2000  ok   #\n  skills (count)             3 / 100   ok   #\n\nKEYWORDS              headline about  exp  skills  headline-front  about-fold\n  marketing analyst         0      0    1      0               -           -\n  marketing analytics       0      0    0      0               -           -\n  sql                       0      0    0      0               -           -\n  power bi                  0      0    0      0               -           -\n  google analytics 4        0      0    0      0               -           -\n  a/b testing               0      0    0      0               -           -\n  python                    0      0    0      0               -           -\n  dashboards                0      0    1      0               -           -\n\nISSUES: 15\n  WARN exp1 (Marketing Analyst): description under 150 chars, add 3-5 results with keywords\n  WARN exp2 (Junior Data Assistant): description under 150 chars, add 3-5 results with keywords\n  WARN only 3 skills listed: add the target keywords that are true for you\n  WARN About is 195 chars: room for ~2405 more; 1,200-2,000 gives search and readers enough\n  WARN keyword 'marketing analytics' appears nowhere: add it if it is true for you\n  WARN keyword 'sql' appears nowhere: add it if it is true for you\n  WARN keyword 'power bi' appears nowhere: add it if it is true for you\n  WARN keyword 'google analytics 4' appears nowhere: add it if it is true for you\n  WARN keyword 'a/b testing' appears nowhere: add it if it is true for you\n  WARN keyword 'python' appears nowhere: add it if it is true for you\n  WARN no target keyword in the first 70 headline characters\n  WARN no target keyword in the first 200 About characters (the part shown before 'see more')\n  WARN buzzwords recruiters skip: hard-working, passionate, results-driven, team player\n  WARN 5 emoji in headline/About: keep 0-3\n  WARN About reads in third person: write in first person\n\n2/8 keywords present anywhere · 0/8 in headline or About\nwrote check-before.json",
+   "durationMs": 48
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Headline and About, before → after",
+   "caption": "Target title in the first 70 headline characters and in the About preview; 4 results with numbers; first person; clear call to action.",
+   "lang": "text",
+   "before": {
+    "label": "before.json",
+    "content": "HEADLINE (65/220)\nPassionate marketing professional | Data lover | Team player 🚀📊✨💡\n\nABOUT (195/2,600)\nJordan is a results-driven, hard-working marketing professional with a passion for numbers. He has worked in travel and consulting and loves solving problems. Always looking for new challenges! 🚀"
+   },
+   "after": {
+    "label": "after.json (Claude, per the skill)",
+    "content": "HEADLINE (117/220)\nMarketing Analyst | SQL, Python & Power BI dashboards | Marketing analytics, A/B testing & attribution for e-commerce\n\nABOUT (1251/2,600)\nMarketing analyst who turns campaign data into budget decisions: SQL, Python and Power BI dashboards for paid search, paid social and email. I cut our weekly paid-media report from 6 hours to 1.\n\nWhat I do\nI build the reporting and testing that marketing teams use to decide where the next pound goes: SQL (PostgreSQL, CTEs, window functions) and Python (pandas) pipelines, Power BI dashboards, Google Analytics 4 tracking with a consistent UTM convention, and A/B testing with proper significance checks. Every analysis ends in a recommendation written so that non-analysts can act on it the same day.\n\nSelected results\n- Automated the weekly paid-media report with SQL and pandas: 6 hours to 1 hour, now used in the CMO's Monday budget call\n- Ran 12 email and 3 landing-page A/B tests; email click-through rose from 2.1% to 2.6%\n- Built 14 Power BI dashboards covering paid search, paid social and email\n- Reconciled conflicting channel claims (38% double-counted) and introduced position-based attribution for quarterly budgets\n\nTools: SQL (PostgreSQL), Python (pandas, scipy), Power BI, Google Analytics 4, Excel\n\nLooking for: marketing analytics roles in e-commerce or travel, Leeds or remote (UK). Message me here or at jordan.avery@example.com."
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-check the rewritten profile",
+   "caption": "All 8 keywords present, each in at least two sections, every field within LinkedIn's limits, 0 issues.",
+   "command": "python scripts/linkedin_check.py --profile after.json --keywords-file keywords.txt --json check-after.json",
+   "output": "FIELD LENGTHS\n  headline                 117 / 220   ok   ################\n  about                   1251 / 2600  ok   ##############\n  custom_url                22 / 100   ok   #######\n  exp1.title                17 / 100   ok   #####\n  exp1.description         419 / 2000  ok   ######\n  exp2.title                21 / 100   ok   ######\n  exp2.description         272 / 2000  ok   ####\n  skills (count)            12 / 100   ok   ####\n\nKEYWORDS              headline about  exp  skills  headline-front  about-fold\n  marketing analyst         1      1    1      0             yes         yes\n  marketing analytics       1      1    2      1               -           -\n  sql                       1      4    2      1             yes         yes\n  power bi                  1      4    1      1             yes         yes\n  google analytics 4        0      2    1      1               -           -\n  a/b testing               1      1    0      1               -           -\n  python                    1      3    2      1             yes         yes\n  dashboards                1      3    1      1             yes         yes\n\nISSUES: 0\n\n8/8 keywords present anywhere · 8/8 in headline or About\nwrote check-after.json",
+   "durationMs": 38
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Rewritten experience entries and skills",
+   "caption": "Scope line plus quantified bullets per role; skills ordered with the target keywords first.",
+   "filename": "after.json",
+   "lang": "json",
+   "content": "{\n \"experience\": [\n  {\n   \"title\": \"Marketing Analyst\",\n   \"company\": \"Fellbrook Travel (fictional)\",\n   \"description\": \"Marketing analytics for paid search, paid social and email across UK and EU campaigns.\\n- Automated the weekly paid-media report with SQL views and a Python (pandas) script: 6 h to 1 h\\n- Designed and analysed 12 email and 3 landing-page A/B tests: click-through 2.1% to 2.6%\\n- Built 14 Power BI dashboards used by the CMO and 3 channel managers\\n- Wrote the UTM tracking convention for ~40 campaigns in Google Analytics 4\"\n  },\n  {\n   \"title\": \"Junior Data Assistant\",\n   \"company\": \"Harbour Insights (fictional)\",\n   \"description\": \"Data preparation and reporting for market-research clients.\\n- Cleaned ~2,000 survey responses per wave in Excel for client reporting\\n- Prepared charts and summaries for client presentations\\n- Learned SQL and Python on the job, which led to my move into marketing analytics\"\n  }\n ],\n \"skills\": [\n  \"Marketing Analytics\",\n  \"SQL\",\n  \"Power BI\",\n  \"Google Analytics 4\",\n  \"A/B Testing\",\n  \"Python\",\n  \"Dashboards\",\n  \"Marketing Attribution\",\n  \"pandas\",\n  \"Excel\",\n  \"UTM Tracking\",\n  \"Data Storytelling\"\n ],\n \"custom_url\": \"jordan-avery-analytics\"\n}",
+   "elided": true
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Keyword placement before and after",
+   "caption": "Counts read from the checker's JSON for both runs.",
+   "src": "/proof/linkedin-profile-optimizer/keyword-placement.webp",
+   "width": 1536,
+   "height": 704,
+   "alt": "Heatmap of 8 target keywords by profile section. Before, only two keywords appear once each in experience; after, all eight appear in two to four sections."
+  }
+ ],
+ "cover": 5,
+ "limitations": "The checker measures keyword placement and LinkedIn's published character limits; it cannot measure real search ranking, which LinkedIn does not publish. No real profile was edited."
+}

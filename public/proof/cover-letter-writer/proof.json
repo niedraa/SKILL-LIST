@@ -1,0 +1,83 @@
+{
+ "slug": "cover-letter-writer",
+ "verifiedAt": "2026-12-17",
+ "headline": "Rewrote a generic cover letter from 19 lint failures to 0, with 9 quantified facts",
+ "summary": "We linted a typical generic draft with the bundled script, then Claude wrote a new letter from the fictional candidate's CV and the demo posting by following the skill, and linted it again: 17 clichés to 0, company named, 243 words.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · chart: matplotlib 3.11",
+ "input": "Fictional candidate's CV facts, a demo Marketing Data Analyst posting from a made-up outdoor retailer, and a deliberately generic draft letter.",
+ "stats": [
+  {
+   "label": "Lint FAIL",
+   "value": "19 → 0"
+  },
+  {
+   "label": "Clichés",
+   "value": "17 → 0"
+  },
+  {
+   "label": "Quantified facts",
+   "value": "0 → 9"
+  },
+  {
+   "label": "Lint run time",
+   "value": "33 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Job posting (demo company)",
+   "caption": "Same demo posting as the ATS proof: SQL, BigQuery, Tableau, GA4, A/B testing, stakeholders.",
+   "filename": "posting.txt",
+   "lang": "text",
+   "content": "Marketing Data Analyst — Northwind Outdoor (fictional demo company)\n\nAbout the role\nNorthwind Outdoor sells hiking and camping gear online in 6 European markets. You will turn campaign and web data into decisions for the growth marketing team.\n\nWhat you'll do\n- Build and maintain Tableau dashboards for paid search, paid social and email performance\n- Analyse campaign performance and marketing attribution across channels\n- Design and read out A/B testing for landing pages and email\n- Write SQL against our BigQuery warehouse and automate reporting with Python\n- Present insights to stakeholders and turn them into budget recommendations\n\nRequirements\n- 2+ years in marketing analytics or a similar data analyst role\n- Advanced SQL (window functions, CTEs) and BigQuery\n- Python for data analysis (pandas)\n- Tableau or Looker Studio dashboards\n- Google Analytics 4 (GA4) and UTM tracking\n- A/B testing and basic statistics (significance, confidence intervals)\n- Stakeholder management and clear data storytelling\n\nNice to have\n- Marketing mix modelling\n- dbt\n- Experience with Meta Ads and Google Ads data\n\nWhat we offer\n- Hybrid work, 30 days holiday, gear discount"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the generic draft",
+   "caption": "The kind of letter the skill replaces: 17 stock phrases, a [Company] placeholder, no numbers, and the company never named.",
+   "command": "python scripts/lint_letter.py --letter letter_draft.md --company \"Northwind Outdoor\" --posting posting.txt",
+   "output": "letter_draft.md: 123 words, 4 paragraphs, 10 sentences\n  FAIL  cliche        line 1: \"Dear Sir or Madam\" - Outdated, impersonal salutation.\n  FAIL  cliche        line 3: \"I am extremely passionate about\" - Unproven enthusiasm; show it with a specific detail instead.\n  FAIL  cliche        line 3: \"I am writing to apply\" - Opening that wastes the first line; start with why this company/role.\n  FAIL  cliche        line 3: \"I believe I would be\" - Hedged self-assessment; state the evidence.\n  FAIL  cliche        line 3: \"perfect fit\" - Claiming fit instead of demonstrating it.\n  FAIL  cliche        line 5: \"detail-oriented\" - Self-applied adjective; prove it with an example.\n  FAIL  cliche        line 5: \"excellent communication skills\" - Resume-speak with no proof.\n  FAIL  cliche        line 5: \"fast-paced environment\" - Echoing posting boilerplate.\n  FAIL  cliche        line 5: \"hard-working\" - Self-applied adjective; prove it with an example.\n  FAIL  cliche        line 5: \"proven track record\" - Resume-speak with no proof.\n  FAIL  cliche        line 5: \"team player\" - Self-applied adjective; prove it with an example.\n  FAIL  cliche        line 5: \"think outside the box\" - Cliche.\n  FAIL  cliche        line 7: \"leverage my\" - Jargon; say what you will do.\n  FAIL  cliche        line 7: \"would be a great addition\" - Claim instead of evidence.\n  FAIL  cliche        line 9: \"I look forward to hearing from you\" - Stock close; propose a next step.\n  FAIL  cliche        line 9: \"Please find attached my CV\" - Filler; the CV is attached anyway.\n  FAIL  cliche        line 9: \"Thank you for your time and consideration\" - Stock close; end with a concrete next step instead (optional to keep one short thanks).\n  FAIL  placeholder   line 3: unfilled placeholder [Company]\n  FAIL  company       'Northwind Outdoor' never named: the letter could go to any employer.\n  WARN  length        123 words (< 220): probably too thin to prove fit.\n  WARN  evidence      0 number(s): add 2+ quantified results from the CV.\n  WARN  self-focus    6/10 sentences start with I/My: shift some to the company's problem.\n  PASS  paragraphs    4 paragraphs.\n  PASS  posting-terms 6/20 recurring posting terms used: data, marketing, analyst, campaign, dashboards, data analyst\n\n19 FAIL, 3 WARN, 2 PASS",
+   "durationMs": 41
+  },
+  {
+   "kind": "compare",
+   "role": "output",
+   "title": "Generic draft → letter written with the skill",
+   "caption": "Hook tied to the demo company's six markets, two quantified proofs from the CV, an honest Tableau gap, a concrete close.",
+   "lang": "markdown",
+   "before": {
+    "label": "letter_draft.md",
+    "content": "Dear Sir or Madam,\n\nI am writing to apply for the Marketing Data Analyst position at [Company]. I am extremely passionate about data and I believe I would be a perfect fit for your team.\n\nI am a hard-working, detail-oriented team player with excellent communication skills and a proven track record of delivering results in a fast-paced environment. I have experience with SQL, dashboards and campaign reporting, and I think outside the box when solving problems.\n\nI am confident that I can leverage my skills to add value to your company. I would be a great addition to your team.\n\nPlease find attached my CV. Thank you for your time and consideration. I look forward to hearing from you.\n\nKind regards,\nJordan Avery"
+   },
+   "after": {
+    "label": "letter.md (Claude, per the skill)",
+    "content": "Dear Northwind Outdoor hiring team,\n\nSelling the same tent in six European markets means every campaign question has six answers, and the Marketing Data Analyst role is about making those answers agree. That is the work I have been doing at Fellbrook Travel since 2023.\n\nYour posting puts SQL and reporting automation first. Every Monday our paid-media report used to take six hours of copying exports into Excel. I rebuilt it as PostgreSQL views with CTEs and window functions, plus a pandas script that assembles the final file. It now takes one hour, and the CMO uses it in the weekly budget call.\n\nYou also ask for A/B testing with real statistics. Our CRM team used to pick email subject lines on instinct, so I set up a testing routine: a sample-size check before each send, significance tested in Python, and a fortnightly read-out. Across 12 email and 3 landing-page tests, click-through rose from 2.1% to 2.6%, and the team no longer launches untested subject lines.\n\nOne honest gap: my dashboards are built in Power BI, not Tableau. Those 14 dashboards cover paid search, paid social and email, the same channels you report on, so I expect the switch to be about syntax rather than thinking.\n\nI would be glad to walk you through how I compared last-click and position-based attribution for our quarterly budget review, and what I would check first in a six-market setup.\n\nKind regards,\nJordan Avery\n+44 7700 900123 · jordan.avery@example.com · linkedin.com/in/jordan-avery-analytics"
+   }
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Lint the rewritten letter",
+   "caption": "Every check passes on the letter Claude wrote following the skill's workflow.",
+   "command": "python scripts/lint_letter.py --letter letter.md --company \"Northwind Outdoor\" --posting posting.txt --json lint.json",
+   "output": "letter.md: 243 words, 5 paragraphs, 13 sentences\n  PASS  length        243 words.\n  PASS  paragraphs    5 paragraphs.\n  PASS  cliche        no stock phrases found.\n  PASS  placeholder   no template placeholders left.\n  PASS  company       'Northwind Outdoor' named 1 time(s).\n  PASS  evidence      9 numbers / quantified facts.\n  PASS  self-focus    2/13 sentences start with I/My.\n  PASS  posting-terms 15/20 recurring posting terms used: data, marketing, analyst, northwind, outdoor, campaign, tableau, dashboards, paid, email\n\n0 FAIL, 0 WARN, 8 PASS",
+   "durationMs": 33
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Lint scorecard",
+   "caption": "Numbers read from the two lint runs' JSON output.",
+   "src": "/proof/cover-letter-writer/lint-scorecard.webp",
+   "width": 1280,
+   "height": 672,
+   "alt": "Scorecard comparing the generic draft with the rewrite: FAIL 19 to 0, clichés 17 to 0, words 123 to 243, quantified facts 0 to 9, company named 0 to 1, I/My sentences 60% to 15%, posting terms 6 to 15."
+  }
+ ],
+ "cover": 2,
+ "limitations": "The lint checks form, not truth: the facts in the letter come from the fictional CV and answers. Claude wrote the letter by following the skill."
+}

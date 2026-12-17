@@ -52,7 +52,7 @@ function HeaderInner({ pathname }: { pathname: string }) {
         </nav>
         <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-4">
           <button onClick={open} className="hidden h-7 w-56 items-center justify-between border border-border bg-bg-elev px-2.5 text-muted transition-colors hover:border-fg hover:text-fg lg:flex" aria-label="Search skills">
-            Search 180 skills <span className="kbd">⌘K</span>
+            Search skills <span className="kbd">⌘K</span>
           </button>
           <button onClick={open} className="hidden text-muted hover:text-fg sm:block lg:hidden" aria-label="Search skills">
             Search

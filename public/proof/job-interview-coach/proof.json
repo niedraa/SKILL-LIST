@@ -1,0 +1,86 @@
+{
+ "slug": "job-interview-coach",
+ "verifiedAt": "2026-12-17",
+ "headline": "Closed a competency gap and took a mock answer from 19/35 to 31/35",
+ "summary": "We checked a fictional candidate's 4-story STAR bank with the bundled script (1 gap, 6 issues), mined new facts with the skill's questions, rewrote the bank (0 gaps, 5/5 ready) and ran a scored mock interview.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · chart: matplotlib 3.11",
+ "input": "Fictional candidate's story notes for a demo Marketing Data Analyst role, the role's 7 competencies, and sample transcribed answers to the coach's questions.",
+ "stats": [
+  {
+   "label": "Competency gaps",
+   "value": "1 → 0"
+  },
+  {
+   "label": "Interview-ready stories",
+   "value": "2/4 → 5/5"
+  },
+  {
+   "label": "Mock answer score",
+   "value": "19 → 31 / 35"
+  },
+  {
+   "label": "Check run time",
+   "value": "27 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Story bank v1, from the candidate's rough notes",
+   "caption": "Four stories in the skill's CSV template. S3 and S4 are written the way people usually tell them.",
+   "filename": "story-bank.csv",
+   "lang": "csv",
+   "content": "id,title,situation,task,action,result,competencies\nS1,Automated weekly channel report,\"At Fellbrook Travel (fictional) the weekly paid-media report was built by hand in Excel every Monday from four exports.\",\"I owned the report and the CMO used it to move budget, so errors were costly.\",\"I mapped every number back to its source, wrote SQL views in PostgreSQL for each channel, and a Python script that pulled them into one template. I ran old and new side by side for three weeks and fixed two mismatches before switching.\",\"Prep time fell from 6 hours to 1 hour a week, and the CMO started using it in the Monday budget call.\",ownership;data-driven decision\nS2,Email subject-line test programme,\"Our CRM team changed subject lines on gut feeling and could not tell what worked.\",\"I offered to set up a testing routine for the newsletter.\",\"I wrote a one-page test plan, calculated the sample size needed for each send, and built a simple results sheet. I presented results every fortnight and pushed back when the team wanted to call a test after one day.\",\"Over 12 tests click-through went from 2.1% to 2.6%, and the team now refuses to launch untested subject lines.\",data-driven decision;influence;stakeholder management\nS3,Disagreement on attribution,\"Two channel managers both claimed the same conversions for their budget.\",\"We needed one agreed number before the quarterly budget meeting.\",\"We had a lot of meetings and we eventually agreed on a position-based model after we looked at the data together and our manager decided.\",\"Everyone was happier.\",conflict;stakeholder management\nS4,Dashboard nobody used,\"In 2022 at Harbour Insights (fictional) I was asked for a client dashboard and I spent a lot of time building it with many tabs and filters because I thought more detail meant more value and the client had a lot of data sources that we connected over several weeks of work with the data engineering team and external vendor support, and there were many meetings about colours and layout too.\",\"I had to deliver it before the client's quarterly review.\",\"I built 9 tabs with every metric available.\",\"The client only ever opened the first tab. I learned to interview users first; since then I start with a 1-page sketch and 3 questions.\",failure;ownership"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Check the bank against the role's 7 competencies",
+   "caption": "Prioritisation has no story; S3 says 'we' 4 times and 'I' never, with no number in the result; S4 is 71% setup.",
+   "command": "python scripts/story_bank_check.py --bank story-bank.csv --competencies \"stakeholder management;conflict;failure;data-driven decision;influence;ownership;prioritisation\" --json check-before.json",
+   "output": "Story bank: 4 stories · role needs 7 competencies\n\nCOVERAGE (gap = no story, thin = only one)\n  ok    stakeholder management       S2, S3\n  thin  conflict                     S3\n  thin  failure                      S4\n  ok    data-driven decision         S1, S2\n  thin  influence                    S2\n  ok    ownership                    S1, S4\n  GAP   prioritisation               -\n\nSTORIES\n  S1   Automated weekly channel report        ~ 43s  S19/T16/A43/R22%\n  S2   Email subject-line test programme      ~ 37s  S17/T13/A45/R24%\n  S3   Disagreement on attribution            ~ 21s  S22/T20/A51/R6%\n         - ~21s spoken: too little material to rebuild a full answer: add the concrete steps you took\n         - setup is 43% of the story (aim <= 30%)\n         - result has no number: add a metric, scale or before/after\n         - action says we/our 4x vs I/my 0x: make your own role explicit\n  S4   Dashboard nobody used                  ~ 49s  S62/T9/A7/R22%\n         - setup is 71% of the story (aim <= 30%)\n         - action is only 7% (aim >= 40-60%)\n\n2/4 stories interview-ready · 1 gap(s): prioritisation · 3 thin: conflict, failure, influence\nwrote check-before.json",
+   "durationMs": 40
+  },
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Candidate's answers to the coach's mining questions",
+   "caption": "Targeted questions instead of 'tell me your achievements': the new facts and numbers come from these answers.",
+   "filename": "answers.md",
+   "lang": "markdown",
+   "content": "Candidate's answers to the coach's story-mining questions (fictional):\n\nQ (S3): What exactly did YOU do before the budget meeting?\nA: I pulled both managers' claimed conversions from GA4 and the two ad platforms into one sheet, matched them by order ID and found 38% of conversions were claimed by both channels. I proposed a position-based model (40/20/40), walked each manager through their own numbers one-to-one first, then presented it together. The CMO approved it and about 10% of the paid budget moved from social to search the next quarter.\n\nQ (S4): Cut the setup to two sentences. What did you build, and what did you change afterwards?\nA: Client wanted a dashboard before their quarterly review; I built 9 tabs with every metric. They only ever opened the first tab. Since then I start with a one-page sketch and three questions to the user, and my next dashboard for them had 2 tabs and was used weekly.\n\nQ (gap: prioritisation): Tell me about a week where you had to drop or delay something.\nA: Black Friday week 2025: the CMO's dashboard broke, the social team wanted an ad-hoc analysis, and the monthly report was due. I ranked them by when a decision depended on them: fixed the CMO dashboard in 2 hours, delivered the monthly report on time, and agreed with the social team to deliver on Monday instead of Thursday. They used it for the December plan with no impact."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-check after Claude rewrote S3/S4 and added S5",
+   "caption": "0 gaps and 5 of 5 stories interview-ready; 3 competencies still rest on one story, which the skill says to fix next.",
+   "command": "python scripts/story_bank_check.py --bank story-bank-v2.csv --competencies \"stakeholder management;conflict;failure;data-driven decision;influence;ownership;prioritisation\" --json check-after.json",
+   "output": "Story bank: 5 stories · role needs 7 competencies\n\nCOVERAGE (gap = no story, thin = only one)\n  ok    stakeholder management       S2, S3, S5\n  thin  conflict                     S3\n  thin  failure                      S4\n  ok    data-driven decision         S1, S2\n  ok    influence                    S2, S3\n  ok    ownership                    S1, S4\n  thin  prioritisation               S5\n\nSTORIES\n  S1   Automated weekly channel report        ~ 43s  S19/T16/A43/R22%\n  S2   Email subject-line test programme      ~ 37s  S17/T13/A45/R24%\n  S3   Ending a double-counting dispute       ~ 40s  S14/T10/A56/R20%\n  S4   Dashboard nobody used                  ~ 39s  S18/T4/A52/R26%\n  S5   Black Friday triage                    ~ 41s  S23/T8/A46/R22%\n\n5/5 stories interview-ready · 0 gap(s): none · 3 thin: conflict, failure, prioritisation\nwrote check-after.json",
+   "durationMs": 27
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Mock interview, scored with the bundled rubric",
+   "caption": "One fix per answer, a rewritten line, the follow-up an interviewer would ask, and a cheat sheet.",
+   "filename": "mock-interview.md",
+   "lang": "markdown",
+   "content": "## Mock interview log — Marketing Data Analyst (demo company)\n\n**Q1 (conflict, most likely):** \"Tell me about a time two colleagues disagreed and you had to help resolve it.\"\n\n*Candidate's answer (sample, transcribed):* \"So at Fellbrook we had this issue where paid social and paid search both said the conversions were theirs, and it was getting tense before the budget meeting. We looked at the data and we realised there was double counting, so we went with a position-based model in the end and the CMO was happy with it.\"\n\n**Score:** Answers the question 4 · Structure 3 · Ownership 2 · Evidence 2 · Relevance 4 · Reflection 1 · Delivery 3 = **19/35** (rebuild)\n\n**Highest-leverage fix:** say what *you* did — the answer uses \"we\" for every step, but your story bank (S3) shows you did the matching and the one-to-ones yourself.\n\n**Rewrite of the action line:** \"I pulled both managers' claims from GA4 and the two ad platforms into one sheet, matched them by order ID and showed that 38% of conversions were claimed twice.\"\n\n**Likely follow-up:** \"How did the manager who lost budget react, and what would you do differently?\"\n\n---\n\n**Q1, second attempt (after the fix):**\n\n*Candidate's answer (sample, transcribed):* \"Before our quarterly budget meeting, our paid social and paid search managers both claimed the same conversions. I pulled both sets of claims from GA4 and the two ad platforms into one sheet, matched them by order ID, and found 38% were claimed twice. I took each manager through their own numbers one-to-one before proposing a position-based model, 40/20/40, so nobody was surprised in the room. The CMO approved it and about 10% of the paid budget moved from social to search the next quarter. What I'd keep doing is the one-to-ones first: the social manager pushed back privately, not in front of the CMO.\"\n\n**Score:** Answers the question 5 · Structure 5 · Ownership 5 · Evidence 4 · Relevance 4 · Reflection 4 · Delivery 4 = **31/35** (ready)\n\n**Next fix:** add one line connecting it to the role: \"With six markets, I'd expect the same question per market, and I'd start with the same reconciliation.\"\n\n**Difficulty up (two answers at 28+ needed):** next question is a trade-off: \"Your model moved budget away from a channel that later turned out to drive first visits. How would you have caught that?\"\n\n---\n\n## Cheat sheet (excerpt)\n| Likely question | Story | Opening line |\n|---|---|---|\n| Disagreement between colleagues | S3 | \"Before our quarterly budget meeting, two managers both claimed the same conversions…\" |\n| Too much to do / prioritising | S5 | \"Black Friday week 2025: three urgent requests and one analyst — me.\" |\n| A failure | S4 | \"I built a 9-tab dashboard nobody used past the first tab.\" |\n| Changed a decision with data | S2 | \"Our CRM team chose subject lines on instinct; 12 tests later…\" |\n| Improved something unasked | S1 | \"Every Monday our paid-media report took six hours…\" |\n\nHabits to fix: (1) \"we\" → \"I\" for your own actions; (2) end failure stories with what changed since."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Competency coverage before and after",
+   "caption": "Plotted from the two runs' JSON: the prioritisation gap closes and every story passes the STAR checks.",
+   "src": "/proof/job-interview-coach/competency-coverage.webp",
+   "width": 1536,
+   "height": 640,
+   "alt": "Two grids of 7 competencies by story. Version 1 (4 stories) has a gap for prioritisation and two stories with issues; after coaching (5 stories) there is no gap and all stories are ready."
+  }
+ ],
+ "cover": 5,
+ "limitations": "The candidate's answers are sample text, not a real person's speech; scoring was done by Claude using the skill's rubric, not by a human interviewer."
+}

@@ -2252,6 +2252,1603 @@ export const selectSubtotalCents = (s: CartState) => s.items.reduce((sum, i) => 
       },
     ],
   },
+  {
+    slug: "chrome-extension-builder",
+    title: "Chrome Extension Builder (Manifest V3)",
+    category: "frontend",
+    tagline: "From idea to a loadable Manifest V3 extension with minimal permissions, a validator and a store-ready zip.",
+    description: "Builds Chrome extensions on Manifest V3: popup, on-demand content scripts, service worker, chrome.storage and the smallest permission set that works, then validates manifest.json, files, icons, CSP, remote code and install warnings with a bundled script and packages a store zip. Use when the user asks to build a Chrome extension or browser add-on, migrate an extension from MV2 to MV3, fix a manifest error, or reduce permission warnings before Chrome Web Store review.",
+    tools: ["Chrome","Manifest V3","JavaScript","Python","Playwright"],
+    tags: ["chrome extension","manifest v3","browser extension","javascript","chrome web store"],
+    level: "intermediate",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Complete MV3 extension folder: manifest, popup, service worker, injected script, icons","Permission plan with the exact install warnings users will see","Validator report and a store-ready zip","Headless Playwright smoke test that loads the unpacked extension"],
+    examplePrompts: ["Build a Chrome extension that shows the word count and reading time of the current page.","Migrate my Manifest V2 extension to V3. Here's the manifest and background.js.","The Web Store flagged my extension for broad host permissions. Can we cut them down?"],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# Chrome Extension Builder (Manifest V3)
+
+Build Chrome extensions that load on the first try, ask for the fewest permissions, and pass Chrome Web Store review: Manifest V3 structure, an event-driven service worker, scripts injected only when the user clicks, and a validator that catches the errors Chrome reports only one at a time.
+
+## When to use
+- New extension from an idea ("highlight X on the page", "save tabs to Y", "a side panel that…").
+- MV2 → MV3 migration (background page, browser_action, string web_accessible_resources, remote code).
+- "Manifest file is missing or unreadable", "Could not load icon", CSP errors, or a store rejection for permissions.
+
+## Inputs to gather
+1. What the user does (click the icon? right-click? automatic on certain sites?) and on which sites.
+2. Data the extension keeps (settings, saved items) and whether it must sync across devices.
+3. Network calls: which domains, with what auth. Remote APIs are fine; remote *code* is not.
+4. Target browsers (Chrome only, or Edge/Brave too: same MV3) and minimum Chrome version.
+Default when unspecified: runs on click, settings in \`chrome.storage.sync\`, no network.
+
+## Workflow
+1. **Choose the UI surface**: \`action\` popup (one-click tool, closes on blur), side panel (\`sidePanel\`, persistent workspace), options page (settings), or context menu (\`contextMenus\`). Popup is the default.
+2. **Choose the permission strategy, smallest first.**
+   | Need | Use | Install warning |
+   |---|---|---|
+   | Act on the current page when the user clicks | \`activeTab\` + \`scripting\`, inject on click | none |
+   | Save settings | \`storage\` | none |
+   | Run automatically on specific sites | \`content_scripts.matches\` for those domains only | "Read and change your data on <domains>" |
+   | Run on every site | \`<all_urls>\` | "Read and change all your data on all websites" and slower review |
+   | Read tab URLs/titles of all tabs | \`tabs\` | "Read your browsing history" |
+   Rule: \`activeTab\` covers most "do something to this page" extensions. Only escalate when the feature must run without a click. Use \`optional_permissions\`/\`optional_host_permissions\` plus \`chrome.permissions.request()\` for rarely used power features.
+3. **Scaffold** from \`templates/\`: \`manifest.json\`, \`popup.html\` + \`popup.css\` + \`popup.js\`, \`content.js\` (injected with \`chrome.scripting.executeScript({target:{tabId}, files:["content.js"]})\`; the last expression's value is returned), \`service-worker.js\`. Run \`python scripts/make_icons.py <dir>\` for placeholder 16/48/128 PNG icons.
+4. **Service worker rules** (it is stopped after ~30 s idle):
+   - register every listener at the top level, synchronously;
+   - no \`window\`, \`document\`, \`localStorage\`: use \`chrome.storage\` or an offscreen document;
+   - no \`setInterval\` for scheduling: use \`chrome.alarms\` (minimum period 30 s in current Chrome);
+   - keep state in \`chrome.storage.session\`/\`local\`, not globals.
+5. **Extension pages CSP**: no inline \`<script>\`, no \`onclick=\` attributes, no \`eval\`/\`new Function\`, no CDN scripts. Bundle libraries locally.
+6. **Messaging**: popup ↔ page through \`executeScript\` return values (simplest), or \`chrome.tabs.sendMessage\` to a declared content script. Return plain JSON-serialisable data only.
+7. **Validate and package**:
+   \`\`\`bash
+   python scripts/validate_manifest.py my-extension --zip dist/my-extension.zip
+   \`\`\`
+   It checks MV3 keys and limits (name ≤ 75, description ≤ 132, version format), MV2 leftovers, every referenced file, PNG icon sizes, unknown/unused/missing permissions (it scans \`chrome.*\` calls), broad hosts, CSP, remote code, service-worker misuse, inline scripts and handlers, and prints the install warnings users will see. The zip is written only when there are no errors.
+8. **Load and test**: \`chrome://extensions\` → Developer mode → Load unpacked. Automated smoke test with Playwright (Chromium, not branded Chrome):
+   \`\`\`js
+   const ctx = await chromium.launchPersistentContext("", { channel: "chromium", headless: true,
+     args: [\`--disable-extensions-except=\${dir}\`, \`--load-extension=\${dir}\`] });
+   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker");
+   const id = new URL(sw.url()).host; // open chrome-extension://<id>/popup.html in a page
+   \`\`\`
+   \`activeTab\` is granted only by a real toolbar click, so in automation either test the error path or give a test copy \`host_permissions\` for the fixture origin.
+9. **Store listing prep**: one sentence of single purpose, a justification for each permission, a privacy disclosure of the data handled, 1280×800 screenshots.
+
+## Output format
+1. **Plan**: surface, permission table (permission → why → install warning), files list.
+2. **Files**: every file in full, with path headings.
+3. **Validator output** pasted verbatim, ending in \`READY TO LOAD\`.
+4. **Test steps**: manual (load unpacked, click, expected result) and the Playwright snippet.
+5. **Store notes**: single-purpose statement and per-permission justifications.
+
+## Quality checklist
+- \`manifest_version: 3\`, \`action\` (not \`browser_action\`), \`background.service_worker\`.
+- Every permission is used in code and justified; no host permissions when \`activeTab\` works.
+- No inline scripts or handlers, no remote code, no \`eval\`.
+- Icons are PNG at 16/48/128 and match their declared size.
+- The popup handles pages Chrome blocks (chrome://, the Web Store, PDF viewer) with a clear message.
+- Validator: 0 errors.
+
+## Pitfalls to avoid
+- \`<all_urls>\` content scripts for a feature that runs on click: it raises the scariest warning and slows review.
+- Adding \`tabs\` just to read the current tab's URL; \`activeTab\` gives it after the click.
+- Long-lived globals or timers in the service worker: they vanish when it stops.
+- \`chrome.scripting.executeScript\` on \`chrome://\` pages or the Web Store: it always throws; catch it.
+- Listeners registered inside \`await\`ed code: events fired while the worker wakes are missed.
+- Using \`localStorage\` in the popup for settings: not available to the service worker and not synced.
+
+## Example
+Input: "Build a Chrome extension that shows the word count and reading time of the current page."
+
+Plan (beginning):
+\`\`\`
+Surface: action popup · runs on click only
+| Permission | Why | Install warning |
+| activeTab  | read the page the user clicked on | none |
+| scripting  | inject content.js to count words  | none |
+| storage    | remember reading speed (wpm)      | none |
+Host permissions: none.
+\`\`\`
+Validator:
+\`\`\`
+ReadMeter 1.0.0 · MV3 · 3 JS file(s) · 1 HTML page(s)
+install warning(s) users will see: none
+0 error(s), 0 warning(s) · READY TO LOAD
+\`\`\`
+`,
+    files: [
+      {
+        path: "scripts/make_icons.py",
+        content: `#!/usr/bin/env python3
+"""Write placeholder PNG icons (16, 48, 128 px) so a new extension loads without errors.
+
+usage: python scripts/make_icons.py <extension_dir> [--color 1f5eff] [--letter-bars 3]
+
+Draws a rounded square in the brand colour with white horizontal bars (a "text" glyph).
+Replace with real artwork before publishing. Standard library only (zlib + struct).
+"""
+import argparse
+import os
+import struct
+import zlib
+
+
+def png(path, size, rgb, bars):
+    r0 = size * 0.22
+    rows = []
+    for y in range(size):
+        row = bytearray([0])
+        for x in range(size):
+            cx, cy = min(x, size - 1 - x), min(y, size - 1 - y)
+            inside = not (cx < r0 and cy < r0 and (r0 - cx - 0.5) ** 2 + (r0 - cy - 0.5) ** 2 > r0 ** 2)
+            if not inside:
+                row += bytes((0, 0, 0, 0))
+                continue
+            px = (*rgb, 255)
+            # white bars
+            top, bottom, left = size * 0.28, size * 0.72, size * 0.24
+            if top <= y < bottom:
+                step = (bottom - top) / bars
+                k = int((y - top) // step)
+                within = (y - top) - k * step < step * 0.55
+                right = size * (0.76 if k < bars - 1 else 0.56)
+                if within and left <= x < right:
+                    px = (255, 255, 255, 255)
+            row += bytes(px)
+        rows.append(bytes(row))
+    raw = b"".join(rows)
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    with open(path, "wb") as f:
+        f.write(b"\\x89PNG\\r\\n\\x1a\\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dir")
+    ap.add_argument("--color", default="1f5eff")
+    ap.add_argument("--letter-bars", type=int, default=3)
+    a = ap.parse_args()
+    rgb = tuple(int(a.color[i:i + 2], 16) for i in (0, 2, 4))
+    os.makedirs(os.path.join(a.dir, "icons"), exist_ok=True)
+    for s in (16, 48, 128):
+        p = os.path.join(a.dir, "icons", f"icon{s}.png")
+        png(p, s, rgb, a.letter_bars)
+        print(f"wrote {os.path.relpath(p, a.dir)} ({s}x{s})")
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "scripts/validate_manifest.py",
+        content: `#!/usr/bin/env python3
+"""Validate a Chrome Manifest V3 extension folder before loading it or uploading it to the Chrome Web Store.
+
+usage: python scripts/validate_manifest.py <extension_dir> [--zip dist/extension.zip] [--strict]
+
+Checks manifest fields and limits, MV2 leftovers, referenced files, icon sizes, permissions (unused,
+over-broad, install warnings users will see), CSP and remote code, service-worker pitfalls, inline
+scripts in extension pages. Optional --zip packages the folder for upload when there are no errors.
+Standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import struct
+import sys
+import zipfile
+
+WARNINGS = {  # permission -> install-time warning Chrome shows (permissions with no warning are omitted)
+    "tabs": "Read your browsing history", "webNavigation": "Read your browsing history",
+    "history": "Read and change your browsing history", "bookmarks": "Read and change your bookmarks",
+    "downloads": "Manage your downloads", "geolocation": "Detect your physical location",
+    "notifications": "Display notifications", "clipboardRead": "Read data you copy and paste",
+    "clipboardWrite": "Modify data you copy and paste", "management": "Manage your apps, extensions, and themes",
+    "nativeMessaging": "Communicate with cooperating native applications", "debugger": "Access the page debugger backend",
+    "topSites": "Read a list of your most frequently visited websites", "declarativeNetRequest": "Block content on any page",
+    "pageCapture": "Read and change all your data on all websites", "proxy": "Read and change all your data on all websites",
+    "privacy": "Change your privacy-related settings", "contentSettings": "Change your settings that control websites' access to features such as cookies, JavaScript, plugins, geolocation, microphone, camera etc.",
+    "readingList": "Read and change entries in the reading list", "tabGroups": "View and manage your tab groups",
+}
+KNOWN = set(WARNINGS) | {"activeTab", "scripting", "storage", "unlimitedStorage", "alarms", "contextMenus", "cookies",
+                         "sidePanel", "offscreen", "identity", "idle", "power", "declarativeNetRequestWithHostAccess",
+                         "declarativeNetRequestFeedback", "webRequest", "webRequestAuthProvider", "commands", "favicon",
+                         "fontSettings", "gcm", "search", "sessions", "system.cpu", "system.memory", "system.display",
+                         "tts", "ttsEngine", "userScripts", "desktopCapture", "tabCapture", "printerProvider",
+                         "documentScan", "enterprise.platformKeys", "certificateProvider", "dns", "loginState",
+                         "processes", "wallpaper", "printing", "printingMetrics", "systemLog", "browsingData", "background"}
+API_PERM = {"storage": "storage", "scripting": "scripting", "alarms": "alarms", "contextMenus": "contextMenus",
+            "notifications": "notifications", "sidePanel": "sidePanel", "declarativeNetRequest": "declarativeNetRequest",
+            "cookies": "cookies", "history": "history", "bookmarks": "bookmarks", "downloads": "downloads",
+            "offscreen": "offscreen", "identity": "identity", "webNavigation": "webNavigation", "tabGroups": "tabGroups",
+            "idle": "idle", "sessions": "sessions", "topSites": "topSites", "management": "management"}
+BROAD = re.compile(r"^(<all_urls>|\\*://\\*/\\*|https?://\\*/\\*|\\*://\\*/)$")
+VERSION = re.compile(r"^(0|[1-9]\\d{0,4})(\\.(0|[1-9]\\d{0,4})){0,3}$")
+
+msgs = []
+
+
+def add(level, where, text):
+    msgs.append((level, where, text))
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def strip_comments(src):
+    src = re.sub(r"/\\*.*?\\*/", "", src, flags=re.S)
+    return re.sub(r"(?m)(^|[\\s;{}()])//.*$", r"\\1", src)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dir")
+    ap.add_argument("--zip")
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+    root = a.dir
+    mp = os.path.join(root, "manifest.json")
+    try:
+        m = json.load(open(mp, encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"ERROR manifest.json: {e}")
+        sys.exit(1)
+
+    def need_file(rel, where):
+        if rel and not os.path.isfile(os.path.join(root, rel)):
+            add("ERROR", where, f"file not found: {rel}")
+            return False
+        return True
+
+    if m.get("manifest_version") != 3:
+        add("ERROR", "manifest_version", f"is {m.get('manifest_version')!r}; the Chrome Web Store only accepts 3")
+    name = m.get("name", "")
+    if not name:
+        add("ERROR", "name", "missing")
+    elif len(name) > 75 and not name.startswith("__MSG_"):
+        add("ERROR", "name", f"{len(name)} chars (max 75)")
+    if m.get("short_name") and len(m["short_name"]) > 12:
+        add("WARN", "short_name", f"{len(m['short_name'])} chars; 12 or fewer avoids truncation")
+    d = m.get("description", "")
+    if not d:
+        add("WARN", "description", "missing (shown in the store and chrome://extensions)")
+    elif len(d) > 132 and not d.startswith("__MSG_"):
+        add("ERROR", "description", f"{len(d)} chars (max 132)")
+    v = str(m.get("version", ""))
+    if not VERSION.match(v) or any(int(p) > 65535 for p in v.split(".") if p.isdigit()):
+        add("ERROR", "version", f"'{v}' must be 1-4 dot-separated integers 0-65535 without leading zeros")
+    for old, new in (("browser_action", "action"), ("page_action", "action")):
+        if old in m:
+            add("ERROR", old, f"MV2 key; use \\"{new}\\"")
+    bg = m.get("background", {})
+    if any(k in bg for k in ("scripts", "page", "persistent")):
+        add("ERROR", "background", "MV2 background page/scripts; MV3 needs {\\"service_worker\\": \\"file.js\\"}")
+    sw = bg.get("service_worker")
+    if sw:
+        need_file(sw, "background.service_worker")
+
+    action = m.get("action", {})
+    if action.get("default_popup"):
+        need_file(action["default_popup"], "action.default_popup")
+    icons = m.get("icons", {})
+    for size in ("16", "48", "128"):
+        if size not in icons:
+            add("WARN", "icons", f"no {size}px icon (16 toolbar/favicon, 48 extensions page, 128 store/install)")
+    for where, table in (("icons", icons), ("action.default_icon", action.get("default_icon") if isinstance(action.get("default_icon"), dict) else {})):
+        for size, rel in table.items():
+            if need_file(rel, where):
+                dims = png_size(os.path.join(root, rel))
+                if dims is None:
+                    add("ERROR", where, f"{rel} is not a PNG (Chrome does not support SVG icons in the manifest)")
+                elif dims != (int(size), int(size)):
+                    add("WARN", where, f"{rel} is {dims[0]}x{dims[1]}, declared as {size}")
+    opt = m.get("options_page") or (m.get("options_ui") or {}).get("page")
+    if opt:
+        need_file(opt, "options")
+    if (m.get("side_panel") or {}).get("default_path"):
+        need_file(m["side_panel"]["default_path"], "side_panel.default_path")
+
+    perms = m.get("permissions", [])
+    hosts = m.get("host_permissions", []) + m.get("optional_host_permissions", [])
+    for p in perms:
+        if "://" in p or p == "<all_urls>":
+            add("ERROR", "permissions", f"'{p}' is a host pattern; MV3 puts it in host_permissions")
+        elif p not in KNOWN:
+            add("WARN", "permissions", f"unknown permission '{p}' (typo?)")
+    if "webRequestBlocking" in perms:
+        add("ERROR", "permissions", "webRequestBlocking is not available to MV3 store extensions; use declarativeNetRequest")
+    for h in hosts:
+        if BROAD.match(h):
+            add("WARN", "host_permissions", f"'{h}' = 'Read and change all your data on all websites' and slower review; prefer activeTab or specific domains")
+    cs = m.get("content_scripts", [])
+    for i, c in enumerate(cs):
+        if not c.get("matches"):
+            add("ERROR", f"content_scripts[{i}]", "matches is required")
+        for mt in c.get("matches", []):
+            if BROAD.match(mt):
+                add("WARN", f"content_scripts[{i}]", f"runs on every site ('{mt}'); if it only acts on click, inject with activeTab + scripting instead")
+        for f in c.get("js", []) + c.get("css", []):
+            need_file(f, f"content_scripts[{i}]")
+    war = m.get("web_accessible_resources", [])
+    if any(isinstance(x, str) for x in war):
+        add("ERROR", "web_accessible_resources", "MV2 string list; MV3 needs [{\\"resources\\": [...], \\"matches\\": [...]}]")
+    csp = m.get("content_security_policy")
+    if isinstance(csp, str):
+        add("ERROR", "content_security_policy", "MV2 string; MV3 needs {\\"extension_pages\\": \\"...\\"}")
+    elif isinstance(csp, dict):
+        ep = csp.get("extension_pages", "")
+        if "unsafe-eval" in ep or re.search(r"script-src[^;]*https?:", ep):
+            add("ERROR", "content_security_policy", "MV3 forbids unsafe-eval and remote script sources in extension_pages")
+
+    # code scan
+    js_files, html_files = [], []
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [x for x in dn if x not in ("node_modules", ".git", "dist")]
+        for f in fn:
+            (js_files if f.endswith(".js") else html_files if f.endswith(".html") else []).append(os.path.join(dp, f))
+    code = {os.path.relpath(p, root): strip_comments(open(p, encoding="utf-8", errors="replace").read()) for p in js_files}
+    for rel, src in code.items():
+        if re.search(r"\\beval\\s*\\(|new\\s+Function\\s*\\(", src):
+            add("ERROR", rel, "eval/new Function is blocked by the MV3 CSP")
+        if re.search(r"""import\\s*\\(\\s*['"]https?:|importScripts\\s*\\(\\s*['"]https?:""", src):
+            add("ERROR", rel, "loads remote code; MV3 requires all code to ship in the package")
+    if sw and sw in code:
+        s = code[sw]
+        if re.search(r"\\b(window|document|localStorage)\\.", s):
+            add("ERROR", sw, "service workers have no window/document/localStorage; use chrome.storage or an offscreen document")
+        if re.search(r"\\bsetInterval\\s*\\(", s):
+            add("WARN", sw, "setInterval dies when the worker is stopped (~30 s idle); use chrome.alarms")
+    for p in html_files:
+        rel = os.path.relpath(p, root)
+        h = open(p, encoding="utf-8", errors="replace").read()
+        if re.search(r"<script(?![^>]*\\bsrc=)[^>]*>\\s*\\S", h):
+            add("ERROR", rel, "inline <script> is blocked by the extension CSP; move it to a .js file")
+        if re.search(r"\\son(click|load|change|submit|input)\\s*=", h, re.I):
+            add("ERROR", rel, "inline event handler attribute is blocked by the CSP; use addEventListener")
+        if re.search(r"<script[^>]+src=['\\"]https?:", h):
+            add("ERROR", rel, "remote <script src>; bundle the library instead")
+        for s in re.findall(r"""<(?:script|link|img)[^>]+(?:src|href)=["']([^"':]+)["']""", h):
+            need_file(os.path.normpath(os.path.join(os.path.dirname(rel), s)), rel)
+    allcode = "\\n".join(code.values())
+    used = {perm for api, perm in API_PERM.items() if re.search(rf"chrome\\.{re.escape(api)}\\b", allcode)}
+    for perm in sorted(used - set(perms)):
+        add("ERROR", "permissions", f"code uses chrome.{perm} but '{perm}' is not declared")
+    for perm in sorted((set(perms) & set(API_PERM.values())) - used):
+        add("WARN", "permissions", f"'{perm}' declared but chrome.{perm} is never used: remove it")
+    if "tabs" in perms and "activeTab" not in perms:
+        add("WARN", "permissions", "'tabs' shows 'Read your browsing history'; if you only need the current tab on click, use activeTab")
+    if "scripting" in perms and not hosts and "activeTab" not in perms and not cs:
+        add("ERROR", "permissions", "scripting without activeTab or host_permissions cannot inject anywhere")
+
+    # report
+    warn_lines = sorted({WARNINGS[p] for p in perms if p in WARNINGS} | ({"Read and change all your data on all websites"} if any(BROAD.match(h) for h in hosts) or any(BROAD.match(x) for c in cs for x in c.get("matches", [])) else set()))
+    print(f"{m.get('name', '?')} {m.get('version', '?')} · MV{m.get('manifest_version')} · {len(code)} JS file(s) · {len(html_files)} HTML page(s)")
+    print(f"permissions: {', '.join(perms) or 'none'} · host_permissions: {', '.join(hosts) or 'none'}")
+    print("install warning(s) users will see: " + ("; ".join(warn_lines) if warn_lines else "none"))
+    print()
+    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
+    for level, where, text in sorted(msgs, key=lambda x: (order[x[0]], x[1])):
+        print(f"{level:5} {where}: {text}")
+    ne = sum(x[0] == "ERROR" for x in msgs)
+    nw = sum(x[0] == "WARN" for x in msgs)
+    ok = ne == 0 and (nw == 0 or not a.strict)
+    print(f"\\n{ne} error(s), {nw} warning(s) · {'READY TO LOAD' if ok else 'FIX BEFORE LOADING'}")
+    if a.zip and ok:
+        os.makedirs(os.path.dirname(os.path.abspath(a.zip)), exist_ok=True)
+        n = 0
+        with zipfile.ZipFile(a.zip, "w", zipfile.ZIP_DEFLATED) as z:
+            for dp, dn, fn in os.walk(root):
+                dn[:] = [x for x in dn if x not in ("node_modules", ".git", "dist", "scripts", "test")]
+                for f in fn:
+                    if f.startswith(".") or f.endswith((".md", ".map", ".zip")):
+                        continue
+                    full = os.path.join(dp, f)
+                    z.write(full, os.path.relpath(full, root))
+                    n += 1
+        print(f"packaged {n} files → {a.zip} ({os.path.getsize(a.zip):,} bytes)")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/content.js",
+        content: `// Injected on demand with chrome.scripting.executeScript (no persistent content script, no host permissions).
+// The value of the last expression is returned to the popup.
+(() => {
+  const LONG = 120; // words; paragraphs above this are flagged
+  const words = (s) => (s.match(/\\S+/g) || []).length;
+  const root = document.querySelector("article, main, [role=main]") || document.body;
+  const text = root ? root.innerText : "";
+  const paragraphs = [...root.querySelectorAll("p")];
+  const long = paragraphs.filter((p) => words(p.innerText) > LONG);
+  return { title: document.title, words: words(text), paragraphs: paragraphs.length, longParagraphs: long.length, threshold: LONG };
+})();
+`,
+      },
+      {
+        path: "templates/manifest.json",
+        content: `{
+  "manifest_version": 3,
+  "name": "ReadMeter",
+  "short_name": "ReadMeter",
+  "description": "Word count and reading time for the page you are on, and one click to flag paragraphs that are too long.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "ReadMeter",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "service-worker.js" },
+  "permissions": ["activeTab", "scripting", "storage"]
+}
+`,
+      },
+      {
+        path: "templates/popup.css",
+        content: `:root { color-scheme: light; font: 14px/1.4 system-ui, sans-serif; }
+body { width: 300px; margin: 0; padding: 14px 16px 16px; color: #1b1b1b; background: #fff; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+h1 { font-size: 16px; margin: 0; }
+#result { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { border: 1px solid #e3e3e3; border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-size: 20px; }
+.stat span, .muted { color: #666; font-size: 12px; }
+.title { grid-column: 1 / -1; font-size: 12px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+input { width: 64px; padding: 4px 6px; }
+button { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #1f5eff; color: #fff; font-weight: 600; cursor: pointer; }
+button:disabled { background: #b9c6ef; cursor: default; }
+.error { color: #b3261e; font-size: 12px; }
+`,
+      },
+      {
+        path: "templates/popup.html",
+        content: `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ReadMeter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img src="icons/icon48.png" alt="" width="24" height="24"><h1>ReadMeter</h1></header>
+  <section id="result" aria-live="polite">
+    <p class="muted">Measuring…</p>
+  </section>
+  <label class="row">Reading speed
+    <span><input id="wpm" type="number" min="100" max="600" step="10"> wpm</span>
+  </label>
+  <button id="highlight" type="button" disabled>Highlight long paragraphs</button>
+  <p id="error" class="error" hidden></p>
+  <script src="popup.js"></script>
+</body>
+</html>
+`,
+      },
+      {
+        path: "templates/popup.js",
+        content: `const $ = (sel) => document.querySelector(sel);
+const DEFAULT_WPM = 230;
+
+function showError(msg) {
+  const el = $("#error");
+  el.textContent = msg;
+  el.hidden = false;
+  $("#result").innerHTML = "";
+}
+
+function render(stats, wpm) {
+  const minutes = Math.max(1, Math.round(stats.words / wpm));
+  $("#result").innerHTML = "";
+  const cells = [
+    [stats.words.toLocaleString(), "words"],
+    [minutes + " min", "at " + wpm + " wpm"],
+    [String(stats.paragraphs), "paragraphs"],
+    [String(stats.longParagraphs), "over " + stats.threshold + " words"],
+  ];
+  for (const [value, label] of cells) {
+    const div = document.createElement("div");
+    div.className = "stat";
+    const b = document.createElement("b");
+    b.textContent = value;
+    const span = document.createElement("span");
+    span.textContent = label;
+    div.append(b, span);
+    $("#result").append(div);
+  }
+  const t = document.createElement("div");
+  t.className = "title";
+  t.textContent = stats.title || "(untitled page)";
+  $("#result").append(t);
+  $("#highlight").disabled = stats.longParagraphs === 0;
+}
+
+async function measureTab(tabId) {
+  const [injection] = await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+  return injection.result;
+}
+
+async function highlight(tabId) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (limit) => {
+      for (const p of document.querySelectorAll("p")) {
+        if ((p.innerText.match(/\\S+/g) || []).length > limit) {
+          p.style.outline = "3px solid #ffb000";
+          p.style.outlineOffset = "3px";
+        }
+      }
+    },
+    args: [120],
+  });
+}
+
+async function init(tabId) {
+  $("#error").hidden = true;
+  const { wpm = DEFAULT_WPM } = await chrome.storage.sync.get("wpm");
+  $("#wpm").value = wpm;
+  $("#wpm").addEventListener("change", async () => {
+    const v = Math.min(600, Math.max(100, Number($("#wpm").value) || DEFAULT_WPM));
+    await chrome.storage.sync.set({ wpm: v });
+    if (window.lastStats) render(window.lastStats, v);
+  });
+  try {
+    window.lastStats = await measureTab(tabId);
+    render(window.lastStats, wpm);
+    $("#highlight").addEventListener("click", () => highlight(tabId).then(() => window.close()));
+  } catch (e) {
+    showError("Chrome does not allow extensions on this page. Open a regular web page and try again.");
+  }
+}
+
+chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+  if (!tab || !tab.id || !/^https?:|^file:/.test(tab.url || "")) {
+    showError("Open a regular web page (http or https) and click ReadMeter again.");
+    return;
+  }
+  init(tab.id);
+});
+`,
+      },
+      {
+        path: "templates/service-worker.js",
+        content: `// MV3 service worker: event-driven, may be stopped after ~30 s idle. Register listeners at top level,
+// keep no state in globals (use chrome.storage), use chrome.alarms instead of setInterval.
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "install") {
+    await chrome.storage.sync.set({ wpm: 230 });
+  }
+});
+`,
+      },
+    ],
+  },
+  {
+    slug: "vibe-coding-saas-starter",
+    title: "Vibe-Coding SaaS Starter (Next.js + Supabase + Stripe)",
+    category: "frontend",
+    tagline: "One paragraph in, a buildable SaaS out: data model, auth, paywall, RLS-secured schema, Stripe billing and deploy steps.",
+    description: "Turns a one-paragraph SaaS idea into a shippable plan and a generated starter: entities and plan limits as a spec, then a typed Next.js App Router project with Supabase auth and Postgres (RLS on every table, tenant-safe foreign keys, plan limits enforced in SQL), Stripe Checkout, Billing Portal and webhook, env checklist and deploy steps. Use when the user asks to build a SaaS, MVP or paid web app fast, vibe-code a startup idea, or add auth, a paywall and Stripe subscriptions to a Next.js app.",
+    tools: ["Next.js","Supabase","PostgreSQL","Stripe","TypeScript","Vercel"],
+    tags: ["saas","nextjs","supabase","stripe","mvp","vibe coding","starter kit"],
+    level: "intermediate",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["One-page SaaS plan: user, core loop, entities, plans and limits","Generated Next.js + Supabase + Stripe project that type-checks and builds","SQL migration with RLS, tenant-safe foreign keys and plan limits, plus an RLS smoke test","Env checklist and step-by-step deploy guide (Vercel, Supabase, Stripe webhooks)"],
+    examplePrompts: ["I want a SaaS where freelancers send invoices to clients and track who paid. Free plan with 3 clients, Pro at $12. Build me the starter.","Vibe-code an MVP for a habit tracker with a paid tier. Next.js and Supabase please.","Add Stripe subscriptions and a paywall to my Next.js + Supabase app."],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# Vibe-Coding SaaS Starter (Next.js + Supabase + Stripe)
+
+Go from a one-paragraph idea to a SaaS that builds, signs users in, keeps each customer's data private and charges money, without the three classic vibe-coding failures: data readable by other users, a paywall enforced only in the UI, and billing state the user can edit. The plan is turned into a JSON spec; the bundled generator writes the typed project.
+
+## When to use
+- "Build me a SaaS / MVP / paid app for X" with a small team or a solo founder.
+- Adding auth + subscriptions + plan limits to a fresh Next.js project.
+- Reviewing an AI-generated SaaS for missing RLS or a client-side-only paywall.
+
+Not for: marketplaces with payouts (Stripe Connect), multi-member team accounts (add an \`org_id\` model first), or regulated data (health, payments data) without a security review.
+
+## Inputs to gather
+1. The paragraph: who pays, what job they hire the app for, what "done" looks like in one session.
+2. The 1–4 core entities and their fields (what the user creates and lists).
+3. Plans: free limits (per entity) and paid price(s). Default: Free with tight limits + one paid plan.
+4. Anything that must be server-only (API keys, emails, AI calls).
+If the user only gives the idea, propose entities and plans yourself and state them as assumptions.
+
+## Workflow
+1. **Write the one-page plan** (output section 1). Cut ruthlessly: one core loop, ≤ 4 entities, ≤ 2 paid plans. Everything else goes in "Later".
+2. **Encode it as a spec** following \`templates/spec.example.json\`:
+   - entity \`name\` snake_case singular, \`plural\` = table name, \`label_field\` shown in dropdowns;
+   - field types: \`text\`, \`int\`, \`bigint\`, \`numeric\`, \`bool\`, \`date\`, \`timestamptz\`, \`uuid\`, \`enum:a,b,c\`, \`ref:<entity>\`;
+   - money as \`int\` named \`*_cents\` (the generator adds \`check (>= 0)\`), never floats;
+   - \`plans[0]\` is free; \`limits\` maps entity → max rows; paid plans name their \`stripe_price_env\`.
+3. **Generate**:
+   \`\`\`bash
+   python scripts/scaffold.py spec.json my-saas
+   \`\`\`
+   It writes the Next.js App Router project (src/, \`proxy.ts\` auth guard; Next 16 renamed \`middleware\` to \`proxy\`), \`supabase/migrations/0001_init.sql\`, \`supabase/tests/rls_smoke.sql\`, \`src/types/db.ts\`, \`src/lib/plans.ts\`, magic-link login, dashboard, one list + create page per entity (server actions), Stripe checkout/portal/webhook routes, \`.env.example\` and a README with deploy steps.
+4. **Security model the generator applies (keep it when editing):**
+   - every table: \`user_id default auth.uid()\`, RLS on, four policies using \`(select auth.uid()) = user_id\` (the sub-select is evaluated once per query, not per row);
+   - references are composite: \`foreign key (client_id, user_id) references clients (id, user_id)\`, so a user cannot attach rows to another tenant's record even with a valid id;
+   - \`profiles\` has a select-own policy and **no** update policy: only the Stripe webhook (service role) writes \`plan\`;
+   - plan limits are a \`before insert\` trigger raising \`PLAN_LIMIT\`, shown in the UI as an upgrade prompt;
+   - service-role key only in \`src/lib/supabase/admin.ts\` (marked \`server-only\`), never \`NEXT_PUBLIC_\`.
+5. **Prove it locally before touching the UI:**
+   - plain Postgres (CI, no Docker): run \`scripts/local_supabase_shim.sql\`, the migration, then \`psql -f supabase/tests/rls_smoke.sql\`. Expect: other user sees 0 rows, cross-tenant FK rejected, self-upgrade updates 0 rows, the (limit+1)th insert fails with \`PLAN_LIMIT\`;
+   - \`npm install && npm run typecheck && npm run build\` must pass with an empty \`.env.local\` (Stripe is created lazily, so builds need no secrets).
+6. **Wire the services**: Supabase project + run migration; Stripe product and price → \`STRIPE_PRICE_*\`; \`stripe listen --forward-to localhost:3000/api/stripe/webhook\` for the webhook secret; test card 4242 4242 4242 4242.
+7. **Then iterate on product**: add fields by writing a new migration (\`0002_*.sql\`), never by editing an applied one; regenerate types; keep the RLS smoke test green.
+8. **Deploy** with the README checklist: env vars in the host, Supabase auth redirect URL, Stripe webhook endpoint with the three events, live keys last.
+
+## Output format
+1. **Plan** (≤ 1 page):
+   \`\`\`
+   Who pays / job / core loop (3 steps)
+   Entities: table — fields (type, required)
+   Plans: Free (limits) · Pro ($/mo, limits)
+   Paywall rule: what happens at the limit
+   Later (not in v1): ...
+   \`\`\`
+2. **spec.json** (complete).
+3. **Generator output** and the file tree.
+4. **Verification**: RLS smoke test result lines and build route table, pasted verbatim.
+5. **Env checklist + deploy steps** (from the generated README), plus the first 3 product tasks to build next.
+
+## Quality checklist
+- Every table has RLS enabled and policies for all four operations; no table is readable by \`anon\` unless intended.
+- Cross-tenant references impossible (composite FKs); verified by the smoke test.
+- \`profiles.plan\` not writable by users; Stripe webhook verifies the signature on the raw body.
+- Plan limits enforced in the database, not just hidden buttons.
+- No secret in a \`NEXT_PUBLIC_\` variable; \`.env*\` gitignored.
+- \`npm run build\` passes without secrets; the smoke test passes.
+
+## Pitfalls to avoid
+- RLS disabled "for now" or a single \`using (true)\` policy: the anon key in the browser can then read every row.
+- Trusting \`user_id\` from the form; the column default \`auth.uid()\` plus the policy check makes it unforgeable.
+- Updating the plan from the success page (\`?upgraded=1\`). Only webhooks are proof of payment.
+- Reading \`current_period_end\` from the subscription root: newer Stripe API versions moved period fields to subscription items. Store status and price id; ask Stripe when you need dates.
+- Floats for money, missing \`on delete cascade\`, and editing a migration that already ran in production.
+- Naming collisions in generated code (an entity called \`client\` vs. \`createClient\`): the generator names actions \`add<Entity>\` for this reason.
+
+## Example
+Input: "Freelancers send invoices to clients and track who paid. Free: 3 clients, 10 invoices. Pro $12."
+
+Generator output:
+\`\`\`
+InvoiceNest: wrote 29 files to my-saas
+  SQL: 3 tables, 9 RLS policies, plan-limit trigger on 2 table(s)
+  pages: /, /pricing, /login, /dashboard, /dashboard/clients, /dashboard/invoices
+  api: /auth/callback, /api/stripe/checkout, /api/stripe/portal, /api/stripe/webhook
+\`\`\`
+Smoke test (excerpt):
+\`\`\`
+ clients visible to bob: 0
+ERROR:  insert or update on table "invoices" violates foreign key constraint "invoices_client_id_user_id_fkey"
+UPDATE 0
+ERROR:  PLAN_LIMIT: the free plan allows 3 clients
+\`\`\`
+`,
+    files: [
+      {
+        path: "scripts/local_supabase_shim.sql",
+        content: `-- Minimal stand-in for Supabase's auth schema and roles, so a migration and its RLS policies can be
+-- tested on a plain local PostgreSQL (CI, no Docker). Never run this against a real Supabase project.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+end $$;
+create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key, email text);
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
+$$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
+`,
+      },
+      {
+        path: "scripts/scaffold.py",
+        content: `#!/usr/bin/env python3
+"""Generate a typed Next.js (App Router) + Supabase + Stripe SaaS starter from a small JSON spec.
+
+usage: python scripts/scaffold.py spec.json out_dir [--force]
+
+Writes: package.json, tsconfig, .env.example, SQL migration (tables, RLS, plan limits, profile trigger),
+RLS smoke test, TypeScript types, Supabase clients, proxy (auth guard), landing + pricing, magic-link
+login, dashboard, one CRUD page per entity, Stripe checkout / portal / webhook routes, and a README
+with the env checklist and deploy steps. Standard library only. See templates/spec.example.json.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+TS = {"text": "string", "int": "number", "bigint": "number", "numeric": "number", "bool": "boolean",
+      "date": "string", "timestamptz": "string", "uuid": "string"}
+SQL = {"text": "text", "int": "integer", "bigint": "bigint", "numeric": "numeric(12,2)", "bool": "boolean",
+       "date": "date", "timestamptz": "timestamptz", "uuid": "uuid"}
+INPUT = {"text": "text", "int": "number", "bigint": "number", "numeric": "number", "bool": "checkbox",
+         "date": "date", "timestamptz": "datetime-local", "uuid": "text"}
+NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def pascal(s):
+    return "".join(p.capitalize() for p in s.split("_"))
+
+
+def fail(msg):
+    print(f"spec error: {msg}")
+    sys.exit(1)
+
+
+def check_spec(spec):
+    if not spec.get("app"):
+        fail("app is required")
+    plans = spec.get("plans") or []
+    if not plans or plans[0].get("price_monthly", 0) != 0:
+        fail("plans[0] must be the free plan (price_monthly 0)")
+    names = set()
+    for e in spec.get("entities") or []:
+        if not NAME.match(e["name"]):
+            fail(f"entity name '{e['name']}' must be snake_case")
+        e.setdefault("plural", e["name"] + "s")
+        names.add(e["name"])
+        for f in e["fields"]:
+            if not NAME.match(f["name"]) or f["name"] in ("id", "user_id", "created_at", "updated_at"):
+                fail(f"{e['name']}.{f['name']}: invalid or reserved field name")
+            t = f["type"]
+            if not (t in TS or t.startswith("enum:") or t.startswith("ref:")):
+                fail(f"{e['name']}.{f['name']}: unknown type {t}")
+        e.setdefault("label_field", next((f["name"] for f in e["fields"] if f["type"] == "text"), "id"))
+    for e in spec["entities"]:
+        for f in e["fields"]:
+            if f["type"].startswith("ref:") and f["type"][4:] not in names:
+                fail(f"{e['name']}.{f['name']}: ref to unknown entity {f['type'][4:]}")
+    for p in plans:
+        for k in (p.get("limits") or {}):
+            if k not in names:
+                fail(f"plan {p['id']} limits unknown entity {k}")
+    return plans
+
+
+def table(e):
+    return e["plural"]
+
+
+def sql_type(f):
+    t = f["type"]
+    if t.startswith("enum:"):
+        return "text"
+    if t.startswith("ref:"):
+        return "uuid"
+    return SQL[t]
+
+
+def ts_type(f):
+    t = f["type"]
+    if t.startswith("enum:"):
+        base = " | ".join(json.dumps(v) for v in t[5:].split(","))
+    elif t.startswith("ref:"):
+        base = "string"
+    else:
+        base = TS[t]
+    return base if f.get("required") else f"{base} | null"
+
+
+def migration(spec, plans):
+    ents = {e["name"]: e for e in spec["entities"]}
+    plan_ids = ", ".join(f"'{p['id']}'" for p in plans)
+    out = [f"-- {spec['app']}: initial schema. Generated by scaffold.py; edit freely, then add new migrations.",
+           "", "-- Profiles: one row per auth user. Billing columns are written only by the Stripe webhook (service role).",
+           "create table public.profiles (",
+           "  id uuid primary key references auth.users (id) on delete cascade,",
+           "  email text,",
+           f"  plan text not null default '{plans[0]['id']}' check (plan in ({plan_ids})),",
+           "  stripe_customer_id text unique,",
+           "  stripe_subscription_id text,",
+           "  subscription_status text,",
+           "  created_at timestamptz not null default now()",
+           ");",
+           "alter table public.profiles enable row level security;",
+           'create policy "profiles_select_own" on public.profiles for select to authenticated using ((select auth.uid()) = id);',
+           "-- No insert/update/delete policy on purpose: users must not be able to set their own plan.",
+           "",
+           "create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = '' as $$",
+           "begin",
+           "  insert into public.profiles (id, email) values (new.id, new.email);",
+           "  return new;",
+           "end $$;",
+           "create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();",
+           "",
+           "create function public.set_updated_at() returns trigger language plpgsql set search_path = '' as $$",
+           "begin new.updated_at = now(); return new; end $$;",
+           ""]
+    # plan limits
+    cases = []
+    for p in plans:
+        for ent, lim in (p.get("limits") or {}).items():
+            cases.append(f"    when '{table(ents[ent])}:{p['id']}' then {int(lim)}")
+    if cases:
+        out += ["-- Plan limits enforced in the database, so no client or API route can bypass them.",
+                "create function public.enforce_plan_limit() returns trigger language plpgsql security definer set search_path = '' as $$",
+                "declare",
+                "  p text;",
+                "  lim integer;",
+                "  cnt integer;",
+                "begin",
+                "  select plan into p from public.profiles where id = new.user_id;",
+                "  lim := case tg_table_name || ':' || coalesce(p, 'free')",
+                *cases,
+                "    else null end;",
+                "  if lim is not null then",
+                "    execute format('select count(*) from public.%I where user_id = $1', tg_table_name) into cnt using new.user_id;",
+                "    if cnt >= lim then",
+                "      raise exception 'PLAN_LIMIT: the % plan allows % %', coalesce(p, 'free'), lim, tg_table_name using errcode = 'P0001';",
+                "    end if;",
+                "  end if;",
+                "  return new;",
+                "end $$;",
+                ""]
+    limited = {ent for p in plans for ent in (p.get("limits") or {})}
+    for e in spec["entities"]:
+        t = table(e)
+        cols = ["  id uuid primary key default gen_random_uuid(),",
+                "  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,"]
+        extra = []
+        for f in e["fields"]:
+            line = f"  {f['name']} {sql_type(f)}"
+            if f.get("required"):
+                line += " not null"
+            if "default" in f:
+                d = f["default"]
+                line += f" default {d}" if isinstance(d, (int, float)) and not isinstance(d, bool) else (f" default {str(d).lower()}" if isinstance(d, bool) else f" default '{d}'")
+            if f["type"].startswith("enum:"):
+                vals = ", ".join(f"'{v}'" for v in f["type"][5:].split(","))
+                line += f" check ({f['name']} in ({vals}))"
+            if f["type"] in ("int", "bigint", "numeric") and f["name"].endswith(("_cents", "amount", "price", "quantity")):
+                line += f" check ({f['name']} >= 0)"
+            cols.append(line + ",")
+            if f["type"].startswith("ref:"):
+                rt = table(ents[f["type"][4:]])
+                extra.append(f"  foreign key ({f['name']}, user_id) references public.{rt} (id, user_id) on delete cascade,")
+        cols += ["  created_at timestamptz not null default now(),", "  updated_at timestamptz not null default now(),",
+                 "  unique (id, user_id),"] + extra
+        cols[-1] = cols[-1].rstrip(",")
+        out += [f"create table public.{t} (", *cols, ");",
+                f"create index {t}_user_id_created_idx on public.{t} (user_id, created_at desc);"]
+        for f in e["fields"]:
+            if f["type"].startswith("ref:"):
+                out.append(f"create index {t}_{f['name']}_idx on public.{t} ({f['name']});")
+        out += [f"alter table public.{t} enable row level security;"]
+        for op, clause in (("select", "using ((select auth.uid()) = user_id)"),
+                           ("insert", "with check ((select auth.uid()) = user_id)"),
+                           ("update", "using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)"),
+                           ("delete", "using ((select auth.uid()) = user_id)")):
+            out.append(f'create policy "{t}_{op}_own" on public.{t} for {op} to authenticated {clause};')
+        out.append(f"create trigger {t}_updated_at before update on public.{t} for each row execute function public.set_updated_at();")
+        if e["name"] in limited:
+            out.append(f"create trigger {t}_plan_limit before insert on public.{t} for each row execute function public.enforce_plan_limit();")
+        out.append("")
+    return "\\n".join(out)
+
+
+def rls_test(spec, plans):
+    """Plain-SQL smoke test: two users, isolation, cross-tenant FK, plan limit. Run after the migration."""
+    a, b = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
+    ents = spec["entities"]
+    lines = ["-- RLS smoke test. Run inside a transaction on a disposable database: psql -v ON_ERROR_STOP=1 -f this.sql",
+             "begin;",
+             f"insert into auth.users (id, email) values ('{a}', 'alice@example.com'), ('{b}', 'bob@example.com');",
+             "select 'profiles created by trigger: ' || count(*) as check from public.profiles;"]
+
+    def sample(f, n, refs):
+        t = f["type"]
+        if t.startswith("ref:"):
+            return refs[t[4:]]
+        if t.startswith("enum:"):
+            return f"'{t[5:].split(',')[0]}'"
+        return {"int": str(1000 * n), "bigint": str(n), "numeric": "9.99", "bool": "true", "date": "'2026-12-31'",
+                "timestamptz": "now()", "uuid": "gen_random_uuid()"}.get(t, f"'{f['name']} {n}'")
+
+    def insert_rows(user, n_each):
+        out = [f"set local role authenticated;",
+               f"select set_config('request.jwt.claims', '{{\\"sub\\":\\"{user}\\"}}', true) as jwt \\\\gset"]
+        refs = {}
+        for e in ents:
+            for n in range(1, n_each + 1):
+                cols = [f["name"] for f in e["fields"]]
+                vals = [sample(f, n, refs) for f in e["fields"]]
+                out.append(f"insert into public.{table(e)} ({', '.join(cols)}) values ({', '.join(vals)}) returning id \\\\gset {e['name']}_")
+            refs[e["name"]] = f":'{e['name']}_id'"
+        return out, refs
+
+    rows_a, _ = insert_rows(a, 1)
+    lines += rows_a
+    lines += ["reset role;",
+              "set local role authenticated;",
+              f"select set_config('request.jwt.claims', '{{\\"sub\\":\\"{b}\\"}}', true) as jwt \\\\gset"]
+    for e in ents:
+        lines.append(f"select '{table(e)} visible to bob: ' || count(*) as check from public.{table(e)};")
+    for e in ents:
+        for f in e["fields"]:
+            if f["type"].startswith("ref:"):
+                ref = f["type"][4:]
+                alice_ref = {ref: ":'" + ref + "_id'"}
+                cols_ = ", ".join(fl["name"] for fl in e["fields"])
+                vals_ = ", ".join(sample(fl, 9, alice_ref) for fl in e["fields"])
+                lines += [
+                          f"\\\\echo '-- bob tries to attach a {e['name']} to alice''s {ref} (expect FK violation):'",
+                          "\\\\set ON_ERROR_STOP 0", "\\\\set ON_ERROR_ROLLBACK on",
+                          f"insert into public.{table(e)} ({cols_}) values ({vals_});",
+                          "\\\\set ON_ERROR_ROLLBACK off", "\\\\set ON_ERROR_STOP 1",
+                          ]
+                break
+    lines += ["savepoint y;", "\\\\echo '-- bob tries to upgrade himself to a paid plan (expect 0 rows updated):'",
+              f"update public.profiles set plan = '{plans[-1]['id']}' where id = '{b}';",
+              "rollback to savepoint y;", "reset role;"]
+    free = plans[0]
+    for ent, lim in (free.get("limits") or {}).items():
+        e = next(x for x in ents if x["name"] == ent)
+        if any(f["type"].startswith("ref:") for f in e["fields"]):
+            continue
+        lines += ["set local role authenticated;",
+                  f"select set_config('request.jwt.claims', '{{\\"sub\\":\\"{b}\\"}}', true) as jwt \\\\gset",
+                  f"\\\\echo '-- free plan limit on {table(e)} = {lim}: inserting {lim + 1} rows (expect PLAN_LIMIT on the last):'",
+                  "\\\\set ON_ERROR_STOP 0", "\\\\set ON_ERROR_ROLLBACK on"]
+        for n in range(1, lim + 2):
+            cols = [f["name"] for f in e["fields"]]
+            lines.append(f"insert into public.{table(e)} ({', '.join(cols)}) values ({', '.join(sample(f, n, {}) for f in e['fields'])});")
+        lines += ["\\\\set ON_ERROR_ROLLBACK off", "\\\\set ON_ERROR_STOP 1", f"select '{table(e)} owned by bob after limit: ' || count(*) as check from public.{table(e)};", "reset role;"]
+        break
+    lines += ["rollback;"]
+    return "\\n".join(lines) + "\\n"
+
+
+def types_ts(spec):
+    out = ["// Generated by scaffold.py from the spec. Row = what select returns, Insert = what a form may send.", ""]
+    for e in spec["entities"]:
+        n = pascal(e["name"])
+        out.append(f"export interface {n} {{")
+        out.append("  id: string;\\n  user_id: string;")
+        for f in e["fields"]:
+            out.append(f"  {f['name']}: {ts_type(f)};")
+        out.append("  created_at: string;\\n  updated_at: string;\\n}")
+        opt = [f["name"] for f in e["fields"] if not f.get("required") or "default" in f]
+        omit = '"id" | "user_id" | "created_at" | "updated_at"' + "".join(f' | "{o}"' for o in opt)
+        out.append(f"export type {n}Insert = Omit<{n}, {omit}>" + (f" & Partial<Pick<{n}, {' | '.join(json.dumps(o) for o in opt)}>>;" if opt else ";"))
+        out.append("")
+    out.append("export interface Profile {\\n  id: string;\\n  email: string | null;\\n  plan: PlanId;\\n  stripe_customer_id: string | null;\\n  stripe_subscription_id: string | null;\\n  subscription_status: string | null;\\n  created_at: string;\\n}")
+    out.append('\\nimport type { PlanId } from "@/lib/plans";\\n')
+    return "\\n".join(out)
+
+
+def plans_ts(plans):
+    ids = " | ".join(json.dumps(p["id"]) for p in plans)
+    items = []
+    for p in plans:
+        items.append("  {\\n" + f"    id: {json.dumps(p['id'])},\\n    name: {json.dumps(p['name'])},\\n    priceMonthly: {p.get('price_monthly', 0)},\\n"
+                     f"    stripePriceEnv: {json.dumps(p.get('stripe_price_env')) if p.get('stripe_price_env') else 'null'},\\n"
+                     f"    features: {json.dumps(p.get('features', []))},\\n    limits: {json.dumps(p.get('limits') or {})},\\n" + "  }")
+    joined = ",\\n".join(items)
+    return f"""export type PlanId = {ids};
+
+export interface Plan {{
+  id: PlanId;
+  name: string;
+  priceMonthly: number;
+  /** Name of the env var that holds the Stripe price id (null for free). */
+  stripePriceEnv: string | null;
+  features: string[];
+  /** Max rows per entity on this plan; missing = unlimited. Enforced in SQL (enforce_plan_limit). */
+  limits: Record<string, number>;
+}}
+
+export const PLANS: Plan[] = [
+{joined},
+];
+
+export function planById(id: string | null | undefined): Plan {{
+  return PLANS.find((p) => p.id === id) ?? PLANS[0];
+}}
+
+export function planForPrice(priceId: string | null | undefined): Plan | null {{
+  return PLANS.find((p) => p.stripePriceEnv && process.env[p.stripePriceEnv] === priceId) ?? null;
+}}
+"""
+
+
+def entity_page(spec, e):
+    n, t = pascal(e["name"]), table(e)
+    refs = [f for f in e["fields"] if f["type"].startswith("ref:")]
+    ents = {x["name"]: x for x in spec["entities"]}
+    ref_loads = "".join(
+        f'  const {{ data: {f["name"]}Options }} = await supabase.from("{table(ents[f["type"][4:]])}").select("id, {ents[f["type"][4:]]["label_field"]}").order("created_at", {{ ascending: false }});\\n'
+        for f in refs)
+    inputs = []
+    for f in e["fields"]:
+        req = " required" if f.get("required") else ""
+        label = f["name"].replace("_id", "").replace("_", " ")
+        if f["type"].startswith("ref:"):
+            lab = ents[f["type"][4:]]["label_field"]
+            inputs.append(f'          <label>{label}<select name="{f["name"]}"{req}>{{({f["name"]}Options ?? []).map((o: {{ id: string; {lab}: string }}) => <option key={{o.id}} value={{o.id}}>{{o.{lab}}}</option>)}}</select></label>')
+        elif f["type"].startswith("enum:"):
+            opts = "".join(f'<option value="{v}">{v}</option>' for v in f["type"][5:].split(","))
+            dflt = f' defaultValue="{f["default"]}"' if "default" in f else ""
+            inputs.append(f'          <label>{label}<select name="{f["name"]}"{dflt}{req}>{opts}</select></label>')
+        else:
+            inputs.append(f'          <label>{label}<input name="{f["name"]}" type="{INPUT[f["type"]]}"{req} /></label>')
+    cols = [f["name"] for f in e["fields"]][:5]
+    head = "".join(f"<th>{c.replace('_', ' ')}</th>" for c in cols)
+    cells = "".join(f"<td>{{String(row.{c} ?? \\"\\")}}</td>" for c in cols)
+    return f"""import Link from "next/link";
+import {{ createClient }} from "@/lib/supabase/server";
+import type {{ {n} }} from "@/types/db";
+import {{ add{n} }} from "./actions";
+
+export default async function {n}Page({{ searchParams }}: {{ searchParams: Promise<{{ error?: string }}> }}) {{
+  const {{ error }} = await searchParams;
+  const supabase = await createClient();
+  const {{ data }} = await supabase.from("{t}").select("*").order("created_at", {{ ascending: false }}).limit(100);
+  const rows = (data ?? []) as {n}[];
+{ref_loads}
+  return (
+    <main className="container">
+      <p><Link href="/dashboard">← Dashboard</Link></p>
+      <h1>{t.replace("_", " ").capitalize()}</h1>
+      {{error && <p className="error">{{error}}</p>}}
+      <form action={{add{n}}} className="card form">
+{chr(10).join(inputs)}
+        <button type="submit">Add {e["name"].replace("_", " ")}</button>
+      </form>
+      <table>
+        <thead><tr>{head}</tr></thead>
+        <tbody>{{rows.map((row) => <tr key={{row.id}}>{cells}</tr>)}}</tbody>
+      </table>
+    </main>
+  );
+}}
+"""
+
+
+def entity_actions(e):
+    n, t = pascal(e["name"]), table(e)
+    conv = []
+    for f in e["fields"]:
+        k = f["name"]
+        if f["type"] in ("int", "bigint", "numeric"):
+            conv.append(f'    {k}: form.get("{k}") === "" || form.get("{k}") === null ? null : Number(form.get("{k}")),')
+        elif f["type"] == "bool":
+            conv.append(f'    {k}: form.get("{k}") === "on",')
+        else:
+            conv.append(f'    {k}: (form.get("{k}") as string | null) || null,')
+    return f""""use server";
+
+import {{ revalidatePath }} from "next/cache";
+import {{ redirect }} from "next/navigation";
+import {{ createClient }} from "@/lib/supabase/server";
+
+export async function add{n}(form: FormData) {{
+  const supabase = await createClient();
+  const row = {{
+{chr(10).join(conv)}
+  }};
+  const {{ error }} = await supabase.from("{t}").insert(row);
+  if (error) {{
+    const msg = error.message.startsWith("PLAN_LIMIT") ? error.message.replace("PLAN_LIMIT: ", "") + " Upgrade to add more." : error.message;
+    redirect("/dashboard/{t}?error=" + encodeURIComponent(msg));
+  }}
+  revalidatePath("/dashboard/{t}");
+  redirect("/dashboard/{t}");
+}}
+"""
+
+
+STATIC = {
+    "tsconfig.json": """{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}
+""",
+    "next.config.ts": """import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {};
+
+export default nextConfig;
+""",
+    "src/lib/supabase/server.ts": """import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+/** Supabase client for Server Components, Server Actions and Route Handlers (acts as the signed-in user, RLS applies). */
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Called from a Server Component: the proxy refreshes the session instead.
+        }
+      },
+    },
+  });
+}
+""",
+    "src/lib/supabase/client.ts": """import { createBrowserClient } from "@supabase/ssr";
+
+export function createClient() {
+  return createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+}
+""",
+    "src/lib/supabase/admin.ts": """import "server-only";
+import { createClient } from "@supabase/supabase-js";
+
+/** Service-role client: bypasses RLS. Only for trusted server code such as the Stripe webhook. */
+export function createAdminClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+""",
+    "src/lib/stripe.ts": """import "server-only";
+import Stripe from "stripe";
+
+let client: Stripe | null = null;
+
+/** Lazy so that \`next build\` works without secrets; throws a clear error at request time if the key is missing. */
+export function stripe(): Stripe {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
+  return (client ??= new Stripe(key));
+}
+""",
+    "src/proxy.ts": """import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+/** Refreshes the Supabase session cookie and keeps signed-out users out of /dashboard. */
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+  return response;
+}
+
+export const config = { matcher: ["/dashboard/:path*", "/api/stripe/checkout", "/api/stripe/portal"] };
+""",
+    "src/app/auth/callback/route.ts": """import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+/** Magic-link landing: exchanges the one-time code for a session cookie. */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(new URL("/dashboard", url.origin));
+  }
+  return NextResponse.redirect(new URL("/login?error=link", url.origin));
+}
+""",
+    "src/app/login/page.tsx": """"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending");
+    const { error } = await createClient().auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin + "/auth/callback" },
+    });
+    setState(error ? "error" : "sent");
+  }
+  return (
+    <main className="container narrow">
+      <h1>Sign in</h1>
+      {state === "sent" ? (
+        <p className="card">Check {email} for a sign-in link.</p>
+      ) : (
+        <form onSubmit={submit} className="card form">
+          <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Email me a link"}</button>
+          {state === "error" && <p className="error">Could not send the link. Try again.</p>}
+        </form>
+      )}
+    </main>
+  );
+}
+""",
+    "src/app/api/stripe/portal/route.ts": """import { NextResponse } from "next/server";
+import { stripe } from "@/lib/stripe";
+import { createClient } from "@/lib/supabase/server";
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.redirect(new URL("/login", request.url), 303);
+  const { data: profile } = await supabase.from("profiles").select("stripe_customer_id").eq("id", user.id).single();
+  if (!profile?.stripe_customer_id) return NextResponse.redirect(new URL("/pricing", request.url), 303);
+  const session = await stripe().billingPortal.sessions.create({
+    customer: profile.stripe_customer_id,
+    return_url: new URL("/dashboard", request.url).toString(),
+  });
+  return NextResponse.redirect(session.url, 303);
+}
+""",
+    "src/app/api/stripe/webhook/route.ts": """import type Stripe from "stripe";
+import { stripe } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { planForPrice, PLANS } from "@/lib/plans";
+
+/** Stripe is the source of truth for billing. This route is the only writer of profiles.plan. */
+export async function POST(request: Request) {
+  const body = await request.text(); // raw body: required for signature verification
+  const signature = request.headers.get("stripe-signature");
+  let event: Stripe.Event;
+  try {
+    event = stripe().webhooks.constructEvent(body, signature ?? "", process.env.STRIPE_WEBHOOK_SECRET!);
+  } catch {
+    return new Response("Invalid signature", { status: 400 });
+  }
+  const db = createAdminClient();
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const s = event.data.object as Stripe.Checkout.Session;
+      const userId = s.client_reference_id;
+      if (userId && s.mode === "subscription") {
+        const { error } = await db.from("profiles").update({
+          stripe_customer_id: String(s.customer),
+          stripe_subscription_id: String(s.subscription),
+          subscription_status: "active",
+          plan: s.metadata?.plan ?? PLANS[PLANS.length - 1].id,
+        }).eq("id", userId);
+        if (error) return new Response("Profile update failed", { status: 500 }); // non-2xx: Stripe retries
+      }
+      break;
+    }
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted": {
+      const sub = event.data.object as Stripe.Subscription;
+      const active = sub.status === "active" || sub.status === "trialing";
+      const plan = active ? planForPrice(sub.items.data[0]?.price.id)?.id ?? PLANS[0].id : PLANS[0].id;
+      const { error } = await db.from("profiles").update({ subscription_status: sub.status, plan }).eq("stripe_customer_id", String(sub.customer));
+      if (error) return new Response("Profile update failed", { status: 500 }); // non-2xx: Stripe retries
+      break;
+    }
+  }
+  return Response.json({ received: true });
+}
+""",
+}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("spec")
+    ap.add_argument("out")
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args()
+    spec = json.load(open(a.spec, encoding="utf-8"))
+    plans = check_spec(spec)
+    if os.path.exists(a.out) and os.listdir(a.out) and not a.force:
+        fail(f"{a.out} is not empty (use --force)")
+    app = spec["app"]
+    pkg = re.sub(r"[^a-z0-9]+", "-", app.lower()).strip("-")
+    paid = [p for p in plans if p.get("stripe_price_env")]
+    files = dict(STATIC)
+    files["package.json"] = json.dumps({
+        "name": pkg, "version": "0.1.0", "private": True,
+        "scripts": {"dev": "next dev", "build": "next build", "start": "next start", "typecheck": "tsc --noEmit"},
+        "dependencies": {"next": "^16.0.0", "react": "^19.0.0", "react-dom": "^19.0.0", "@supabase/ssr": "^0.7.0",
+                         "@supabase/supabase-js": "^2.50.0", "stripe": "^18.0.0", "server-only": "^0.0.1"},
+        "devDependencies": {"typescript": "^5.6.0", "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0"},
+    }, indent=2) + "\\n"
+    env = ["# Supabase (Project Settings → API)", "NEXT_PUBLIC_SUPABASE_URL=", "NEXT_PUBLIC_SUPABASE_ANON_KEY=",
+           "SUPABASE_SERVICE_ROLE_KEY=   # server only, never NEXT_PUBLIC_", "", "# Stripe (Developers → API keys / Webhooks)",
+           "STRIPE_SECRET_KEY=", "STRIPE_WEBHOOK_SECRET="] + [f"{p['stripe_price_env']}=   # price id for {p['name']}" for p in paid] + \\
+          ["", "NEXT_PUBLIC_SITE_URL=http://localhost:3000"]
+    files[".env.example"] = "\\n".join(env) + "\\n"
+    files[".gitignore"] = "node_modules\\n.next\\n.env\\n.env.local\\n"
+    files["supabase/migrations/0001_init.sql"] = migration(spec, plans)
+    files["supabase/tests/rls_smoke.sql"] = rls_test(spec, plans)
+    files["src/types/db.ts"] = types_ts(spec)
+    files["src/lib/plans.ts"] = plans_ts(plans)
+    nav = "".join(f'<Link href="/dashboard/{table(e)}">{table(e).replace("_", " ")}</Link>' for e in spec["entities"])
+    files["src/app/layout.tsx"] = f"""import type {{ Metadata }} from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {{ title: {json.dumps(app)}, description: {json.dumps(spec.get("tagline", ""))} }};
+
+export default function RootLayout({{ children }}: {{ children: React.ReactNode }}) {{
+  return (
+    <html lang="en">
+      <body>{{children}}</body>
+    </html>
+  );
+}}
+"""
+    files["src/app/globals.css"] = """:root { --ink: #16181d; --muted: #5b6270; --line: #e4e6eb; --accent: #2f5bea; --bg: #fafaf8; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--accent); }
+.container { max-width: 1040px; margin: 0 auto; padding: 32px 24px; }
+.narrow { max-width: 420px; }
+.nav { display: flex; justify-content: space-between; align-items: center; }
+.nav .links { display: flex; gap: 16px; }
+.hero { padding: 72px 0 40px; max-width: 680px; }
+.hero h1 { font-size: 48px; line-height: 1.08; margin: 0 0 16px; letter-spacing: -0.02em; }
+.hero p { font-size: 20px; color: var(--muted); margin: 0 0 28px; }
+.btn, button { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; text-decoration: none; cursor: pointer; font-size: 15px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.card.featured { border: 2px solid var(--accent); }
+.price { font-size: 36px; font-weight: 700; }
+.price small { font-size: 15px; color: var(--muted); font-weight: 400; }
+ul.features { padding-left: 18px; color: var(--muted); }
+.form { display: grid; gap: 12px; margin: 16px 0 24px; }
+.form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); text-transform: capitalize; }
+input, select { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.error { color: #b42318; }
+.muted { color: var(--muted); }
+"""
+    cards = []
+    for i, p in enumerate(plans):
+        feats = "".join(f"<li>{x}</li>" for x in p.get("features", []))
+        cta = ('<a className="btn ghost" href="/login">Start free</a>' if not p.get("stripe_price_env") else
+               f'<form action="/api/stripe/checkout" method="post"><input type="hidden" name="plan" value="{p["id"]}" /><button type="submit">Upgrade to {p["name"]}</button></form>')
+        cards.append(f'          <div className="card{" featured" if i == len(plans) - 1 and len(plans) > 1 else ""}">\\n            <h3>{p["name"]}</h3>\\n'
+                     f'            <p className="price">\${p.get("price_monthly", 0)}<small> / month</small></p>\\n            <ul className="features">{feats}</ul>\\n            {cta}\\n          </div>')
+    pricing = "\\n".join(cards)
+    files["src/app/page.tsx"] = f"""import Link from "next/link";
+
+export default function Home() {{
+  return (
+    <main className="container">
+      <nav className="nav">
+        <strong>{app}</strong>
+        <div className="links"><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link></div>
+      </nav>
+      <section className="hero">
+        <h1>{spec.get("tagline", app)}</h1>
+        <p>Built for {spec.get("audience", "small teams")}. Free to start, no card needed.</p>
+        <Link className="btn" href="/login">Get started free</Link>
+      </section>
+      <section id="pricing">
+        <h2>Pricing</h2>
+        <div className="grid">
+{pricing}
+        </div>
+      </section>
+    </main>
+  );
+}}
+"""
+    files["src/app/pricing/page.tsx"] = """export { default } from "../page";
+"""
+    files["src/app/api/stripe/checkout/route.ts"] = """import { NextResponse } from "next/server";
+import { stripe } from "@/lib/stripe";
+import { createClient } from "@/lib/supabase/server";
+import { PLANS } from "@/lib/plans";
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.redirect(new URL("/login", request.url), 303);
+  const form = await request.formData();
+  const plan = PLANS.find((p) => p.id === form.get("plan") && p.stripePriceEnv);
+  const price = plan?.stripePriceEnv ? process.env[plan.stripePriceEnv] : undefined;
+  if (!plan || !price) return new Response("Unknown plan", { status: 400 });
+  const { data: profile } = await supabase.from("profiles").select("stripe_customer_id").eq("id", user.id).single();
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin;
+  const session = await stripe().checkout.sessions.create({
+    mode: "subscription",
+    line_items: [{ price, quantity: 1 }],
+    client_reference_id: user.id,
+    metadata: { plan: plan.id },
+    ...(profile?.stripe_customer_id ? { customer: profile.stripe_customer_id } : { customer_email: user.email }),
+    success_url: site + "/dashboard?upgraded=1",
+    cancel_url: site + "/pricing",
+  });
+  return NextResponse.redirect(session.url!, 303);
+}
+"""
+    counts = "\\n".join(f'    supabase.from("{table(e)}").select("id", {{ count: "exact", head: true }}),' for e in spec["entities"])
+    tiles = "\\n".join(
+        f'          <Link className="card" href="/dashboard/{table(e)}"><span className="muted">{table(e).replace("_", " ")}</span><div className="price">{{counts[{i}].count ?? 0}}{{plan.limits["{e["name"]}"] ? <small> / {{plan.limits["{e["name"]}"]}}</small> : null}}</div></Link>'
+        for i, e in enumerate(spec["entities"]))
+    files["src/app/dashboard/page.tsx"] = f"""import Link from "next/link";
+import {{ createClient }} from "@/lib/supabase/server";
+import {{ planById, PLANS }} from "@/lib/plans";
+
+export default async function Dashboard() {{
+  const supabase = await createClient();
+  const {{ data: {{ user }} }} = await supabase.auth.getUser();
+  const {{ data: profile }} = await supabase.from("profiles").select("plan, stripe_customer_id").eq("id", user!.id).single();
+  const plan = planById(profile?.plan);
+  const counts = await Promise.all([
+{counts}
+  ]);
+  const upgrade = PLANS.find((p) => p.stripePriceEnv && p.id !== plan.id);
+  return (
+    <main className="container">
+      <nav className="nav"><strong>{app}</strong><div className="links">{nav}</div></nav>
+      <h1>Dashboard</h1>
+      <p className="muted">Signed in as {{user!.email}} · {{plan.name}} plan</p>
+      <div className="grid">
+{tiles}
+      </div>
+      <p>
+        {{upgrade ? (
+          <form action="/api/stripe/checkout" method="post"><input type="hidden" name="plan" value={{upgrade.id}} /><button type="submit">Upgrade to {{upgrade.name}}</button></form>
+        ) : profile?.stripe_customer_id ? (
+          <form action="/api/stripe/portal" method="post"><button type="submit">Manage billing</button></form>
+        ) : null}}
+      </p>
+    </main>
+  );
+}}
+"""
+    for e in spec["entities"]:
+        files[f"src/app/dashboard/{table(e)}/page.tsx"] = entity_page(spec, e)
+        files[f"src/app/dashboard/{table(e)}/actions.ts"] = entity_actions(e)
+    env_list = "\\n".join(f"- [ ] \`{l.split('=')[0]}\`" for l in env if "=" in l)
+    ent_list = "\\n".join(f"- **{table(e)}**: " + ", ".join(f"{f['name']} ({f['type']}{', required' if f.get('required') else ''})" for f in e["fields"]) for e in spec["entities"])
+    plan_list = "\\n".join(f"- **{p['name']}** (\${p.get('price_monthly', 0)}/mo): " + (", ".join(f"{k} ≤ {v}" for k, v in (p.get('limits') or {}).items()) or "no limits") for p in plans)
+    files["README.md"] = f"""# {app}
+
+{spec.get("tagline", "")}
+
+Generated by scaffold.py. Stack: Next.js App Router · Supabase (Postgres, Auth, RLS) · Stripe Checkout + Billing Portal.
+
+## Data model
+{ent_list}
+
+Every table has \`user_id\` (defaults to \`auth.uid()\`), RLS policies for select/insert/update/delete on own rows,
+and composite foreign keys \`(ref_id, user_id)\` so a row can never point at another user's data.
+
+## Plans
+{plan_list}
+
+Limits are enforced by the \`enforce_plan_limit\` trigger; \`profiles.plan\` is only writable by the Stripe webhook.
+
+## Env checklist
+{env_list}
+
+## Run locally
+1. \`npm install\`
+2. Create a Supabase project, then run \`supabase/migrations/0001_init.sql\` (SQL editor or \`supabase db push\`).
+3. Copy \`.env.example\` to \`.env.local\` and fill it in.
+4. \`stripe listen --forward-to localhost:3000/api/stripe/webhook\` and paste the printed \`whsec_...\` into \`STRIPE_WEBHOOK_SECRET\`.
+5. \`npm run dev\`, sign in with a magic link, add rows until the free limit, upgrade with card 4242 4242 4242 4242.
+
+## Deploy
+1. Push to GitHub and import into Vercel (or any Node host); add every env var above to Production.
+2. Supabase → Authentication → URL configuration: Site URL = production URL; add \`https://<domain>/auth/callback\` to redirect URLs.
+3. Stripe → Webhooks: endpoint \`https://<domain>/api/stripe/webhook\`, events \`checkout.session.completed\`,
+   \`customer.subscription.updated\`, \`customer.subscription.deleted\`; copy its signing secret to production.
+4. Switch Stripe keys and price ids from test to live; enable the Billing Portal in Stripe settings.
+"""
+    n = 0
+    for rel, content in sorted(files.items()):
+        p = os.path.join(a.out, rel)
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        n += 1
+    tables = len(spec["entities"]) + 1
+    pol = 1 + 4 * len(spec["entities"])
+    print(f"{app}: wrote {n} files to {a.out}")
+    print(f"  SQL: {tables} tables, {pol} RLS policies, plan-limit trigger on {len({k for p in plans for k in (p.get('limits') or {})})} table(s)")
+    print(f"  pages: /, /pricing, /login, /dashboard" + "".join(f", /dashboard/{table(e)}" for e in spec["entities"]))
+    print("  api: /auth/callback, /api/stripe/checkout, /api/stripe/portal, /api/stripe/webhook")
+    print("next: npm install && cp .env.example .env.local && npm run typecheck")
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/spec.example.json",
+        content: `{
+  "app": "InvoiceNest",
+  "tagline": "Send clean invoices to your clients and see who has paid, in one place.",
+  "audience": "freelancers who invoice 3-20 clients a month",
+  "plans": [
+    { "id": "free", "name": "Free", "price_monthly": 0, "features": ["3 clients", "10 invoices"], "limits": { "client": 3, "invoice": 10 } },
+    { "id": "pro", "name": "Pro", "price_monthly": 12, "stripe_price_env": "STRIPE_PRICE_PRO", "features": ["Unlimited clients", "Unlimited invoices", "Payment status tracking"], "limits": {} }
+  ],
+  "entities": [
+    {
+      "name": "client",
+      "plural": "clients",
+      "label_field": "name",
+      "fields": [
+        { "name": "name", "type": "text", "required": true },
+        { "name": "email", "type": "text" },
+        { "name": "company", "type": "text" }
+      ]
+    },
+    {
+      "name": "invoice",
+      "plural": "invoices",
+      "label_field": "number",
+      "fields": [
+        { "name": "client_id", "type": "ref:client", "required": true },
+        { "name": "number", "type": "text", "required": true },
+        { "name": "amount_cents", "type": "int", "required": true },
+        { "name": "status", "type": "enum:draft,sent,paid", "required": true, "default": "draft" },
+        { "name": "due_date", "type": "date" }
+      ]
+    }
+  ]
+}
+`,
+      },
+    ],
+  },
 ];
 
 export default skills;

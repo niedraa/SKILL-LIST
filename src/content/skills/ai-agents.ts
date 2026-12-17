@@ -2561,6 +2561,1345 @@ if __name__ == "__main__":
       },
     ],
   },
+  {
+    slug: "n8n-workflow-builder",
+    title: "n8n Workflow Builder",
+    category: "ai-agents",
+    tagline: "Describe an automation in plain English, get an importable n8n workflow that is validated, error-handled and diagrammed.",
+    description: "Turns a plain-English automation brief into importable n8n workflow JSON: picks trigger and nodes, wires connections, adds credential placeholders, retries, error branches and an error workflow, then validates the node graph with a bundled script that also prints a diagram. Use when the user asks to build, write or fix an n8n workflow, automate a Typeform/Slack/HubSpot/Sheets flow in n8n, or says their imported n8n JSON is broken.",
+    tools: ["n8n","Python","Slack","HubSpot","Typeform"],
+    tags: ["n8n","automation","workflow","no-code","integrations","zapier alternative"],
+    level: "intermediate",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Importable n8n workflow JSON with credential placeholders","Validation report: broken connections, missing triggers, hard-coded secrets, missing error handling","ASCII tree, Mermaid and SVG diagram of the node graph","Import and test checklist with the exact credentials to create"],
+    examplePrompts: ["When a Typeform arrives, enrich the company with Clearbit, add the contact to HubSpot and post it to Slack. Give me the n8n JSON.","Build an n8n workflow that pulls new Stripe charges every hour and appends them to a Google Sheet.","My n8n import says a node is missing and the Slack step never runs. Here's the JSON, fix it."],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# n8n Workflow Builder
+
+Turn an automation described in plain English into n8n workflow JSON the user can paste into the editor (Ctrl+V on the canvas) or import from file, with credentials as placeholders, failures routed somewhere visible, and a validated node graph. The bundled validator catches the mistakes that make imported workflows silently do nothing.
+
+## When to use
+- "When X happens in app A, do Y in app B and notify C" requests that should run in n8n (cloud or self-hosted).
+- Converting a Zapier/Make scenario description into n8n.
+- Fixing an n8n JSON that imports with "?" nodes, a step that never runs, or a broken expression.
+
+Not for: one-off scripts with no trigger (write a script instead) or flows that need sub-second latency at high volume (suggest a queue worker).
+
+## Inputs to gather
+Ask only for what is missing; default the rest and say so.
+1. **Trigger**: event (form submitted, webhook, new row, schedule) and expected volume per day.
+2. **Steps and systems** in order, with the exact fields to move (e.g. Typeform question titles to HubSpot properties).
+3. **Failure policy** per external step: retry, skip and continue, or stop and alert. Default: retry 3× with 2 s wait, then route to an error branch; the workflow-level error workflow alerts a human.
+4. **n8n version** (Help → About). If unknown, assume a current 1.x instance and warn that typeVersions may need lowering.
+5. **Dedup key** (email, order id) when the trigger can fire twice for the same record.
+
+## Workflow
+1. **Write the flow as a list first**, one line per node: name, purpose, input fields, output fields. Name nodes as verb + object ("Upsert HubSpot Contact"), never "HTTP Request1": names are the keys of the connection map and of every \`$('...')\` expression.
+2. **Pick nodes** from \`references/node-cheatsheet.md\`. Prefer the native app node over HTTP Request when it covers the operation (credential handling, pagination, typed fields). Use HTTP Request only for endpoints the app node lacks, and attach a credential (Header Auth), never a pasted token.
+3. **Normalize early.** Put one Edit Fields (Set) node right after the trigger that maps raw payload fields to clean names (\`email\`, \`fullName\`, \`domain\`), trims and lowercases keys. Every later node reads \`$json.email\`, so a renamed form question is fixed in one place.
+4. **Decide branching with rules, not hope.**
+   - Optional enrichment or lookups: set \`"onError": "continueErrorOutput"\` and connect output 1 to a fallback path that produces the same fields as the success path (enriched = false).
+   - Steps whose failure must not block others (notifications): \`"onError": "continueRegularOutput"\`.
+   - Steps that must succeed (writing to the CRM, charging money): leave the default stop, add \`retryOnFail\`, and set \`settings.errorWorkflow\` so a failure pings a human.
+   - Every If node: connect or explicitly justify the false branch.
+   - Fan out in parallel (one output to two targets) when two systems need the same data, instead of chaining them so that one system's outage blocks the other.
+5. **Avoid brittle cross-node references.** After branches merge, \`$('Shape Enriched Lead')\` fails for items that came through the other branch. Make both branches emit identical fields and read \`$json\` downstream.
+6. **Credentials**: every app node gets \`"credentials": {"<credentialKey>": {"id": "REPLACE_ME", "name": "<App> account"}}\`. n8n asks the user to pick a real credential on first open. Never put API keys, tokens or passwords in \`parameters\`.
+7. **Write the JSON**: top-level \`name\`, \`nodes\`, \`connections\`, \`settings\` (\`"executionOrder": "v1"\`), \`pinData: {}\`. Each node has \`parameters\`, \`id\` (UUID), \`name\`, \`type\`, \`typeVersion\`, \`position\` (left to right, 240 px apart; branches 120–160 px apart vertically). Start from \`templates/typeform-lead-routing.json\` when the shape is similar.
+8. **Validate**:
+   \`\`\`bash
+   python scripts/validate_n8n.py workflow.json --svg workflow.svg --mermaid workflow.mmd
+   \`\`\`
+   It prints the node tree (\`[T]\` trigger, \`[E]\` node with an error output, \`↺\` already shown) and ERROR/WARN/INFO lines. Fix every ERROR. For each WARN either fix it or state why it is acceptable. Re-run until it prints \`READY TO IMPORT\`. Use \`--strict\` in CI.
+9. **Test plan**: pin one realistic sample payload on the trigger (or use "Listen for test event"), execute once, check each node's output, then deliberately break one credential to confirm the error path fires before activating.
+
+## Output format
+1. **Flow summary**: numbered node list with what each does and the fields it passes on.
+2. **Workflow JSON**: one fenced json block, complete, nothing elided.
+3. **Validator output**: the tree and the final status line, pasted verbatim.
+4. **Setup checklist**:
+   \`\`\`
+   Credentials to create: <App> (<credential type>) — scopes/permissions needed
+   Replace placeholders: REPLACE_TYPEFORM_FORM_ID, REPLACE_SLACK_CHANNEL_ID, REPLACE_ERROR_WORKFLOW_ID
+   Test: pin sample → execute → check nodes → break a credential → confirm error path → Activate
+   \`\`\`
+5. **Known limits**: rate limits, plan restrictions, and steps the user must verify in their instance.
+
+## Quality checklist
+- Validator: 0 errors; every remaining warning justified in one line.
+- Exactly one entry trigger per workflow (plus an Error Trigger only in a separate error workflow).
+- No secrets in parameters; every app node has a credential placeholder.
+- Every external call either has an error branch, a retry, or is covered by \`settings.errorWorkflow\`.
+- Both sides of every If/error split produce the same field names.
+- Node names are unique, descriptive, and match every \`$('...')\` reference.
+- Placeholders are uppercase \`REPLACE_...\` strings so they are easy to search.
+
+## Pitfalls to avoid
+- Renaming a node in the JSON but not in \`connections\` or expressions: the import succeeds, the step never runs. The validator reports both.
+- \`continueErrorOutput\` with nothing connected to output 1: errors disappear silently.
+- Chaining Slack before the CRM write: a Slack outage then loses the lead.
+- Pasting a token into an HTTP Request header "just for testing"; it ships in every export and screenshot.
+- Inventing node types or parameters. If unsure whether a node supports an operation, use HTTP Request against the documented API and say so.
+- Clearbit: its standalone APIs were folded into HubSpot after the 2023 acquisition, and new accounts may not get API access. Confirm the user has a working key, or swap the enrichment step for the provider they already pay for.
+- Assuming the user's instance version: newer typeVersions fail to load on old instances. Ask, or flag it in Known limits.
+
+## Example
+Input: "When a Typeform arrives, enrich with Clearbit, post to Slack, add to HubSpot."
+
+Flow summary (beginning):
+\`\`\`
+1. New Typeform Response (typeformTrigger) → answers keyed by question title
+2. Normalize Lead (set) → email, fullName, domain, message
+3. Business Email? (if) → true: enrich · false: skip enrichment (gmail.com etc.)
+4. Enrich Company (clearbit, retry 3×, error output) → ok: Shape Enriched Lead · error: Shape Raw Lead
+5. Shape Enriched Lead / Shape Raw Lead (set) → identical fields + enriched true/false
+6. Upsert HubSpot Contact (hubspot, retry 3×) and Post to #leads (slack, continue on error), in parallel
+\`\`\`
+Validator tail:
+\`\`\`
+[T] New Typeform Response (typeformTrigger)
+ └──▶ [ ] Normalize Lead (set)
+      └──▶ [ ] Business Email? (if)
+           ├─true▶ [E] Enrich Company (clearbit)
+...
+0 error(s), 0 warning(s), 0 info · READY TO IMPORT
+\`\`\`
+The full JSON is \`templates/typeform-lead-routing.json\`.
+`,
+    files: [
+      {
+        path: "references/node-cheatsheet.md",
+        content: `# n8n node cheat sheet (workflow JSON)
+
+Type names and typeVersions below are the ones this skill writes by default. n8n bumps typeVersions over time; an older instance may not know a newer version (the node shows as "?" after import). If that happens, re-add that node in the editor and re-map its fields, or lower the typeVersion to one the instance supports.
+
+## Triggers
+| Purpose | type | typeVersion | Credential key |
+|---|---|---|---|
+| Inbound HTTP | n8n-nodes-base.webhook | 2 | (none; use headerAuth for auth) |
+| Schedule | n8n-nodes-base.scheduleTrigger | 1.2 | — |
+| Manual test | n8n-nodes-base.manualTrigger | 1 | — |
+| n8n form | n8n-nodes-base.formTrigger | 2.2 | — |
+| Typeform | n8n-nodes-base.typeformTrigger | 1.1 | typeformApi |
+| Error workflow entry | n8n-nodes-base.errorTrigger | 1 | — |
+| Called by another workflow | n8n-nodes-base.executeWorkflowTrigger | 1.1 | — |
+
+## Core (no external calls)
+| Purpose | type | typeVersion |
+|---|---|---|
+| Edit Fields (Set) | n8n-nodes-base.set | 3.4 |
+| If (2 outputs: true, false) | n8n-nodes-base.if | 2.2 |
+| Switch (one output per rule) | n8n-nodes-base.switch | 3.2 |
+| Merge | n8n-nodes-base.merge | 3 |
+| Code (JavaScript/Python) | n8n-nodes-base.code | 2 |
+| Loop Over Items | n8n-nodes-base.splitInBatches | 3 |
+| Wait | n8n-nodes-base.wait | 1.1 |
+| Stop and Error | n8n-nodes-base.stopAndError | 1 |
+| Respond to Webhook | n8n-nodes-base.respondToWebhook | 1.1 |
+
+## Apps (external)
+| App | type | typeVersion | Credential key |
+|---|---|---|---|
+| HTTP Request | n8n-nodes-base.httpRequest | 4.2 | httpHeaderAuth / predefined |
+| Slack | n8n-nodes-base.slack | 2.2 | slackApi |
+| HubSpot | n8n-nodes-base.hubspot | 2.1 | hubspotAppToken |
+| Clearbit | n8n-nodes-base.clearbit | 1 | clearbitApi |
+| Google Sheets | n8n-nodes-base.googleSheets | 4.5 | googleSheetsOAuth2Api |
+| Gmail | n8n-nodes-base.gmail | 2.1 | gmailOAuth2 |
+| Notion | n8n-nodes-base.notion | 2.2 | notionApi |
+| Airtable | n8n-nodes-base.airtable | 2.1 | airtableTokenApi |
+| OpenAI | @n8n/n8n-nodes-langchain.openAi | 1.8 | openAiApi |
+
+## Node-level settings (siblings of "parameters")
+- "onError": "stopWorkflow" (default) | "continueRegularOutput" | "continueErrorOutput" (adds a 2nd output: index 1 = error items)
+- "retryOnFail": true, "maxTries": 3, "waitBetweenTries": 2000 (ms)
+- "alwaysOutputData": true — emit an empty item when a node returns nothing (keeps the branch alive)
+- "executeOnce": true — run once for the first item only
+
+## Connections shape
+"connections": { "<source node NAME>": { "main": [ [ {"node": "<target NAME>", "type": "main", "index": 0} ], [ ...output 1... ] ] } }
+Outer array = output index of the source; inner array = fan-out targets; "index" = input index on the target (Merge has 0 and 1).
+
+## Expressions
+- Current item: {{ $json.field }}
+- Another node's paired item: {{ $('Node Name').item.json.field }} (breaks if that node is renamed; the validator catches it)
+- First item of a node: {{ $('Node Name').first().json.field }}
+- Credentials are never referenced in parameters; they live in the node's "credentials" block.
+`,
+      },
+      {
+        path: "scripts/validate_n8n.py",
+        content: `#!/usr/bin/env python3
+"""Validate an n8n workflow JSON before import and print its node graph.
+
+usage: python scripts/validate_n8n.py workflow.json [--svg graph.svg] [--mermaid graph.mmd] [--strict]
+
+Checks: structure (names, ids, types, positions), connections that point to missing nodes,
+trigger presence, unreachable nodes, hard-coded secrets, credential placeholders, error handling
+on nodes that call external services, unconnected error/false outputs, and expressions that
+reference nodes that do not exist. Exit code 1 if any ERROR (or any WARN with --strict).
+Standard library only.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+from collections import defaultdict
+
+CORE = {  # nodes that do not call an external service
+    "set", "if", "switch", "merge", "code", "function", "functionItem", "noOp", "stickyNote", "wait",
+    "splitInBatches", "filter", "itemLists", "dateTime", "aggregate", "splitOut", "sort", "limit",
+    "removeDuplicates", "respondToWebhook", "errorTrigger", "manualTrigger", "scheduleTrigger", "cron",
+    "interval", "webhook", "formTrigger", "stopAndError", "html", "xml", "crypto", "summarize",
+    "compareDatasets", "executeWorkflow", "executeWorkflowTrigger", "start", "markdown", "renameKeys",
+}
+TRIGGER_EXACT = {"webhook", "cron", "interval", "start", "formTrigger", "chatTrigger"}
+SECRET_PATTERNS = [
+    (re.compile(r"\\bsk_(live|test)_[A-Za-z0-9]{10,}"), "Stripe secret key"),
+    (re.compile(r"\\bxox[abposr]-[A-Za-z0-9-]{10,}"), "Slack token"),
+    (re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}"), "GitHub token"),
+    (re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"), "AWS access key id"),
+    (re.compile(r"\\bpat-[a-z0-9]{2,4}-[0-9a-f-]{20,}"), "HubSpot private app token"),
+    (re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}"), "API secret key (sk-...)"),
+    (re.compile(r"Bearer\\s+[A-Za-z0-9._-]{20,}"), "Bearer token"),
+]
+EXPR_REF = re.compile(r"""\\$\\(\\s*['"]([^'"]+)['"]\\s*\\)|\\$node\\[\\s*['"]([^'"]+)['"]\\s*\\]""")
+
+
+def short(t):
+    return t.split(".")[-1] if t else "?"
+
+
+def is_trigger(t):
+    s = short(t)
+    return s.endswith("Trigger") and s != "errorTrigger" or s in TRIGGER_EXACT
+
+
+def walk_strings(obj, path=""):
+    if isinstance(obj, str):
+        yield path, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from walk_strings(v, f"{path}.{k}" if path else k)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from walk_strings(v, f"{path}[{i}]")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("workflow")
+    ap.add_argument("--svg")
+    ap.add_argument("--mermaid")
+    ap.add_argument("--strict", action="store_true", help="treat warnings as errors")
+    a = ap.parse_args()
+    try:
+        wf = json.load(open(a.workflow, encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"ERROR cannot read workflow: {e}")
+        sys.exit(1)
+    msgs = []
+
+    def add(level, where, text):
+        msgs.append((level, where, text))
+
+    nodes = wf.get("nodes") or []
+    conns = wf.get("connections") or {}
+    if not nodes:
+        add("ERROR", "(workflow)", "no nodes array")
+    by_name, ids = {}, set()
+    for i, n in enumerate(nodes):
+        name = n.get("name") or f"#{i}"
+        for key in ("name", "type", "typeVersion", "position", "parameters"):
+            if key not in n:
+                add("ERROR", name, f"missing '{key}'")
+        if name in by_name:
+            add("ERROR", name, "duplicate node name (connections are keyed by name)")
+        by_name[name] = n
+        nid = n.get("id")
+        if nid and nid in ids:
+            add("ERROR", name, f"duplicate node id {nid}")
+        ids.add(nid)
+
+    # adjacency: edges (src, out_index, dst, kind)
+    edges = []
+    for src, outs in conns.items():
+        if src not in by_name:
+            add("ERROR", src, "connections reference a source node that does not exist (renamed?)")
+        for ctype, lists in outs.items():
+            for oi, targets in enumerate(lists or []):
+                for t in targets or []:
+                    dst = t.get("node")
+                    if dst not in by_name:
+                        add("ERROR", src, f"output {oi} connects to missing node '{dst}'")
+                        continue
+                    edges.append((src, oi, dst, ctype))
+    out_used = defaultdict(set)
+    children = defaultdict(list)
+    for s, oi, d, ct in edges:
+        out_used[s].add(oi)
+        children[s].append((oi, d, ct))
+
+    real = [n for n in nodes if short(n.get("type")) != "stickyNote"]
+    triggers = [n["name"] for n in real if is_trigger(n.get("type"))]
+    if not triggers:
+        add("ERROR", "(workflow)", "no trigger node: the workflow can only run manually")
+    roots = triggers + [n["name"] for n in real if short(n.get("type")) in ("errorTrigger", "manualTrigger", "executeWorkflowTrigger")]
+    seen, stack = set(), list(dict.fromkeys(roots))
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        stack.extend(d for _, d, _ in children[cur])
+    for n in real:
+        if n["name"] not in seen:
+            add("WARN", n["name"], "unreachable from any trigger (it will never run)")
+
+    error_wf = (wf.get("settings") or {}).get("errorWorkflow")
+    if (wf.get("settings") or {}).get("executionOrder") != "v1":
+        add("WARN", "(settings)", "set settings.executionOrder to \\"v1\\" (current execution order)")
+    positions = defaultdict(list)
+    for n in real:
+        name, t, s = n["name"], n.get("type", ""), short(n.get("type"))
+        positions[tuple(n.get("position") or [])].append(name)
+        on_error = n.get("onError")
+        if on_error == "continueErrorOutput" and 1 not in out_used[name]:
+            add("ERROR", name, "error output enabled but not connected: failures vanish silently")
+        external = s not in CORE and not t.startswith("@n8n/n8n-nodes-langchain.") or s == "httpRequest"
+        if external and not is_trigger(t) and on_error is None and not n.get("continueOnFail") and not error_wf:
+            add("WARN", name, "calls an external service with no error branch and no settings.errorWorkflow")
+        if s == "if" and 1 not in out_used[name]:
+            add("INFO", name, "false branch not connected (items that fail the condition are dropped)")
+        if s == "switch":
+            rules = (n.get("parameters") or {}).get("rules", {}).get("values") or []
+            for k in range(len(rules)):
+                if k not in out_used[name]:
+                    add("INFO", name, f"switch output {k} not connected")
+        needs_cred = (external and s != "httpRequest" and not is_trigger(t)) or (is_trigger(t) and s not in CORE)
+        if needs_cred and not n.get("credentials"):
+            add("WARN", name, "no credentials block: select a credential after import")
+        for ctype, ref in (n.get("credentials") or {}).items():
+            if not isinstance(ref, dict) or "name" not in ref:
+                add("ERROR", name, f"credential '{ctype}' must be {{\\"id\\": ..., \\"name\\": ...}}")
+        for path, sval in walk_strings(n.get("parameters") or {}):
+            for rx, label in SECRET_PATTERNS:
+                if rx.search(sval) and "{{" not in sval:
+                    add("ERROR", name, f"{label} hard-coded in parameters.{path}: move it into an n8n credential")
+            for m in EXPR_REF.finditer(sval):
+                ref = m.group(1) or m.group(2)
+                if ref not in by_name:
+                    add("ERROR", name, f"expression references missing node '{ref}' in parameters.{path}")
+        if s == "webhook" and not (n.get("parameters") or {}).get("path"):
+            add("WARN", name, "webhook has no explicit path; set one so the URL is stable")
+    for pos, names in positions.items():
+        if len(names) > 1 and pos:
+            add("WARN", ", ".join(names), f"nodes overlap at position {list(pos)}")
+
+    # ---- diagram
+    print(f"Workflow: {wf.get('name', '(unnamed)')}  ·  {len(real)} nodes · {len(edges)} connections · triggers: {', '.join(triggers) or 'none'}")
+    print()
+    shown = set()
+
+    def label(nm):
+        n = by_name[nm]
+        tag = "T" if is_trigger(n.get("type")) or short(n.get("type")) == "errorTrigger" else ("E" if n.get("onError") == "continueErrorOutput" else " ")
+        return f"[{tag}] {nm} ({short(n.get('type'))})"
+
+    def branch_name(src, oi):
+        s = short(by_name[src].get("type"))
+        if by_name[src].get("onError") == "continueErrorOutput":
+            return "ok" if oi == 0 else "error"
+        if s == "if":
+            return "true" if oi == 0 else "false"
+        if s == "switch":
+            return f"out{oi}"
+        return ""
+
+    def draw(nm, prefix):
+        kids = sorted(children[nm])
+        for k, (oi, d, _) in enumerate(kids):
+            last = k == len(kids) - 1
+            b = branch_name(nm, oi)
+            arrow = f"─{b}▶ " if b else "──▶ "
+            again = d in shown
+            print(f"{prefix}{'└' if last else '├'}{arrow}{label(d)}{'  ↺ (shown above)' if again else ''}")
+            if not again:
+                shown.add(d)
+                draw(d, prefix + ("     " if last else "│    "))
+
+    for r in dict.fromkeys(roots):
+        shown.add(r)
+        print(label(r))
+        draw(r, " ")
+    orphans = [n["name"] for n in real if n["name"] not in shown]
+    for o in orphans:
+        print(f"{label(o)}  ✗ not connected to a trigger")
+    print()
+
+    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
+    for level, where, text in sorted(msgs, key=lambda m: (order[m[0]], m[1])):
+        print(f"{level:5} {where}: {text}")
+    ne = sum(m[0] == "ERROR" for m in msgs)
+    nw = sum(m[0] == "WARN" for m in msgs)
+    ni = sum(m[0] == "INFO" for m in msgs)
+    print(f"\\n{ne} error(s), {nw} warning(s), {ni} info · {'READY TO IMPORT' if ne == 0 and (nw == 0 or not a.strict) else 'FIX BEFORE IMPORT'}")
+
+    if a.mermaid:
+        ids_m = {nm: f"n{i}" for i, nm in enumerate(by_name)}
+        lines = ["flowchart LR"]
+        for nm in by_name:
+            if short(by_name[nm].get("type")) != "stickyNote":
+                lines.append(f'  {ids_m[nm]}["{nm}<br/><small>{short(by_name[nm].get("type"))}</small>"]')
+        for s_, oi, d, _ in edges:
+            b = branch_name(s_, oi)
+            lines.append(f"  {ids_m[s_]} -->{'|' + b + '|' if b else ''} {ids_m[d]}")
+        open(a.mermaid, "w", encoding="utf-8").write("\\n".join(lines) + "\\n")
+    if a.svg:
+        write_svg(a.svg, wf, real, edges, by_name, branch_name, triggers)
+    sys.exit(1 if ne or (a.strict and nw) else 0)
+
+
+def write_svg(path, wf, real, edges, by_name, branch_name, triggers):
+    W, H = 190, 64
+    xs = [n["position"][0] for n in real]
+    ys = [n["position"][1] for n in real]
+    ox, oy = min(xs) - 40, min(ys) - 70
+    width, height = max(xs) - ox + W + 40, max(ys) - oy + H + 60
+    pos = {n["name"]: (n["position"][0] - ox, n["position"][1] - oy) for n in real}
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="Helvetica, Arial, sans-serif">',
+           '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>'
+           '<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>',
+           f'<rect width="100%" height="100%" fill="#fbfaf7"/>',
+           f'<text x="20" y="32" font-size="18" font-weight="700" fill="#1a1a1a">{html.escape(wf.get("name", ""))}</text>']
+    for s, oi, d, _ in edges:
+        if s not in pos or d not in pos:
+            continue
+        (x1, y1), (x2, y2) = pos[s], pos[d]
+        b = branch_name(s, oi)
+        red = b in ("error", "false")
+        sy = y1 + H / 2 + (12 if oi == 1 else 0)
+        x1e, x2s, y2c = x1 + W, x2, y2 + H / 2
+        mx = (x1e + x2s) / 2
+        col = "#c0392b" if red else "#555"
+        dash = 'stroke-dasharray="6 4"' if red else ""
+        mark = "r" if red else "a"
+        out.append(f'<path d="M{x1e},{sy} C{mx},{sy} {mx},{y2c} {x2s - 2},{y2c}" fill="none" stroke="{col}" stroke-width="1.8" {dash} marker-end="url(#{mark})"/>')
+        if b:
+            out.append(f'<text x="{x1e + 8}" y="{sy - 6}" font-size="11" fill="{col}">{b}</text>')
+    for n in real:
+        x, y = pos[n["name"]]
+        trig = n["name"] in triggers or short(n.get("type")) == "errorTrigger"
+        out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{H}" rx="{24 if trig else 8}" fill="#fff" stroke="{"#1a1a1a" if trig else "#9a9a9a"}" stroke-width="{2 if trig else 1.2}"/>')
+        out.append(f'<text x="{x + 12}" y="{y + 27}" font-size="13" font-weight="600" fill="#1a1a1a">{html.escape(n["name"][:24])}</text>')
+        out.append(f'<text x="{x + 12}" y="{y + 47}" font-size="11" fill="#666">{html.escape(short(n.get("type")))} v{n.get("typeVersion")}{" · error out" if n.get("onError") == "continueErrorOutput" else ""}</text>')
+    out.append("</svg>")
+    open(path, "w", encoding="utf-8").write("\\n".join(out))
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/typeform-lead-routing.json",
+        content: `{
+  "name": "Typeform lead → enrich → HubSpot + Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "formId": "REPLACE_TYPEFORM_FORM_ID",
+        "simplifyAnswers": true,
+        "onlyAnswers": true
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000001",
+      "name": "New Typeform Response",
+      "type": "n8n-nodes-base.typeformTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "0b7f6c2e-1a01-4c1e-9a10-0000000000aa",
+      "credentials": {
+        "typeformApi": {
+          "id": "REPLACE_ME",
+          "name": "Typeform account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "email",
+              "value": "={{ ($json['Work email'] || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "fullName",
+              "value": "={{ $json['Your name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "domain",
+              "value": "={{ ($json['Work email'] || '').split('@')[1] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "message",
+              "value": "={{ $json['How can we help?'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000002",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ ['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'].includes($json.domain) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000003",
+      "name": "Business Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "enrich",
+        "domain": "={{ $json.domain }}"
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000004",
+      "name": "Enrich Company",
+      "type": "n8n-nodes-base.clearbit",
+      "typeVersion": 1,
+      "position": [
+        720,
+        180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "clearbitApi": {
+          "id": "REPLACE_ME",
+          "name": "Clearbit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "email",
+              "value": "={{ $('Normalize Lead').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "fullName",
+              "value": "={{ $('Normalize Lead').item.json.fullName }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "company",
+              "value": "={{ $json.name || $('Normalize Lead').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "employees",
+              "value": "={{ $json.metrics?.employees ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "enriched",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000005",
+      "name": "Shape Enriched Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "email",
+              "value": "={{ $('Normalize Lead').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "fullName",
+              "value": "={{ $('Normalize Lead').item.json.fullName }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "company",
+              "value": "={{ $('Normalize Lead').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "employees",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "enriched",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000006",
+      "name": "Shape Raw Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $json.fullName.split(' ')[0] }}",
+          "companyName": "={{ $json.company }}"
+        },
+        "options": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000007",
+      "name": "Upsert HubSpot Contact",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_ME",
+          "name": "HubSpot private app"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=:inbox_tray: New lead *{{ $json.fullName }}* ({{ $json.email }}) · {{ $json.company }}{{ $json.employees ? ' · ' + $json.employees + ' employees' : '' }}{{ $json.enriched ? '' : ' · not enriched' }}",
+        "otherOptions": {}
+      },
+      "id": "0b7f6c2e-1a01-4c1e-9a10-000000000008",
+      "name": "Post to #leads",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        420
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Typeform Response": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Business Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business Email?": {
+      "main": [
+        [
+          {
+            "node": "Enrich Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Shape Raw Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Company": {
+      "main": [
+        [
+          {
+            "node": "Shape Enriched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Shape Raw Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Enriched Lead": {
+      "main": [
+        [
+          {
+            "node": "Upsert HubSpot Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to #leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Raw Lead": {
+      "main": [
+        [
+          {
+            "node": "Upsert HubSpot Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to #leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {}
+}
+`,
+      },
+    ],
+  },
+  {
+    slug: "coding-agent-repo-setup",
+    title: "Claude Code Project Setup",
+    category: "ai-agents",
+    tagline: "Make any repo Claude Code-ready: a tight CLAUDE.md, slash commands, subagents, hooks and safe permissions, linted.",
+    description: "Sets up a repository for Claude Code: writes a concise CLAUDE.md from the real build/test commands, custom slash commands, focused subagents, hooks (protect secrets, format on edit) and least-privilege permission settings, then lints the whole setup with a bundled script (size, contradictions, stale commands, risky allow rules). Use when the user asks to set up Claude Code for a project, write or fix a CLAUDE.md, add slash commands, subagents or hooks, or tighten Claude Code permissions.",
+    tools: ["Claude Code","Python","Git","GitHub CLI"],
+    tags: ["claude code","claude.md","hooks","subagents","slash commands","developer productivity"],
+    level: "intermediate",
+    compatibility: ["claude-code","agent-sdk"],
+    outcomes: ["CLAUDE.md under 150 lines built from verified commands",".claude/settings.json with least-privilege allow/ask/deny rules and hooks","2–4 custom slash commands and 1–2 subagents tailored to the repo","Lint report: contradictions, stale commands and paths, risky permissions, broken hooks"],
+    examplePrompts: ["Set up Claude Code for this repo: CLAUDE.md, a couple of useful slash commands and safe permissions.","Our CLAUDE.md is 600 lines and Claude keeps ignoring it. Clean it up.","Add a hook that stops Claude from editing .env files and formats files after every edit."],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# Claude Code Project Setup
+
+Give a repository the setup that makes Claude Code fast and safe in it: a short CLAUDE.md that only contains what the agent cannot infer, commands for repeated workflows, a reviewer subagent, hooks that enforce rules deterministically, and permission rules that remove pointless prompts without opening dangerous ones. Then lint it.
+
+## When to use
+- A repo has no CLAUDE.md, or one that is long, stale or ignored.
+- The team repeats the same multi-step prompts (fix an issue, prep a PR, add an endpoint).
+- Claude keeps asking permission for safe commands, or has permissions that are too broad.
+- A rule must hold every time (never touch \`.env\`, always format): that is a hook, not a sentence in CLAUDE.md.
+
+## Inputs to gather
+Read these from the repo before asking anything:
+1. Lockfile and manifest (\`package.json\` scripts, \`pyproject.toml\`, \`Makefile\`, \`Cargo.toml\`) for the real install/build/test/lint commands.
+2. CI config (\`.github/workflows/*.yml\`): the commands CI runs are the ones that matter.
+3. Directory layout (two levels), existing \`CLAUDE.md\`, \`.claude/\`, \`.gitignore\`, \`.env*\` presence.
+4. README and CONTRIBUTING for conventions and gotchas.
+Then ask the user only: which workflows they repeat most, what Claude must never do here, and whether settings are shared (committed) or personal.
+
+## Workflow
+1. **Verify commands by running them** (or reading CI if running is too slow). Only commands that work go into CLAUDE.md, including how to run a single test file: the agent runs that 20× more often than the full suite.
+2. **Write CLAUDE.md** from \`templates/CLAUDE.md\`. Budget: under ~150 lines. It is loaded into every session, so each line must change behaviour. Keep:
+   - commands (install, dev, build, test all/one, lint, typecheck);
+   - a 5–10 line architecture map: where things live and the data flow;
+   - conventions a linter does NOT enforce, each with its reason;
+   - gotchas and "do not" rules.
+   Cut: style rules the formatter enforces, generic advice ("write clean code"), long API docs (link or \`@import\` them: \`@docs/architecture.md\`), and history.
+3. **Move "always" rules into hooks.** If a sentence starts with "always" or "never" and a script can check it, make it a hook:
+   - \`PreToolUse\` on \`Edit|Write|MultiEdit\` → \`templates/hooks/protect-files.sh\` (exit 2 blocks the call and tells Claude why).
+   - \`PostToolUse\` on the same matcher → \`templates/hooks/format-on-edit.sh\` (never fails the call).
+   - Reference scripts as \`"$CLAUDE_PROJECT_DIR"/.claude/hooks/x.sh\`, and \`chmod +x\` them.
+4. **Permissions** in \`.claude/settings.json\` (shared) from \`templates/settings.json\`:
+   - allow: read-only git commands plus the project's test/lint/typecheck/build scripts, scoped with prefixes like \`Bash(pnpm test:*)\`;
+   - ask: anything outward-facing or that changes dependencies (\`git push\`, \`pnpm add\`);
+   - deny: \`Read(./.env)\`, \`Read(./.env.*)\`, secrets folders, \`rm -rf\`, raw \`curl\`.
+   - Never commit \`bypassPermissions\`, \`Bash\`/\`Bash(*)\` in allow, or \`sudo\`. Personal preferences go in \`.claude/settings.local.json\`, which must be gitignored.
+5. **Slash commands** (\`.claude/commands/<name>.md\`): 2–4, one per repeated workflow. Each has a frontmatter \`description\` (shown in the / menu), \`argument-hint\` if it takes \`$ARGUMENTS\`, narrow \`allowed-tools\`, and numbered steps that end with a defined report. Start from \`templates/commands/fix-issue.md\` and \`templates/commands/pr-ready.md\`.
+6. **Subagents** (\`.claude/agents/<name>.md\`): only for work that benefits from a separate context window: review, test writing, codebase research. Frontmatter \`name\` (lowercase-hyphen), a \`description\` that says when to use it ("Use proactively after…"), and the minimum \`tools\`. Start from \`templates/agents/code-reviewer.md\`.
+7. **Lint** the result:
+   \`\`\`bash
+   python scripts/lint_agent_setup.py . --json lint.json
+   \`\`\`
+   It checks CLAUDE.md size, missing test/build/lint commands, \`npm run x\` where \`x\` is not a package.json script, package-manager mismatch with the lockfile, always/never contradictions, vague lines, stale paths and \`@imports\`, secrets; settings JSON keys, rule syntax, unknown tools, risky allows, allow/deny overlaps, missing \`.env\` deny, hook events and scripts; command and agent frontmatter. Fix every ERROR; justify or fix every WARN. Use \`--strict\` in CI.
+8. **Smoke test**: start a fresh session, ask "how do I run one test?" and "fix issue #N" (or another command). Edit a protected file on purpose and confirm the hook blocks it.
+
+## Output format
+1. **Findings** from the existing setup (lint output before changes, if any existed).
+2. **Files**: each new or changed file in full, with its path as the heading: \`CLAUDE.md\`, \`.claude/settings.json\`, \`.claude/hooks/*.sh\`, \`.claude/commands/*.md\`, \`.claude/agents/*.md\`, \`.gitignore\` additions.
+3. **Lint result** after changes: verbatim final line(s).
+4. **Why** table: each rule/hook/permission and the problem it prevents (one line each).
+5. **Next steps**: what the user must do (chmod, restart the session, add personal settings).
+
+## Quality checklist
+- Every command in CLAUDE.md was run or found in CI; the single-test command is present.
+- CLAUDE.md under ~150 lines; no rule duplicated by a formatter, linter or hook.
+- No contradictions (package manager, quotes, exports); the lockfile decides the package manager.
+- Allow rules are prefix-scoped; deny covers \`.env*\`; nothing outward-facing is auto-allowed.
+- Hooks exit 0 on success, 2 to block with a stderr message; scripts are executable and use \`$CLAUDE_PROJECT_DIR\`.
+- Commands and agents have descriptions that state when to use them.
+- Linter: 0 errors.
+
+## Pitfalls to avoid
+- Pasting the README into CLAUDE.md. The agent can read the README; CLAUDE.md is for what it cannot infer.
+- "IMPORTANT: ALWAYS…" shouting instead of a hook. If it must always happen, enforce it.
+- \`"allow": ["Bash"]\` to stop prompts: it also allows \`rm -rf\` and \`git push --force\`.
+- Committing \`settings.local.json\` or a \`bypassPermissions\` default to the shared file.
+- Hooks that print to stdout noisily or take more than a few seconds on every edit.
+- Subagents with every tool and a vague description: they never get picked, or they do too much.
+- Writing commands that end without a defined report, so each run returns something different.
+
+## Example
+Input: "Set up Claude Code for this repo" on a pnpm + Next.js repo whose CLAUDE.md says \`npm run test:unit\` (no such script), "Always use default exports" and later "Never use default exports".
+
+Lint before:
+\`\`\`
+ERROR CLAUDE.md: 'npm run test:unit' but package.json has no script 'test:unit'
+ERROR CLAUDE.md: lockfile says pnpm but the file tells the agent to use npm
+ERROR CLAUDE.md: contradiction: both 'always default exports' and 'never default exports'
+ERROR .claude/settings.json: allow 'Bash(*)' allows every shell command without asking
+\`\`\`
+Output (beginning):
+\`\`\`
+## CLAUDE.md
+# Pawprint API
+Commands: install \`pnpm install\` · test all \`pnpm test\` · one file \`pnpm test src/x.test.ts\` · lint \`pnpm lint\` · types \`pnpm typecheck\`
+...
+Lint after: 0 error(s), 0 warning(s), 0 info · PASS
+\`\`\`
+`,
+    files: [
+      {
+        path: "scripts/lint_agent_setup.py",
+        content: `#!/usr/bin/env python3
+"""Lint a repository's Claude Code setup: CLAUDE.md, .claude/settings*.json, commands, agents, hooks, skills.
+
+usage: python scripts/lint_agent_setup.py [repo_dir] [--json report.json] [--strict]
+
+Exit code 1 on any ERROR (or WARN with --strict). Standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+HOOK_EVENTS = {"PreToolUse", "PostToolUse", "UserPromptSubmit", "Notification", "Stop", "SubagentStop",
+               "PreCompact", "SessionStart", "SessionEnd"}
+TOOLS = {"Bash", "Read", "Edit", "Write", "MultiEdit", "Glob", "Grep", "WebFetch", "WebSearch",
+         "NotebookEdit", "Task", "TodoWrite", "BashOutput", "KillShell", "SlashCommand", "Skill"}
+SETTINGS_KEYS = {"permissions", "hooks", "env", "model", "statusLine", "includeCoAuthoredBy", "cleanupPeriodDays",
+                 "enableAllProjectMcpServers", "enabledMcpjsonServers", "disabledMcpjsonServers", "outputStyle",
+                 "apiKeyHelper", "forceLoginMethod", "disableAllHooks", "spinnerTipsEnabled", "alwaysThinkingEnabled",
+                 "$schema", "enabledPlugins", "extraKnownMarketplaces", "sandbox", "companyAnnouncements", "attribution"}
+PERM_KEYS = {"allow", "deny", "ask", "defaultMode", "additionalDirectories", "disableBypassPermissionsMode"}
+MODES = {"default", "acceptEdits", "plan", "bypassPermissions", "dontAsk"}
+RISKY_ALLOW = [
+    (re.compile(r"^Bash(\\(\\*\\))?$"), "allows every shell command without asking"),
+    (re.compile(r"^Bash\\((sudo|rm|curl|wget|ssh|scp)\\b"), "allows a destructive or network shell command"),
+    (re.compile(r"^Bash\\(git push"), "allows pushing without review"),
+    (re.compile(r"^Bash\\((npm|pnpm|yarn) publish"), "allows publishing packages"),
+]
+VAGUE = [r"write clean code", r"follow best practices", r"be careful", r"good code", r"as needed",
+         r"use common sense", r"make it (nice|good)", r"high[- ]quality code"]
+TEST_CMD = re.compile(r"\\b(npm (run )?test|pnpm (run )?test|yarn test|bun test|pytest|go test|cargo test|make test|vitest|jest|rspec|phpunit|mvn test|gradle test|dotnet test)\\b")
+BUILD_CMD = re.compile(r"\\b((npm|pnpm|yarn|bun) (run )?build|cargo build|go build|make\\b|tsc\\b|mvn package|gradle build|dotnet build|python -m build|next build|vite build)")
+LINT_CMD = re.compile(r"\\b(lint|eslint|ruff|flake8|biome|typecheck|tsc --noEmit|mypy|clippy|golangci-lint|prettier --check)\\b")
+SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{20,}|sk_(live|test)_[A-Za-z0-9]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})")
+
+findings = []
+
+
+def add(level, where, msg):
+    findings.append({"level": level, "where": where, "msg": msg})
+
+
+def read(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def frontmatter(text):
+    if not text.startswith("---"):
+        return None
+    end = text.find("\\n---", 3)
+    if end < 0:
+        return None
+    fm = {}
+    for line in text[3:end].strip().splitlines():
+        if ":" in line and not line.startswith(" "):
+            k, v = line.split(":", 1)
+            fm[k.strip()] = v.strip().strip('"').strip("'")
+    return fm
+
+
+def lint_memory(root, rel, pkg_scripts, pkg_manager):
+    path = os.path.join(root, rel)
+    text = read(path)
+    lines = text.splitlines()
+    n, chars = len(lines), len(text)
+    if n > 300 or chars > 25000:
+        add("ERROR", rel, f"{n} lines / {chars} chars: loaded into every session; move detail into imported files or skills")
+    elif n > 150:
+        add("WARN", rel, f"{n} lines: aim for under ~150; every line costs context on every request")
+    low = text.lower()
+    if not TEST_CMD.search(low):
+        add("ERROR", rel, "no test command: say exactly how to run the tests (and a single test)")
+    if not BUILD_CMD.search(low):
+        add("WARN", rel, "no build command")
+    if not LINT_CMD.search(low):
+        add("WARN", rel, "no lint/typecheck command")
+    for m in re.finditer(r"\\b(npm|pnpm|yarn|bun) run ([\\w:.-]+)", text):
+        if pkg_scripts is not None and m.group(2) not in pkg_scripts:
+            add("ERROR", rel, f"'{m.group(0)}' but package.json has no script '{m.group(2)}'")
+    if pkg_manager:
+        others = {"npm", "pnpm", "yarn", "bun"} - {pkg_manager}
+        used = {pm for pm in others if re.search(rf"(^|[\\s\`]){pm} (run|install|add|test|i)\\b", text)}
+        if used:
+            add("ERROR", rel, f"lockfile says {pkg_manager} but the file tells the agent to use {', '.join(sorted(used))}")
+    # contradictions: always X / never X
+    always = {m.group(1).strip().lower() for m in re.finditer(r"\\balways (?:use )?([a-z][\\w -]{2,30}?)[.,;\\n]", low)}
+    never = {m.group(1).strip().lower() for m in re.finditer(r"\\b(?:never|don't|do not) (?:use )?([a-z][\\w -]{2,30}?)[.,;\\n]", low)}
+    for c in sorted(always & never):
+        add("ERROR", rel, f"contradiction: both 'always {c}' and 'never {c}'")
+    pairs = [("tabs", "spaces"), ("single quotes", "double quotes"), ("semicolons", "no semicolons"),
+             ("default export", "named export")]
+    for a_, b_ in pairs:
+        if re.search(rf"\\b(use|prefer) {a_}\\b", low) and re.search(rf"\\b(use|prefer) {b_}\\b", low):
+            add("ERROR", rel, f"contradiction: says to use both {a_} and {b_}")
+    for v in VAGUE:
+        for m in re.finditer(v, low):
+            ln = low[: m.start()].count("\\n") + 1
+            add("INFO", f"{rel}:{ln}", f"vague instruction '{m.group(0)}' changes nothing; replace with a checkable rule or delete")
+    for m in re.finditer(r"\`((?:\\.?[\\w-]+/)+[\\w.-]+\\.\\w{1,5})\`", text):
+        p = m.group(1)
+        if not os.path.exists(os.path.join(root, p)):
+            add("WARN", rel, f"mentions \`{p}\`, which does not exist (stale path)")
+    for m in re.finditer(r"(?m)(?:^|\\s)@([\\w./~-]+\\.\\w+)", text):
+        p = os.path.expanduser(m.group(1)) if m.group(1).startswith("~") else os.path.join(os.path.dirname(path), m.group(1))
+        if not os.path.exists(p):
+            add("ERROR", rel, f"import @{m.group(1)} not found")
+    if SECRET.search(text):
+        add("ERROR", rel, "looks like a secret/token: remove it and rotate it")
+
+
+def lint_settings(root, rel, has_env_file):
+    path = os.path.join(root, rel)
+    try:
+        s = json.loads(read(path))
+    except json.JSONDecodeError as e:
+        add("ERROR", rel, f"invalid JSON: {e}")
+        return
+    for k in s:
+        if k not in SETTINGS_KEYS:
+            add("WARN", rel, f"unknown top-level key '{k}' (typo? it will be ignored)")
+    perms = s.get("permissions", {})
+    for k in perms:
+        if k not in PERM_KEYS:
+            add("WARN", rel, f"unknown permissions key '{k}'")
+    mode = perms.get("defaultMode")
+    if mode and mode not in MODES:
+        add("WARN", rel, f"defaultMode '{mode}' is not one of {sorted(MODES)}")
+    if mode == "bypassPermissions":
+        add("ERROR", rel, "defaultMode bypassPermissions in a shared settings file: every teammate runs with no prompts")
+    lists = {k: perms.get(k, []) for k in ("allow", "deny", "ask")}
+    for k, rules in lists.items():
+        if not isinstance(rules, list):
+            add("ERROR", rel, f"permissions.{k} must be an array")
+            continue
+        for r in rules:
+            m = re.match(r"^([A-Za-z]+|mcp__[\\w-]+(?:__[\\w-]+)?)(\\((.*)\\))?$", r)
+            if not m:
+                add("ERROR", rel, f"malformed rule '{r}' (expected Tool or Tool(specifier))")
+                continue
+            tool = m.group(1)
+            if not tool.startswith("mcp__") and tool not in TOOLS:
+                add("ERROR", rel, f"unknown tool '{tool}' in rule '{r}'")
+            if k == "allow":
+                for rx, why in RISKY_ALLOW:
+                    if rx.search(r):
+                        add("WARN" if "git push" in r else "ERROR", rel, f"allow '{r}' {why}")
+    both = set(lists["allow"]) & set(lists["deny"])
+    for r in sorted(both):
+        add("ERROR", rel, f"'{r}' is in both allow and deny")
+    if has_env_file and rel.endswith("settings.json") and not any(re.match(r"Read\\(.*\\.env", r) for r in lists["deny"]):
+        add("WARN", rel, "repo has a .env file but no deny rule like Read(./.env) / Read(./.env.*)")
+    for ev, entries in (s.get("hooks") or {}).items():
+        if ev not in HOOK_EVENTS:
+            add("ERROR", rel, f"unknown hook event '{ev}'")
+            continue
+        for e in entries:
+            for h in e.get("hooks", []):
+                if h.get("type") != "command" or not h.get("command"):
+                    add("ERROR", rel, f"{ev} hook needs type 'command' and a command")
+                    continue
+                for m in re.finditer(r"(?:\\$CLAUDE_PROJECT_DIR|\\$\\{CLAUDE_PROJECT_DIR\\})/([\\w./-]+)", h["command"].replace('"', "")):
+                    hp = os.path.join(root, m.group(1))
+                    if not os.path.exists(hp):
+                        add("ERROR", rel, f"{ev} hook script {m.group(1)} not found")
+                    elif not os.access(hp, os.X_OK) and not h["command"].lstrip().startswith(("bash", "sh", "python", "node")):
+                        add("WARN", rel, f"{ev} hook script {m.group(1)} is not executable (chmod +x)")
+            if ev in ("PreToolUse", "PostToolUse") and "matcher" not in e:
+                add("INFO", rel, f"{ev} hook without matcher runs on every tool call")
+
+
+def lint_md_dir(root, rel_dir, kind):
+    d = os.path.join(root, rel_dir)
+    if not os.path.isdir(d):
+        return 0
+    count = 0
+    for dirpath, _, files in os.walk(d):
+        for f in sorted(files):
+            if not f.endswith(".md"):
+                continue
+            if kind == "skill" and f != "SKILL.md":
+                continue
+            count += 1
+            rel = os.path.relpath(os.path.join(dirpath, f), root)
+            text = read(os.path.join(dirpath, f))
+            fm = frontmatter(text)
+            if kind in ("agent", "skill"):
+                if not fm or not fm.get("name") or not fm.get("description"):
+                    add("ERROR", rel, "frontmatter needs name and description")
+                    continue
+                if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", fm["name"]):
+                    add("ERROR", rel, f"name '{fm['name']}' must be lowercase-hyphenated")
+                if len(fm["description"]) < 40:
+                    add("WARN", rel, "description too short to route reliably: say what it does AND when to use it")
+                if kind == "agent" and fm.get("tools"):
+                    for t in [x.strip() for x in fm["tools"].split(",")]:
+                        if t and not t.startswith("mcp__") and t not in TOOLS:
+                            add("ERROR", rel, f"unknown tool '{t}' in tools")
+            elif kind == "command":
+                if not fm or not fm.get("description"):
+                    add("WARN", rel, "no description in frontmatter (shown in the / menu)")
+                body = text if not fm else text[text.find("\\n---", 3) + 4:]
+                if len(body.strip()) < 80:
+                    add("WARN", rel, "command body is too thin to be worth a command")
+                if fm and fm.get("argument-hint") and "$ARGUMENTS" not in body and "$1" not in body:
+                    add("ERROR", rel, "argument-hint set but body never uses $ARGUMENTS / $1")
+    return count
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("repo", nargs="?", default=".")
+    ap.add_argument("--json")
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+    root = a.repo
+    pkg_scripts, pm = None, None
+    if os.path.exists(os.path.join(root, "package.json")):
+        try:
+            pkg_scripts = set((json.loads(read(os.path.join(root, "package.json"))).get("scripts") or {}).keys())
+        except json.JSONDecodeError:
+            add("ERROR", "package.json", "invalid JSON")
+    for lock, name in (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lockb", "bun"), ("bun.lock", "bun"), ("package-lock.json", "npm")):
+        if os.path.exists(os.path.join(root, lock)):
+            pm = name
+            break
+    mems = [p for p in ("CLAUDE.md", ".claude/CLAUDE.md") if os.path.exists(os.path.join(root, p))]
+    if not mems:
+        add("ERROR", "CLAUDE.md", "missing: the agent starts every session without project context")
+    for m in mems:
+        lint_memory(root, m, pkg_scripts, pm)
+    has_env = any(os.path.exists(os.path.join(root, f)) for f in (".env", ".env.local"))
+    for sp in (".claude/settings.json", ".claude/settings.local.json"):
+        if os.path.exists(os.path.join(root, sp)):
+            lint_settings(root, sp, has_env)
+    if not os.path.exists(os.path.join(root, ".claude/settings.json")):
+        add("WARN", ".claude/settings.json", "missing: no shared permission rules or hooks")
+    gi = os.path.join(root, ".gitignore")
+    if os.path.exists(os.path.join(root, ".claude/settings.local.json")) and not (os.path.exists(gi) and "settings.local.json" in read(gi)):
+        add("WARN", ".gitignore", ".claude/settings.local.json is personal; add it to .gitignore")
+    nc = lint_md_dir(root, ".claude/commands", "command")
+    na = lint_md_dir(root, ".claude/agents", "agent")
+    ns = lint_md_dir(root, ".claude/skills", "skill")
+    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
+    findings.sort(key=lambda f: (order[f["level"]], f["where"]))
+    print(f"Scanned: {', '.join(mems) or 'no CLAUDE.md'} · {nc} command(s) · {na} agent(s) · {ns} skill(s) · package manager: {pm or 'unknown'}\\n")
+    for f in findings:
+        print(f"{f['level']:5} {f['where']}: {f['msg']}")
+    ne = sum(f["level"] == "ERROR" for f in findings)
+    nw = sum(f["level"] == "WARN" for f in findings)
+    ni = sum(f["level"] == "INFO" for f in findings)
+    print(f"\\n{ne} error(s), {nw} warning(s), {ni} info · {'PASS' if ne == 0 and (nw == 0 or not a.strict) else 'FAIL'}")
+    if a.json:
+        with open(a.json, "w", encoding="utf-8") as fh:
+            json.dump(findings, fh, indent=2)
+    sys.exit(1 if ne or (a.strict and nw) else 0)
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/CLAUDE.md",
+        content: `# <Project name>
+
+<One sentence: what this repo is and who uses it.>
+
+## Commands
+- Install: \`<pnpm install>\`
+- Dev server: \`<pnpm dev>\` (port <3000>)
+- Build: \`<pnpm build>\`
+- Test all: \`<pnpm test>\` · one file: \`<pnpm test path/to/file.test.ts>\`
+- Lint + types: \`<pnpm lint>\` and \`<pnpm typecheck>\`
+Run lint, typecheck and the affected tests before saying a task is done.
+
+## Architecture
+- \`<src/app/>\`: <routes / entry points>
+- \`<src/lib/>\`: <shared logic; no framework imports here>
+- \`<db/migrations/>\`: <how schema changes are made>
+Data flow: <request → handler → service → repository → database>.
+
+## Conventions (only what a linter does not enforce)
+- <Rule with a reason, e.g. "Money is integer cents (\`amount_cents\`), never floats.">
+- <Rule with a reason, e.g. "New endpoints get a zod schema in \`src/schemas/\`.">
+
+## Gotchas
+- <Thing that wasted someone a day, e.g. "Tests need \`docker compose up db\` first.">
+
+## Do not
+- Edit generated files in \`<src/generated/>\`; run \`<pnpm codegen>\` instead.
+- Commit \`.env*\` files or print their values.
+`,
+      },
+      {
+        path: "templates/agents/code-reviewer.md",
+        content: `---
+name: code-reviewer
+description: Reviews a diff for correctness bugs, security issues and missing tests. Use proactively after finishing a feature or fix and before opening a PR.
+tools: Read, Grep, Glob, Bash
+---
+You are a senior reviewer for this repository. Review only the changes in \`git diff main...HEAD\` (or the files you are given).
+
+Report findings as a list, most severe first. Each finding: file:line, severity (bug / security / missing test / nit), what goes wrong and when, and the smallest fix.
+
+Rules:
+- A finding must describe a concrete failing input or scenario. No style opinions a linter would catch.
+- Check: error paths, null/empty inputs, auth checks on new endpoints, SQL/HTML injection, secrets, race conditions on shared state, tests that assert nothing.
+- If the diff is clean, say so in one line. Do not invent issues to look useful.
+`,
+      },
+      {
+        path: "templates/commands/fix-issue.md",
+        content: `---
+description: Fix a GitHub issue end to end (reproduce, fix, test, summarize)
+argument-hint: <issue-number>
+allowed-tools: Bash(gh issue view:*), Bash(pnpm test:*), Bash(git diff:*), Read, Edit, Grep, Glob
+---
+Fix GitHub issue #$ARGUMENTS.
+
+1. Run \`gh issue view $ARGUMENTS\` and restate the bug in one sentence with the expected behaviour.
+2. Find the code path with Grep/Glob. Write a failing test that reproduces it before changing code.
+3. Make the smallest fix that passes the test. No drive-by refactors.
+4. Run the affected tests, then lint and typecheck. Paste the final pass lines.
+5. Reply with: root cause (1–2 sentences), files changed, test added, anything you could not verify.
+`,
+      },
+      {
+        path: "templates/commands/pr-ready.md",
+        content: `---
+description: Check the current branch is ready for review and draft the PR description
+allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(pnpm lint:*), Bash(pnpm typecheck:*), Bash(pnpm test:*)
+---
+Prepare this branch for review.
+
+1. \`git diff main...HEAD --stat\` and \`git log main..HEAD --oneline\`: summarise what changed and why.
+2. Run lint, typecheck and tests. Stop and report if any fail; do not "fix" by skipping tests.
+3. Scan the diff for debug logs, commented-out code, TODOs without an issue link, and secrets.
+4. Output a PR description: Summary, Changes (bullets), How to test (exact commands), Risks.
+`,
+      },
+      {
+        path: "templates/hooks/format-on-edit.sh",
+        content: `#!/usr/bin/env bash
+# PostToolUse hook: format the file Claude just edited. Never fails the tool call.
+f=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("file_path",""))')
+case "$f" in
+  *.ts|*.tsx|*.js|*.jsx|*.json|*.css|*.md) npx --no-install prettier --write "$f" >/dev/null 2>&1 || true ;;
+  *.py) ruff format "$f" >/dev/null 2>&1 || true ;;
+esac
+exit 0
+`,
+      },
+      {
+        path: "templates/hooks/protect-files.sh",
+        content: `#!/usr/bin/env bash
+# PreToolUse hook: block edits to secrets, lockfiles and generated code.
+# Exit code 2 blocks the tool call; stderr is shown to Claude so it can change course.
+f=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("file_path",""))')
+case "$f" in
+  *.env|*.env.*|*secrets/*|*pnpm-lock.yaml|*package-lock.json|*yarn.lock|*src/generated/*)
+    echo "Blocked: $f is protected (secrets, lockfile or generated code). Use the package manager or codegen command instead." >&2
+    exit 2 ;;
+esac
+exit 0
+`,
+      },
+      {
+        path: "templates/settings.json",
+        content: `{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm typecheck:*)",
+      "Bash(pnpm build:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(pnpm add:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Bash(rm -rf:*)",
+      "Bash(curl:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/protect-files.sh" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/format-on-edit.sh", "timeout": 30 }]
+      }
+    ]
+  }
+}
+`,
+      },
+    ],
+  },
 ];
 
 export default skills;

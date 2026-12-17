@@ -2156,6 +2156,331 @@ if __name__ == "__main__":
       },
     ],
   },
+  {
+    slug: "ai-ugc-ad-script-writer",
+    title: "AI UGC Ad Script Writer",
+    category: "marketing",
+    tagline: "UGC-style TikTok, Reels and Meta ad scripts with hooks, shot lists and on-screen text, timing-checked before you film.",
+    description: "Writes UGC-style short video ad scripts for TikTok, Instagram Reels, Meta feed and YouTube Shorts: angle and hook variants, problem-solution-demo-proof-CTA beats with exact timings, voice-over, on-screen text and shot lists for creators or AI avatars, then runs a bundled checker for words per second, a hook that lands in 2 seconds, sound-off overlays, static shots, CTA presence and risky claims. Use when the user asks for UGC ad scripts, TikTok or Reels ad scripts, creator briefs, or hooks for paid social.",
+    tools: ["TikTok Ads Manager","Meta Ads Manager","CapCut","Python"],
+    tags: ["ugc","tiktok ads","reels","ad scripts","hooks","paid social","creative testing"],
+    level: "intermediate",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["3–5 script variants with distinct angles and timed beats","Shot list and on-screen text per beat, ready for a creator or AI avatar tool","5 alternative hooks per winning angle for testing","Checker report and HTML timeline: pacing, hook timing, CTA, claim flags"],
+    examplePrompts: ["Write 3 UGC TikTok ad scripts for our cold-brew bottle, 20–30 seconds, with shot lists.","Give me 10 hooks for a Reels ad for a habit-tracking app.","Here's our current UGC script. Why does it lose people in the first 3 seconds? Fix it."],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# AI UGC Ad Script Writer
+
+Write short video ads that look like a person talking to a friend, not a commercial: a hook that lands before the thumb moves, one problem the viewer recognises, the product shown working, proof, and one clear action. Each script is timed beat by beat, filmable from its shot list (by a creator or an AI avatar tool) and checked by \`scripts/check_ugc_script.py\` before anyone presses record.
+
+## When to use
+- Paid social creatives for TikTok, Reels, Meta feed/Stories or YouTube Shorts.
+- Briefing UGC creators or generating avatar/voice ads with AI video tools.
+- Diagnosing a script that loses viewers early or never converts.
+
+## Inputs to gather
+Use \`templates/ugc-brief.md\`. Minimum: product + offer, audience, top pains in customer words, the proof you can substantiate, claims you must not make, platform and length. If reviews or comments are available, mine them for exact phrases; that language becomes hooks and on-screen text. Never invent testimonials, ratings or numbers.
+
+## Workflow
+1. **Pick 3–5 angles** (one variant each), each a different reason to buy:
+   - *Problem-first* ("I was tired of…"), *Before/after routine*, *Us vs. the usual way*, *Objection-buster* ("I thought it was a gimmick until…"), *Unboxing/first try*, *Listicle* ("3 reasons I switched").
+   Different angles beat different wordings of the same angle when testing.
+2. **Write the hook (0–2 s)**. It must work with sound off and on:
+   - spoken line ≤ 6 words (≈ 2 s at 3 words/s); on-screen text from frame 1 (≤ 7 words);
+   - visual action in the first frame (something moving, dropped, opened, pointed at);
+   - patterns: call out the viewer ("If your iced coffee is watery by 10am…"), confession ("I stopped buying…"), contrarian ("Stop washing your … like this"), result-first (show the end state), question that the next beat answers.
+   - Write 5 hook alternatives for the strongest angle; hooks are the cheapest thing to test.
+3. **Beats** (default 20–30 s; Reels/Meta 15–30 s, TikTok/Shorts 15–45 s):
+   | Beat | Time (30 s ad) | Job |
+   |---|---|---|
+   | hook | 0–2 s | stop the scroll |
+   | problem / agitate | 2–7 s | one pain, in customer words |
+   | solution | 7–11 s | product enters as the obvious fix |
+   | demo | 11–19 s | it working, in hand, real conditions |
+   | proof | 19–25 s | a number you can substantiate, a review quote, a visible result |
+   | offer + cta | 25–30 s | one action + reason to act now |
+4. **Pacing rules** (checker defaults):
+   - voice-over ≤ 3.0 words per second per beat (≈ 180 wpm, natural fast UGC); above 3.3 is an error;
+   - on-screen text ≤ 7 words per overlay and readable in the beat's time;
+   - new shot or angle at least every 2–4 s; no single shot over 5 s;
+   - CTA in the last beat with an action verb, and the same words on screen.
+5. **Shot list**: for each beat, write the framing (selfie, top-down, over-shoulder, screen recording), the action and the props. Native look: handheld phone, natural light, real kitchen/bathroom/desk, creator's own voice. For AI avatars, keep the avatar on screen ≤ 50% of the runtime and fill the rest with product b-roll (avatars look least convincing in long talking shots).
+6. **Write the JSON** in the format of \`templates/script.example.json\` and run:
+   \`\`\`bash
+   python scripts/check_ugc_script.py scripts.json --html timeline.html
+   \`\`\`
+   Fix every ERROR (gaps/overlaps, hook not at 0 or without overlay, > 3.3 w/s, missing CTA). Fix or justify every WARN (pace above 3.0, long hook, static shots, missing problem/demo beat, risky claims, missing paid-partnership disclosure). Re-run until PASS.
+7. **Test plan**: launch the variants against the same audience and budget; judge hooks on 3-second view rate and thumb-stop, bodies on hold rate and click-through, offers on conversion. Change one element per round.
+
+## Output format
+For each variant:
+\`\`\`
+### Variant A: <angle> · <platform> · <length> s
+| Time | Beat | Voice-over | On-screen text | Shot |
+|0–2s | hook | ... | ... | ... |
+...
+Alt hooks: 1) ... 2) ... 3) ... 4) ... 5) ...
+Creator notes: tone, wardrobe, setting, props, what NOT to say
+\`\`\`
+Then the checker summary line per variant and a one-paragraph test plan.
+
+## Quality checklist
+- Checker: 0 errors; warnings fixed or justified in writing.
+- Each variant is a different angle, not a reworded copy.
+- The hook works muted (overlay from 0 s) and is spoken in ≤ 2 s.
+- The product is shown working, not just held.
+- Every number or claim is one the brand can substantiate; regulated claims removed.
+- Paid creator content carries the platform's paid-partnership label or #ad; AI avatars and AI voices follow the platform's AI-content disclosure rules.
+
+## Pitfalls to avoid
+- Opening with the brand name, a logo, or "Hey guys". The first 2 s belong to the viewer's problem or a visual surprise.
+- Packing 90 words into 20 s: creators rush, captions fly past, nobody absorbs the offer.
+- Fake reviews, invented stats ("9 out of 10 users…"), "guaranteed" results, before/after health or weight claims. They get ads rejected and create legal risk.
+- A different promise in the ad and on the landing page; the click bounces.
+- One CTA on screen and another spoken ("link in bio" vs "tap shop now").
+- Testing five hooks on five different bodies: you learn nothing about either.
+
+## Example
+Input: "Write a UGC TikTok ad for our cold-brew bottle, ~25 s."
+
+Variant A (beginning):
+\`\`\`
+| 0–2s | hook    | "I stopped buying $6 iced coffee." | I quit the $6 iced coffee | Selfie, drops café cup in bin |
+| 2–6s | problem | "Every morning, same line, same price, and it was watery by ten." | $6 x 5 days = $30/week | Bank app (blurred) → queue |
+\`\`\`
+Checker:
+\`\`\`
+== Variant A (Problem-first: the $6 coffee habit) · 23 s · 6 beats · 62 VO words · 2.70 w/s avg · 0 error(s), 0 warning(s)
+\`\`\`
+`,
+    files: [
+      {
+        path: "scripts/check_ugc_script.py",
+        content: `#!/usr/bin/env python3
+"""Check UGC-style short video ad scripts for timing, hook, pacing, CTA and claim risk.
+
+usage: python scripts/check_ugc_script.py scripts.json [--html timeline.html] [--wps-max 3.0] [--strict]
+
+scripts.json: {"product": ..., "platform": "tiktok|reels|meta_feed|youtube_shorts", "paid_partnership": bool,
+  "variants": [{"id": "A", "angle": "...", "beats": [
+     {"start": 0, "end": 2, "type": "hook|problem|agitate|solution|demo|proof|offer|cta",
+      "vo": "spoken words", "on_screen": "text overlay", "shot": "what the camera sees"}]}]}
+
+Rules (house rules for paid social, tune with flags): timeline starts at 0 with no gaps/overlaps;
+hook beat starts at 0 with on-screen text and spoken words that fit in 2 s; voice-over at most
+--wps-max words per second per beat (default 3.0, about 180 wpm); on-screen text short enough to read;
+no static shot longer than 5 s; a CTA with an action verb in the last beat; risky claims flagged.
+Exit 1 on errors (or warnings with --strict). Standard library only.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+
+RANGES = {"tiktok": (15, 45), "reels": (15, 30), "meta_feed": (15, 30), "youtube_shorts": (15, 45)}
+CTA_VERBS = r"\\b(shop|buy|get|try|tap|click|order|download|grab|sign up|join|book|use code|claim|start|link in bio|see)\\b"
+CLAIMS = [r"\\bguarantee[ds]?\\b", r"\\bcures?\\b", r"\\b100\\s?%", r"#1\\b", r"\\bnumber one\\b", r"\\bclinically proven\\b",
+          r"\\bdoctor[- ]recommended\\b", r"\\bdermatologist[- ]approved\\b", r"\\blose \\d+\\s?(lbs?|kg|pounds)\\b",
+          r"\\bin (\\d+|one|two|three|seven) days?\\b", r"\\bbest\\b.*\\bin the world\\b", r"\\bno side effects\\b",
+          r"\\brisk[- ]free\\b", r"\\bget rich\\b", r"\\bpassive income\\b"]
+COLORS = {"hook": "#d9480f", "problem": "#868e96", "agitate": "#495057", "solution": "#2f5bea", "demo": "#1c7ed6",
+          "proof": "#2b8a3e", "offer": "#ae3ec9", "cta": "#e67700"}
+
+
+def nwords(s):
+    return len(re.findall(r"[\\w'’$%.-]+", s or ""))
+
+
+def check(v, platform, wps_max, paid):
+    msgs = []
+    add = lambda lvl, where, m: msgs.append((lvl, where, m))
+    beats = sorted(v.get("beats", []), key=lambda b: b["start"])
+    if not beats:
+        add("ERROR", "timeline", "no beats")
+        return msgs, 0
+    if beats[0]["start"] != 0:
+        add("ERROR", "timeline", f"first beat starts at {beats[0]['start']} s, not 0")
+    for a, b in zip(beats, beats[1:]):
+        if b["start"] > a["end"] + 1e-9:
+            add("ERROR", "timeline", f"gap {a['end']}–{b['start']} s (dead air)")
+        elif b["start"] < a["end"] - 1e-9:
+            add("ERROR", "timeline", f"overlap {b['start']}–{a['end']} s")
+    total = beats[-1]["end"]
+    lo, hi = RANGES.get(platform, (15, 60))
+    if not lo <= total <= hi:
+        add("WARN", "duration", f"{total:g} s; {platform} ads in this playbook run {lo}–{hi} s")
+    h = beats[0]
+    if h.get("type") != "hook":
+        add("ERROR", "hook", "first beat is not a hook")
+    if not (h.get("on_screen") or "").strip():
+        add("ERROR", "hook", "no on-screen text in the hook: most feed viewers start with sound off")
+    hook_words = nwords(h.get("vo"))
+    if hook_words and hook_words / wps_max > 2.0 + 1e-9:
+        add("WARN", "hook", f"hook line is {hook_words} words (~{hook_words / wps_max:.1f} s at {wps_max:g} w/s); the promise must land in 2 s")
+    if h["end"] - h["start"] > 3.0:
+        add("WARN", "hook", f"hook beat lasts {h['end'] - h['start']:g} s; cut to the problem by ~3 s")
+    for i, b in enumerate(beats):
+        dur = b["end"] - b["start"]
+        where = f"{b['start']:g}–{b['end']:g}s {b.get('type', '?')}"
+        if dur <= 0:
+            add("ERROR", where, "zero or negative duration")
+            continue
+        w = nwords(b.get("vo"))
+        rate = w / dur
+        b["_wps"] = rate
+        if rate > wps_max + 0.3:
+            add("ERROR", where, f"{w} words in {dur:g} s = {rate:.1f} w/s: unreadable as captions, rushed as speech")
+        elif rate > wps_max:
+            add("WARN", where, f"{rate:.1f} w/s (target ≤ {wps_max:g})")
+        ow = nwords(b.get("on_screen"))
+        if ow > 7:
+            add("WARN", where, f"on-screen text is {ow} words; keep overlays ≤ 7 words")
+        if ow and ow / dur > 3.5:
+            add("WARN", where, f"on-screen text {ow} words for {dur:g} s: too fast to read")
+        if not (b.get("shot") or "").strip():
+            add("WARN", where, "no shot described")
+        elif dur > 5:
+            add("WARN", where, f"one shot for {dur:g} s; change angle or add a cutaway every 2–4 s")
+    types = [b.get("type") for b in beats]
+    if "problem" not in types and "agitate" not in types:
+        add("WARN", "structure", "no problem beat: the viewer is never told why they need it")
+    if not {"demo", "proof"} & set(types):
+        add("WARN", "structure", "no demo or proof beat: show the product working, not just talked about")
+    last = beats[-1]
+    last_text = f"{last.get('vo', '')} {last.get('on_screen', '')}".lower()
+    if last.get("type") != "cta" or not re.search(CTA_VERBS, last_text):
+        add("ERROR", "cta", "last beat must be a CTA with an action verb (shop, try, tap, get, use code…)")
+    alltext = " ".join(f"{b.get('vo', '')} {b.get('on_screen', '')}" for b in beats).lower()
+    for rx in CLAIMS:
+        m = re.search(rx, alltext)
+        if m:
+            add("WARN", "claims", f"'{m.group(0)}' needs substantiation or removal (ad review and consumer law)")
+    if paid and not re.search(r"#ad\\b|paid partnership|sponsored", alltext + " " + (v.get("disclosure") or "").lower()):
+        add("WARN", "disclosure", "creator ad: use the platform's paid-partnership label or say #ad")
+    return msgs, total
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scripts")
+    ap.add_argument("--html")
+    ap.add_argument("--wps-max", type=float, default=3.0)
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+    data = json.load(open(a.scripts, encoding="utf-8"))
+    platform = data.get("platform", "tiktok")
+    paid = bool(data.get("paid_partnership"))
+    te = tw = 0
+    results = []
+    for v in data["variants"]:
+        msgs, total = check(v, platform, a.wps_max, paid)
+        ne = sum(m[0] == "ERROR" for m in msgs)
+        nw = len(msgs) - ne
+        te += ne
+        tw += nw
+        beats = sorted(v["beats"], key=lambda b: b["start"])
+        words = sum(nwords(b.get("vo")) for b in beats)
+        print(f"== Variant {v['id']} ({v.get('angle', '')}) · {total:g} s · {len(beats)} beats · {words} VO words · {words / total if total else 0:.2f} w/s avg · {ne} error(s), {nw} warning(s)")
+        for b in beats:
+            print(f"   {b['start']:>4g}–{b['end']:<4g} {b.get('type', '?'):<8} {b.get('_wps', 0):>4.1f} w/s  VO: {(b.get('vo') or '')[:60]}")
+        for lvl, where, m in sorted(msgs, key=lambda x: x[0] != "ERROR"):
+            print(f"   {lvl:5} {where}: {m}")
+        print()
+        results.append((v, beats, msgs, total))
+    status = "PASS" if te == 0 and (tw == 0 or not a.strict) else "FAIL"
+    print(f"{len(data['variants'])} variant(s) for {platform}: {te} error(s), {tw} warning(s) · {status}")
+    if a.html:
+        write_html(a.html, data, results, a.wps_max)
+    sys.exit(0 if status == "PASS" else 1)
+
+
+def write_html(path, data, results, wps_max):
+    longest = max(t for *_, t in results) or 1
+    css = ("body{font:13px/1.4 system-ui,sans-serif;margin:0;padding:26px;background:#f7f6f3;color:#1b1b1b}h1{font-size:19px;margin:0 0 4px}"
+           ".sub{color:#666;margin:0 0 18px}.v{background:#fff;border:1px solid #e3e1dc;border-radius:12px;padding:14px 16px;margin-bottom:14px}"
+           ".v h2{font-size:14px;margin:0 0 10px}.track{position:relative;height:58px;border-radius:8px;background:#f1f0ec;overflow:hidden}"
+           ".b{position:absolute;top:0;bottom:0;color:#fff;padding:5px 6px;font-size:11px;line-height:1.2;border-right:2px solid #fff;overflow:hidden}"
+           ".b small{display:block;opacity:.85}.scale{position:relative;height:16px;font-size:10px;color:#888}.scale span{position:absolute;transform:translateX(-50%)}"
+           ".mark{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #1b1b1b}.wps{position:relative;height:34px;margin-top:6px}"
+           ".bar{position:absolute;bottom:0;background:#adb5bd;border-right:2px solid #fff}.bar.hot{background:#e03131}.lim{position:absolute;left:0;right:0;border-top:1px dashed #e03131}"
+           "ul{margin:8px 0 0;padding-left:16px}li{margin:2px 0}.E{color:#b42318;font-weight:700}.W{color:#b54708;font-weight:700}")
+    out = [f"<!doctype html><meta charset=utf-8><title>UGC script check</title><style>{css}</style>",
+           f"<h1>{html.escape(data.get('product', 'Ad'))}: UGC script timing</h1>",
+           f"<p class=sub>{html.escape(data.get('platform', ''))} · {len(results)} variants · bars = words per second (red above {wps_max:g}) · dashed line = 2 s hook deadline</p>"]
+    for v, beats, msgs, total in results:
+        pct = lambda t: 100 * t / longest
+        out.append(f"<div class=v><h2>Variant {html.escape(str(v['id']))}: {html.escape(v.get('angle', ''))} · {total:g} s</h2><div class=track>")
+        for b in beats:
+            c = COLORS.get(b.get("type"), "#555")
+            out.append(f"<div class=b style='left:{pct(b['start'])}%;width:{pct(b['end'] - b['start'])}%;background:{c}'>"
+                       f"<b>{html.escape(b.get('type', ''))}</b><small>{html.escape((b.get('on_screen') or '')[:40])}</small></div>")
+        out.append(f"<div class=mark style='left:{pct(2)}%'></div></div><div class=wps>")
+        top = max(wps_max * 1.4, max(b.get('_wps', 0) for b in beats))
+        out.append(f"<div class=lim style='bottom:{100 * wps_max / top}%'></div>")
+        for b in beats:
+            hgt = 100 * b.get("_wps", 0) / top
+            out.append(f"<div class='bar {'hot' if b.get('_wps', 0) > wps_max else ''}' style='left:{pct(b['start'])}%;width:{pct(b['end'] - b['start'])}%;height:{hgt}%' title='{b.get('_wps', 0):.1f} w/s'></div>")
+        out.append("</div><div class=scale>" + "".join(f"<span style='left:{pct(t)}%'>{t}s</span>" for t in range(0, int(longest) + 1, 5)) + "</div><ul>")
+        for lvl, where, m in sorted(msgs, key=lambda x: x[0] != "ERROR"):
+            out.append(f"<li><span class={lvl[0]}>{lvl}</span> {html.escape(where)}: {html.escape(m)}</li>")
+        if not msgs:
+            out.append("<li>No issues.</li>")
+        out.append("</ul></div>")
+    open(path, "w", encoding="utf-8").write("".join(out))
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/script.example.json",
+        content: `{
+  "product": "Brewlet cold-brew bottle (demo product)",
+  "platform": "tiktok",
+  "paid_partnership": true,
+  "variants": [
+    {
+      "id": "A",
+      "angle": "Problem-first: the $6 coffee habit",
+      "disclosure": "Paid partnership label on",
+      "beats": [
+        { "start": 0, "end": 2, "type": "hook", "vo": "I stopped buying $6 iced coffee.", "on_screen": "I quit the $6 iced coffee", "shot": "Selfie, creator holding a café cup, drops it in the bin" },
+        { "start": 2, "end": 6, "type": "problem", "vo": "Every morning, same line, same price, and it was watery by ten.", "on_screen": "$6 x 5 days = $30/week", "shot": "Phone screen: bank app with coffee charges (blurred), cut to queue" },
+        { "start": 6, "end": 10, "type": "solution", "vo": "Now I make it at home in this. Grounds in, water in.", "on_screen": "Brewlet bottle", "shot": "Kitchen counter, top-down: scoop grounds into filter" },
+        { "start": 10, "end": 15, "type": "demo", "vo": "Overnight in the fridge, filter out, done. Smooth, not bitter.", "on_screen": "12 h in the fridge → done", "shot": "Fridge door close, jump cut to morning, filter lifted out, pour over ice" },
+        { "start": 15, "end": 19, "type": "proof", "vo": "It makes four glasses, so one batch covers my week.", "on_screen": "1 batch = 4 glasses", "shot": "Four glasses lined up, creator sips, genuine reaction" },
+        { "start": 19, "end": 23, "type": "cta", "vo": "Tap the link to get yours. Code BREW10 takes ten percent off.", "on_screen": "Code BREW10 · tap to shop", "shot": "Bottle to camera, creator points at the on-screen button" }
+      ]
+    }
+  ]
+}
+`,
+      },
+      {
+        path: "templates/ugc-brief.md",
+        content: `# UGC ad brief (fill before writing scripts)
+
+Product: <name, price, offer/code>
+Landing page: <URL the ad sends to; the first screen must match the ad's promise>
+Audience: <who, situation, what they use today>
+Top 3 pains (in customer words, from reviews/comments/support tickets):
+1.
+2.
+3.
+Proof available: <reviews count/rating, numbers you can substantiate, demo-able result>
+Objections: <price, "will it work for me", time, trust>
+Claims we may NOT make: <regulated claims, unsubstantiated numbers, competitor names>
+Platform + placement: <TikTok in-feed / Reels / Meta feed / Shorts>, aspect 9:16, length target <15/30 s>
+Creator: <persona, voice, setting>; AI avatar or AI voice? <yes/no → disclosure plan>
+Disclosure: <paid-partnership label / #ad>
+Variants wanted: <n> × hooks per variant: <n>
+`,
+      },
+    ],
+  },
 ];
 
 export default skills;

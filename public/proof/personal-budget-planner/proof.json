@@ -1,0 +1,78 @@
+{
+ "slug": "personal-budget-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Found 11 recurring payments and 358/month left idle in 141 transactions",
+ "summary": "We ran the bundled script on a synthetic 3-month bank export: it detected the format, categorised every row (after a 2-line rules file), flagged two price rises and compared buckets to 50/30/20. Claude then wrote a plan taking savings from 5.3% to 19.9%.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · chart: matplotlib 3.11",
+ "input": "Synthetic 3-month current-account CSV (Sep–Nov 2026, 141 transactions, GBP) for a demo household on 2,850/month take-home, with planted price rises and unknown merchants.",
+ "stats": [
+  {
+   "label": "Transactions categorised",
+   "value": "141 (100%)"
+  },
+  {
+   "label": "Recurring payments",
+   "value": "11 · 1,604/mo"
+  },
+  {
+   "label": "Savings rate in plan",
+   "value": "5.3% → 19.9%"
+  },
+  {
+   "label": "Run time",
+   "value": "71 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Bank export (synthetic, 141 rows)",
+   "caption": "A plain Date/Description/Amount export with dd/mm/yyyy dates; first 25 transactions shown.",
+   "filename": "transactions.csv",
+   "lang": "csv",
+   "content": "Date,Description,Amount\n01/09/2026,AMAZON.CO.UK*940AB,-38.47\n01/09/2026,COUNCIL TAX DD LEEDS CC,-142.00\n01/09/2026,PRET A MANGER 112,-5.09\n01/09/2026,RENT STANDING ORDER LANDLORD J MILLS,-1150.00\n02/09/2026,AMAZON.CO.UK*679AB,-15.81\n02/09/2026,PRET A MANGER 112,-6.07\n02/09/2026,TESCO EXPRESS 3310,-11.64\n03/09/2026,OCTOPUS ENERGY DD,-96.40\n03/09/2026,SQ *CORNER BAKERY,-10.87\n04/09/2026,PRET A MANGER 112,-6.20\n05/09/2026,DELIVEROO,-28.76\n05/09/2026,TESCO STORES 2211,-57.72\n05/09/2026,VODAFONE LTD DD,-22.00\n07/09/2026,FIRST BUS WEST YORKS WEEKLY,-19.50\n08/09/2026,GREGGS 0981,-8.78\n08/09/2026,NETFLIX.COM,-12.99\n09/09/2026,TESCO EXPRESS 3310,-6.51\n11/09/2026,JUST EAT.CO.UK,-18.23\n12/09/2026,ALDI 84 LEEDS,-48.25\n12/09/2026,JUST EAT.CO.UK,-23.59\n12/09/2026,SPOTIFY P2A4F,-11.99\n14/09/2026,FIRST BUS WEST YORKS WEEKLY,-19.50\n14/09/2026,PUREGYM LEEDS,-34.99\n15/09/2026,COSTA COFFEE 4412,-8.04\n16/09/2026,PAYPAL *VINTEDGO,-26.28",
+   "elided": true
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "First run: detect, categorise, total, find recurring",
+   "caption": "Columns and date format detected; 11 recurring payments found with two price rises; two merchants left uncategorised.",
+   "command": "python scripts/budget.py --csv transactions.csv --out out --currency GBP",
+   "output": "Parsed 141 transactions 2026-09-01 -> 2026-11-30 (date format %d/%m/%Y); averages use 3 full month(s): 2026-09, 2026-10, 2026-11\nColumns: date='Date' description='Description' amount='Amount'\n\nMONTHLY AVERAGE BY CATEGORY (GBP)\n  Housing                    -1292.00\n  Groceries                   -281.38\n  Eating out & takeaway       -199.93\n  Savings & investments       -150.00\n  Utilities                   -132.67\n  Shopping                    -110.05\n  Transport                    -84.50\n  Subscriptions                -72.28\n  Travel                       -62.00\n  Uncategorised                -59.02\n  Phone                        -22.00\n  Cash                         -13.33\n  Entertainment                 -8.27\n  Health                        -4.78\n  Income                      2850.00\n\n50/30/20 CHECK on take-home 2,850.00 GBP/month\n                 actual   share     target\n  needs         1817.33   63.8%    1425.00\n  wants          524.88   18.4%     855.00\n  savings        150.00    5.3%     570.00\n  left over      357.79   12.6%\n\nRECURRING PAYMENTS: 11 found, 1603.64/month\n  rent landlord mills    monthly      1150.00  ~13800.00/yr  next 2026-12-01\n  council tax leeds      monthly       142.00  ~ 1704.00/yr  next 2026-12-01\n  octopus energy         monthly        96.40  ~ 1244.00/yr  next 2026-12-03  price change 96.40 -> 118.20\n  first bus west         weekly         19.50  ~ 1016.23/yr  next 2026-12-07\n  puregym leeds          monthly        34.99  ~  419.88/yr  next 2026-12-14\n  community broadband    monthly        29.00  ~  348.00/yr  next 2026-12-27\n  vodafone ltd           monthly        22.00  ~  264.00/yr  next 2026-12-05\n  netflix.com            monthly        12.99  ~  155.88/yr  next 2026-12-08\n  spotify                monthly        11.99  ~  147.88/yr  next 2026-12-12  price change 11.99 -> 12.99\n  disney plus            monthly         8.99  ~  107.88/yr  next 2026-12-20\n  apple.com bill icloud  monthly         2.99  ~   35.88/yr  next 2026-12-18\n\nUNCATEGORISED: 11 transactions; add rules for the biggest:\n  paypal vintedgo              x5      118.18\n  sq corner bakery             x6       58.87\n\nwrote out/categorised.csv, monthly.csv, recurring.csv, summary.json",
+   "durationMs": 73
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Re-run with a 2-line rules file",
+   "caption": "my-rules.csv maps the marketplace and bakery merchants; nothing is left uncategorised.",
+   "command": "python scripts/budget.py --csv transactions.csv --rules my-rules.csv --out out --currency GBP",
+   "output": "Parsed 141 transactions 2026-09-01 -> 2026-11-30 (date format %d/%m/%Y); averages use 3 full month(s): 2026-09, 2026-10, 2026-11\nColumns: date='Date' description='Description' amount='Amount'\n\nMONTHLY AVERAGE BY CATEGORY (GBP)\n  Housing                    -1292.00\n  Groceries                   -281.38\n  Eating out & takeaway       -219.56\n  Savings & investments       -150.00\n  Shopping                    -149.44\n  Utilities                   -132.67\n  Transport                    -84.50\n  Subscriptions                -72.28\n  Travel                       -62.00\n  Phone                        -22.00\n  Cash                         -13.33\n  Entertainment                 -8.27\n  Health                        -4.78\n  Income                      2850.00\n\n50/30/20 CHECK on take-home 2,850.00 GBP/month\n                 actual   share     target\n  needs         1817.33   63.8%    1425.00\n  wants          524.88   18.4%     855.00\n  savings        150.00    5.3%     570.00\n  left over      357.79   12.6%\n\nRECURRING PAYMENTS: 11 found, 1603.64/month\n  rent landlord mills    monthly      1150.00  ~13800.00/yr  next 2026-12-01\n  council tax leeds      monthly       142.00  ~ 1704.00/yr  next 2026-12-01\n  octopus energy         monthly        96.40  ~ 1244.00/yr  next 2026-12-03  price change 96.40 -> 118.20\n  first bus west         weekly         19.50  ~ 1016.23/yr  next 2026-12-07\n  puregym leeds          monthly        34.99  ~  419.88/yr  next 2026-12-14\n  community broadband    monthly        29.00  ~  348.00/yr  next 2026-12-27\n  vodafone ltd           monthly        22.00  ~  264.00/yr  next 2026-12-05\n  netflix.com            monthly        12.99  ~  155.88/yr  next 2026-12-08\n  spotify                monthly        11.99  ~  147.88/yr  next 2026-12-12  price change 11.99 -> 12.99\n  disney plus            monthly         8.99  ~  107.88/yr  next 2026-12-20\n  apple.com bill icloud  monthly         2.99  ~   35.88/yr  next 2026-12-18\n\nwrote out/categorised.csv, monthly.csv, recurring.csv, summary.json",
+   "durationMs": 71
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Budget plan written from the run",
+   "caption": "Claude filled the skill's template: 65/15/20 stepping stone, keep/cancel decisions, actions ranked by effort, not-financial-advice note.",
+   "filename": "budget-plan.md",
+   "lang": "markdown",
+   "content": "# Budget plan — demo household, 1 Sep to 30 Nov 2026 (3 full months)\n\n> Not financial advice: a bookkeeping summary and general budgeting rules of thumb. For debt, tax, investments or pensions, talk to a qualified adviser or a free debt-advice service.\n\n## 1. Where the money goes (monthly average, GBP)\n| Bucket | Actual | % of take-home | 50/30/20 target | Gap |\n|---|---|---|---|---|\n| Needs | 1,817 | 63.8% | 1,425 | +392 |\n| Wants | 525 | 18.4% | 855 | −330 |\n| Savings | 150 | 5.3% | 570 | −420 |\n| Unallocated (left in account) | 358 | 12.6% | — | — |\n\nTop categories: 1. Housing 1,292 (rent 1,150 = 40% of pay) · 2. Groceries 281 · 3. Eating out & takeaway 220.\n\nThe problem is not overspending on wants (18%, well under 30%): it is that 358 a month is never given a job, and rent makes 50% needs unrealistic. Stepping-stone split: **65 / 15 / 20**.\n\n## 2. Recurring payments (11, 1,604/month)\n| Merchant | Frequency | Amount | Per year | Decision | Saving per year |\n|---|---|---|---|---|---|\n| Octopus Energy | monthly | 96.40 → 118.20 | 1,418 at new price | Renegotiate: check tariff and send a meter reading | to confirm |\n| Spotify | monthly | 11.99 → 12.99 | 156 at new price | Keep (price rise noted) | — |\n| Disney Plus | monthly | 8.99 | 108 | Cancel if unused in the last month (you to confirm) | 108 |\n| PureGym | monthly | 34.99 | 420 | Keep if used 4+ times a month | — |\n| Netflix · iCloud | monthly | 12.99 · 2.99 | 192 | Keep | — |\n| Rent · council tax · broadband · phone · bus | — | — | — | Fixed; review broadband and phone at contract end | — |\n\n## 3. The plan (monthly, from next payday)\n| Category | Now | Target | Change | How |\n|---|---|---|---|---|\n| Needs (incl. new energy price) | 1,832 | 1,832 | 0 | Energy +14.53 vs the 3-month average already included |\n| Eating out & takeaway | 220 | 150 | −70 | Cap: one takeaway a week; pot with 150 on payday |\n| Subscriptions | 73 | 64 | −9 | Disney Plus, if confirmed |\n| Other wants | 233 | 233 | 0 | No change |\n| Savings | 150 | 569 | +419 | Standing order the day after payday |\n| **Total** | | **2,847** | | 3 left as buffer |\n\nSavings 5.3% → 19.9% of take-home, without touching needs and with wants at 15.7%.\n\n## 4. Savings actions, ranked by money per hour of effort\n1. Standing order of 490 on the 26th (150 now + the 340 that is currently left unallocated) — 5 min — +340/month to savings\n2. Cancel Disney Plus if unused — 5 min — 9/month (108/year)\n3. Energy: compare tariff, submit a reading, ask why the direct debit rose 21.80 — 30 min — saving to confirm\n4. Takeaway cap at 150 with a separate pot — ongoing — 70/month (840/year)\n\n## 5. Automate it\n- 26th of each month: 490 to savings (raise to 569 once the takeaway cap holds for a month)\n- 150 takeaway pot, topped up on payday\n- Review date: 15 January 2027, re-run the script on December's export\n\n## 6. Assumptions and questions\n- Cash withdrawals (13/month) counted as wants.\n- Two merchants were uncategorised on the first run (marketplace and bakery); the demo user confirmed them as shopping and eating out, so they were added as rules.\n- Booking.com hotel in October (186) treated as a one-off trip: it lifts the 3-month average for travel by 62/month."
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Needs, wants, savings vs 50/30/20 and spending by category",
+   "caption": "Plotted from out/summary.json of the second run.",
+   "src": "/proof/personal-budget-planner/budget-breakdown.webp",
+   "width": 1600,
+   "height": 704,
+   "alt": "Left: needs 1,817 (64%) vs 1,425 target, wants 525 (18%) vs 855, savings 150 (5%) vs 570. Right: categories led by housing 1,292, groceries 281 and eating out 220 per month."
+  }
+ ],
+ "cover": 4,
+ "limitations": "Not financial advice. The export is synthetic; merchant keywords cover common UK/EU/US merchants, so a real export usually needs a few personal rules."
+}

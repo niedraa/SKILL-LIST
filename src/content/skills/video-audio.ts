@@ -2637,6 +2637,321 @@ if __name__ == "__main__":
       },
     ],
   },
+  {
+    slug: "faceless-youtube-channel-planner",
+    title: "Faceless YouTube Channel Planner",
+    category: "video-audio",
+    tagline: "Validate a faceless niche, plan 30 videos with retention-built scripts, and get an upload calendar that checks your titles.",
+    description: "Plans a faceless YouTube channel end to end: niche validation with an explicit scorecard, content pillars, a 30-video plan (long-form and Shorts) with titles, hooks and thumbnail concepts, retention-structured script templates, and an upload and production calendar built by a bundled script that also checks title length, near-duplicate titles and pillar balance and exports CSV, ICS and an HTML calendar. Use when the user asks to start a faceless or automation YouTube channel, plan YouTube content, or build an upload schedule.",
+    tools: ["YouTube Studio","Python","Google Calendar","vidIQ","TubeBuddy"],
+    tags: ["youtube","faceless channel","content calendar","youtube shorts","scripts","content strategy"],
+    level: "beginner",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Niche scorecard with a go / pivot decision and the evidence behind it","30-video plan: titles, hooks, pillars, formats, thumbnail concepts","Retention-structured script template with word budgets per block","Upload and production calendar as CSV, ICS (import to Google Calendar) and HTML"],
+    examplePrompts: ["I want to start a faceless YouTube channel about deep-sea creatures. Plan the first 30 videos and an upload schedule.","Is 'personal finance for nurses' a good faceless niche? Score it and give me content pillars.","Turn this list of video ideas into an upload calendar with deadlines for script, voiceover and editing."],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# Faceless YouTube Channel Planner
+
+Plan a channel where the voice, visuals and editing carry the video, not a presenter: pick a niche that can sustain 100+ videos, plan the first 30 so each one earns the click and the watch time, and turn the plan into a production calendar the creator can actually keep. The bundled script builds the calendar and catches title problems before any money is spent on voiceover or editing.
+
+## When to use
+- "Start a faceless / cash-cow / automation channel about X."
+- A creator has ideas but no plan, cadence or deadlines.
+- Checking whether a niche is worth committing six months to.
+
+## Inputs to gather
+1. Niche idea(s) and why the creator cares (sustained interest matters more than any trend).
+2. Production capacity: hours per week, budget for voice (human or AI), stock footage/animation, editor.
+3. Target cadence: long-form per week and Shorts per week (default 2 long + 3 Shorts, or 1 + 3 for solo creators).
+4. Language/market and monetisation goal (AdSense, affiliates, own product).
+5. Any data the creator has: channels they admire, vidIQ/TubeBuddy keyword scores, their own analytics. Without data, label every demand claim as a hypothesis to check.
+
+## Workflow
+1. **Niche scorecard** (score 1–5 each; go at ≥ 18/25, otherwise pivot or narrow):
+   - *Demand*: 5+ channels in the niche whose recent uploads (last 90 days) get views well above their subscriber count. Name them only if the user supplied them or you can verify; otherwise list them as "to verify".
+   - *Depth*: you can list 100 distinct video ideas without repeating a pillar more than ~35 times.
+   - *Visual supply*: footage, archive, maps, animation or screen recordings exist for most ideas without copyright risk.
+   - *Monetisation*: advertiser-friendly topics and a plausible affiliate/product path.
+   - *Edge*: one thing this channel does that the top 5 don't (format, depth, angle, pace).
+2. **Pillars**: 3–5 recurring themes. Each must hold 20+ ideas. Name them for the viewer ("Creatures", "Places", "Disasters"), not for SEO.
+3. **30-video plan**: roughly 60% proven formats (lists, "what happens if", explainers of famous events), 30% the channel's edge, 10% experiments. For each video write: id, title, pillar, format (long/short), hook line, priority, thumbnail concept.
+   - **Titles**: promise one specific payoff; ≤ 60 characters where possible (YouTube's hard limit is 100); a number, superlative or tension word only when true; no clickbait the video does not pay off.
+   - **Hook line**: the first sentence of the video, restating the promise in a concrete image within 5 seconds.
+   - **Thumbnail concept**: one subject, ≤ 3 words of text that add to (not repeat) the title, one contrast colour; describe it in one line.
+   - **Shorts**: one fact or moment each, 20–45 s, ideally cut from a long video so each Short points to it.
+4. **Order**: the first 10 long videos alternate pillars and lead with the strongest searchable and browse-friendly ideas; never three of one pillar in a row.
+5. **Script structure**: use \`templates/script-template.md\` (cold open ≤ 15 s, open loops, a re-hook every 60–120 s, payoff before the end screen, one next-video pointer). Budget ~150 narrated words per minute.
+6. **Build the calendar** from the plan CSV (\`templates/plan.example.csv\` shows the columns):
+   \`\`\`bash
+   python scripts/build_calendar.py plan.csv --start 2027-01-04 --slots "Tue:long,Thu:short,Sat:long,Sun:short" --channel "My Channel" --out out
+   \`\`\`
+   It schedules by priority into the weekly slots, adds due dates for script/voice/edit/thumbnail (\`--lead\`, days before publish), writes \`calendar.csv\`, \`calendar.ics\` (import into Google Calendar) and \`calendar.html\`, and flags: titles over 100 (error) or 60 characters, titles under 20, near-duplicate titles (> 80% similar), missing hooks, one pillar over half the long videos, three in a row. Fix and re-run until it reports 0 errors and every warning is deliberate.
+7. **Review loop**: after 10 uploads, compare click-through rate and average view duration per pillar in YouTube Studio; double down on the top pillar and replace the weakest pillar's remaining slots.
+
+## Output format
+\`\`\`
+## Niche scorecard: <niche>
+| Criterion | Score | Evidence / to verify |
+Total: n/25 → GO / NARROW TO ... / PIVOT
+
+## Pillars
+1. <Pillar>: what it covers · 3 sample titles
+
+## 30-video plan
+| # | Title (chars) | Pillar | Format | Hook line | Thumbnail concept |
+
+## Calendar
+<script summary line + warnings, verbatim>
+First 4 weeks: date · title · due dates
+
+## Script template
+<link to template + one filled example cold open>
+\`\`\`
+
+## Quality checklist
+- Scorecard evidence is real or explicitly marked "to verify"; no invented view counts or RPMs.
+- 30 titles, all unique, none over 100 characters, most ≤ 60.
+- Every video has a hook line and a thumbnail concept that adds information.
+- Pillars balanced; calendar script reports 0 errors.
+- Production deadlines fit the stated weekly hours (flag if they do not).
+
+## Pitfalls to avoid
+- Picking a niche only because "it has high RPM" with no ideas beyond 20 videos.
+- Reuploading or lightly editing others' content; YouTube's reused-content policy can block monetisation. Faceless still has to be original: your script, your edit, your structure.
+- AI voice over unchanged stock footage with no narrative: it reads as low-effort and retains poorly.
+- Not disclosing realistic AI-generated or altered visuals when YouTube's altered/synthetic content setting applies.
+- Promising a cadence the creator cannot keep for 6 months; consistency beats a launch burst.
+- Shorts with no link to a long video: views that never become subscribers to the long-form.
+
+## Example
+Input: "Faceless channel about deep-sea creatures, 2 long + 2 Shorts a week, starting 4 January 2027."
+
+Scorecard (beginning):
+\`\`\`
+| Demand     | 4 | several ocean-documentary channels upload weekly; verify recent views vs subs in vidIQ |
+| Depth      | 5 | 120+ ideas across Creatures, Places, Expeditions, Mysteries |
+| Visuals    | 3 | public-domain NOAA footage + animation; check each clip's licence |
+\`\`\`
+Calendar run (excerpt):
+\`\`\`
+The Abyssal Files: 30 uploads (16 long, 14 shorts) from 2027-01-05 to 2027-02-27
+ERROR l04: title is 101 chars; YouTube's limit is 100
+WARN  l12/l16: titles 89% similar: they will compete for the same viewers
+\`\`\`
+`,
+    files: [
+      {
+        path: "scripts/build_calendar.py",
+        content: `#!/usr/bin/env python3
+"""Build an upload + production calendar from a video plan and check titles before anything is produced.
+
+usage: python scripts/build_calendar.py plan.csv --start 2027-01-04 \\
+          --slots "Tue:long,Thu:short,Sat:long" [--out out/] [--lead "script=7,voice=5,edit=3,thumb=2"]
+
+plan.csv columns: id, title, pillar, format (long|short), hook, priority (1 = publish first)
+Writes out/calendar.csv, out/calendar.ics (one all-day event per upload) and out/calendar.html (month grids).
+Checks: YouTube's 100-character title limit, ~60-char truncation risk, near-duplicate titles,
+pillar balance and streaks, missing hooks, shorts vs long counts vs slots. Exit 1 on errors.
+Standard library only.
+"""
+import argparse
+import csv
+import calendar as cal
+import datetime as dt
+import difflib
+import html
+import os
+import sys
+from collections import Counter
+
+DAYS = {d: i for i, d in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])}
+PALETTE = ["#2f5bea", "#d9480f", "#2b8a3e", "#ae3ec9", "#e67700", "#0b7285", "#c2255c"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("plan")
+    ap.add_argument("--start", required=True, help="first possible publish date YYYY-MM-DD")
+    ap.add_argument("--slots", required=True, help='weekly slots, e.g. "Tue:long,Thu:short,Sat:long"')
+    ap.add_argument("--out", default="out")
+    ap.add_argument("--lead", default="script=7,voice=5,edit=3,thumb=2", help="days before publish each step is due")
+    ap.add_argument("--channel", default="Channel")
+    a = ap.parse_args()
+
+    rows = list(csv.DictReader(open(a.plan, encoding="utf-8")))
+    slots = []
+    for s in a.slots.split(","):
+        d, f = s.strip().split(":")
+        slots.append((DAYS[d[:3].title()], f.strip().lower()))
+    slots.sort()
+    lead = {k: int(v) for k, v in (p.split("=") for p in a.lead.split(","))}
+    msgs = []
+    add = lambda lvl, where, m: msgs.append((lvl, where, m))
+
+    for r in rows:
+        t = r["title"].strip()
+        n = len(t)
+        if n > 100:
+            add("ERROR", r["id"], f"title is {n} chars; YouTube's limit is 100")
+        elif n > 60:
+            add("WARN", r["id"], f"title is {n} chars; past ~60 it is often cut off in search and suggested on phones")
+        elif n < 20:
+            add("WARN", r["id"], f"title is only {n} chars; probably too vague to earn the click")
+        if not r.get("hook", "").strip():
+            add("WARN", r["id"], "no hook line: write the first sentence before scripting")
+        if r.get("format", "long").lower() not in ("long", "short"):
+            add("ERROR", r["id"], f"format must be long or short, got {r.get('format')}")
+    for i in range(len(rows)):
+        for j in range(i + 1, len(rows)):
+            ratio = difflib.SequenceMatcher(None, rows[i]["title"].lower(), rows[j]["title"].lower()).ratio()
+            if ratio > 0.8:
+                add("WARN", f"{rows[i]['id']}/{rows[j]['id']}", f"titles {ratio:.0%} similar: they will compete for the same viewers")
+
+    # schedule: walk the calendar, fill each slot with the best-priority video of that format
+    queue = {"long": sorted([r for r in rows if r["format"].lower() == "long"], key=lambda r: (int(r.get("priority") or 99), r["id"])),
+             "short": sorted([r for r in rows if r["format"].lower() == "short"], key=lambda r: (int(r.get("priority") or 99), r["id"]))}
+    day = dt.date.fromisoformat(a.start)
+    sched = []
+    guard = 0
+    while (queue["long"] or queue["short"]) and guard < 3650:
+        for wd, fmt in slots:
+            if day.weekday() == wd and queue.get(fmt):
+                sched.append((day, queue[fmt].pop(0)))
+        day += dt.timedelta(days=1)
+        guard += 1
+    unscheduled = [r for q in queue.values() for r in q]
+    for r in unscheduled:
+        add("ERROR", r["id"], f"no '{r['format']}' slot in --slots, so it was never scheduled")
+
+    # pillar balance on the long-form sequence
+    longs = [r for _, r in sched if r["format"].lower() == "long"]
+    pc = Counter(r["pillar"] for r in longs)
+    for p, c in pc.items():
+        if longs and c / len(longs) > 0.5 and len(pc) > 1:
+            add("WARN", "pillars", f"'{p}' is {c}/{len(longs)} long videos; one pillar over half the plan narrows who the channel is for")
+    streak = 1
+    for k in range(1, len(longs)):
+        streak = streak + 1 if longs[k]["pillar"] == longs[k - 1]["pillar"] else 1
+        if streak == 3:
+            add("WARN", longs[k]["id"], f"3 long videos in a row from '{longs[k]['pillar']}'; interleave pillars")
+
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "calendar.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["publish_date", "weekday", "id", "format", "pillar", "title", "title_chars"] + [f"{k}_due" for k in lead])
+        for d, r in sched:
+            w.writerow([d.isoformat(), d.strftime("%a"), r["id"], r["format"], r["pillar"], r["title"], len(r["title"])]
+                       + [(d - dt.timedelta(days=v)).isoformat() for v in lead.values()])
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//faceless-youtube-channel-planner//EN", "CALSCALE:GREGORIAN"]
+    for d, r in sched:
+        summ = f"[{r['format'].upper()}] {r['title']}".replace(",", "\\\\,").replace(";", "\\\\;")
+        hook = r.get("hook", "").replace(",", "\\\\,").replace(";", "\\\\;")[:200]
+        ics += ["BEGIN:VEVENT", f"UID:{r['id']}-{d.isoformat()}@planner", f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{d.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{(d + dt.timedelta(days=1)).strftime('%Y%m%d')}",
+                f"SUMMARY:{summ[:250]}", f"DESCRIPTION:Pillar: {r['pillar']}\\\\nHook: {hook}", "END:VEVENT"]
+    ics.append("END:VCALENDAR")
+    open(os.path.join(a.out, "calendar.ics"), "w", encoding="utf-8", newline="\\r\\n").write("\\n".join(ics) + "\\n")
+    write_html(os.path.join(a.out, "calendar.html"), sched, a.channel, sorted(pc) or sorted({r["pillar"] for r in rows}))
+
+    # report
+    nl = sum(1 for _, r in sched if r["format"].lower() == "long")
+    ns = len(sched) - nl
+    if sched:
+        print(f"{a.channel}: {len(sched)} uploads ({nl} long, {ns} shorts) from {sched[0][0]} to {sched[-1][0]}")
+    lens = sorted(len(r["title"]) for r in rows)
+    if lens:
+        print(f"title length: min {lens[0]}, median {lens[len(lens) // 2]}, max {lens[-1]} chars · pillars: " + ", ".join(f"{p} {c}" for p, c in pc.most_common()))
+    print(f"wrote {a.out}/calendar.csv, calendar.ics, calendar.html\\n")
+    order = {"ERROR": 0, "WARN": 1}
+    for lvl, where, m in sorted(msgs, key=lambda x: (order[x[0]], x[1])):
+        print(f"{lvl:5} {where}: {m}")
+    ne = sum(m[0] == "ERROR" for m in msgs)
+    print(f"\\n{ne} error(s), {len(msgs) - ne} warning(s)")
+    sys.exit(1 if ne else 0)
+
+
+def write_html(path, sched, channel, pillars):
+    color = {p: PALETTE[i % len(PALETTE)] for i, p in enumerate(pillars)}
+    by_day = {}
+    for d, r in sched:
+        by_day.setdefault(d, []).append(r)
+    months = sorted({(d.year, d.month) for d, _ in sched})
+    css = ("body{font:13px/1.35 system-ui,sans-serif;margin:0;padding:24px;background:#f7f6f3;color:#1b1b1b}"
+           "h1{font-size:20px;margin:0 0 6px}.legend{display:flex;gap:14px;margin:0 0 16px;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:6px}"
+           ".dot{width:10px;height:10px;border-radius:3px;display:inline-block}.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(760px,1fr));gap:18px}"
+           ".m{background:#fff;border:1px solid #e3e1dc;border-radius:12px;padding:12px}.m h2{font-size:15px;margin:0 0 8px}"
+           "table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:11px;color:#777;font-weight:600;padding:2px;text-align:left}"
+           "td{vertical-align:top;height:74px;border-top:1px solid #eee;padding:3px}td .n{font-size:11px;color:#999}"
+           ".ev{border-radius:6px;padding:3px 6px 4px;margin-top:2px;color:#fff;font-size:11.5px;line-height:1.25}"
+           ".ev .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}"
+           ".ev.short{background:#fff!important;border:1.5px solid;color:#1b1b1b}.fmt{font-weight:700;font-size:9px;letter-spacing:.05em;display:block}")
+    out = [f"<!doctype html><meta charset=utf-8><title>{html.escape(channel)} upload calendar</title><style>{css}</style>",
+           f"<h1>{html.escape(channel)}: upload calendar</h1><div class=legend>"]
+    for p in pillars:
+        out.append(f"<span><i class=dot style='background:{color[p]}'></i>{html.escape(p)}</span>")
+    out.append("<span><i class=dot style='border:1.5px solid #555'></i>Short (outlined)</span></div><div class=months>")
+    for y, m in months:
+        out.append(f"<div class=m><h2>{cal.month_name[m]} {y}</h2><table><tr>" + "".join(f"<th>{d}</th>" for d in DAYS) + "</tr>")
+        for week in cal.Calendar(0).monthdatescalendar(y, m):
+            out.append("<tr>")
+            for d in week:
+                if d.month != m:
+                    out.append("<td></td>")
+                    continue
+                cell = f"<span class=n>{d.day}</span>"
+                for r in by_day.get(d, []):
+                    c = color.get(r["pillar"], "#555")
+                    short = r["format"].lower() == "short"
+                    style = f"border-color:{c}" if short else f"background:{c}"
+                    cell += f"<div class='ev {'short' if short else ''}' style='{style}'><span class=fmt>{'SHORT' if short else 'LONG'}</span><span class=t>{html.escape(r['title'])}</span></div>"
+                out.append(f"<td>{cell}</td>")
+            out.append("</tr>")
+        out.append("</table></div>")
+    out.append("</div>")
+    open(path, "w", encoding="utf-8").write("".join(out))
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/plan.example.csv",
+        content: `id,title,pillar,format,hook,priority
+v01,The Fish That Lives 8 km Down (And How It Survives),Creatures,long,"At 8,000 metres the pressure would crush a car, yet this fish swims there.",1
+v02,What Actually Happens at the Bottom of the Mariana Trench,Places,long,Only a handful of people have ever been to the deepest point on Earth.,2
+s01,This fish has see-through head,Creatures,short,Look closely: you can see straight into its head.,1
+`,
+      },
+      {
+        path: "templates/script-template.md",
+        content: `# Script template: faceless long-form (8–14 min)
+
+Word budget: narration at ~150 words per minute → 10 min ≈ 1,500 words. Write to time, not to topic.
+
+| Block | Time | Words | Job | Rules |
+|---|---|---|---|---|
+| Cold open (hook) | 0:00–0:15 | 35–40 | Deliver the title's promise as a question or a striking fact | First sentence = the hook line from the plan. No "welcome back", no logo sting, no channel intro. |
+| Stakes + roadmap | 0:15–0:45 | 60–75 | Why it matters, what the viewer will know by the end | Open 1–2 loops: "…and the third one is the reason scientists still can't explain it." |
+| Act 1 | 0:45–3:30 | ~400 | Context the viewer needs, as story | One concrete visual per 1–2 sentences (write the b-roll cue in [brackets]). |
+| Re-hook 1 | ~3:30 | 20–30 | Pattern interrupt: new question, reveal, change of scene/music | Every 60–120 s there is a reason to keep watching. |
+| Act 2 | 3:30–7:00 | ~550 | The core: the most surprising material | Close one loop, open a bigger one. |
+| Re-hook 2 | ~7:00 | 20–30 | Tease the payoff | "But none of that compares to what they found in 2012." |
+| Act 3 / payoff | 7:00–9:15 | ~350 | Pay off the title's promise fully | The promised answer must be on screen and said out loud. |
+| Outro + next video | 9:15–9:45 | 50–70 | Point to ONE specific next video (end screen) | No "like and subscribe" monologue; one line max. |
+
+Checklist per script:
+- The title's promise is answered, explicitly, before the end screen.
+- Each block has b-roll/visual cues; nothing is "talking head" (there is no head).
+- Read it aloud at target pace; cut any sentence over ~25 words.
+- Facts that could be wrong carry a source in a [src: ...] note for the description.
+- AI voice or AI visuals: tick YouTube's altered/synthetic content disclosure when the content looks realistic.
+`,
+      },
+    ],
+  },
 ];
 
 export default skills;

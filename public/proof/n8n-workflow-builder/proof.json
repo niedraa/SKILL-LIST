@@ -1,0 +1,88 @@
+{
+ "headline": "Found 7 import-breaking errors in a draft, then shipped a workflow real n8n imported",
+ "summary": "A synthetic first-draft n8n workflow (Typeform → Clearbit → Slack → HubSpot) was validated with the bundled script, rebuilt following the skill, re-validated to 0 issues, then imported into n8n 1.123 from the command line.",
+ "method": "script+claude",
+ "environment": "Python 3.13 · validate_n8n.py (stdlib) · n8n 1.123.110 CLI, SQLite · Chromium for the SVG render",
+ "input": "Prompt: \"When a Typeform arrives, enrich with Clearbit, post to Slack, add to HubSpot\" + a synthetic draft JSON with planted bugs (renamed node, pasted token, no error handling).",
+ "stats": [
+  {
+   "label": "Errors in the draft",
+   "value": "7"
+  },
+  {
+   "label": "Errors after rebuild",
+   "value": "0"
+  },
+  {
+   "label": "Node types known to n8n",
+   "value": "8 / 8"
+  },
+  {
+   "label": "n8n CLI import",
+   "value": "1 workflow OK"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The draft workflow (planted bugs)",
+   "filename": "draft.json",
+   "lang": "json",
+   "elided": true,
+   "caption": "Synthetic draft: the node was renamed to \"Clean Fields\" but connections still say \"Normalize Lead\", and a Slack token sits in an HTTP header.",
+   "content": "{\n  \"nodes (excerpt)\": [\n    {\n      \"parameters\": {\n        \"assignments\": {\n          \"assignments\": [\n            {\n              \"id\": \"a1\",\n              \"name\": \"email\",\n              \"value\": \"={{ ($json['Work email'] || '').trim().toLowerCase() }}\",\n              \"type\": \"string\"\n            },\n            {\n              \"id\": \"a2\",\n              \"name\": \"fullName\",\n              \"value\": \"={{ $json['Your name'] }}\",\n              \"type\": \"string\"\n            },\n            {\n              \"id\": \"a3\",\n              \"name\": \"domain\",\n              \"value\": \"={{ ($json['Work email'] || '').split('@')[1] || '' }}\",\n              \"type\": \"string\"\n            },\n            {\n              \"id\": \"a4\",\n              \"name\": \"message\",\n              \"value\": \"={{ $json['How can we help?'] }}\",\n              \"type\": \"string\"\n            }\n          ]\n        },\n        \"options\": {}\n      },\n      \"id\": \"0b7f6c2e-1a01-4c1e-9a10-000000000002\",\n      \"name\": \"Clean Fields\",\n      \"type\": \"n8n-nodes-base.set\",\n      \"typeVersion\": 3.4,\n      \"position\": [\n        240,\n        120\n      ]\n    },\n    {\n      \"parameters\": {\n        \"method\": \"POST\",\n        \"url\": \"https://slack.com/api/chat.postMessage\",\n        \"sendHeaders\": true,\n        \"headerParameters\": {\n          \"parameters\": [\n            {\n              \"name\": \"Authorization\",\n              \"value\": \"Bearer demo_not_a_real_token_0123456789\"\n            }\n          ]\n        },\n        \"sendBody\": true,\n        \"bodyParameters\": {\n          \"parameters\": [\n            {\n              \"name\": \"channel\",\n              \"value\": \"#leads\"\n            },\n            {\n              \"name\": \"text\",\n              \"value\": \"=New lead {{ $json.email }}\"\n            }\n          ]\n        },\n        \"options\": {}\n      },\n      \"id\": \"0b7f6c2e-1a01-4c1e-9a10-000000000009\",\n      \"name\": \"Post to Slack\",\n      \"type\": \"n8n-nodes-base.httpRequest\",\n      \"typeVersion\": 4.2,\n      \"position\": [\n        1200,\n        120\n      ]\n    }\n  ],\n  \"connections (excerpt)\": {\n    \"New Typeform Response\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Normalize Lead\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    },\n    \"Normalize Lead\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Enrich Company\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    }\n  },\n  \"settings\": {}\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validator on the draft",
+   "command": "python scripts/validate_n8n.py draft.json",
+   "caption": "Verbatim. The draft would import without complaint, yet nothing after the trigger would ever run.",
+   "output": "Workflow: Typeform → Clearbit → Slack → HubSpot (first draft)  ·  6 nodes · 4 connections · triggers: New Typeform Response\n\n[T] New Typeform Response (typeformTrigger)\n[ ] Clean Fields (set)  ✗ not connected to a trigger\n[E] Enrich Company (clearbit)  ✗ not connected to a trigger\n[ ] Shape Enriched Lead (set)  ✗ not connected to a trigger\n[ ] Upsert HubSpot Contact (hubspot)  ✗ not connected to a trigger\n[ ] Post to Slack (httpRequest)  ✗ not connected to a trigger\n\nERROR Enrich Company: error output enabled but not connected: failures vanish silently\nERROR New Typeform Response: output 0 connects to missing node 'Normalize Lead'\nERROR Normalize Lead: connections reference a source node that does not exist (renamed?)\nERROR Post to Slack: Bearer token hard-coded in parameters.headerParameters.parameters[0].value: move it into an n8n credential\nERROR Shape Enriched Lead: expression references missing node 'Normalize Lead' in parameters.assignments.assignments[0].value\nERROR Shape Enriched Lead: expression references missing node 'Normalize Lead' in parameters.assignments.assignments[1].value\nERROR Shape Enriched Lead: expression references missing node 'Normalize Lead' in parameters.assignments.assignments[2].value\nWARN  (settings): set settings.executionOrder to \"v1\" (current execution order)\nWARN  Clean Fields: unreachable from any trigger (it will never run)\nWARN  Enrich Company: unreachable from any trigger (it will never run)\nWARN  Post to Slack: unreachable from any trigger (it will never run)\nWARN  Post to Slack: calls an external service with no error branch and no settings.errorWorkflow\nWARN  Shape Enriched Lead: unreachable from any trigger (it will never run)\nWARN  Upsert HubSpot Contact: unreachable from any trigger (it will never run)\nWARN  Upsert HubSpot Contact: calls an external service with no error branch and no settings.errorWorkflow\nWARN  Upsert HubSpot Contact: no credentials block: select a credential after import\n\n7 error(s), 9 warning(s), 0 info · FIX BEFORE IMPORT",
+   "durationMs": 37
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The draft's node graph, as drawn by the validator",
+   "caption": "Rendered with --svg: the trigger has no outgoing edge, so five nodes are orphaned.",
+   "src": "/proof/n8n-workflow-builder/draft-graph.webp",
+   "width": 1600,
+   "height": 182,
+   "alt": "Six workflow nodes in a row; the Typeform trigger and Clean Fields have no connections, only the last four nodes are linked."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Rebuilt workflow: validate, check node catalogue, import into n8n",
+   "command": "python scripts/validate_n8n.py workflow.json --svg graph.svg --mermaid graph.mmd && node checktypes.mjs workflow.json && npx n8n import:workflow --input=workflow.json && npx n8n export:workflow --all --output=exported.json",
+   "caption": "checktypes.mjs is a test harness (not part of the skill) that looks up each node type, typeVersion and credential type in the installed n8n-nodes-base catalogue.",
+   "output": "Workflow: Typeform lead → enrich → HubSpot + Slack  ·  8 nodes · 10 connections · triggers: New Typeform Response\n\n[T] New Typeform Response (typeformTrigger)\n └──▶ [ ] Normalize Lead (set)\n      └──▶ [ ] Business Email? (if)\n           ├─true▶ [E] Enrich Company (clearbit)\n           │    ├─ok▶ [ ] Shape Enriched Lead (set)\n           │    │    ├──▶ [ ] Post to #leads (slack)\n           │    │    └──▶ [ ] Upsert HubSpot Contact (hubspot)\n           │    └─error▶ [ ] Shape Raw Lead (set)\n           │         ├──▶ [ ] Post to #leads (slack)  ↺ (shown above)\n           │         └──▶ [ ] Upsert HubSpot Contact (hubspot)  ↺ (shown above)\n           └─false▶ [ ] Shape Raw Lead (set)  ↺ (shown above)\n\n\n0 error(s), 0 warning(s), 0 info · READY TO IMPORT\n\n$ node checktypes.mjs workflow.json\nok  n8n-nodes-base.typeformTrigger v1.1 · credential typeformApi\nok  n8n-nodes-base.set v3.4\nok  n8n-nodes-base.if v2.2\nok  n8n-nodes-base.clearbit v1 · credential clearbitApi\nok  n8n-nodes-base.set v3.4\nok  n8n-nodes-base.set v3.4\nok  n8n-nodes-base.hubspot v2.1 · credential hubspotAppToken\nok  n8n-nodes-base.slack v2.2 · credential slackApi\n8/8 node types, versions and credential types known to n8n-nodes-base\n\n$ npx n8n import:workflow --input=workflow.json\nImporting 1 workflows...\nSuccessfully imported 1 workflow.\n\n$ npx n8n export:workflow --all --output=exported.json\nSuccessfully exported 1 workflow.\nexported back: Typeform lead → enrich → HubSpot + Slack · 8 nodes · 10 connections · active: False"
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "The delivered workflow graph",
+   "caption": "Red dashed edges are failure paths: personal emails skip enrichment, and a Clearbit failure falls back to raw form data instead of losing the lead.",
+   "src": "/proof/n8n-workflow-builder/graph.webp",
+   "width": 1470,
+   "height": 514,
+   "alt": "Node graph: Typeform trigger, Normalize Lead, Business Email? branching to Enrich Company or Shape Raw Lead, both shapes feeding HubSpot upsert and Slack post in parallel."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Delivered workflow JSON (excerpt)",
+   "filename": "workflow.json",
+   "lang": "json",
+   "elided": true,
+   "caption": "Retries, an error output and credential placeholders on the enrichment node; settings point failures at an error workflow.",
+   "content": "{\n  \"name\": \"Typeform lead → enrich → HubSpot + Slack\",\n  \"nodes (1 of 8)\": [\n    {\n      \"parameters\": {\n        \"resource\": \"company\",\n        \"operation\": \"enrich\",\n        \"domain\": \"={{ $json.domain }}\"\n      },\n      \"id\": \"0b7f6c2e-1a01-4c1e-9a10-000000000004\",\n      \"name\": \"Enrich Company\",\n      \"type\": \"n8n-nodes-base.clearbit\",\n      \"typeVersion\": 1,\n      \"position\": [\n        720,\n        180\n      ],\n      \"retryOnFail\": true,\n      \"maxTries\": 3,\n      \"waitBetweenTries\": 2000,\n      \"onError\": \"continueErrorOutput\",\n      \"credentials\": {\n        \"clearbitApi\": {\n          \"id\": \"REPLACE_ME\",\n          \"name\": \"Clearbit account\"\n        }\n      }\n    }\n  ],\n  \"connections (excerpt)\": {\n    \"Business Email?\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Enrich Company\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ],\n        [\n          {\n            \"node\": \"Shape Raw Lead\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    },\n    \"Enrich Company\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Shape Enriched Lead\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ],\n        [\n          {\n            \"node\": \"Shape Raw Lead\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    },\n    \"Shape Enriched Lead\": {\n      \"main\": [\n        [\n          {\n            \"node\": \"Upsert HubSpot Contact\",\n            \"type\": \"main\",\n            \"index\": 0\n          },\n          {\n            \"node\": \"Post to #leads\",\n            \"type\": \"main\",\n            \"index\": 0\n          }\n        ]\n      ]\n    }\n  },\n  \"settings\": {\n    \"executionOrder\": \"v1\",\n    \"errorWorkflow\": \"REPLACE_ERROR_WORKFLOW_ID\"\n  }\n}"
+  }
+ ],
+ "cover": 4,
+ "limitations": "The workflow was imported, not executed: running it needs real Typeform, Clearbit, HubSpot and Slack credentials, which this run did not have.",
+ "slug": "n8n-workflow-builder",
+ "verifiedAt": "2026-12-17"
+}

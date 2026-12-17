@@ -1,0 +1,87 @@
+{
+ "slug": "travel-itinerary-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Caught 7 timing errors in a Lisbon weekend plan and fixed them to 0",
+ "summary": "We validated a traveller's 13-slot draft with the bundled script, which found 7 errors and 5 warnings and drew them on an HTML timeline. Claude repaired the plan by following the skill; the re-run passed with 0 errors and 0 warnings.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · HTML timeline screenshot in headless Chromium (Playwright)",
+ "input": "Demo 2-day Lisbon + Sintra draft (CSV) with planted overlaps and tight transfers; opening hours, prices and travel times are sample values, not checked against official sources.",
+ "stats": [
+  {
+   "label": "Timing errors",
+   "value": "7 → 0"
+  },
+  {
+   "label": "Warnings",
+   "value": "5 → 0"
+  },
+  {
+   "label": "Major sights per day",
+   "value": "4 → 3"
+  },
+  {
+   "label": "Validation time",
+   "value": "38 ms"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "The traveller's draft weekend plan",
+   "caption": "13 slots with the travel time to the next stop; hours and travel times are sample values.",
+   "filename": "plan_draft.csv",
+   "lang": "csv",
+   "content": "day,start,end,title,place,kind,travel_min,opens,closes,cost,booked\nSat 1 · Belém & Baixa,09:00,09:45,Breakfast at hotel,Hotel (Baixa),meal,35,,,0,\nSat 1 · Belém & Baixa,10:00,12:00,Jerónimos Monastery,Belém,sight,10,09:30,17:30,18,\nSat 1 · Belém & Baixa,11:45,12:45,Belém Tower,Belém,sight,25,09:30,17:30,10,\nSat 1 · Belém & Baixa,13:00,14:00,Lunch at Time Out Market,Cais do Sodré,meal,20,,,25,\nSat 1 · Belém & Baixa,14:15,16:30,Alfama walk + Castelo de São Jorge,Alfama,sight,30,09:00,21:00,15,\nSat 1 · Belém & Baixa,17:00,18:00,Fado show,Bairro Alto,event,10,,,35,no\nSat 1 · Belém & Baixa,20:00,21:30,Dinner,Bairro Alto,meal,,,,30,\nSun 2 · Sintra day trip,08:30,09:15,Train Rossio → Sintra,Rossio,travel,,,,5,\nSun 2 · Sintra day trip,09:30,11:30,Pena Palace,Sintra,sight,20,09:30,18:30,20,yes\nSun 2 · Sintra day trip,11:45,13:00,Moorish Castle,Sintra,sight,25,09:30,18:00,12,\nSun 2 · Sintra day trip,13:15,15:00,Quinta da Regaleira,Sintra,sight,40,10:00,18:00,15,\nSun 2 · Sintra day trip,15:30,17:00,Cabo da Roca,Cabo da Roca,sight,60,,,0,\nSun 2 · Sintra day trip,18:00,18:45,Train Sintra → Rossio,Sintra,travel,,,,5,"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the draft",
+   "caption": "7 timing errors: an overlap at Belém, transfers shorter than the travel time, and a 60-minute trip squeezed into 60 minutes before the last train.",
+   "command": "python scripts/check_itinerary.py --plan plan_draft.csv --html draft.html --title \"Lisbon weekend — draft\"",
+   "output": "Sat 1 · Belém & Baixa: 7 items, 09:00-21:30, cost 133.00\n  ERROR only 15 min between 'Breakfast at hotel' and 'Jerónimos Monastery', need 35 travel + 15 buffer = 50\n  ERROR 'Jerónimos Monastery' (10:00-12:00) overlaps 'Belém Tower' starting 11:45 by 15 min\n  ERROR only 15 min between 'Belém Tower' and 'Lunch at Time Out Market', need 25 travel + 15 buffer = 40\n  ERROR only 15 min between 'Lunch at Time Out Market' and 'Alfama walk + Castelo de São Jorge', need 20 travel + 15 buffer = 35\n  ERROR only 30 min between 'Alfama walk + Castelo de São Jorge' and 'Fado show', need 30 travel + 15 buffer = 45\n  WARN  'Fado show' is a timed event/ticket and is not marked booked\n  WARN  day runs 09:00-21:30 (12.5 h > 12 h)\n  WARN  4 major sights/events (> 3): drop or move one\nSun 2 · Sintra day trip: 6 items, 08:30-18:45, cost 57.00\n  ERROR only 30 min between 'Quinta da Regaleira' and 'Cabo da Roca', need 40 travel + 15 buffer = 55\n  ERROR only 60 min between 'Cabo da Roca' and 'Train Sintra → Rossio', need 60 travel + 15 buffer = 75\n  WARN  4 major sights/events (> 3): drop or move one\n  WARN  no lunch slot between 11:30 and 15:00\n  CHECK opening hours for 'Cabo da Roca' not given: verify on the official site for this date\n\n2 day(s), 13 items, total planned cost 190.00 · 7 error(s), 5 warning(s), 1 to verify\nwrote draft.html",
+   "durationMs": 48
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Draft timeline rendered by the script",
+   "caption": "Every item involved in an error is outlined in red with its error count.",
+   "src": "/proof/travel-itinerary-planner/draft-timeline.webp",
+   "width": 1200,
+   "height": 1173,
+   "alt": "Two-day timeline of the draft plan: most Saturday items and three Sintra items are marked in red with error counts."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Validate the repaired plan",
+   "caption": "Claude re-sequenced both days following the skill; the same checks now pass with 0 errors and 0 warnings.",
+   "command": "python scripts/check_itinerary.py --plan plan.csv --html itinerary.html --title \"Lisbon weekend — validated plan\"",
+   "output": "Sat 1 · Belém & Baixa: 8 items, 09:30-21:15, cost 115.00\nSun 2 · Sintra day trip: 7 items, 08:30-20:00, cost 105.00\n\n2 day(s), 15 items, total planned cost 220.00 · 0 error(s), 0 warning(s), 0 to verify\nwrote itinerary.html",
+   "durationMs": 38
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Validated timeline",
+   "caption": "Same renderer on the repaired plan: buffers visible, three major sights per day, lunch and dinner placed.",
+   "src": "/proof/travel-itinerary-planner/validated-timeline.webp",
+   "width": 1200,
+   "height": 1173,
+   "alt": "Two-day timeline of the repaired plan with all items in normal colours and a green timing OK badge on both days."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Itinerary in the skill's format",
+   "caption": "Day tables with book/verify flags, Plan B, budget with buffer, bookings checklist and packing list.",
+   "filename": "itinerary.md",
+   "lang": "markdown",
+   "content": "# Lisbon — 2 days (Sat + Sun) · 2 adults · pace: balanced\n\n> Opening hours, prices and timetables in this demo are sample values: every one must be checked on the official site or operator app for your exact date before you go.\n\n## At a glance\n| Day | Area / theme | Highlights | Bookings needed | Est. cost pp |\n|---|---|---|---|---|\n| Sat | Belém → Chiado → Bairro Alto | Jerónimos, Belém Tower, fado | Jerónimos + Tower combined slot, fado show | 115 |\n| Sun | Sintra day trip | Pena Palace, Quinta da Regaleira | Pena timed ticket | 105 |\n\n## Day 1 — Saturday · Belém & Baixa\n| Time | What | Where | Getting there | Cost | Notes |\n|---|---|---|---|---|---|\n| 09:30–10:00 | Breakfast | Hotel (Baixa) | — | 0 | |\n| 10:50–12:10 | Jerónimos Monastery | Belém | tram/train, ~35 min | 18 | **book**; hours **verify** |\n| 12:35–13:15 | Belém Tower | Belém riverside | walk ~10 min | 10 | **book**; hours **verify** |\n| 13:35–14:35 | Lunch + pastéis de nata | Belém | walk ~5 min | 22 | |\n| 15:15–16:30 | Chiado & Baixa stroll | Chiado | train/tram ~25 min | 0 | no tickets |\n| 16:55–18:15 | Rest at hotel | Baixa | walk ~10 min | 0 | |\n| 18:45–19:45 | Dinner | Bairro Alto | funicular/walk ~15 min | 30 | |\n| 20:00–21:15 | Fado show | Bairro Alto | same street | 35 | **book** |\n**Plan B (rain):** Castelo de São Jorge swapped for the National Tile Museum (indoor) — hours **verify**.\n\n## Day 2 — Sunday · Sintra\n| Time | What | Where | Getting there | Cost | Notes |\n|---|---|---|---|---|---|\n| 08:30–09:15 | Train Rossio → Sintra | Rossio | train | 5 | check Sunday timetable |\n| 09:30–11:30 | Pena Palace | Pena hill | bus ~15 min from station | 20 | timed ticket **book** |\n| 12:05–13:00 | Moorish Castle (optional) | Moorish hill | walk ~20 min | 12 | skip if tired |\n| 13:40–14:40 | Lunch | Sintra village | walk/bus ~25 min | 20 | |\n| 15:05–16:45 | Quinta da Regaleira | Regaleira | walk ~10 min | 15 | hours **verify** |\n| 17:30–18:15 | Train Sintra → Rossio | Sintra station | walk ~15 min | 5 | |\n| 18:45–20:00 | Dinner near hotel | Baixa | walk ~10 min | 28 | |\n**Plan B (fog/rain in Sintra):** Regaleira first (gardens + tunnels), Pena terraces later.\n\n## Budget (per person, EUR, estimates to verify)\n| Item | Sat | Sun | Total | Note |\n|---|---|---|---|---|\n| Sights & tickets | 63 | 47 | 110 | from the plan's cost column |\n| Food | 52 | 48 | 100 | |\n| Trains | — | 10 | 10 | Rossio ↔ Sintra |\n| Trams, buses, funicular | ~8 | ~7 | ~15 | compare a day pass |\n| Buffer (10%) | | | 24 | |\n| **Total excl. hotel** | | | **259** | |\n\n## Bookings checklist\n- [ ] Pena Palace timed entry (Sunday morning slots go first)\n- [ ] Fado show, Saturday 20:00\n- [ ] Jerónimos / Belém Tower slot\n\n## Packing list\nComfortable shoes with grip (steep, polished cobbles) · light layer for Sintra (cooler and often foggy) · reusable water bottle · EU plug adapter (type F) · offline maps · booking confirmations offline\n\nValidator: 0 errors, 0 warnings."
+  }
+ ],
+ "cover": 4,
+ "limitations": "The script checks the plan against the times it is given; travel times and opening hours here are sample values, so a real trip still needs a map app and official sites."
+}

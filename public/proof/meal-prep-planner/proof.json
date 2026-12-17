@@ -1,0 +1,87 @@
+{
+ "slug": "meal-prep-planner",
+ "verifiedAt": "2026-12-17",
+ "headline": "Merged 6 recipes into a 31-item list and caught a peanut ingredient before shopping",
+ "summary": "We ran the bundled script on a demo week plan for 2 adults with a stated peanut allergy: it scaled 24 servings, merged 7 shared ingredients and flagged peanut butter. Claude swapped the recipe by following the skill and the rebuilt list came out clean.",
+ "method": "script+claude",
+ "environment": "Python 3.13 (standard library only) · HTML list screenshot in headless Chromium (Playwright)",
+ "input": "Demo household: 2 adults, 1.5 h Sunday prep, peanut allergy stated, 6 recipes including a satay bowl and a spinach amount given as handfuls (both planted).",
+ "stats": [
+  {
+   "label": "Shopping list items",
+   "value": "31"
+  },
+  {
+   "label": "Merged across recipes",
+   "value": "7"
+  },
+  {
+   "label": "Avoid-list matches",
+   "value": "1 → 0"
+  },
+  {
+   "label": "Servings planned",
+   "value": "24"
+  }
+ ],
+ "items": [
+  {
+   "kind": "file",
+   "role": "input",
+   "title": "Week plan as JSON (demo household)",
+   "caption": "6 recipes, the week's slots, pantry items, and the stated allergy: peanut.",
+   "filename": "week_draft.json",
+   "lang": "json",
+   "content": "{\n  \"people\": 2,\n  \"avoid\": [\"peanut\"],\n  \"pantry\": [\"salt\", \"black pepper\", \"olive oil\"],\n  \"recipes\": {\n    \"Sheet-pan chicken & veg\": {\"serves\": 4, \"ingredients\": [\"600 g boneless chicken thighs\", \"2 red peppers, sliced\", \"1 red onion\", \"500 g potatoes\", \"2 tbsp olive oil\", \"1 tsp smoked paprika\", \"3 garlic cloves\", \"salt and black pepper\"]},\n    \"Chickpea & spinach curry\": {\"serves\": 4, \"ingredients\": [\"2 tins chickpeas\", \"1 tin coconut milk\", \"1 onion, diced\", \"3 cloves garlic\", \"1 tbsp curry powder\", \"200 g spinach\", \"1 tbsp olive oil\", \"300 g basmati rice\"]},\n    \"Greek salad wraps\": {\"serves\": 2, \"ingredients\": [\"4 tortilla wraps\", \"100 g feta\", \"1 cucumber\", \"2 tomatoes\", \"1/2 red onion\", \"1 tsp dried oregano\", \"1 tbsp olive oil\"]},\n    \"Satay noodle bowls\": {\"serves\": 2, \"ingredients\": [\"150 g egg noodles\", \"3 tbsp peanut butter\", \"2 tbsp soy sauce\", \"1 tsp honey\", \"1 red pepper\", \"1 carrot, grated\", \"2 spring onions\"]},\n    \"Overnight oats\": {\"serves\": 1, \"ingredients\": [\"50 g oats\", \"150 ml milk\", \"100 g greek yoghurt\", \"1 tsp honey\", \"½ cup berries\"]},\n    \"Feta & spinach omelette\": {\"serves\": 1, \"ingredients\": [\"3 eggs\", \"30 g feta\", \"1 handful spinach\", \"1 tsp olive oil\"]}\n  },\n  \"plan\": [\n    {\"day\": \"Sun (prep)\", \"meal\": \"batch\", \"recipe\": \"Sheet-pan chicken & veg\", \"servings\": 4},\n    {\"day\": \"Sun (prep)\", \"meal\": \"batch\", \"recipe\": \"Chickpea & spinach curry\", \"servings\": 4},\n    {\"day\": \"Mon-Fri\", \"meal\": \"breakfast\", \"recipe\": \"Overnight oats\", \"servings\": 10},\n    {\"day\": \"Mon\", \"meal\": \"dinner\", \"recipe\": \"Greek salad wraps\", \"servings\": 2},\n    {\"day\": \"Wed\", \"meal\": \"dinner\", \"recipe\": \"Satay noodle bowls\", \"servings\": 2},\n    {\"day\": \"Sat\", \"meal\": \"brunch\", \"recipe\": \"Feta & spinach omelette\", \"servings\": 2}\n  ]\n}"
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Build the list from the draft plan",
+   "caption": "Quantities scaled and merged across recipes, but peanut butter in the satay bowl is flagged against the avoid list, and spinach comes out in mixed units.",
+   "command": "python scripts/shopping_list.py --plan week_draft.json --html draft.html",
+   "output": "6 planned meals, 6 recipes, 24 servings -> 31 list items (7 merged across recipes)\n\nPRODUCE\n  [ ] berries                  1.2 l (5 cups)     1 recipe(s)\n  [ ] carrot                   1                  1 recipe(s)\n  [ ] cucumber                 1                  1 recipe(s)\n  [ ] garlic                   6 cloves           2 recipe(s)\n  [ ] onion                    1                  1 recipe(s)\n  [ ] potato                   500 g              1 recipe(s)\n  [ ] red onion                2                  2 recipe(s)\n  [ ] red pepper               3                  2 recipe(s)\n  [ ] spinach                  200 g + 2 handfuls 2 recipe(s)  [mixed units: check]\n  [ ] spring onion             2                  1 recipe(s)\n  [ ] tomato                   2                  1 recipe(s)\n\nMEAT & FISH\n  [ ] chicken thigh            600 g              1 recipe(s)\n\nDAIRY & EGGS\n  [ ] eggs                     6                  1 recipe(s)\n  [ ] feta                     160 g              2 recipe(s)\n  [ ] greek yoghurt            1 kg               1 recipe(s)\n  [ ] milk                     1.5 l (6.25 cups)  1 recipe(s)\n\nBAKERY\n  [ ] tortilla wraps           4                  1 recipe(s)\n\nTINS & JARS\n  [ ] chickpeas                2 cans             1 recipe(s)\n  [ ] coconut milk             1 can              1 recipe(s)\n  [ ] peanut butter            3 tbsp             1 recipe(s)  !! AVOID (peanut)\n\nDRY GOODS\n  [ ] basmati rice             300 g              1 recipe(s)\n  [ ] egg noodles              150 g              1 recipe(s)\n  [ ] oats                     500 g              1 recipe(s)\n\nSPICES & CONDIMENTS\n  [ ] curry powder             1 tbsp             1 recipe(s)\n  [ ] honey                    3.7 tbsp           2 recipe(s)\n  [ ] oregano                  1 tsp              1 recipe(s)\n  [ ] smoked paprika           1 tsp              1 recipe(s)\n  [ ] soy sauce                2 tbsp             1 recipe(s)\n\nALREADY AT HOME (CHECK)\n  [ ] black pepper             to taste           1 recipe(s)\n  [ ] olive oil                70 ml              4 recipe(s)\n  [ ] salt                     to taste           1 recipe(s)\n\nAVOID-LIST MATCHES:\n  'peanut butter' matches 'peanut' in: Satay noodle bowls\nwrote draft.html",
+   "durationMs": 49
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Draft list: the allergen flag",
+   "caption": "Screenshot of the HTML list the script wrote for the draft plan.",
+   "src": "/proof/meal-prep-planner/draft-avoid-flag.webp",
+   "width": 798,
+   "height": 585,
+   "alt": "Shopping list grouped by aisle in which peanut butter is shown in red with an avoid warning, and spinach reads 200 g plus 2 handfuls."
+  },
+  {
+   "kind": "terminal",
+   "role": "run",
+   "title": "Rebuild after the swap",
+   "caption": "Claude replaced the satay bowl with a ginger-soy noodle bowl and set the omelette's spinach in grams: 0 avoid matches, no mixed units.",
+   "command": "python scripts/shopping_list.py --plan week.json --out shopping.md --html shopping.html --json shopping.json",
+   "output": "6 planned meals, 6 recipes, 24 servings -> 31 list items (7 merged across recipes)\n\nPRODUCE\n  [ ] berries                  1.2 l (5 cups)     1 recipe(s)\n  [ ] carrot                   1                  1 recipe(s)\n  [ ] cucumber                 1                  1 recipe(s)\n  [ ] garlic                   7 cloves           3 recipe(s)\n  [ ] ginger                   1 tbsp             1 recipe(s)\n  [ ] onion                    1                  1 recipe(s)\n  [ ] potato                   500 g              1 recipe(s)\n  [ ] red onion                2                  2 recipe(s)\n  [ ] red pepper               3                  2 recipe(s)\n  [ ] spinach                  260 g              2 recipe(s)\n  [ ] spring onion             2                  1 recipe(s)\n  [ ] tomato                   2                  1 recipe(s)\n\nMEAT & FISH\n  [ ] chicken thigh            600 g              1 recipe(s)\n\nDAIRY & EGGS\n  [ ] eggs                     6                  1 recipe(s)\n  [ ] feta                     160 g              2 recipe(s)\n  [ ] greek yoghurt            1 kg               1 recipe(s)\n  [ ] milk                     1.5 l (6.25 cups)  1 recipe(s)\n\nBAKERY\n  [ ] tortilla wraps           4                  1 recipe(s)\n\nTINS & JARS\n  [ ] chickpeas                2 cans             1 recipe(s)\n  [ ] coconut milk             1 can              1 recipe(s)\n\nDRY GOODS\n  [ ] basmati rice             300 g              1 recipe(s)\n  [ ] egg noodles              150 g              1 recipe(s)\n  [ ] oats                     500 g              1 recipe(s)\n\nSPICES & CONDIMENTS\n  [ ] curry powder             1 tbsp             1 recipe(s)\n  [ ] honey                    3.7 tbsp           2 recipe(s)\n  [ ] oregano                  1 tsp              1 recipe(s)\n  [ ] smoked paprika           1 tsp              1 recipe(s)\n  [ ] soy sauce                2 tbsp             1 recipe(s)\n\nALREADY AT HOME (CHECK)\n  [ ] black pepper             to taste           1 recipe(s)\n  [ ] olive oil                70 ml              4 recipe(s)\n  [ ] salt                     to taste           1 recipe(s)\n\nwrote shopping.md\nwrote shopping.html",
+   "durationMs": 39
+  },
+  {
+   "kind": "image",
+   "role": "output",
+   "title": "Final printable shopping list",
+   "caption": "The script's HTML output for the final plan: the week on the left, 31 items by aisle, ×n where one item serves several recipes.",
+   "src": "/proof/meal-prep-planner/shopping-list.webp",
+   "width": 1280,
+   "height": 800,
+   "alt": "Printable shopping list with the week's six meals on the left and 31 items grouped by aisle, including spinach 260 g used in two recipes and garlic 7 cloves in three."
+  },
+  {
+   "kind": "file",
+   "role": "output",
+   "title": "Meal plan in the skill's format",
+   "caption": "Week table, 90-minute prep session in three parallel lanes, storage with freezer days, and the leftover reuse map.",
+   "filename": "meal-plan.md",
+   "lang": "markdown",
+   "content": "# Meal prep plan — demo week · 2 adults · 1.5 h Sunday prep\n\n> General meal-planning guidance, not medical or dietary advice. Allergies stated: **peanut** — every recipe and the shopping list were checked against it (0 matches after the swap); still read product labels for \"may contain\" warnings.\n\n## The week\n| Day | Breakfast | Lunch | Dinner | Notes |\n|---|---|---|---|---|\n| Mon | Overnight oats | Chickpea & spinach curry | Greek salad wraps (fresh, 15 min) | curry from Sunday batch |\n| Tue | Overnight oats | Sheet-pan chicken & veg | Chickpea & spinach curry | |\n| Wed | Overnight oats | Sheet-pan chicken & veg | Ginger-soy noodle bowls (fresh, 20 min) | replaces the satay bowl (peanut) |\n| Thu | Overnight oats | Chicken & veg (from freezer) | Out / leftovers | 2 chicken portions frozen on Sunday, thaw in fridge Wed night |\n| Fri | Overnight oats | Curry (from freezer) | Flexible | 2 curry portions frozen on Sunday |\n| Sat | — | Feta & spinach omelette (brunch) | Flexible | uses the rest of the spinach and feta |\n\n## Prep session — Sunday, 90 min\n| Time | Oven lane | Hob lane | Cold lane |\n|---|---|---|---|\n| 0:00 | Oven on 200 °C | Rice on (15 min) | Chop all onions, garlic (6 cloves), peppers |\n| 0:10 | Chicken, potatoes, peppers, onion in → 40 min | Curry: onion, garlic, curry powder | — |\n| 0:25 | — | Chickpeas + coconut milk, simmer 20 min | Overnight oats × 3 jars for Mon–Wed (2 portions each) |\n| 0:45 | — | Spinach into curry, 2 min; take off heat | Slice cucumber/tomato for Monday wraps |\n| 0:50 | Chicken out, cool in shallow trays | Rice cooled quickly, spread on a tray | — |\n| 1:00–1:30 | Portion: 4 chicken, 4 curry + rice; label days; 2 of each to the freezer once cool | | Wash up |\n\n## Storage & reheating\n| Dish | Fridge | Freezer | Reheat |\n|---|---|---|---|\n| Sheet-pan chicken & veg | Mon–Wed (eat within about 3 days) | Thu portions | until steaming hot throughout |\n| Chickpea curry + rice | Mon–Tue | Fri portions | until steaming hot; reheat rice once only |\n| Overnight oats | up to 3 days: make the Thu–Fri jars on Wednesday night | — | cold |\n\n## Leftover & ingredient reuse\n- Spinach: one 260 g bag → 200 g in the curry, 60 g in Saturday's omelette\n- Feta 160 g (buy 200 g pack) → wraps Monday, omelette Saturday; rest on salads\n- Red onion: half in the traybake, half in the wraps · red peppers: 2 traybake + 1 noodle bowls\n- Honey and garlic shared across oats, noodles and both batch dishes\n\n## Swaps\n- No chicken thighs: chicken breast (cook 5 min less) or extra chickpeas for a vegetarian traybake\n- Cheaper: frozen spinach in the curry; supermarket own-brand oats\n- Faster Wednesday: use straight-to-wok noodles"
+  }
+ ],
+ "cover": 4,
+ "limitations": "The allergen check matches ingredient names against keyword lists; it cannot read product labels or 'may contain' warnings. General meal-planning guidance only."
+}

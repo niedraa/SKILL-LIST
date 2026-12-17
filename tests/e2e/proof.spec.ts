@@ -77,11 +77,11 @@ test("proof assets are public but paid content stays private", async ({ request 
   expect([301, 302, 307, 308, 404]).toContain(res.status());
 });
 
-test("all 180 skill pages render their proof and every proof image is served", async ({ request }) => {
+test("every official skill page renders their proof and every proof image is served", async ({ request }) => {
   test.setTimeout(180_000);
   const { skills } = (await (await request.get("/api/skills")).json()) as { skills: { slug: string; source: string }[] };
   const official = skills.filter((s) => s.source === "official");
-  expect(official.length).toBe(180);
+  expect(official.length).toBeGreaterThanOrEqual(180);
   const images = new Set<string>();
   for (let i = 0; i < official.length; i += 12) {
     await Promise.all(

@@ -139,7 +139,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
               <input
                 value={f.q}
                 onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))}
-                placeholder="Search 180 skills — “SEO audit”, “Blender”, “cold email”…"
+                placeholder={`Search ${counts.total} skills — “CV”, “SEO audit”, “Blender”, “n8n”…`}
                 className="h-full w-full bg-transparent px-2.5 text-[14px] outline-none placeholder:text-muted"
                 data-testid="marketplace-search"
                 type="search"

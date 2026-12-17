@@ -2128,6 +2128,343 @@ if __name__ == "__main__":
 ` },
     ],
   },
+  {
+    slug: "etsy-listing-optimizer",
+    title: "Etsy Listing Optimizer",
+    category: "ecommerce",
+    tagline: "Etsy titles, all 13 tags, attributes and descriptions built from buyer search phrases, checked against Etsy's limits.",
+    description: "Writes and fixes Etsy listings: researches buyer search phrases, front-loads the title, fills all 13 tags with distinct multi-word phrases, sets attributes and writes a description that answers buyer questions, then runs a bundled checker for Etsy's hard limits (140-char title, 13 tags of 20 chars, allowed characters), duplicates, trademark and medical-claim red flags and keyword coverage. Use when the user asks to optimize Etsy listings, write Etsy tags or titles, improve Etsy SEO, or audit a shop's listings.",
+    tools: ["Etsy","eRank","Python"],
+    tags: ["etsy","etsy seo","ecommerce","listings","tags","copywriting"],
+    level: "beginner",
+    compatibility: ["claude-code","claude-ai","claude-api"],
+    outcomes: ["Rewritten title, 13 tags, attributes and description per listing","Keyword map: target phrases and where each is covered","Checker report (console + HTML) with Etsy limit errors and policy red flags","Before/after table ready to paste into Shop Manager"],
+    examplePrompts: ["Optimize my Etsy listing for a speckled ceramic mug: title, 13 tags and description.","Audit these 20 Etsy listings (CSV attached) and fix the tags.","My Etsy views dropped. Can you rewrite my titles to match what buyers search?"],
+    publishedAt: "2026-12-15",
+    trending: true,
+    body: `# Etsy Listing Optimizer
+
+Turn a product into an Etsy listing that matches what buyers type: a readable, front-loaded title, 13 distinct multi-word tags, every relevant attribute, and a description that answers questions before they are asked. Every output is checked by \`scripts/check_listing.py\`, so nothing gets rejected by the listing form or flagged by policy.
+
+## When to use
+- New listing, or a listing with views but few sales / few views.
+- Bulk audit of a shop export (CSV from Shop Manager → Settings → Options → Download data).
+- The user asks for "Etsy SEO", "tags", "better titles" or a listing description.
+
+## Inputs to gather
+1. The product: what it is, materials, size, colours, variations, who it is for, occasions.
+2. Who made it: the seller, a production partner, or print-on-demand (affects "handmade" wording).
+3. Search phrases the seller already knows convert (from Etsy Stats → "How shoppers found you") and, if available, phrase research from a keyword tool (eRank, EverBee, Marmalead). Never invent search volumes; when there is no data, say the phrases are hypotheses.
+4. Shop constraints: tone, processing time, shipping regions, personalization.
+
+## Workflow
+1. **Build the phrase list** (15–30 candidates). Sources in order: the seller's Etsy Stats search terms, Etsy search autocomplete for the product noun, the "related searches" row, then attributes buyers combine with it (material + product, style + product, recipient + gift, occasion + product). Write each as the buyer would type it: lowercase, 2–3 words.
+2. **Pick roles:**
+   - **Primary phrase**: the most specific phrase that still describes the item exactly ("speckled ceramic mug", not "mug").
+   - **Secondary phrases** (2–3): different angles (material, style, gift use).
+   - **Long-tail** (the rest): recipient, occasion, style, size.
+3. **Title** (hard limit 140 characters; \`% : & +\` once each):
+   - start with the primary phrase, within the first 40 characters;
+   - then the most important differentiator (size, material, personalization);
+   - then one gift/occasion angle;
+   - house target ≤ 15 words, no word 3+ times, no ALL CAPS, no "best", "sale", "free shipping".
+   Write it for a person, not a keyword list: "Speckled Ceramic Mug, 12 oz Handmade Stoneware Coffee Cup, Gift for Coffee Lovers".
+4. **13 tags** (each ≤ 20 characters; letters, numbers, spaces, \`- ' ™ © ®\`):
+   - use all 13; each a different multi-word phrase;
+   - no singular/plural twins ("coffee mug" / "coffee mugs");
+   - cover angles the title cannot: synonyms (cup/mug), styles (minimalist, rustic), recipients, occasions, use cases;
+   - repeat the primary phrase as a tag too, so it matches as an exact phrase;
+   - if a phrase is over 20 characters, shorten without losing meaning ("gift for coffee lover" → "coffee lover gift").
+5. **Attributes**: fill every attribute Etsy offers for the category (primary/secondary colour, occasion, holiday, style, material, size). They work as search filters, so a missing colour removes the item from colour-filtered results.
+6. **Description**: first sentence = primary phrase + what it is + the key benefit (it is the snippet search engines and shoppers see). Then short blocks: size/dimensions, materials, care, personalization, processing and shipping time, a variation note. No medical claims, no unlicensed brand or character names.
+7. **Run the checker** on a JSON list (schema in \`templates/listings.example.json\`):
+   \`\`\`bash
+   python scripts/check_listing.py listings.json --html report.html
+   \`\`\`
+   It reports ERROR (Etsy would reject, or policy risk: trademarks, medical claims, "handmade" with a production partner) and WARN (house rules: empty tag slots, single-word tags, plural twins, primary phrase not front-loaded, thin description, missing facts, uncovered target phrases). Fix every ERROR; fix or justify every WARN. Re-run until PASS.
+8. **Plan the test**: change one listing at a time, note the date, and compare 30-day views and visits in Etsy Stats before touching it again.
+
+## Output format
+Per listing:
+\`\`\`
+### <listing id>: <product>
+Primary phrase: ... · Secondary: ..., ... · Long-tail: ...
+Title (n/140): ...
+Tags (13): tag1 · tag2 · ... · tag13
+Attributes: colour ..., occasion ..., style ...
+Description:
+<first sentence with primary phrase>
+<blocks: Size · Materials · Care · Personalization · Shipping>
+Checker: <final status line>
+Why: 2–4 bullets on what changed and why
+\`\`\`
+For audits, start with a table: listing | errors | warnings | keywords covered | biggest fix.
+
+## Quality checklist
+- Checker: 0 errors on every listing.
+- 13 tags, all distinct, all multi-word, none over 20 characters.
+- Primary phrase starts within the first 40 characters of the title and opens the description.
+- Every target phrase covered by the title or the tags.
+- Facts present: size, materials, care, processing/shipping time.
+- No trademarks, character names, medical claims, or "vintage" for items under 20 years old.
+
+## Pitfalls to avoid
+- Stuffing the title with comma-separated keywords; it hurts click-through and repeats what tags already cover.
+- Spending tags on words already implied by the category or attributes ("ceramic" alone, "mug" alone).
+- Copying a competitor's tags wholesale, including their brand names.
+- "Handmade" on print-on-demand or production-partner items; disclose the partner instead.
+- Claiming rankings or sales increases. Etsy search also weighs listing quality, reviews, shipping price and customer service, which copy cannot fix.
+- Changing all listings at once, so nobody can tell what worked.
+
+## Example
+Input: "Optimize my Etsy listing for a speckled ceramic mug." Current title: "BEST Mug!!! Handmade Mug Coffee Mug Ceramic Mug Gift Mug for Her Mug Lover Sale".
+
+Checker on the current listing (excerpt):
+\`\`\`
+WARN  title: repeats mug 3+ times (keyword stuffing reads as spam)
+WARN  title: ALL-CAPS words: BEST
+WARN  title: 'best' in the title: unverifiable/promotional wording, use the space for search phrases
+WARN  tags: only 6/13 tags: every empty slot is a search phrase you are not matching
+\`\`\`
+Rewritten title (81/140): "Speckled Ceramic Mug, 12 oz Handmade Stoneware Coffee Cup, Gift for Coffee Lovers"
+`,
+    files: [
+      {
+        path: "scripts/check_listing.py",
+        content: `#!/usr/bin/env python3
+"""Check Etsy listings against Etsy's hard limits, policy red flags and your target keywords.
+
+usage: python scripts/check_listing.py listings.json [--html report.html] [--strict]
+
+listings.json: a list of objects with
+  id, title, tags (list or comma-separated string), description,
+  keywords (target search phrases, most important first), attributes (dict, optional),
+  made_by ("me" | "production_partner" | "print_on_demand", optional), vintage (bool, optional)
+
+Hard limits (Etsy API/listing form): title <= 140 chars; %, :, & and + at most once each in a title;
+up to 13 tags, each <= 20 chars, letters/numbers/spaces/-/'/(TM)(C)(R) only.
+Everything else is a house rule or a policy red flag and is reported as WARN/INFO.
+Exit 1 on any ERROR (or WARN with --strict). Standard library only.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+
+TAG_OK = re.compile(r"^[\\w\\s\\-'™©®]+$", re.UNICODE)
+TRADEMARKS = ["disney", "marvel", "pokemon", "pokémon", "harry potter", "hogwarts", "star wars", "nike", "adidas",
+              "barbie", "hello kitty", "taylor swift", "swiftie", "lego", "stanley", "nfl", "nba", "chanel",
+              "louis vuitton", "gucci", "bluey", "sanrio", "minecraft", "cricut", "yeti", "olympic"]
+HEALTH = ["cure", "cures", "heal", "heals", "healing", "treats", "anxiety relief", "fda approved", "detox",
+          "anti-inflammatory", "relieves pain", "boosts immunity", "medical grade"]
+HYPE = ["best", "#1", "cheapest", "guaranteed", "free shipping", "sale", "limited time", "lowest price"]
+FACTS = {"size or dimensions": r"\\b(\\d+(\\.\\d+)?\\s?(cm|mm|in|inch|inches|oz|ml|l|ft)\\b|dimensions|size)",
+         "materials": r"\\b(made (of|from)|material|materials|ceramic|cotton|wood|linen|silver|gold|leather|glass|wool|stoneware|porcelain|resin|paper|steel)\\b",
+         "care instructions": r"\\b(care|wash|dishwasher|microwave|hand[- ]wash|clean)\\b",
+         "processing or shipping time": r"\\b(ships?|shipping|dispatch|processing|business days)\\b"}
+STOP = {"a", "an", "and", "the", "for", "of", "with", "to", "in", "on", "by", "or", "your", "my"}
+
+
+def norm(w):
+    w = w.lower()
+    for suf in ("ies", "es", "s"):
+        if w.endswith(suf) and len(w) > len(suf) + 2:
+            return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def words(s):
+    return [w for w in re.findall(r"[a-z0-9']+", s.lower())]
+
+
+def check(l):
+    out = []
+    add = lambda lvl, field, msg: out.append((lvl, field, msg))
+    title = (l.get("title") or "").strip()
+    tags = l.get("tags") or []
+    if isinstance(tags, str):
+        tags = [t.strip() for t in tags.split(",") if t.strip()]
+    desc = l.get("description") or ""
+    kws = l.get("keywords") or []
+    # ---- title
+    if not title:
+        add("ERROR", "title", "missing")
+    if len(title) > 140:
+        add("ERROR", "title", f"{len(title)} chars (Etsy max 140)")
+    for ch in "%:&+":
+        if title.count(ch) > 1:
+            add("ERROR", "title", f"'{ch}' used {title.count(ch)}× (Etsy allows it once)")
+    tw = words(title)
+    if len(tw) > 15:
+        add("WARN", "title", f"{len(tw)} words: keep it to ~15 so shoppers can read it; move extra phrases to tags")
+    counts = {}
+    for w in tw:
+        if w not in STOP:
+            counts[norm(w)] = counts.get(norm(w), 0) + 1
+    rep = [w for w, c in counts.items() if c >= 3]
+    if rep:
+        add("WARN", "title", f"repeats {', '.join(rep)} 3+ times (keyword stuffing reads as spam)")
+    caps = [w for w in re.findall(r"\\b[A-Z]{4,}\\b", title)]
+    if caps:
+        add("WARN", "title", f"ALL-CAPS words: {', '.join(caps)}")
+    if kws:
+        first = kws[0].lower()
+        pos = title.lower().find(first)
+        if pos < 0:
+            add("WARN", "title", f"primary keyword '{kws[0]}' is not in the title as a phrase")
+        elif pos > 40:
+            add("WARN", "title", f"primary keyword starts at char {pos}; front-load it (first 40 chars)")
+    # ---- tags
+    if len(tags) > 13:
+        add("ERROR", "tags", f"{len(tags)} tags (Etsy max 13)")
+    elif len(tags) < 13:
+        add("WARN", "tags", f"only {len(tags)}/13 tags: every empty slot is a search phrase you are not matching")
+    seen, seen_norm = set(), {}
+    for t in tags:
+        if len(t) > 20:
+            add("ERROR", "tags", f"'{t}' is {len(t)} chars (max 20)")
+        if not TAG_OK.match(t):
+            add("ERROR", "tags", f"'{t}' has characters Etsy rejects (letters, numbers, spaces, - ' ™ © ® only)")
+        k = t.lower().strip()
+        if k in seen:
+            add("ERROR", "tags", f"duplicate tag '{t}'")
+        seen.add(k)
+        nk = " ".join(norm(w) for w in words(t))
+        if nk in seen_norm and seen_norm[nk] != k:
+            add("WARN", "tags", f"'{t}' ≈ '{seen_norm[nk]}' (singular/plural): Etsy treats them alike, use the slot for a new phrase")
+        seen_norm.setdefault(nk, k)
+        if len(words(t)) == 1:
+            add("WARN", "tags", f"single-word tag '{t}': multi-word phrases match how shoppers search")
+    # ---- policy red flags
+    text = " ".join([title, " ".join(tags), desc]).lower()
+    for tm in TRADEMARKS:
+        if re.search(rf"\\b{re.escape(tm)}\\b", text):
+            add("ERROR", "policy", f"trademark '{tm}': using brand/character names you are not licensed for gets listings removed")
+    for h in HEALTH:
+        if re.search(rf"\\b{re.escape(h)}\\b", text):
+            add("ERROR", "policy", f"medical claim '{h}': not allowed on Etsy")
+    for h in HYPE:
+        if (h.startswith("#") and h in title.lower()) or re.search(rf"\\b{re.escape(h)}\\b", title.lower()):
+            add("WARN", "title", f"'{h}' in the title: unverifiable/promotional wording, use the space for search phrases")
+    made_by = l.get("made_by", "me")
+    if made_by != "me" and re.search(r"\\bhand ?made\\b", text):
+        add("ERROR", "policy", f"says 'handmade' but made_by={made_by}: disclose the production partner and drop the claim")
+    if re.search(r"\\bvintage\\b", title.lower()) and not l.get("vintage"):
+        add("WARN", "policy", "'vintage' on Etsy means 20+ years old: set vintage=true only if that is true, otherwise use 'retro' or 'vintage style'")
+    # ---- description
+    first_sentence = re.split(r"(?<=[.!?])\\s", desc.strip(), maxsplit=1)[0].lower() if desc.strip() else ""
+    if not desc.strip():
+        add("ERROR", "description", "missing")
+    else:
+        if kws and kws[0].lower() not in first_sentence:
+            add("WARN", "description", f"first sentence does not contain '{kws[0]}' (it is the snippet shoppers and search engines see)")
+        if len(desc) < 400:
+            add("WARN", "description", f"{len(desc)} chars: too thin to answer buyer questions")
+        for fact, rx in FACTS.items():
+            if not re.search(rx, desc.lower()):
+                add("WARN", "description", f"no {fact}")
+    if not l.get("attributes"):
+        add("WARN", "attributes", "no attributes: colour, occasion, holiday etc. are filters shoppers click; fill every one that applies")
+    # ---- keyword coverage
+    pool_words = {norm(w) for w in words(title + " " + " ".join(tags))}
+    phrases = [title.lower()] + [t.lower() for t in tags]
+    cov = []
+    for kw in kws:
+        kwn = [norm(w) for w in words(kw) if w not in STOP]
+        exact = any(kw.lower() in p for p in phrases)
+        partial = all(w in pool_words for w in kwn)
+        cov.append((kw, "exact" if exact else "words" if partial else "missing"))
+        if not partial:
+            add("WARN", "keywords", f"target '{kw}' not covered by title or tags")
+    return out, cov, title, tags
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("listings")
+    ap.add_argument("--html")
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+    data = json.load(open(a.listings, encoding="utf-8"))
+    if isinstance(data, dict):
+        data = [data]
+    total_e = total_w = 0
+    cards = []
+    for l in data:
+        msgs, cov, title, tags = check(l)
+        ne = sum(m[0] == "ERROR" for m in msgs)
+        nw = sum(m[0] == "WARN" for m in msgs)
+        total_e += ne
+        total_w += nw
+        covered = sum(c[1] != "missing" for c in cov)
+        print(f"== {l.get('id', '?')}: {title[:70]}{'…' if len(title) > 70 else ''}")
+        print(f"   title {len(title)}/140 chars · tags {len(tags)}/13 · keywords covered {covered}/{len(cov)} · {ne} error(s), {nw} warning(s)")
+        for lvl, field, msg in sorted(msgs, key=lambda m: ("ERROR", "WARN", "INFO").index(m[0])):
+            print(f"   {lvl:5} {field}: {msg}")
+        if cov:
+            print("   coverage: " + " · ".join(f"{k} [{s}]" for k, s in cov))
+        print()
+        cards.append((l, msgs, cov, title, tags, ne, nw, covered))
+    status = "PASS" if total_e == 0 and (total_w == 0 or not a.strict) else "FAIL"
+    print(f"{len(data)} listing(s): {total_e} error(s), {total_w} warning(s) · {status}")
+    if a.html:
+        write_html(a.html, cards, total_e, total_w)
+    sys.exit(0 if status == "PASS" else 1)
+
+
+def write_html(path, cards, te, tw):
+    color = {"ERROR": "#b42318", "WARN": "#b54708", "INFO": "#475467"}
+    parts = ["<!doctype html><meta charset=utf-8><title>Etsy listing check</title><style>",
+             "body{font:14px/1.45 system-ui,sans-serif;margin:0;padding:28px;background:#f7f6f3;color:#1d1d1d}",
+             "h1{font-size:20px;margin:0 0 4px}.sum{color:#555;margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}",
+             ".card{background:#fff;border:1px solid #e2e0da;border-radius:12px;padding:16px}.t{font-weight:600;margin:0 0 8px}",
+             ".meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.pill{border:1px solid #ddd;border-radius:999px;padding:2px 9px;font-size:12px}",
+             ".bad{border-color:#f1b5ae;background:#fdf1ef;color:#b42318}.ok{border-color:#b7dfc2;background:#eef8f0;color:#1e6b34}",
+             ".tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.tag{background:#f2f1ee;border-radius:6px;padding:2px 7px;font-size:12px}.tag.x{background:#fdf1ef;color:#b42318}",
+             "ul{margin:0;padding-left:16px}li{margin:3px 0;font-size:13px}b.l{font-size:11px;letter-spacing:.04em}</style>",
+             f"<h1>Etsy listing check</h1><p class=sum>{len(cards)} listings · {te} errors · {tw} warnings</p><div class=grid>"]
+    for l, msgs, cov, title, tags, ne, nw, covered in cards:
+        badtags = {m[2].split("'")[1].lower() for m in msgs if m[1] == "tags" and m[2].count("'") >= 2}
+        parts.append(f"<div class=card><p class=t>{html.escape(title)}</p><div class=meta>")
+        parts.append(f"<span class='pill {'bad' if len(title) > 140 else ''}'>title {len(title)}/140</span>")
+        parts.append(f"<span class='pill {'bad' if len(tags) != 13 else 'ok'}'>tags {len(tags)}/13</span>")
+        parts.append(f"<span class='pill {'ok' if covered == len(cov) else 'bad'}'>keywords {covered}/{len(cov)}</span>")
+        parts.append(f"<span class='pill {'bad' if ne else 'ok'}'>{ne} errors · {nw} warnings</span></div><div class=tags>")
+        for t in tags:
+            parts.append(f"<span class='tag {'x' if t.lower() in badtags else ''}'>{html.escape(t)}</span>")
+        parts.append("</div><ul>")
+        for lvl, field, msg in sorted(msgs, key=lambda m: ("ERROR", "WARN", "INFO").index(m[0])):
+            parts.append(f"<li><b class=l style='color:{color[lvl]}'>{lvl}</b> {html.escape(field)}: {html.escape(msg)}</li>")
+        if not msgs:
+            parts.append("<li style='color:#1e6b34'>No issues.</li>")
+        parts.append("</ul></div>")
+    parts.append("</div>")
+    open(path, "w", encoding="utf-8").write("".join(parts))
+
+
+if __name__ == "__main__":
+    main()
+`,
+      },
+      {
+        path: "templates/listings.example.json",
+        content: `[
+  {
+    "id": "mug-01",
+    "title": "Speckled Stoneware Coffee Mug, Handmade Ceramic Mug 12 oz, Pottery Gift for Coffee Lover",
+    "tags": ["speckled mug", "stoneware mug", "handmade mug", "ceramic coffee mug", "pottery mug", "12 oz mug",
+             "coffee lover gift", "minimalist mug", "rustic mug", "tea mug", "housewarming gift", "gift for her", "wheel thrown mug"],
+    "description": "Speckled stoneware coffee mug, wheel thrown and glazed by hand in our studio. Holds 12 oz (350 ml); 9 cm tall, 8.5 cm wide. Lead-free glaze, dishwasher and microwave safe. Each mug is one of a kind, so speckles vary slightly. Ships in 3-5 business days in recycled packaging.",
+    "keywords": ["speckled mug", "handmade ceramic mug", "coffee lover gift"],
+    "attributes": { "primary_color": "Beige", "occasion": "Housewarming", "capacity": "12 oz" },
+    "made_by": "me"
+  }
+]
+`,
+      },
+    ],
+  },
 ];
 
 export default skills;
