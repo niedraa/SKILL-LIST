@@ -128,18 +128,19 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
 
       {/* ── Results ── */}
       <div className="min-w-0">
-        <div className="sticky top-12 z-20 -mx-4 border-b border-border bg-bg px-4 py-2.5 md:-mx-7 md:px-7 lg:mx-0 lg:px-0">
+        <div className="sticky top-12 z-20 -mx-4 bg-bg/95 px-4 py-3 backdrop-blur md:-mx-7 md:px-7 lg:mx-0 lg:px-0">
           <div className="flex items-center gap-3">
-            <label className="relative flex h-9 flex-1 items-center border border-fg bg-bg-elev">
+            <label className="relative flex h-11 flex-1 items-center rounded-xl border border-border bg-bg-elev shadow-sm transition-colors focus-within:border-fg">
               <span className="sr-only">Search skills</span>
-              <span className="whitespace-nowrap pl-3 font-mono text-[10px] uppercase tracking-[0.08em] text-muted" aria-hidden>
-                Find
-              </span>
+              <svg viewBox="0 0 20 20" className="ml-3.5 size-4 shrink-0 text-muted" aria-hidden>
+                <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                <path d="m13 13 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              </svg>
               <input
                 value={f.q}
                 onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))}
-                placeholder="Search by task, tool or outcome"
-                className="h-full w-full bg-transparent px-2 text-[13.5px] outline-none placeholder:text-muted"
+                placeholder="Search 180 skills — “SEO audit”, “Blender”, “cold email”…"
+                className="h-full w-full bg-transparent px-2.5 text-[14px] outline-none placeholder:text-muted"
                 data-testid="marketplace-search"
                 type="search"
                 autoComplete="off"
@@ -161,9 +162,9 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
                   ))}
                 </select>
               </label>
-              <div className="flex border border-border">
+              <div className="flex rounded-lg border border-border p-0.5">
                 {(["grid", "list"] as const).map((l) => (
-                  <button key={l} onClick={() => setLayout(l)} aria-pressed={layout === l} className={cn("px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em]", layout === l ? "bg-fg text-bg" : "text-muted hover:text-fg")}>
+                  <button key={l} onClick={() => setLayout(l)} aria-pressed={layout === l} className={cn("rounded-md px-2.5 py-1 text-[12px] capitalize", layout === l ? "bg-fg text-bg" : "text-muted hover:text-fg")}>
                     {l}
                   </button>
                 ))}
@@ -182,16 +183,16 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
               ))}
             </div>
           )}
-          <div className="mt-2 flex items-baseline justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">
-            <span aria-live="polite" data-testid="result-count" className="text-fg">
+          <div className="mt-3 flex items-baseline justify-between gap-3 text-[13px] text-muted">
+            <span aria-live="polite" data-testid="result-count" className="font-medium text-fg">
               {results.length} {results.length === 1 ? "skill" : "skills"}
-              {f.q && <span className="normal-case tracking-normal text-muted"> for “{f.q}”</span>}
+              {f.q && <span className="font-normal text-muted"> for “{f.q}”</span>}
             </span>
             <span className="hidden md:inline">{activeCat ? categories.find((c) => c.slug === activeCat)?.short : lockedCategory ? "" : "All crafts"}</span>
           </div>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-5">
           {results.length === 0 ? (
             <div className="border border-border bg-bg-elev px-6 py-20 text-center">
               <div className="meta">No match</div>
@@ -253,8 +254,8 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="meta mb-1.5 border-b border-fg pb-1.5 text-fg">{title}</div>
-      <div className="grid">{children}</div>
+      <div className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{title}</div>
+      <div className="grid gap-0.5">{children}</div>
     </div>
   );
 }
@@ -268,24 +269,19 @@ function IndexRow({ on, onClick, label, count, code, radio }: { on: boolean; onC
       aria-pressed={radio ? undefined : on}
       aria-label={count !== undefined ? `${label} (${count})` : label}
       onClick={onClick}
-      className={cn("flex items-baseline gap-1.5 px-1 py-[3px] text-left text-[12.5px] transition-colors", on ? "bg-fg text-bg" : "text-fg-soft hover:bg-bg-sunken hover:text-fg")}
+      data-code={code}
+      className={cn("flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors", on ? "bg-fg font-medium text-bg" : "text-fg-soft hover:bg-bg-sunken hover:text-fg")}
     >
-      {code && <span className={cn("w-7 shrink-0 font-mono text-[9.5px]", on ? "text-bg/60" : "text-muted")}>{code}</span>}
-      {radio && <span className="w-3 shrink-0 font-mono text-[10px]">{on ? "●" : "○"}</span>}
+      {radio && <span className={cn("size-1.5 shrink-0 rounded-full", on ? "bg-bg" : "bg-border-strong")} aria-hidden />}
       <span className="truncate">{label}</span>
-      {count !== undefined && (
-        <>
-          <span className={cn("leader", on && "border-bg/40")} aria-hidden />
-          <span className={cn("font-mono text-[10px]", on ? "text-bg/70" : "text-muted")}>{count}</span>
-        </>
-      )}
+      {count !== undefined && <span className={cn("ml-auto text-[11.5px] tabular-nums", on ? "text-bg/70" : "text-muted")}>{count}</span>}
     </button>
   );
 }
 
 function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: React.ReactNode; label: string }) {
   return (
-    <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={cn("shrink-0 whitespace-nowrap border px-2 py-1 text-[12px] [&_sup]:font-mono [&_sup]:text-[8.5px]", on ? "border-fg bg-fg text-bg" : "border-border text-fg-soft")}>
+    <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={cn("shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12.5px] [&_sup]:ml-0.5 [&_sup]:text-[9px] [&_sup]:opacity-60", on ? "border-fg bg-fg text-bg" : "border-border bg-bg-elev text-fg-soft")}>
       {children}
     </button>
   );

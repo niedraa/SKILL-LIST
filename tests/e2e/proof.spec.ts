@@ -48,12 +48,15 @@ test("sticky buy bar appears after the buy box and buys", async ({ page }) => {
   await expect(page.getByTestId("cart-items")).toContainText("Blender Procedural Building Generator");
 });
 
-test("home is a short intro then the catalogue; covers show a measured result", async ({ page }) => {
+test("home is a short intro then the marketplace grid of tested skills", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const first = page.getByTestId("skill-card").first();
   await expect(first).toBeVisible();
-  await expect(page.locator("[data-plate=stat]").first()).toContainText("Measured in a real run");
+  // Cards: real output preview, "Tested" badge, measured result and price
+  await expect(first.locator("img").first()).toBeVisible();
+  await expect(first).toContainText("Tested");
+  await expect(first).toContainText("€2.99");
   await expect(page.getByTestId("proof-reel")).toHaveCount(0);
 });
 

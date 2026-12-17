@@ -7,10 +7,10 @@ import type { SkillStats } from "@/lib/search";
 import { PRICE_LABEL } from "@/lib/config";
 import { cn, levelLabel } from "@/lib/utils";
 import { catNo } from "@/lib/format";
-import { SkillArt } from "@/components/skill-art";
+import { SkillArt, ToolLogo, primaryTool } from "@/components/skill-art";
 import { AddToCartIcon } from "./cart-buttons";
 
-/** Catalogue card: illustrated plate, caption strip, title, tagline, tool logos, price. */
+/** Marketplace card: large preview of the real output, tool logo, title, measured result, price. */
 export function SkillCard({
   skill,
   stats,
@@ -53,52 +53,79 @@ export function SkillCard({
       </article>
     );
 
-  const feature = layout === "feature";
+  const thumb = skill.proof?.thumb;
+  const stat = skill.proof?.stat;
+  const tool = primaryTool(skill.tools, skill.category, skill.title);
   return (
-    <article
-      className={cn("group lift reveal relative flex border border-border bg-bg-elev", feature ? "flex-col md:flex-row" : "flex-col")}
-      style={{ ["--i" as string]: index }}
-      data-testid="skill-card"
-    >
-      <div className={cn("relative border-b border-border", feature && "md:flex md:w-[56%] md:items-center md:border-b-0 md:border-r md:bg-[var(--card,#fbfaf6)]")}>
-        <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="card" proof={skill.proof} className={feature ? "w-full" : undefined} />
-        <div className="absolute left-2.5 top-2.5 z-[4] flex gap-1">
-          {isNew && <span className="bg-fg px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-bg">New</span>}
+    <article className="group reveal relative flex flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-bg-sunken transition-[border-color,box-shadow] duration-300 group-hover:border-fg/40 group-hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)]">
+        {thumb ? (
+          // eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset
+          <img
+            src={thumb.src}
+            width={thumb.width}
+            height={thumb.height}
+            alt={thumb.alt}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="card" proof={skill.proof} className="size-full [&>svg]:h-full" />
+        )}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
+          {skill.proof ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-bg/90 px-2 py-0.5 text-[11px] font-medium shadow-sm backdrop-blur">
+              <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
+                <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+              Tested
+            </span>
+          ) : (
+            <span />
+          )}
+          {isNew && <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">New</span>}
         </div>
         {!owned && (
-          <div className="absolute bottom-2.5 left-2.5 z-10 translate-y-1 opacity-0 transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
-            <span className="block bg-fg px-2.5 py-1.5 text-bg">
+          <div className="absolute bottom-2.5 right-2.5 z-10 translate-y-1 opacity-0 transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+            <span className="block rounded-full bg-fg px-3 py-1.5 text-bg shadow-lg">
               <AddToCartIcon slug={skill.slug} title={skill.title} className="text-bg" />
             </span>
           </div>
         )}
       </div>
-      <div className={cn("flex flex-1 flex-col", feature ? "p-6 md:p-8" : "p-4")}>
-        <h3 className={cn("font-medium leading-[1.2] tracking-[-0.02em]", feature ? "text-[1.9rem] leading-[1.05] tracking-[-0.035em]" : "text-[16px]")}>
-          <Link href={href} prefetch={priority ? true : undefined} className="after:absolute after:inset-0 focus-visible:outline-none group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-            {skill.title}
-          </Link>
-        </h3>
-        <p className={cn("mt-1.5 text-muted", feature ? "max-w-md text-[15px] leading-relaxed" : "line-clamp-1 text-[13px]")}>{skill.tagline}</p>
-        <div className="mt-auto flex items-baseline justify-between gap-3 pt-4 font-mono text-[10.5px] uppercase tracking-[0.07em]">
-          <span className="truncate text-muted">
-            {cat.name}
-            {rating ? ` · ${rating}` : skill.source === "community" ? ` · by ${skill.author}` : ""}
-          </span>
-          <span className="shrink-0 text-[12px] text-fg">{owned ? "Owned" : PRICE_LABEL}</span>
+      <div className="mt-3 flex items-start gap-2.5">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-elev p-1.5 text-fg" title={tool.name}>
+          <ToolLogo icon={tool.icon} name={tool.name || cat.name} className="size-full" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[14.5px] font-medium leading-snug tracking-[-0.01em]">
+            <Link href={href} prefetch={priority ? true : undefined} className="after:absolute after:inset-0 focus-visible:outline-none">
+              {skill.title}
+            </Link>
+          </h3>
+          <p className="truncate text-[12.5px] text-muted">
+            {stat ? (
+              <>
+                <span className="text-fg-soft">{stat.label}:</span> {stat.value}
+              </>
+            ) : rating ? (
+              rating
+            ) : skill.source === "community" ? (
+              `by ${skill.author}`
+            ) : (
+              skill.tagline
+            )}
+          </p>
         </div>
-        {feature && (
-          <span className="arrow-nudge mt-6 inline-flex items-center gap-2 text-[13px] font-medium">
-            Open the skill <span className="arrow">→</span>
-          </span>
-        )}
+        <span className={cn("mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-[12.5px] font-semibold tabular-nums", owned ? "bg-bg-sunken text-muted" : "bg-fg text-bg")}>{owned ? "Owned" : PRICE_LABEL}</span>
       </div>
     </article>
   );
 }
 
 export function SkillGrid({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4", className)}>{children}</div>;
+  return <div className={cn("grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)}>{children}</div>;
 }
 
 export function SkillCardSkeleton() {
