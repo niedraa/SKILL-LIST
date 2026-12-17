@@ -99,8 +99,16 @@ export type SessionUser = { id: string; name: string; email: string; image: stri
 
 /** Current user for this request (deduplicated per render). */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  const auth = await getAuth();
-  const s = await auth.api.getSession({ headers: await headers() });
+  const h = await headers(); // outside the try: Next uses this throw to mark the route dynamic
+  let s: Awaited<ReturnType<Awaited<ReturnType<typeof getAuth>>["api"]["getSession"]>>;
+  try {
+    s = await (await getAuth()).api.getSession({ headers: h });
+  } catch (e) {
+    // Database or auth misconfigured/unreachable: treat the visitor as signed out (safe default —
+    // protected pages redirect to sign-in) instead of crashing every page that shows the header.
+    console.error("[auth] session lookup failed:", e instanceof Error ? e.message : e);
+    return null;
+  }
   if (!s) return null;
   const u = s.user as typeof s.user & { role?: string };
   return { id: u.id, name: u.name, email: u.email, image: u.image ?? null, role: u.role ?? "user" };
