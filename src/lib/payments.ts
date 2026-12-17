@@ -1,0 +1,196 @@
+import "server-only";
+import { revalidateTag } from "next/cache";
+import { and, eq, inArray } from "drizzle-orm";
+import type Stripe from "stripe";
+import { getDb, schema } from "./db";
+import { CURRENCY, PRICE_CENTS, formatPrice, site } from "./config";
+import { getAllSkills } from "./catalog";
+import { newId } from "./ids";
+import { STATS_TAG } from "./stats";
+import { escapeHtml, layout, sendEmail } from "./email";
+
+export type PaymentsMode = "stripe" | "demo" | "disabled";
+
+export function paymentsMode(): PaymentsMode {
+  if (process.env.STRIPE_SECRET_KEY) return "stripe";
+  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_DEMO_CHECKOUT === "true") return "demo";
+  return "disabled";
+}
+
+let stripeClient: Stripe | null = null;
+export async function getStripe(): Promise<Stripe> {
+  if (stripeClient) return stripeClient;
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not configured");
+  const { default: StripeCtor } = await import("stripe");
+  stripeClient = new StripeCtor(key, { appInfo: { name: site.name } });
+  return stripeClient;
+}
+
+export class CheckoutError extends Error {}
+
+export type CheckoutUser = { id: string; email: string; name: string };
+
+/** Creates an order for the given slugs and returns where to send the buyer next. */
+export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Promise<{ url: string; orderId: string }> {
+  const mode = paymentsMode();
+  if (mode === "disabled") throw new CheckoutError("Payments are not configured yet. Please try again later.");
+
+  const slugs = [...new Set(rawSlugs.map(String))].slice(0, 100);
+  if (!slugs.length) throw new CheckoutError("Your cart is empty.");
+
+  const all = await getAllSkills();
+  const bySlug = new Map(all.map((s) => [s.slug, s]));
+  const valid = slugs.filter((s) => bySlug.has(s));
+  if (!valid.length) throw new CheckoutError("These skills are no longer available.");
+
+  const db = await getDb();
+  const owned = await db
+    .select({ slug: schema.purchase.skillSlug })
+    .from(schema.purchase)
+    .where(and(eq(schema.purchase.userId, user.id), inArray(schema.purchase.skillSlug, valid)));
+  const authored = await db
+    .select({ slug: schema.workshopSkill.slug })
+    .from(schema.workshopSkill)
+    .where(and(eq(schema.workshopSkill.authorId, user.id), inArray(schema.workshopSkill.slug, valid)));
+  const ownedSet = new Set([...owned, ...authored].map((o) => o.slug));
+  const items = valid.filter((s) => !ownedSet.has(s));
+  if (!items.length) throw new CheckoutError("You already own every skill in your cart.");
+
+  const orderId = newId("ord_");
+  await db.insert(schema.order).values({
+    id: orderId,
+    userId: user.id,
+    items,
+    totalCents: items.length * PRICE_CENTS,
+    currency: CURRENCY,
+    provider: mode === "stripe" ? "stripe" : "demo",
+  });
+
+  if (mode === "demo") {
+    await fulfillOrder(orderId);
+    return { url: `/checkout/success?order=${orderId}`, orderId };
+  }
+
+  const stripe = await getStripe();
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    customer_email: user.email,
+    client_reference_id: orderId,
+    metadata: { orderId, userId: user.id },
+    payment_intent_data: { metadata: { orderId, userId: user.id } },
+    line_items: items.map((slug) => {
+      const s = bySlug.get(slug)!;
+      return {
+        quantity: 1,
+        price_data: {
+          currency: CURRENCY,
+          unit_amount: PRICE_CENTS,
+          product_data: { name: `${s.title} — Claude Skill`, description: s.tagline, metadata: { slug } },
+        },
+      };
+    }),
+    automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
+    allow_promotion_codes: process.env.STRIPE_PROMO_CODES === "true",
+    success_url: `${site.url}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site.url}/cart?canceled=1`,
+  });
+  await db.update(schema.order).set({ providerSessionId: session.id }).where(eq(schema.order.id, orderId));
+  if (!session.url) throw new CheckoutError("Could not start checkout.");
+  return { url: session.url, orderId };
+}
+
+/** Idempotently marks an order paid and grants the purchased skills. */
+export async function fulfillOrder(orderId: string): Promise<boolean> {
+  const db = await getDb();
+  const granted = await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(schema.order).where(eq(schema.order.id, orderId)).for("update");
+    if (!o) return null;
+    if (o.status === "paid") return null;
+    await tx.update(schema.order).set({ status: "paid", paidAt: new Date() }).where(eq(schema.order.id, orderId));
+    const per = Math.round(o.totalCents / Math.max(1, o.items.length));
+    if (o.items.length)
+      await tx
+        .insert(schema.purchase)
+        .values(o.items.map((slug) => ({ userId: o.userId, skillSlug: slug, orderId: o.id, priceCents: per })))
+        .onConflictDoNothing();
+    return o;
+  });
+  if (!granted) return false;
+  try {
+    revalidateTag(STATS_TAG, { expire: 0 });
+  } catch {
+    /* outside a request scope (tests / scripts) */
+  }
+  void sendReceipt(granted.userId, granted.id, granted.items, granted.totalCents).catch((e) => console.error("[receipt]", e));
+  return true;
+}
+
+async function sendReceipt(userId: string, orderId: string, items: string[], totalCents: number) {
+  const db = await getDb();
+  const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+  if (!u) return;
+  const all = await getAllSkills();
+  const titles = items.map((s) => all.find((x) => x.slug === s)?.title ?? s);
+  await sendEmail({
+    to: u.email,
+    subject: `Your ${site.name} skills are ready (${items.length})`,
+    text: `Thanks for your purchase!\n\n${titles.map((t) => `• ${t}`).join("\n")}\n\nTotal: ${formatPrice(totalCents)}\nOrder: ${orderId}\nDownload: ${site.url}/library`,
+    html: layout(
+      "Your skills are ready ✨",
+      `<ul style="color:#b4b4c4;padding-left:18px">${titles.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
+       <p style="color:#b4b4c4">Total: <b>${formatPrice(totalCents)}</b> · Order ${orderId}</p>
+       <a href="${site.url}/library" style="display:inline-block;margin-top:8px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Open my library</a>`,
+    ),
+  });
+}
+
+/** Used by the success page in case the webhook hasn't arrived yet. */
+export async function syncStripeSession(sessionId: string, userId: string): Promise<string | null> {
+  if (paymentsMode() !== "stripe" || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return null;
+  const stripe = await getStripe();
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const orderId = session.metadata?.orderId;
+  if (!orderId || session.metadata?.userId !== userId) return null;
+  if (session.payment_status === "paid" || session.payment_status === "no_payment_required") await fulfillOrder(orderId);
+  return orderId;
+}
+
+export async function handleStripeEvent(event: Stripe.Event) {
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
+      const s = event.data.object;
+      const orderId = s.metadata?.orderId;
+      if (orderId && (s.payment_status === "paid" || s.payment_status === "no_payment_required")) await fulfillOrder(orderId);
+      break;
+    }
+    case "checkout.session.expired":
+    case "checkout.session.async_payment_failed": {
+      const orderId = event.data.object.metadata?.orderId;
+      if (orderId) {
+        const db = await getDb();
+        await db
+          .update(schema.order)
+          .set({ status: "failed" })
+          .where(and(eq(schema.order.id, orderId), eq(schema.order.status, "pending")));
+      }
+      break;
+    }
+    case "charge.refunded": {
+      const charge = event.data.object;
+      let orderId = charge.metadata?.orderId;
+      if (!orderId && typeof charge.payment_intent === "string") {
+        const pi = await (await getStripe()).paymentIntents.retrieve(charge.payment_intent);
+        orderId = pi.metadata?.orderId;
+      }
+      if (orderId && charge.refunded) {
+        const db = await getDb();
+        await db.update(schema.order).set({ status: "refunded" }).where(eq(schema.order.id, orderId));
+        await db.delete(schema.purchase).where(eq(schema.purchase.orderId, orderId));
+        revalidateTag(STATS_TAG, { expire: 0 });
+      }
+      break;
+    }
+  }
+}

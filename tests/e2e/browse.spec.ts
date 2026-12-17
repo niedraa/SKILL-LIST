@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+
+test("home page renders hero, categories and featured skills", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Teach Claude");
+  await expect(page.getByText("Skills for absolutely everything")).toBeVisible();
+  await expect(page.getByTestId("skill-card").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("marketplace search, filters, sort and URL sync", async ({ page }) => {
+  await page.goto("/skills");
+  await expect(page.getByTestId("result-count")).toContainText("180 skills");
+  await page.getByTestId("marketplace-search").fill("blender");
+  await expect(page).toHaveURL(/q=blender/);
+  const count = Number((await page.getByTestId("result-count").innerText()).match(/\d+/)![0]);
+  expect(count).toBeGreaterThan(3);
+  expect(count).toBeLessThan(180);
+  await page.getByTestId("marketplace-search").fill("");
+  await page.getByRole("checkbox", { name: /SEO/ }).first().click();
+  await expect(page.getByTestId("result-count")).toContainText("10 skills");
+  await expect(page).toHaveURL(/category=seo/);
+  await page.getByTestId("sort").selectOption("az");
+  await expect(page).toHaveURL(/sort=az/);
+  // Reload keeps state
+  await page.reload();
+  await expect(page.getByTestId("result-count")).toContainText("10 skills");
+});
+
+test("empty search offers to build the skill in the Workshop", async ({ page }) => {
+  await page.goto("/skills?q=zzzqqq");
+  await expect(page.getByText("No skill found")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create this skill" })).toBeVisible();
+});
+
+test("command palette opens with ⌘K and navigates", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("ControlOrMeta+k");
+  const input = page.getByPlaceholder(/Search 180\+ skills/);
+  await expect(input).toBeVisible();
+  await input.fill("figma tokens");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/skills\/[a-z0-9-]+/);
+});
+
+test("skill page shows preview, install guide and JSON-LD", async ({ page }) => {
+  await page.goto("/skills");
+  await page.getByTestId("skill-card").first().getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: "SKILL.md preview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Install in 30 seconds" })).toBeVisible();
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(JSON.parse(ld!)["@graph"][0]["@type"]).toBe("Product");
+});
+
+test("categories and collections", async ({ page }) => {
+  await page.goto("/categories");
+  await page.getByRole("link", { name: /Blender & 3D/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Blender & 3D");
+  await expect(page.getByTestId("result-count")).toContainText("10 skills");
+  await page.goto("/collections");
+  await page.getByRole("link", { name: /AI Search Domination/ }).click();
+  await page.getByTestId("add-all").click();
+  await expect(page).toHaveURL(/\/cart/);
+  await expect(page.getByTestId("cart-items").locator("li")).toHaveCount(8);
+});
+
+test("SEO endpoints", async ({ request }) => {
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect((await sitemap.text()).match(/<url>/g)!.length).toBeGreaterThan(200);
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Sitemap:");
+  const llms = await (await request.get("/llms.txt")).text();
+  expect(llms).toContain("# SkillList");
+  const api = await (await request.get("/api/skills")).json();
+  expect(api.count).toBe(180);
+  expect(api.price).toEqual({ amount: 299, currency: "eur" });
+  const og = await request.get(`/skills/${api.skills[0].slug}/opengraph-image`);
+  expect(og.headers()["content-type"]).toContain("image/png");
+});
+
+test("security headers are set", async ({ request }) => {
+  const res = await request.get("/");
+  expect(res.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
+test("404 page", async ({ page }) => {
+  const res = await page.goto("/skills/this-does-not-exist");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByText("This page wandered off")).toBeVisible();
+});

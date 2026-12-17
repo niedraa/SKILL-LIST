@@ -1,0 +1,32 @@
+import { PRICE_LABEL } from "@/lib/config";
+
+export const faqItems = [
+  {
+    q: "What exactly is a Claude Skill?",
+    a: "A Skill is a folder with a SKILL.md file (instructions + metadata) and optional scripts, templates and references. Claude reads the short description, and when your request matches, it loads the full instructions and follows them — like handing a senior specialist their playbook.",
+  },
+  {
+    q: `Why does every skill cost ${PRICE_LABEL}?`,
+    a: "One flat price keeps things simple: no subscriptions, no tiers, no upsells. Buy only the skills you need and keep them forever, including future updates.",
+  },
+  {
+    q: "Where do skills work?",
+    a: "In Claude Code (drop the folder in ~/.claude/skills), Claude.ai and Claude Desktop (upload the .zip in Settings → Capabilities), and the Claude API / Agent SDK. Each skill page lists its compatibility.",
+  },
+  {
+    q: "Can I sell my own skills?",
+    a: "Yes. Open the Workshop, write or import a SKILL.md, add scripts and templates, and run the built-in linter. Once approved by our review team your skill is listed and you earn 70% of each sale.",
+  },
+  {
+    q: "What if a skill doesn’t work for me?",
+    a: "Tell us within 14 days and we refund you — no questions asked. Every official skill is tested against real tasks before release.",
+  },
+  {
+    q: "Is SkillList affiliated with Anthropic?",
+    a: "No. SkillList is an independent marketplace built on the open Agent Skills format. Claude is a trademark of Anthropic, PBC.",
+  },
+  {
+    q: "Can I automate downloads?",
+    a: "Yes. Create an API token in Account → API and fetch any skill you own with a single curl command — perfect for dotfiles, CI and team setups.",
+  },
+];

@@ -1,0 +1,46 @@
+import { getSkill } from "@/lib/catalog";
+import { resolveCaller } from "@/lib/api-auth";
+import { ownsSkill } from "@/lib/purchases";
+import { buildSkillMd, buildSkillZip } from "@/lib/skill-package";
+import { getDb, schema } from "@/lib/db";
+import { newId } from "@/lib/ids";
+import { site } from "@/lib/config";
+import { rateLimit } from "@/lib/rate-limit";
+
+/**
+ * GET /api/v1/skills/:slug/download            → .zip package
+ * GET /api/v1/skills/:slug/download?format=md  → raw SKILL.md
+ * Auth: session cookie, or `Authorization: Bearer skl_…` (Account → API tokens).
+ */
+export async function GET(req: Request, ctx: RouteContext<"/api/v1/skills/[slug]/download">) {
+  const { slug } = await ctx.params;
+  const caller = await resolveCaller(req);
+  if (!caller) return Response.json({ error: "unauthorized", message: "Sign in or pass a valid API token." }, { status: 401 });
+
+  const limited = rateLimit(`dl:${caller.user.id}`, 60, 60_000);
+  if (!limited.ok) return Response.json({ error: "rate_limited" }, { status: 429, headers: { "Retry-After": String(limited.retryAfter) } });
+
+  const skill = await getSkill(slug);
+  if (!skill) return Response.json({ error: "not_found" }, { status: 404 });
+  if (!(await ownsSkill(caller.user.id, slug)))
+    return Response.json({ error: "payment_required", message: "Buy this skill first.", url: `${site.url}/skills/${slug}` }, { status: 402 });
+
+  const db = await getDb();
+  await db.insert(schema.download).values({ id: newId("dl_"), userId: caller.user.id, skillSlug: slug, via: caller.via });
+
+  const format = new URL(req.url).searchParams.get("format");
+  if (format === "md") {
+    return new Response(buildSkillMd(skill), {
+      headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": `attachment; filename="SKILL.md"`, "Cache-Control": "private, no-store" },
+    });
+  }
+  const zip = buildSkillZip(skill, site.url);
+  return new Response(zip as unknown as BodyInit, {
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${slug}.zip"`,
+      "Content-Length": String(zip.byteLength),
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
