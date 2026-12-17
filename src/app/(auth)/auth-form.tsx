@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -31,6 +31,7 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
   const next = safeNext(params.get("next"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const id = useId();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -82,17 +83,17 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
       <form onSubmit={onSubmit} className={providers.length ? "space-y-4" : "mt-8 space-y-4"} noValidate={false}>
         {mode === "sign-up" && (
           <div>
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" name="name" autoComplete="name" required maxLength={80} placeholder="Ada Lovelace" />
+            <Label htmlFor={`${id}-name`}>Name</Label>
+            <Input id={`${id}-name`} name="name" autoComplete="name" required maxLength={80} placeholder="Ada Lovelace" />
           </div>
         )}
         <div>
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
+          <Label htmlFor={`${id}-email`}>Email</Label>
+          <Input id={`${id}-email`} name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
         </div>
         <div>
           <Label
-            htmlFor="password"
+            htmlFor={`${id}-password`}
             hint={
               mode === "sign-in" ? (
                 <Link href="/forgot-password" className="hover:text-fg">
@@ -105,7 +106,7 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
           >
             Password
           </Label>
-          <Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={8} maxLength={128} />
+          <Input id={`${id}-password`} name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={8} maxLength={128} />
         </div>
         {error && (
           <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">

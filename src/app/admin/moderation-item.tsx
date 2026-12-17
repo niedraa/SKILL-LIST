@@ -36,7 +36,7 @@ export function ModerationItem(p: { id: string; title: string; slug: string; aut
       {open && (
         <div className="mt-4 rounded-2xl border border-border p-4">
           <div className="mb-3 font-mono text-xs text-muted">files: SKILL.md{p.files.map((f) => `, ${f}`)}</div>
-          <div className="prose prose-sm prose-skill max-h-[480px] max-w-none overflow-y-auto" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.body) }} />
+          <div className="prose prose-sm prose-skill max-h-[480px] max-w-none overflow-y-auto" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.body, { demote: true }) }} />
         </div>
       )}
       <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Note to creator (required to request changes)" className="mt-4" />

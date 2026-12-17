@@ -36,8 +36,20 @@ const marked = new Marked({
   },
 });
 
-export function renderMarkdown(md: string): string {
-  return marked.parse(md, { async: false }) as string;
+export function renderMarkdown(md: string, opts: { demote?: boolean } = {}): string {
+  return marked.parse(opts.demote ? demoteHeadings(md) : md, { async: false }) as string;
+}
+
+/** Shifts every ATX heading one level down (h1 → h2…) so embedded documents never add a second <h1>. */
+export function demoteHeadings(md: string): string {
+  let fence = false;
+  return md
+    .split("\n")
+    .map((line) => {
+      if (line.trim().startsWith("```")) fence = !fence;
+      return !fence && /^#{1,5}\s/.test(line) ? "#" + line : line;
+    })
+    .join("\n");
 }
 
 /** Extracts h2 headings for a table of contents. */

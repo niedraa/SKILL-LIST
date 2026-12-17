@@ -191,7 +191,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
               <pre className="overflow-x-auto border-b border-border bg-bg-sunken/70 px-6 py-4 font-mono text-xs leading-relaxed text-fg-soft">
                 {`---\nname: ${skill.slug}\ndescription: ${skill.description.slice(0, 120)}…\n---`}
               </pre>
-              <div className="prose prose-sm prose-skill max-w-none px-6 py-6 md:px-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(preview) }} />
+              <div className="prose prose-sm prose-skill max-w-none px-6 py-6 md:px-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(preview, { demote: true }) }} />
               {truncated && (
                 <div className="absolute inset-x-0 bottom-0 flex h-56 flex-col items-center justify-end bg-gradient-to-t from-bg-elev via-bg-elev/95 to-transparent pb-8">
                   <span className="flex items-center gap-2 rounded-full border border-border-strong bg-bg-elev px-4 py-2 text-sm font-medium shadow-xl">

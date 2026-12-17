@@ -171,3 +171,38 @@ export async function moderate(id: string, decision: "approve" | "reject", note?
   refresh();
   return { ok: true };
 }
+
+/* ───────────── AI drafting ───────────── */
+
+export async function aiDraft(id: string, brief: string): Promise<{ draft?: DraftInput; error?: string }> {
+  const user = await requireUser();
+  const { aiDraftEnabled, draftSkillWithClaude } = await import("@/lib/ai-draft");
+  const { rateLimit } = await import("@/lib/rate-limit");
+  if (!aiDraftEnabled()) return { error: "AI drafting isn’t configured on this server." };
+  const text = brief.trim();
+  if (text.length < 20) return { error: "Describe your skill in at least 20 characters." };
+  if (text.length > 4000) return { error: "Keep the brief under 4,000 characters." };
+  if (!rateLimit(`ai:${user.id}`, 5, 60 * 60_000).ok) return { error: "You’ve used 5 AI drafts this hour. Try again later." };
+  const row = await getOwnDraft(user.id, id);
+  if (!row) return { error: "Draft not found." };
+  try {
+    const d = await draftSkillWithClaude(text, { title: row.title, category: row.category });
+    return {
+      draft: {
+        ...d,
+        slug: await uniqueSlug(d.slug || d.title, id),
+        title: d.title.slice(0, 60),
+        tagline: d.tagline.slice(0, 140),
+        description: d.description.replace(/[<>]/g, "").slice(0, 1024),
+        tools: d.tools.slice(0, 12),
+        tags: d.tags.map((t) => t.toLowerCase()).slice(0, 10),
+        examplePrompts: d.examplePrompts.slice(0, 6),
+        outcomes: d.outcomes.slice(0, 8),
+        files: row.files,
+      },
+    };
+  } catch (e) {
+    console.error("[ai-draft]", e);
+    return { error: e instanceof Error && !/api key|auth/i.test(e.message) ? e.message : "AI drafting failed. Please try again." };
+  }
+}

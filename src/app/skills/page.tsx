@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getAllSummaries, getAllTools } from "@/lib/catalog";
 import { Marketplace } from "@/components/skills/marketplace";
 import { StaticGrid } from "@/components/skills/static-grid";
+import { RecentlyViewed } from "@/components/skills/recently-viewed";
 import { PageHeader } from "@/components/page-header";
 import { PRICE_LABEL } from "@/lib/config";
 
@@ -26,6 +27,7 @@ export default async function SkillsPage() {
         }
         description={`Every skill is a production-ready SKILL.md package with workflows, templates and scripts. ${PRICE_LABEL} each — no subscription, lifetime updates.`}
       />
+      <RecentlyViewed />
       <Suspense fallback={<StaticGrid skills={skills} />}>
         <Marketplace skills={skills} tools={tools} />
       </Suspense>

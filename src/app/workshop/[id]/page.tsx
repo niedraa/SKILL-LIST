@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getOwnDraft, rowToDraft } from "@/lib/workshop";
 import { Editor } from "./editor";
+import { aiDraftEnabled } from "@/lib/ai-draft";
 
 export const metadata: Metadata = { title: "Workshop editor", robots: { index: false } };
 
@@ -20,5 +21,5 @@ async function EditorLoader({ params }: { params: PageProps<"/workshop/[id]">["p
   const user = await requireUser();
   const row = await getOwnDraft(user.id, id);
   if (!row) notFound();
-  return <Editor id={row.id} initial={rowToDraft(row)} initialStatus={row.status} reviewNote={row.reviewNote} authorName={user.name} />;
+  return <Editor id={row.id} initial={rowToDraft(row)} initialStatus={row.status} reviewNote={row.reviewNote} authorName={user.name} aiEnabled={aiDraftEnabled()} />;
 }

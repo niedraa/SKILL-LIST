@@ -743,7 +743,7 @@ API_BASE_URL=https://api.example.com API_KEY=sk_test_xxx npx @modelcontextprotoc
     ],
   },
   {
-    slug: "claude-skill-author",
+    slug: "agent-skill-author",
     title: "Claude Skill Author",
     category: "ai-agents",
     tagline: "Write Agent Skills that trigger at the right moment and make Claude an expert — SKILL.md structure, scripts and testing.",

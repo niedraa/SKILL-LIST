@@ -44,7 +44,7 @@ test("creator builds, submits; admin approves; skill goes live", async ({ browse
   await admin.goto(`/skills?q=${encodeURIComponent(title)}`);
   await expect(admin.getByTestId("skill-card").first()).toContainText(title, { timeout: 15_000 });
   await admin.getByTestId("skill-card").first().getByRole("link").first().click();
-  await expect(admin.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(admin.locator("h1:visible")).toHaveText(title);
   await expect(admin.getByText("by Creator Jane")).toBeVisible();
 
   // Creator owns it and sees it in workshop

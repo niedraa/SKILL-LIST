@@ -27,6 +27,7 @@ for (const f of files) {
     total++;
     const where = `${f} › ${s.slug}`;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.slug) || s.slug.length > 64) errors.push(`${where}: slug must be kebab-case <= 64 chars`);
+    if (/(^|-)(anthropic|claude)(-|$)/.test(s.slug)) errors.push(`${where}: slug cannot contain reserved words claude/anthropic`);
     if (seen.has(s.slug)) errors.push(`${where}: duplicate slug (also in ${seen.get(s.slug)})`);
     seen.set(s.slug, f);
     if (!catSlugs.has(s.category)) errors.push(`${where}: unknown category ${s.category}`);

@@ -43,6 +43,12 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Warm the search index when the browser is idle so the first ⌘K is instant.
+  useEffect(() => {
+    const t = window.setTimeout(() => void loadIndex(), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     if (open) loadIndex().then(setSkills);
   }, [open]);

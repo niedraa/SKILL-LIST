@@ -20,10 +20,10 @@ test("guest cart → sign up → checkout → library → download → review �
   await expect(page).toHaveURL(/sign-in\?next=%2Fcart|sign-in\?next=\/cart/);
   const email = `buyer-${uid()}@e2e.test`;
   await page.getByRole("link", { name: "Create an account" }).click();
-  await page.getByLabel("Name").fill("Buyer");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct-horse-42");
-  await page.getByTestId("auth-submit").click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Buyer");
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.locator('input[name="password"]:visible').fill("correct-horse-42");
+  await page.locator("[data-testid=auth-submit]:visible").click();
   await expect(page).toHaveURL(/\/cart/);
 
   await page.getByTestId("checkout").click();
@@ -87,8 +87,8 @@ test("wrong password shows an error", async ({ page }) => {
   await page.getByTestId("user-menu").click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill("nobody@e2e.test");
-  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
-  await page.getByTestId("auth-submit").click();
+  await page.getByRole("textbox", { name: "Email" }).fill("nobody@e2e.test");
+  await page.locator('input[name="password"]:visible').fill("wrong-password");
+  await page.locator("[data-testid=auth-submit]:visible").click();
   await expect(page.getByRole("alert")).toBeVisible();
 });

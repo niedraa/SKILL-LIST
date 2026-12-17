@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2, Download, FilePlus2, Info, Lightbulb, Lock, Send, Trash2, Undo2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Sparkles, CheckCircle2, Download, FilePlus2, Info, Lightbulb, Lock, Send, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { categories } from "@/content/categories";
 import { canSubmit, lintSkill, qualityScore, slugify, type DraftInput, type LintIssue } from "@/lib/skill-lint";
 import { buildSkillMd, buildSkillZip } from "@/lib/skill-package";
 import { renderMarkdown } from "@/lib/markdown";
-import { deleteDraft, saveDraft, submitDraft, withdrawDraft } from "@/app/actions/workshop";
+import { aiDraft, deleteDraft, saveDraft, submitDraft, withdrawDraft } from "@/app/actions/workshop";
 import { SkillCard } from "@/components/skills/skill-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 type Status = "draft" | "pending" | "approved" | "rejected";
 
-export function Editor({ id, initial, initialStatus, reviewNote, authorName }: { id: string; initial: DraftInput; initialStatus: Status; reviewNote: string | null; authorName: string }) {
+export function Editor({ id, initial, initialStatus, reviewNote, authorName, aiEnabled = false }: { id: string; initial: DraftInput; initialStatus: Status; reviewNote: string | null; authorName: string; aiEnabled?: boolean }) {
   const [d, setD] = useState<DraftInput>(initial);
   const [status, setStatus] = useState<Status>(initialStatus);
   const [saveState, setSaveState] = useState<"idle" | "dirty" | "saving" | "saved" | "error">("idle");
@@ -159,6 +159,18 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName }: {
 
       <div className="grid gap-8 xl:grid-cols-[1fr_460px]">
         <fieldset disabled={locked} className="min-w-0 space-y-6 disabled:opacity-70">
+          {aiEnabled && (
+            <AiPanel
+              onDraft={async (brief) => {
+                const res = await aiDraft(id, brief);
+                if (res.error || !res.draft) return void toast.error(res.error ?? "AI drafting failed");
+                setAutoSlug(false);
+                setSaveState("dirty");
+                setD(res.draft);
+                toast.success("Draft ready — review and refine every section before submitting.");
+              }}
+            />
+          )}
           <Card title="Basics">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
@@ -323,7 +335,7 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName }: {
             </div>
             <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto p-5">
               {tab === "checks" && <Checks issues={issues} submittable={submittable} />}
-              {tab === "preview" && <div className="prose prose-sm prose-skill max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(d.body || "_Nothing yet_") }} />}
+              {tab === "preview" && <div className="prose prose-sm prose-skill max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(d.body || "_Nothing yet_", { demote: true }) }} />}
               {tab === "raw" && <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-5 text-fg-soft">{skillMd}</pre>}
               {tab === "card" && (
                 <SkillCard
@@ -350,6 +362,38 @@ export function Editor({ id, initial, initialStatus, reviewNote, authorName }: {
         </aside>
       </div>
     </div>
+  );
+}
+
+function AiPanel({ onDraft }: { onDraft: (brief: string) => Promise<void> }) {
+  const [brief, setBrief] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="relative overflow-hidden rounded-[1.25rem] border border-accent-1/30 bg-accent-1/[0.04] p-5 md:p-6">
+      <div className="flex items-center gap-2 font-semibold">
+        <Sparkles className="size-4 text-accent-1" /> Draft with Claude
+      </div>
+      <p className="mt-1 text-sm text-muted">Describe the expertise you want to package. Claude writes a full first draft (fields + instructions) that you then refine. Replaces current fields.</p>
+      <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={3} maxLength={4000} className="mt-3" placeholder="e.g. A skill that audits Shopify product pages for conversion: checks images, copy, reviews, shipping info, trust badges and mobile UX, then outputs a prioritized fix list." aria-label="Skill brief for Claude" />
+      <Button
+        type="button"
+        size="sm"
+        variant="gradient"
+        className="mt-3"
+        loading={busy}
+        disabled={brief.trim().length < 20}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await onDraft(brief);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Sparkles /> {busy ? "Claude is writing… (up to a minute)" : "Generate draft"}
+      </Button>
+    </section>
   );
 }
 
@@ -384,6 +428,8 @@ function ScoreRing({ score }: { score: number }) {
   );
 }
 
+const fieldLabel: Record<string, string> = { slug: "Name", examplePrompts: "Example prompts", outcomes: "Outcomes", body: "Instructions", files: "Files", general: "Security", description: "Description", tagline: "Tagline", title: "Title", tags: "Tags", tools: "Tools", category: "Category", level: "Level" };
+
 function Checks({ issues, submittable }: { issues: LintIssue[]; submittable: boolean }) {
   const icon = { error: AlertCircle, warning: Info, tip: Lightbulb } as const;
   const tone = { error: "text-danger", warning: "text-warning", tip: "text-accent-2" } as const;
@@ -400,7 +446,7 @@ function Checks({ issues, submittable }: { issues: LintIssue[]; submittable: boo
           <div key={k} className="flex gap-2.5 text-sm">
             <I className={cn("mt-0.5 size-4 shrink-0", tone[i.severity])} />
             <div>
-              <span className="text-xs uppercase tracking-wider text-muted">{i.field}</span>
+              <span className="text-xs uppercase tracking-wider text-muted">{fieldLabel[i.field] ?? i.field}</span>
               <p className="text-fg-soft">{i.message}</p>
             </div>
           </div>

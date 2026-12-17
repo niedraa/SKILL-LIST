@@ -7,7 +7,7 @@ test("mobile navigation and filters drawer", async ({ page }) => {
   await expect(page).toHaveURL(/\/skills/);
   await page.getByRole("button", { name: "Open filters" }).click();
   const dialog = page.getByRole("dialog", { name: "Filters" });
-  await dialog.getByRole("checkbox", { name: /Blender/ }).click();
+  await dialog.getByRole("checkbox", { name: "Blender & 3D" }).click();
   await dialog.getByRole("button", { name: /Show 10 skills/ }).click();
   await expect(page.getByTestId("result-count")).toContainText("10 skills");
   // no horizontal overflow

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { buildSkillMd, buildSkillZip, previewBody } from "@/lib/skill-package";
-import { headings, renderMarkdown } from "@/lib/markdown";
+import { demoteHeadings, headings, renderMarkdown } from "@/lib/markdown";
 import { parseSkillMd } from "@/lib/skill-lint";
 import { safeNext } from "@/lib/safe-next";
 import { rateLimit } from "@/lib/rate-limit";
@@ -59,6 +59,10 @@ describe("markdown", () => {
     expect(renderMarkdown("[x](javascript:alert(1))")).not.toContain("javascript:");
     expect(renderMarkdown("[x](https://a.com)")).toContain('href="https://a.com"');
     expect(renderMarkdown("[x](templates/a.md)")).toContain('href="templates/a.md"');
+  });
+  it("demotes headings outside code fences", () => {
+    expect(demoteHeadings("# A\n```\n# keep\n```\n## B")).toBe("## A\n```\n# keep\n```\n### B");
+    expect(renderMarkdown("# Title", { demote: true })).toContain("<h2");
   });
   it("extracts h2 headings outside code fences", () => {
     expect(headings("## A\n```\n## not\n```\n## B")).toEqual(["A", "B"]);
