@@ -121,16 +121,6 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
               <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="hero" proof={summary ?? null} />
             </div>
           )}
-          {proof && proof.stats.length > 0 && (
-            <a href="#proof" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="proof-claim">
-              {proof.stats.slice(0, 4).map((s) => (
-                <span key={s.label} className="rounded-xl border border-border bg-bg-elev px-4 py-3 transition-colors hover:border-fg/40">
-                  <span className="block text-[11.5px] text-muted">{s.label}</span>
-                  <span className="mt-0.5 block text-[17px] font-semibold tracking-[-0.01em]">{s.value}</span>
-                </span>
-              ))}
-            </a>
-          )}
         </div>
 
         {/* Buy card */}
@@ -191,6 +181,16 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
 
         {/* Details */}
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
+          {proof && proof.stats.length > 0 && (
+            <a href="#proof" className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="proof-claim">
+              {proof.stats.slice(0, 4).map((s) => (
+                <span key={s.label} className="rounded-xl border border-border bg-bg-elev px-4 py-3 transition-colors hover:border-fg/40">
+                  <span className="block text-[11.5px] text-muted">{s.label}</span>
+                  <span className="mt-0.5 block text-[17px] font-semibold tracking-[-0.01em]">{s.value}</span>
+                </span>
+              ))}
+            </a>
+          )}
           {proof && <ProofSection proof={proof} title={skill.title} />}
 
           <Section title="What you get" aside={`${skill.outcomes.length} deliverables`}>
