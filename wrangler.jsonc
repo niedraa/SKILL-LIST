@@ -24,7 +24,11 @@
   ],
   "vars": {
     // Workers have no filesystem: run `npm run db:migrate` against Neon instead of migrating on boot.
-    "AUTO_MIGRATE": "false"
+    "AUTO_MIGRATE": "false",
+    // Public, non-secret production settings (secrets live in Cloudflare → Variables and Secrets).
+    "NEXT_PUBLIC_SITE_URL": "https://skill-list.niedraaaa.workers.dev",
+    "POLAR_PRODUCT_ID": "7a07006b-c848-4e76-8993-59c920531920",
+    "EMAIL_FROM": "SkillList <skilllist@siteinone.app>"
   },
   // Keep variables set in the Cloudflare dashboard across deploys (secrets are always kept).
   "keep_vars": true,

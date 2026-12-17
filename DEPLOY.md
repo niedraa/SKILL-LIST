@@ -100,3 +100,12 @@ Add and verify your domain in Resend (SPF/DKIM DNS records), create an API key, 
 
 ## CI
 `.github/workflows/ci.yml` runs content validation, typecheck, lint, unit tests, a production build and the Playwright E2E suite on every push and pull request.
+
+## Payments with Polar
+
+Polar is used automatically when `POLAR_ACCESS_TOKEN` and `POLAR_PRODUCT_ID` are set (Stripe stays as a fallback).
+
+- **Product:** one one-time product, "SkillList — Claude Skills". Each checkout uses an ad-hoc fixed price (number of skills × €2.99), and the order id travels in the checkout metadata.
+- **Webhook:** `https://<site>/api/polar/webhook`, Raw format, with the events `order.paid`, `order.refunded` and `checkout.updated`. Put its secret in `POLAR_WEBHOOK_SECRET`.
+- **Without the webhook:** `/checkout/success?checkout_id=…` asks Polar for the checkout status, so purchases are granted even before the webhook is configured.
+- **Refunds:** a full refund in Polar revokes the skills of that order.

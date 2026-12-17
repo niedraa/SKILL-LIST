@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
-import { syncStripeSession } from "@/lib/payments";
+import { syncPolarCheckout, syncStripeSession } from "@/lib/payments";
 import { getAllSkills } from "@/lib/catalog";
 import { catNo } from "@/lib/format";
 import { SkillArt } from "@/components/skill-art";
@@ -30,6 +30,7 @@ async function Success({ searchParams }: { searchParams: PageProps<"/checkout/su
   if (!user) redirect("/sign-in?next=/library");
   let orderId = typeof sp.order === "string" ? sp.order : null;
   if (typeof sp.session_id === "string") orderId = (await syncStripeSession(sp.session_id, user.id).catch(() => null)) ?? orderId;
+  if (typeof sp.checkout_id === "string") orderId = (await syncPolarCheckout(sp.checkout_id, user.id).catch(() => null)) ?? orderId;
   if (!orderId) redirect("/library");
   const db = await getDb();
   const [order] = await db.select().from(schema.order).where(and(eq(schema.order.id, orderId), eq(schema.order.userId, user.id)));

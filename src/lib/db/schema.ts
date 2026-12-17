@@ -76,7 +76,7 @@ export const order = pgTable(
     items: jsonb("items").$type<string[]>().notNull(),
     totalCents: integer("total_cents").notNull(),
     currency: text("currency").notNull().default("eur"),
-    provider: text("provider", { enum: ["stripe", "demo"] }).notNull(),
+    provider: text("provider", { enum: ["stripe", "polar", "demo"] }).notNull(),
     providerSessionId: text("provider_session_id"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     paidAt: timestamp("paid_at"),

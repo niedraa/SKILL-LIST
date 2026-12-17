@@ -8,10 +8,12 @@ import { getAllSkills } from "./catalog";
 import { newId } from "./ids";
 import { STATS_TAG } from "./stats";
 import { escapeHtml, layout, sendEmail } from "./email";
+import { createPolarCheckout, getPolarCheckout, polarConfigured } from "./polar";
 
-export type PaymentsMode = "stripe" | "demo" | "disabled";
+export type PaymentsMode = "polar" | "stripe" | "demo" | "disabled";
 
 export function paymentsMode(): PaymentsMode {
+  if (polarConfigured()) return "polar";
   if (process.env.STRIPE_SECRET_KEY) return "stripe";
   if (process.env.NODE_ENV !== "production" || process.env.ENABLE_DEMO_CHECKOUT === "true") return "demo";
   return "disabled";
@@ -65,12 +67,27 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
     items,
     totalCents: items.length * PRICE_CENTS,
     currency: CURRENCY,
-    provider: mode === "stripe" ? "stripe" : "demo",
+    provider: mode === "demo" ? "demo" : mode,
   });
 
   if (mode === "demo") {
     await fulfillOrder(orderId);
     return { url: `/checkout/success?order=${orderId}`, orderId };
+  }
+
+  if (mode === "polar") {
+    const checkout = await createPolarCheckout({
+      amountCents: items.length * PRICE_CENTS,
+      currency: CURRENCY,
+      email: user.email,
+      userId: user.id,
+      orderId,
+      skills: items,
+      successUrl: `${site.url}/checkout/success?checkout_id={CHECKOUT_ID}`,
+      returnUrl: `${site.url}/cart`,
+    });
+    await db.update(schema.order).set({ providerSessionId: checkout.id }).where(eq(schema.order.id, orderId));
+    return { url: checkout.url, orderId };
   }
 
   const stripe = await getStripe();
@@ -145,6 +162,46 @@ async function sendReceipt(userId: string, orderId: string, items: string[], tot
        <a href="${site.url}/library" style="display:inline-block;margin-top:8px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Open my library</a>`,
     ),
   });
+}
+
+/** Polar success page fallback: confirms the checkout directly with Polar if the webhook is late. */
+export async function syncPolarCheckout(checkoutId: string, userId: string): Promise<string | null> {
+  if (paymentsMode() !== "polar" || !/^[0-9a-f-]{36}$/i.test(checkoutId)) return null;
+  const c = await getPolarCheckout(checkoutId);
+  const orderId = typeof c.metadata?.orderId === "string" ? c.metadata.orderId : null;
+  if (!orderId || c.metadata?.userId !== userId) return null;
+  if (c.status === "succeeded") await fulfillOrder(orderId);
+  return orderId;
+}
+
+type PolarEvent = { type: string; data: { id?: string; status?: string; metadata?: Record<string, unknown>; checkout_id?: string | null; refunded_amount?: number; total_amount?: number } };
+
+export async function handlePolarEvent(event: PolarEvent) {
+  const orderId = typeof event.data?.metadata?.orderId === "string" ? (event.data.metadata.orderId as string) : null;
+  if (!orderId) return;
+  const db = await getDb();
+  switch (event.type) {
+    case "order.paid":
+      await fulfillOrder(orderId);
+      break;
+    case "checkout.updated":
+      if (event.data.status === "succeeded") await fulfillOrder(orderId);
+      if (event.data.status === "failed" || event.data.status === "expired")
+        await db.update(schema.order).set({ status: "failed" }).where(and(eq(schema.order.id, orderId), eq(schema.order.status, "pending")));
+      break;
+    case "order.refunded": {
+      // Partial refunds keep access; a full refund revokes the skills of this order.
+      const full = (event.data.refunded_amount ?? 0) >= (event.data.total_amount ?? Number.POSITIVE_INFINITY);
+      if (full) {
+        await db.update(schema.order).set({ status: "refunded" }).where(eq(schema.order.id, orderId));
+        await db.delete(schema.purchase).where(eq(schema.purchase.orderId, orderId));
+        try {
+          revalidateTag(STATS_TAG, { expire: 0 });
+        } catch {}
+      }
+      break;
+    }
+  }
 }
 
 /** Used by the success page in case the webhook hasn't arrived yet. */
