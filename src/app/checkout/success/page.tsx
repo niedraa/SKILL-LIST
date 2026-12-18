@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { syncPolarCheckout, syncStripeSession } from "@/lib/payments";
+import { syncSubscriptionCheckout } from "@/lib/subscriptions";
 import { getAllSkills } from "@/lib/catalog";
 import { catNo } from "@/lib/format";
 import { SkillArt } from "@/components/skill-art";
@@ -28,6 +29,10 @@ async function Success({ searchParams }: { searchParams: PageProps<"/checkout/su
   const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in?next=/library");
+  if (typeof sp.subscription_checkout === "string") {
+    await syncSubscriptionCheckout(sp.subscription_checkout, user.id).catch((e) => console.error("[sub-sync]", e));
+    redirect("/account?subscribed=1#subscription");
+  }
   let orderId = typeof sp.order === "string" ? sp.order : null;
   if (typeof sp.session_id === "string") orderId = (await syncStripeSession(sp.session_id, user.id).catch(() => null)) ?? orderId;
   if (typeof sp.checkout_id === "string") orderId = (await syncPolarCheckout(sp.checkout_id, user.id).catch(() => null)) ?? orderId;

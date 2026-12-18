@@ -16,7 +16,7 @@ function apiBase() {
   return process.env.POLAR_SERVER === "sandbox" ? "https://sandbox-api.polar.sh" : "https://api.polar.sh";
 }
 
-async function polarFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function polarFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = process.env.POLAR_ACCESS_TOKEN;
   if (!token) throw new Error("POLAR_ACCESS_TOKEN is not configured");
   const res = await fetch(`${apiBase()}${path}`, {

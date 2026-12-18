@@ -8,16 +8,12 @@ import { getAllSkills } from "./catalog";
 import { newId } from "./ids";
 import { STATS_TAG } from "./stats";
 import { escapeHtml, layout, sendEmail } from "./email";
-import { createPolarCheckout, getPolarCheckout, polarConfigured } from "./polar";
+import { createPolarCheckout, getPolarCheckout } from "./polar";
+import { paymentsMode } from "./payments-mode";
+import { hasAllAccess, upsertPolarSubscription } from "./subscriptions";
+import { isOfficialSlug } from "./catalog";
 
-export type PaymentsMode = "polar" | "stripe" | "demo" | "disabled";
-
-export function paymentsMode(): PaymentsMode {
-  if (polarConfigured()) return "polar";
-  if (process.env.STRIPE_SECRET_KEY) return "stripe";
-  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_DEMO_CHECKOUT === "true") return "demo";
-  return "disabled";
-}
+export { paymentsMode, type PaymentsMode } from "./payments-mode";
 
 let stripeClient: Stripe | null = null;
 export async function getStripe(): Promise<Stripe> {
@@ -57,6 +53,8 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
     .from(schema.workshopSkill)
     .where(and(eq(schema.workshopSkill.authorId, user.id), inArray(schema.workshopSkill.slug, valid)));
   const ownedSet = new Set([...owned, ...authored].map((o) => o.slug));
+  // All-access subscribers already have every official skill.
+  if (await hasAllAccess(user.id)) for (const s of valid) if (isOfficialSlug(s)) ownedSet.add(s);
   const items = valid.filter((s) => !ownedSet.has(s));
   if (!items.length) throw new CheckoutError("You already own every skill in your cart.");
 
@@ -177,6 +175,10 @@ export async function syncPolarCheckout(checkoutId: string, userId: string): Pro
 type PolarEvent = { type: string; data: { id?: string; status?: string; metadata?: Record<string, unknown>; checkout_id?: string | null; refunded_amount?: number; total_amount?: number } };
 
 export async function handlePolarEvent(event: PolarEvent) {
+  if (event.type.startsWith("subscription.")) {
+    await upsertPolarSubscription(event.data as Parameters<typeof upsertPolarSubscription>[0], event.type === "subscription.revoked");
+    return;
+  }
   const orderId = typeof event.data?.metadata?.orderId === "string" ? (event.data.metadata.orderId as string) : null;
   if (!orderId) return;
   const db = await getDb();

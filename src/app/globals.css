@@ -435,8 +435,10 @@
 
 /* Hand-drawn ink underline on the hero claim */
 .ink-mark {
-  background: linear-gradient(var(--fg), var(--fg)) no-repeat 0 92% / 0% 0.11em;
-  animation: ink-draw 1s 0.5s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  background: linear-gradient(90deg, #7c3aed, #db2777 55%, #f97316);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 @keyframes ink-draw { to { background-size: 100% 0.11em; } }
 @media (prefers-reduced-motion: reduce) { .ink-mark { animation: none; background-size: 100% 0.11em; } }

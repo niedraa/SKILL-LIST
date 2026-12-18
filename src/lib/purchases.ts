@@ -1,11 +1,15 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "./db";
+import { getOfficialSkills, isOfficialSlug } from "./catalog";
+import { hasAllAccess } from "./subscriptions";
 
 export async function getOwnedSlugs(userId: string): Promise<string[]> {
   const db = await getDb();
   const rows = await db.select({ slug: schema.purchase.skillSlug }).from(schema.purchase).where(eq(schema.purchase.userId, userId));
-  return rows.map((r) => r.slug);
+  const owned = rows.map((r) => r.slug);
+  if (await hasAllAccess(userId)) return [...new Set([...owned, ...getOfficialSkills().map((s) => s.slug)])];
+  return owned;
 }
 
 export async function ownsSkill(userId: string, slug: string): Promise<boolean> {
@@ -16,6 +20,7 @@ export async function ownsSkill(userId: string, slug: string): Promise<boolean> 
     .where(and(eq(schema.purchase.userId, userId), eq(schema.purchase.skillSlug, slug)))
     .limit(1);
   if (rows.length) return true;
+  if (isOfficialSlug(slug) && (await hasAllAccess(userId))) return true;
   // Creators always own the skills they authored.
   const authored = await db
     .select({ id: schema.workshopSkill.id })
@@ -32,5 +37,7 @@ export async function ownedAmong(userId: string, slugs: string[]): Promise<Set<s
     .select({ slug: schema.purchase.skillSlug })
     .from(schema.purchase)
     .where(and(eq(schema.purchase.userId, userId), inArray(schema.purchase.skillSlug, slugs)));
-  return new Set(rows.map((r) => r.slug));
+  const owned = new Set(rows.map((r) => r.slug));
+  if (await hasAllAccess(userId)) for (const s of slugs) if (isOfficialSlug(s)) owned.add(s);
+  return owned;
 }

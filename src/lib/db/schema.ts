@@ -194,4 +194,33 @@ export const apiToken = pgTable(
   (t) => [index("api_token_user_idx").on(t.userId)],
 );
 
-export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken };
+/* ───────────────────────── All-access subscription ───────────────────────── */
+
+export const subscription = pgTable(
+  "subscription",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["polar", "demo"] }).notNull(),
+    /** Polar subscription id (null for demo). */
+    providerSubscriptionId: text("provider_subscription_id"),
+    /** Polar checkout id that created it, to attach the subscription before the webhook arrives. */
+    providerCheckoutId: text("provider_checkout_id"),
+    providerCustomerId: text("provider_customer_id"),
+    plan: text("plan", { enum: ["monthly", "yearly"] }).notNull(),
+    status: text("status", { enum: ["pending", "trialing", "active", "past_due", "canceled", "revoked"] }).notNull().default("pending"),
+    currentPeriodEnd: timestamp("current_period_end"),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("subscription_user_idx").on(t.userId),
+    uniqueIndex("subscription_provider_sub_idx").on(t.providerSubscriptionId),
+    uniqueIndex("subscription_provider_checkout_idx").on(t.providerCheckoutId),
+  ],
+);
+
+export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken, subscription };

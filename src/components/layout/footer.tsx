@@ -15,7 +15,7 @@ export function Footer() {
         <Col title="Catalogue" links={[{ href: "/", label: "All skills" }, { href: "/?sort=newest", label: "New this month" }, { href: "/?sort=popular", label: "Best sellers" }, { href: "/collections", label: "Collections" }]} />
         <Col title="Index" links={categories.slice(0, 6).map((c) => ({ href: `/categories/${c.slug}`, label: c.name }))} />
         <Col title="Makers" links={[{ href: "/workshop", label: "Workshop" }, { href: "/docs", label: "Install guide" }, { href: "/faq", label: "FAQ" }, { href: "/api/skills", label: "JSON API" }]} />
-        <Col title="Legal" links={[{ href: "/terms", label: "Terms" }, { href: "/privacy", label: "Privacy" }, { href: "/llms.txt", label: "llms.txt" }]} />
+        <Col title="Legal" links={[{ href: "/pricing", label: "Pricing" }, { href: "/terms", label: "Terms" }, { href: "/privacy", label: "Privacy" }, { href: "/llms.txt", label: "llms.txt" }]} />
       </div>
       <div className="container-page overflow-hidden">
         <div className="font-display select-none whitespace-nowrap text-[clamp(3.5rem,14.6vw,15.5rem)] uppercase leading-[0.78] tracking-[-0.02em]" aria-hidden>
@@ -23,7 +23,7 @@ export function Footer() {
         </div>
       </div>
       <div className="container-page flex flex-col gap-1 border-t border-border py-4 font-mono text-[10.5px] text-muted md:flex-row md:justify-between">
-        <span>© 2026 {site.name}. Independent — not affiliated with Anthropic.</span>
+        <span>© 2026 {site.name}. Independent — not affiliated with Anthropic, OpenAI, Google, GitHub, Cursor, Mistral or any AI vendor. Logos identify compatibility only and belong to their owners.</span>
         <span>Claude is a trademark of Anthropic, PBC.</span>
       </div>
     </footer>

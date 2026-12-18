@@ -18,6 +18,7 @@ import { getProofSummary, loadProof } from "@/lib/proof";
 import { ProofSection } from "@/components/proof/proof-section";
 import { StickyBuyBar } from "@/components/skills/sticky-buy-bar";
 import { AddAllButton } from "@/components/skills/add-all-button";
+import { AiStrip } from "@/components/ai-logos";
 import { TrustList } from "@/components/skills/trust-list";
 
 export async function generateStaticParams() {
@@ -162,6 +163,14 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             <div className="mt-4">
               <PurchasePanel slug={skill.slug} title={skill.title} />
             </div>
+            {skill.source === "official" && (
+              <Link href="/pricing" className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-violet-50 to-fuchsia-50 px-3.5 py-2.5 text-[13px] ring-1 ring-violet-200 hover:ring-violet-400" data-testid="all-access-upsell">
+                <span>
+                  <span className="font-semibold text-violet-700">All-access</span> · every skill + MCP
+                </span>
+                <span className="font-semibold text-violet-700">€20/mo →</span>
+              </Link>
+            )}
             <TrustList compact className="mt-4 border-t border-border pt-4" />
             <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 text-center">
               {[
@@ -175,7 +184,10 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-center text-[11.5px] text-muted">Works with {skill.compatibility.map((c) => compatLabel[c]).join(", ")}</p>
+            <div className="mt-4 border-t border-border pt-4">
+              <div className="mb-2 text-center text-[11.5px] text-muted">Works with</div>
+              <AiStrip className="justify-center gap-1.5" max={8} />
+            </div>
           </div>
         </aside>
 
@@ -242,14 +254,14 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
               {truncated && (
                 <div className="absolute inset-x-0 bottom-0 flex h-44 items-end justify-center bg-gradient-to-t from-bg via-bg/95 to-transparent pb-6">
                   <a href="#buy-box" className="rounded-full bg-fg px-4 py-2 text-[13px] font-medium text-bg hover:opacity-90">
-                    Unlock the full skill — {PRICE_LABEL}
+                    Unlock the full skill — {PRICE_LABEL} or All-access
                   </a>
                 </div>
               )}
             </div>
           </Section>
 
-          <Section title="Install in under a minute">
+          <Section title="Use it in any AI" aside="Claude, ChatGPT, Gemini, Cursor, Copilot, MCP…">
             <InstallTabs slug={skill.slug} />
           </Section>
 

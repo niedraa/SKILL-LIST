@@ -4,7 +4,7 @@ test("home page is the catalog", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Claude Skills that show their work");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("AI skills that show their work");
   await expect(page.getByTestId("marketplace-search")).toBeVisible();
   await expect(page.getByTestId("skill-card").first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -60,7 +60,7 @@ test("skill page shows preview, install guide and JSON-LD", async ({ page }) => 
   await page.goto("/");
   await page.getByTestId("skill-card").first().getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "Preview the SKILL.md", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Install in under a minute", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Use it in any AI", exact: true })).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
   expect(JSON.parse(ld!)["@graph"][0]["@type"]).toBe("Product");
 });

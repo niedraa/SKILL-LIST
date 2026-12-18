@@ -12,6 +12,8 @@ import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { categoryBySlug } from "@/content/categories";
 import { formatDate } from "@/lib/utils";
 import { LibrarySearch } from "./library-search";
+import { getSubscription, isEntitled } from "@/lib/subscriptions";
+import { ExportMenu } from "@/components/skills/export-menu";
 
 export const metadata: Metadata = { title: "My library", robots: { index: false } };
 
@@ -36,9 +38,13 @@ async function LibraryContent() {
     .where(eq(schema.workshopSkill.authorId, user.id));
   const all = await getAllSkills();
   const map = new Map(all.map((s) => [s.slug, s]));
+  const sub = await getSubscription(user.id);
+  const allAccess = isEntitled(sub);
+  const mine = new Set([...purchases.map((p) => p.skillSlug), ...authored.map((a) => a.slug)]);
   const rows = [
     ...purchases.map((p) => ({ slug: p.skillSlug, at: p.createdAt, kind: "purchased" as const })),
     ...authored.filter((a) => map.has(a.slug) && !purchases.some((p) => p.skillSlug === a.slug)).map((a) => ({ slug: a.slug, at: a.createdAt, kind: "authored" as const })),
+    ...(allAccess ? all.filter((s) => s.source === "official" && !mine.has(s.slug)).map((s) => ({ slug: s.slug, at: sub!.createdAt, kind: "included" as const })) : []),
   ]
     .map((r) => ({ ...r, skill: map.get(r.slug) }))
     .filter((r) => r.skill);
@@ -55,6 +61,18 @@ async function LibraryContent() {
     );
 
   return (
+    <>
+    {allAccess && (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 text-white" data-testid="all-access-banner">
+        <div>
+          <div className="text-[15px] font-semibold">All-access is active</div>
+          <div className="text-[13px] text-white/80">Every official skill is in your library{sub?.currentPeriodEnd ? ` · ${sub.cancelAtPeriodEnd ? "ends" : "renews"} ${formatDate(sub.currentPeriodEnd)}` : ""}.</div>
+        </div>
+        <Link href="/account#subscription" className="rounded-xl bg-white/15 px-3 py-1.5 text-[13px] font-medium hover:bg-white/25">
+          Manage
+        </Link>
+      </div>
+    )}
     <LibrarySearch count={rows.length}>
       <ul className="divide-y divide-border border-y border-fg" data-testid="library-list">
         {rows.map(({ skill, at, kind }) => (
@@ -66,13 +84,14 @@ async function LibraryContent() {
                 {skill!.title}
               </Link>
               <div className="meta mt-0.5">
-                {categoryBySlug[skill!.category].name} · {kind === "authored" ? "Your creation" : `Purchased ${formatDate(at)}`}
+                {categoryBySlug[skill!.category].name} · {kind === "authored" ? "Your creation" : kind === "included" ? "Included in All-access" : `Purchased ${formatDate(at)}`}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link href={`/skills/${skill!.slug}#reviews`} className={buttonClass("ghost", "sm")}>
                 Review
               </Link>
+              <ExportMenu slug={skill!.slug} />
               <a href={`/api/v1/skills/${skill!.slug}/download?format=md`} className={buttonClass("secondary", "sm")} download>
                 SKILL.md
               </a>
@@ -84,5 +103,6 @@ async function LibraryContent() {
         ))}
       </ul>
     </LibrarySearch>
+    </>
   );
 }

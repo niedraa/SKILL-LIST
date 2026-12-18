@@ -6,7 +6,7 @@ import { site } from "@/lib/config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const skills = await getAllSkills().catch(() => getOfficialSkills());
-  const statics = ["", "/categories", "/collections", "/workshop", "/docs", "/faq", "/terms", "/privacy"].map((p) => ({
+  const statics = ["", "/pricing", "/categories", "/collections", "/workshop", "/docs", "/faq", "/terms", "/privacy"].map((p) => ({
     url: `${site.url}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.7,

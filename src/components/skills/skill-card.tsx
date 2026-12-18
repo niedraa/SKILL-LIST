@@ -75,7 +75,7 @@ export function SkillCard({
         )}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
           {skill.proof ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[11px] font-medium shadow-sm">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-200">
               <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                 <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
               </svg>
@@ -85,7 +85,7 @@ export function SkillCard({
             <span />
           )}
           {skill.trending ? (
-            <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">Trending</span>
+            <span className="rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">🔥 Trending</span>
           ) : (
             isNew && <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">New</span>
           )}
@@ -99,7 +99,7 @@ export function SkillCard({
         )}
       </div>
       <div className="mt-3 flex items-start gap-2.5">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-bg-elev p-1.5 text-fg" title={tool.name}>
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border p-1.5 text-fg" style={{ background: `${cat.colors[0]}1f`, borderColor: `${cat.colors[0]}55` }} title={tool.name}>
           <ToolLogo icon={tool.icon} name={tool.name || cat.name} className="size-full" />
         </span>
         <div className="min-w-0 flex-1">

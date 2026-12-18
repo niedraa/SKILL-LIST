@@ -6,6 +6,7 @@ import { trackRecent } from "@/lib/local-store";
 import { BuyBox } from "./cart-buttons";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { ExportMenu } from "./export-menu";
 
 export function PurchasePanel({ slug, title }: { slug: string; title: string }) {
   const owned = useOwned();
@@ -23,6 +24,7 @@ export function PurchasePanel({ slug, title }: { slug: string; title: string }) 
           <span>SKILL.md only</span>
           <span className="font-mono">.md</span>
         </a>
+        <ExportMenu slug={slug} align="left" />
         <div className="mt-2 border border-border p-3">
           <div className="flex items-center justify-between">
             <span className="meta">Install via API token</span>

@@ -12,6 +12,28 @@ export const metadata: Metadata = {
 export default function DocsPage() {
   return (
     <ProsePage eyebrow="Docs" title="Install & use your skills" description="Every skill is a standard Agent Skill folder. Here is how to use it everywhere Claude runs.">
+      <h2 id="any-ai">Use skills in any AI</h2>
+      <p>Every skill is a native Agent Skill for Claude, and you can download it from your library (<em>Use in other AIs</em>) in these formats:</p>
+      <ul>
+        <li><strong>ChatGPT</strong>: instructions and knowledge files for a Custom GPT or a Project. Turn on Code Interpreter for skills with scripts.</li>
+        <li><strong>Gemini</strong>: a Gem (instructions plus up to 10 knowledge files).</li>
+        <li><strong>Cursor</strong>: <code>.cursor/rules/&lt;skill&gt;.mdc</code>, an agent-requested rule, plus the bundled files.</li>
+        <li><strong>GitHub Copilot</strong>: <code>.github/prompts/&lt;skill&gt;.prompt.md</code>. Run it with <code>/&lt;skill&gt;</code> in Copilot Chat.</li>
+        <li><strong>Codex, Gemini CLI, Windsurf, Aider…</strong>: the skill folder plus an <code>AGENTS.md</code> entry.</li>
+        <li><strong>Any assistant</strong>: one universal Markdown prompt to paste into Mistral, Perplexity, DeepSeek, Meta AI and others.</li>
+      </ul>
+      <p>Scripts bundled with a skill need an environment that can run code. Without one, the skill&rsquo;s manual steps still apply.</p>
+
+      <h2 id="mcp">SkillList MCP server</h2>
+      <p>
+        Connect SkillList to Claude Desktop, Claude Code, Cursor, Windsurf or VS Code over MCP (Streamable HTTP) at <code>{site.url}/api/mcp</code>, using an API token from your account. Copy-paste configurations are in{" "}
+        <Link href="/account">Account → MCP server</Link>.
+      </p>
+      <ul>
+        <li><code>search_skills</code>: search the catalogue. Free with any account.</li>
+        <li><code>list_my_skills</code>, <code>get_skill</code>, <code>get_skill_file</code>: load the skills you have access to. Requires <Link href="/pricing">All-access</Link> or a purchased skill.</li>
+      </ul>
+
       <h2 id="verification">How every skill is tested</h2>
       <p>
         Each official skill page has a <strong>Proof</strong> section: a real run of the skill on sample input, recorded as numbered exhibits — the input we gave it,

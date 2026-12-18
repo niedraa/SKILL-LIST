@@ -85,7 +85,7 @@ export function Marketplace({ skills: staticSkills, tools, lockedCategory }: { s
             <Group title="Index">
               <IndexRow on={!activeCat} onClick={() => setCat(null)} code="ALL" label="Everything" count={counts.total} />
               {categories.filter((c) => (counts.by.get(c.slug) ?? 0) > 0).map((c) => (
-                <IndexRow key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} code={categoryCode[c.slug]} label={c.name} count={counts.by.get(c.slug) ?? 0} />
+                <IndexRow key={c.slug} on={activeCat === c.slug} onClick={() => setCat(activeCat === c.slug ? null : c.slug)} code={categoryCode[c.slug]} color={c.colors[0]} label={c.name} count={counts.by.get(c.slug) ?? 0} />
               ))}
             </Group>
           )}
@@ -260,7 +260,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function IndexRow({ on, onClick, label, count, code, radio }: { on: boolean; onClick: () => void; label: string; count?: number; code?: string; radio?: boolean }) {
+function IndexRow({ on, onClick, label, count, code, radio, color }: { on: boolean; onClick: () => void; label: string; count?: number; code?: string; radio?: boolean; color?: string }) {
   return (
     <button
       type="button"
@@ -273,6 +273,7 @@ function IndexRow({ on, onClick, label, count, code, radio }: { on: boolean; onC
       className={cn("flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors", on ? "bg-fg font-medium text-bg" : "text-fg-soft hover:bg-bg-sunken hover:text-fg")}
     >
       {radio && <span className={cn("size-1.5 shrink-0 rounded-full", on ? "bg-bg" : "bg-border-strong")} aria-hidden />}
+      {color && <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />}
       <span className="truncate">{label}</span>
       {count !== undefined && <span className={cn("ml-auto text-[11.5px] tabular-nums", on ? "text-bg/70" : "text-muted")}>{count}</span>}
     </button>

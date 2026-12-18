@@ -28,6 +28,8 @@
     // Public, non-secret production settings (secrets live in Cloudflare → Variables and Secrets).
     "NEXT_PUBLIC_SITE_URL": "https://skill-list.niedraaaa.workers.dev",
     "POLAR_PRODUCT_ID": "7a07006b-c848-4e76-8993-59c920531920",
+    "POLAR_PRODUCT_MONTHLY": "9572005e-5442-4d5b-b83f-2c6fffa81b29",
+    "POLAR_PRODUCT_YEARLY": "4b942411-73fc-4490-b738-48012fc13e01",
     "EMAIL_FROM": "SkillList <skilllist@siteinone.app>"
   },
   // Keep variables set in the Cloudflare dashboard across deploys (secrets are always kept).

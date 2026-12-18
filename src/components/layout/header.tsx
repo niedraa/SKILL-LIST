@@ -15,6 +15,7 @@ const nav = [
   { href: "/collections", label: "Collections", match: (p: string) => p.startsWith("/collections") },
   { href: "/workshop", label: "Workshop", match: (p: string) => p.startsWith("/workshop") },
   { href: "/docs", label: "Docs", match: (p: string) => p.startsWith("/docs") },
+  { href: "/pricing", label: "Pricing", match: (p: string) => p.startsWith("/pricing") },
 ];
 
 /** usePathname() is request data: the static shell renders without it, then it streams in. */
@@ -51,6 +52,9 @@ function HeaderInner({ pathname }: { pathname: string }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-4">
+          <Link href="/pricing" className="hidden rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-1 text-[12px] font-semibold text-white shadow-sm hover:opacity-90 xl:inline-flex" data-testid="header-all-access">
+            All-access €20/mo
+          </Link>
           <button onClick={open} className="hidden h-7 w-56 items-center justify-between border border-border bg-bg-elev px-2.5 text-muted transition-colors hover:border-fg hover:text-fg lg:flex" aria-label="Search skills">
             Search skills <span className="kbd">⌘K</span>
           </button>
