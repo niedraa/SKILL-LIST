@@ -245,6 +245,11 @@ async function main() {
     }
     p.card = `/proof-cards/${slug}.webp`;
   }
+  // Framed covers + 5 s preview videos rendered from the proof (scripts/make-covers.ts), when present.
+  for (const [slug, p] of Object.entries(index)) {
+    if (existsSync(join(ROOT, "public", "covers", `${slug}.webp`))) p.card = `/covers/${slug}.webp`;
+    if (existsSync(join(ROOT, "public", "covers", `${slug}.mp4`))) p.video = `/covers/${slug}.mp4`;
+  }
   const ordered = Object.fromEntries(officialSkills.filter((s) => index[s.slug]).map((s) => [s.slug, index[s.slug]]));
   writeFileSync(OUT, JSON.stringify(ordered) + "\n");
   console.log(`✓ ${n}/${officialSkills.length} skills have a verified proof · index ${Math.round(JSON.stringify(ordered).length / 1024)} KB`);

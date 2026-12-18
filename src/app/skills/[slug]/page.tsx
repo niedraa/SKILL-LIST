@@ -8,6 +8,7 @@ import { PurchasePanel } from "@/components/skills/purchase-panel";
 import { InstallTabs } from "@/components/skills/install-tabs";
 import { Reviews } from "@/components/skills/reviews";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
+import { HeroVideo } from "@/components/skills/hero-video";
 import { CopyButton } from "@/components/ui/copy-button";
 import { renderMarkdown } from "@/lib/markdown";
 import { PRICE_CENTS, PRICE_LABEL, site } from "@/lib/config";
@@ -108,7 +109,17 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
       <div className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10">
         {/* Media */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          {cover ? (
+          {summary?.card && summary.video ? (
+            <a href="#proof" className="group relative block aspect-[16/10] overflow-hidden rounded-3xl border border-border bg-bg-elev shadow-sm" aria-label={summary.headline}>
+              <HeroVideo poster={summary.card} video={summary.video} alt={cover?.alt ?? skill.title} />
+              <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-emerald-700 shadow-sm ring-1 ring-black/5 backdrop-blur">
+                <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
+                  <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+                <T k="skill.realOutput" />
+              </span>
+            </a>
+          ) : cover ? (
             <a href="#proof" className="group relative block overflow-hidden rounded-3xl border border-border bg-bg-elev shadow-sm" aria-label="See the verified run">
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
               <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} className="mx-auto block h-auto max-h-[34rem] w-auto max-w-full transition-transform duration-500 group-hover:scale-[1.01]" />

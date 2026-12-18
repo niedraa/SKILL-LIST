@@ -47,6 +47,8 @@ export interface ProofSummary {
   excerpt?: { kind: "file" | "terminal"; label: string; lines: string[] };
   /** Lightweight 720×450 card preview generated from the cover image (public/proof-cards/<slug>.webp). */
   card?: string;
+  /** 5 s muted preview loop rendered from the same proof (public/covers/<slug>.mp4). */
+  video?: string;
   /** Cover image exhibit (proof.cover if it is an image, else the first image), if any. */
   thumb?: { src: string; width: number; height: number; alt: string };
 }

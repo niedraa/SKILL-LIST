@@ -9,6 +9,7 @@ import { cn, levelLabel } from "@/lib/utils";
 import { catNo } from "@/lib/format";
 import { SkillArt, ToolLogo, primaryTool } from "@/components/skill-art";
 import { AddToCartIcon } from "./cart-buttons";
+import { PreviewMedia } from "./preview-media";
 
 /** Marketplace card: large preview of the real output, tool logo, title, measured result, price. */
 export function SkillCard({
@@ -61,17 +62,8 @@ export function SkillCard({
   return (
     <article className="card-cv group relative flex min-w-0 flex-col" style={{ ["--i" as string]: index }} data-testid="skill-card">
       <div className="relative aspect-[16/10] overflow-hidden rounded-[1.25rem] border border-border/80 bg-bg-sunken shadow-[0_1px_2px_rgba(15,15,20,0.04)] transition-[border-color,box-shadow] duration-300 group-hover:border-fg/15 group-hover:shadow-[0_18px_40px_-18px_rgba(15,15,20,0.28)]">
-        {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset
-          <img
-            src={skill.proof?.card ?? thumb.src}
-            width={skill.proof?.card ? 720 : thumb.width}
-            height={skill.proof?.card ? 450 : thumb.height}
-            alt={thumb.alt}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
+        {skill.proof?.card ? (
+          <PreviewMedia poster={skill.proof.card} video={skill.proof.video} alt={thumb?.alt ?? skill.title} priority={priority} />
         ) : (
           <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="card" proof={skill.proof} className="size-full [&>svg]:h-full" />
         )}
