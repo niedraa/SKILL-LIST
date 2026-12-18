@@ -47,7 +47,7 @@ async function Account() {
       </Section>
       <Section title="Subscription" description="All-access: every official skill, every AI export and the MCP server." id="subscription">
         {allAccess && sub ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-5 text-white" data-testid="subscription-active">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-indigo-600 p-5 text-white" data-testid="subscription-active">
             <div>
               <div className="text-[15px] font-semibold">All-access · {sub.plan === "yearly" ? "Yearly" : "Monthly"}</div>
               <div className="text-[13px] text-white/80">

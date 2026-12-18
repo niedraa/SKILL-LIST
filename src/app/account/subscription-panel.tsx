@@ -33,7 +33,7 @@ export function ManageSubscriptionButton() {
 
 export function UpgradeCta() {
   return (
-    <Link href="/pricing" className="inline-flex h-10 items-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 text-sm font-medium text-white hover:opacity-90" data-testid="upgrade-cta">
+    <Link href="/pricing" className="inline-flex h-10 items-center rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white hover:opacity-90" data-testid="upgrade-cta">
       Get All-access — €20/month
     </Link>
   );

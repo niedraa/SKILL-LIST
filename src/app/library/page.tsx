@@ -63,7 +63,7 @@ async function LibraryContent() {
   return (
     <>
     {allAccess && (
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 text-white" data-testid="all-access-banner">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-indigo-600 px-5 py-4 text-white" data-testid="all-access-banner">
         <div>
           <div className="text-[15px] font-semibold">All-access is active</div>
           <div className="text-[13px] text-white/80">Every official skill is in your library{sub?.currentPeriodEnd ? ` · ${sub.cancelAtPeriodEnd ? "ends" : "renews"} ${formatDate(sub.currentPeriodEnd)}` : ""}.</div>

@@ -110,7 +110,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             <a href="#proof" className="group relative block overflow-hidden rounded-2xl border border-border bg-bg-sunken" aria-label="See the verified run">
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
               <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} className="mx-auto block h-auto max-h-[34rem] w-auto max-w-full transition-transform duration-500 group-hover:scale-[1.01]" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-bg px-2.5 py-1 text-[12px] font-medium shadow-sm">
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-200">
                 <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                   <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
                 </svg>
@@ -164,11 +164,11 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
               <PurchasePanel slug={skill.slug} title={skill.title} />
             </div>
             {skill.source === "official" && (
-              <Link href="/pricing" className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-violet-50 to-fuchsia-50 px-3.5 py-2.5 text-[13px] ring-1 ring-violet-200 hover:ring-violet-400" data-testid="all-access-upsell">
+              <Link href="/pricing" className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-[13px] ring-1 ring-indigo-200 hover:ring-indigo-400" data-testid="all-access-upsell">
                 <span>
-                  <span className="font-semibold text-violet-700">All-access</span> · every skill + MCP
+                  <span className="font-semibold text-indigo-700">All-access</span> · every skill + MCP
                 </span>
-                <span className="font-semibold text-violet-700">€20/mo →</span>
+                <span className="font-semibold text-indigo-700">€20/mo →</span>
               </Link>
             )}
             <TrustList compact className="mt-4 border-t border-border pt-4" />

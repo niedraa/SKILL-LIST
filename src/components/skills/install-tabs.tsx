@@ -44,7 +44,7 @@ export function InstallTabs({ slug }: { slug: string }) {
         <ol className="space-y-2 text-[14px]">
           {t.steps.map((s, i) => (
             <li key={i} className="flex gap-3">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-violet-100 text-[11px] font-semibold text-violet-700">{i + 1}</span>
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700">{i + 1}</span>
               {s}
             </li>
           ))}

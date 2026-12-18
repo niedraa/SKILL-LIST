@@ -71,7 +71,7 @@ export default async function Home() {
           </div>
           <div className="flex items-center gap-2 text-[13px]">
             <span className="rounded-full bg-fg px-3 py-1.5 font-semibold text-bg">{PRICE_LABEL} each</span>
-            <a href="/pricing" className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-1.5 font-semibold text-white hover:opacity-90" data-testid="hero-all-access">
+            <a href="/pricing" className="rounded-full bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:opacity-90" data-testid="hero-all-access">
               or all of them — €20/mo
             </a>
             <span className="hidden rounded-full border border-border px-3 py-1.5 text-fg-soft sm:inline">14-day refund</span>

@@ -30,7 +30,7 @@ export default function PricingPage() {
   return (
     <div className="container-page">
       <section className="mx-auto max-w-3xl pb-10 pt-12 text-center md:pt-16">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[12.5px] font-medium text-violet-700">New · All-access</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-[12.5px] font-medium text-indigo-700">New · All-access</span>
         <h1 className="mt-4 text-[clamp(2rem,4vw,3.2rem)] font-semibold leading-[1.05] tracking-[-0.04em]">Every skill, for every AI.</h1>
         <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-muted">Buy the skills you need for {PRICE_LABEL} each, or unlock the whole catalogue with one subscription.</p>
         <AiStrip className="mt-6 justify-center" max={8} />
@@ -57,8 +57,8 @@ export default function PricingPage() {
           </Link>
         </div>
 
-        <div className="relative flex flex-col rounded-2xl border-2 border-violet-500 bg-bg-elev p-6 shadow-[0_20px_60px_-25px_rgba(109,40,217,0.55)]">
-          <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-0.5 text-[12px] font-semibold text-white">Most popular</span>
+        <div className="relative flex flex-col rounded-2xl border-2 border-indigo-500 bg-bg-elev p-6 shadow-[0_20px_60px_-25px_rgba(79,70,229,0.35)]">
+          <span className="absolute -top-3 left-6 rounded-full bg-indigo-600 px-3 py-0.5 text-[12px] font-semibold text-white">Most popular</span>
           <div className="text-[15px] font-semibold">All-access · Monthly</div>
           <div className="mt-3 flex items-baseline gap-1">
             <span className="text-[2.4rem] font-semibold tracking-[-0.04em]">{PLANS.monthly.label}</span>
@@ -74,7 +74,7 @@ export default function PricingPage() {
             ))}
           </ul>
           <div className="mt-auto pt-6">
-            <SubscribeButton plan="monthly">Start monthly — {PLANS.monthly.label}</SubscribeButton>
+            <SubscribeButton plan="monthly" accent>Start monthly — {PLANS.monthly.label}</SubscribeButton>
           </div>
         </div>
 

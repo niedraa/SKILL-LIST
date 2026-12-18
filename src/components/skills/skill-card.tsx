@@ -85,7 +85,7 @@ export function SkillCard({
             <span />
           )}
           {skill.trending ? (
-            <span className="rounded-full bg-gradient-to-r from-orange-500 to-pink-500 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">🔥 Trending</span>
+            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 shadow-sm ring-1 ring-orange-200">Trending</span>
           ) : (
             isNew && <span className="rounded-full bg-fg px-2 py-0.5 text-[11px] font-medium text-bg">New</span>
           )}

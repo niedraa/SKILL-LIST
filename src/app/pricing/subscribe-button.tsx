@@ -6,14 +6,14 @@ import { toast } from "sonner";
 import { subscribe } from "@/app/actions/subscription";
 import { Button } from "@/components/ui/button";
 
-export function SubscribeButton({ plan, children, variant = "primary" }: { plan: "monthly" | "yearly"; children: React.ReactNode; variant?: "primary" | "secondary" }) {
+export function SubscribeButton({ plan, children, variant = "primary", accent = false }: { plan: "monthly" | "yearly"; children: React.ReactNode; variant?: "primary" | "secondary"; accent?: boolean }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
     <Button
       size="lg"
       variant={variant}
-      className="w-full"
+      className={accent ? "w-full border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700" : "w-full"}
       loading={pending}
       data-testid={`subscribe-${plan}`}
       onClick={() =>
