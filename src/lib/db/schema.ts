@@ -223,4 +223,21 @@ export const subscription = pgTable(
   ],
 );
 
-export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken, subscription };
+/* ───────────────────────── Synced per-user state ───────────────────────── */
+
+/** Everything a signed-in visitor keeps between devices: cart, wishlist, recently viewed, language, currency. */
+export const userState = pgTable("user_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  cart: jsonb("cart").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  wishlist: jsonb("wishlist").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  recent: jsonb("recent").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  lang: text("lang"),
+  currency: text("currency"),
+  /** Bumped on every write; clients compare it to know whether to pull. */
+  version: integer("version").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken, subscription, userState };

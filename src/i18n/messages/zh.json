@@ -537,7 +537,9 @@
     "passwordUpdated": "密码已更新 — 请登录。",
     "newPassword": "新密码",
     "invalidLink": "此链接无效或已过期。",
-    "updatePassword": "更新密码"
+    "updatePassword": "更新密码",
+    "socialUnavailable": "暂不支持使用 Google 登录，请先使用邮箱。",
+    "socialFailed": "Google 登录未完成，请重试或使用邮箱。"
   },
   "account": {
     "eyebrow": "账户",

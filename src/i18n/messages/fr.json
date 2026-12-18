@@ -549,7 +549,9 @@
     "passwordUpdated": "Mot de passe mis à jour — veuillez vous connecter.",
     "newPassword": "Nouveau mot de passe",
     "invalidLink": "Ce lien est invalide ou a expiré.",
-    "updatePassword": "Mettre à jour le mot de passe"
+    "updatePassword": "Mettre à jour le mot de passe",
+    "socialUnavailable": "La connexion avec Google n'est pas encore disponible. Utilisez votre e-mail pour le moment.",
+    "socialFailed": "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail."
   },
   "account": {
     "eyebrow": "Compte",

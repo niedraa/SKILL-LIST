@@ -549,7 +549,9 @@
     "passwordUpdated": "Wachtwoord bijgewerkt — log opnieuw in.",
     "newPassword": "Nieuw wachtwoord",
     "invalidLink": "Deze link is ongeldig of verlopen.",
-    "updatePassword": "Wachtwoord bijwerken"
+    "updatePassword": "Wachtwoord bijwerken",
+    "socialUnavailable": "Inloggen met Google is nog niet beschikbaar. Gebruik voorlopig je e-mail.",
+    "socialFailed": "Inloggen met Google is niet gelukt. Probeer het opnieuw of gebruik je e-mail."
   },
   "account": {
     "eyebrow": "Account",

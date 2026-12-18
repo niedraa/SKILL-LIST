@@ -15,6 +15,20 @@
       "when": 1797553918587,
       "tag": "0001_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797562255567,
+      "tag": "0002_user_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797562263225,
+      "tag": "0003_lock_public_api",
+      "breakpoints": true
     }
   ]
 }

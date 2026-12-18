@@ -549,7 +549,9 @@
     "passwordUpdated": "Password updated — please sign in.",
     "newPassword": "New password",
     "invalidLink": "This link is invalid or expired.",
-    "updatePassword": "Update password"
+    "updatePassword": "Update password",
+    "socialUnavailable": "Google sign-in isn't available yet. Please use your email for now.",
+    "socialFailed": "Sign-in with Google didn't complete. Please try again or use your email."
   },
   "account": {
     "eyebrow": "Account",

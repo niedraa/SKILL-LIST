@@ -573,7 +573,9 @@
     "passwordUpdated": "Hasło zmienione — zaloguj się.",
     "newPassword": "Nowe hasło",
     "invalidLink": "Ten link jest nieprawidłowy lub wygasł.",
-    "updatePassword": "Zmień hasło"
+    "updatePassword": "Zmień hasło",
+    "socialUnavailable": "Logowanie przez Google nie jest jeszcze dostępne. Na razie użyj adresu e-mail.",
+    "socialFailed": "Logowanie przez Google nie powiodło się. Spróbuj ponownie lub użyj adresu e-mail."
   },
   "account": {
     "eyebrow": "Konto",

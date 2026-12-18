@@ -549,7 +549,9 @@
     "passwordUpdated": "Contraseña actualizada — inicia sesión.",
     "newPassword": "Nueva contraseña",
     "invalidLink": "Este enlace no es válido o ha caducado.",
-    "updatePassword": "Actualizar contraseña"
+    "updatePassword": "Actualizar contraseña",
+    "socialUnavailable": "El inicio de sesión con Google aún no está disponible. Usa tu correo por ahora.",
+    "socialFailed": "El inicio de sesión con Google no se completó. Vuelve a intentarlo o usa tu correo."
   },
   "account": {
     "eyebrow": "Cuenta",

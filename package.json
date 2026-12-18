@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "validate:content": "tsx scripts/validate-content.ts && tsx scripts/export-content.ts --check",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate && tsx scripts/export-migrations.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "check": "npm run validate:content && npm run typecheck && npm run lint && npm test",
@@ -22,7 +22,7 @@
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf:upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "prebuild": "tsx scripts/export-content.ts && tsx scripts/export-tool-icons.ts && tsx scripts/export-proofs.ts && tsx scripts/export-ai-logos.ts && tsx scripts/export-i18n.ts"
+    "prebuild": "tsx scripts/export-migrations.ts && tsx scripts/export-content.ts && tsx scripts/export-tool-icons.ts && tsx scripts/export-proofs.ts && tsx scripts/export-ai-logos.ts && tsx scripts/export-i18n.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

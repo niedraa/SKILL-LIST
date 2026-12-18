@@ -537,7 +537,9 @@
     "passwordUpdated": "パスワードを更新しました — ログインしてください。",
     "newPassword": "新しいパスワード",
     "invalidLink": "このリンクは無効か期限切れです。",
-    "updatePassword": "パスワードを更新"
+    "updatePassword": "パスワードを更新",
+    "socialUnavailable": "Google でのログインはまだご利用いただけません。今はメールアドレスをご利用ください。",
+    "socialFailed": "Google でのログインが完了しませんでした。もう一度お試しいただくか、メールアドレスをご利用ください。"
   },
   "account": {
     "eyebrow": "アカウント",

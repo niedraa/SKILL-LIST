@@ -537,7 +537,9 @@
     "passwordUpdated": "비밀번호가 변경되었습니다 — 로그인해 주세요.",
     "newPassword": "새 비밀번호",
     "invalidLink": "이 링크는 유효하지 않거나 만료되었습니다.",
-    "updatePassword": "비밀번호 변경"
+    "updatePassword": "비밀번호 변경",
+    "socialUnavailable": "Google 로그인은 아직 사용할 수 없습니다. 지금은 이메일을 이용해 주세요.",
+    "socialFailed": "Google 로그인이 완료되지 않았습니다. 다시 시도하거나 이메일을 이용해 주세요."
   },
   "account": {
     "eyebrow": "계정",

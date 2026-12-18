@@ -549,7 +549,9 @@
     "passwordUpdated": "Password aggiornata — accedi di nuovo.",
     "newPassword": "Nuova password",
     "invalidLink": "Questo link non è valido o è scaduto.",
-    "updatePassword": "Aggiorna password"
+    "updatePassword": "Aggiorna password",
+    "socialUnavailable": "L'accesso con Google non è ancora disponibile. Per ora usa la tua email.",
+    "socialFailed": "L'accesso con Google non è stato completato. Riprova o usa la tua email."
   },
   "account": {
     "eyebrow": "Account",

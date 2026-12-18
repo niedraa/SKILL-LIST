@@ -549,7 +549,9 @@
     "passwordUpdated": "Senha atualizada — faça login.",
     "newPassword": "Nova senha",
     "invalidLink": "Este link é inválido ou expirou.",
-    "updatePassword": "Atualizar senha"
+    "updatePassword": "Atualizar senha",
+    "socialUnavailable": "O login com o Google ainda não está disponível. Use seu e-mail por enquanto.",
+    "socialFailed": "O login com o Google não foi concluído. Tente novamente ou use seu e-mail."
   },
   "account": {
     "eyebrow": "Conta",

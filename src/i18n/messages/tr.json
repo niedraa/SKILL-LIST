@@ -549,7 +549,9 @@
     "passwordUpdated": "Şifre güncellendi — lütfen giriş yap.",
     "newPassword": "Yeni şifre",
     "invalidLink": "Bu bağlantı geçersiz ya da süresi dolmuş.",
-    "updatePassword": "Şifreyi güncelle"
+    "updatePassword": "Şifreyi güncelle",
+    "socialUnavailable": "Google ile giriş henüz kullanılamıyor. Şimdilik e-postanı kullan.",
+    "socialFailed": "Google ile giriş tamamlanamadı. Tekrar dene veya e-postanı kullan."
   },
   "account": {
     "eyebrow": "Hesap",

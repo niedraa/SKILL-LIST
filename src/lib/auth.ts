@@ -56,6 +56,8 @@ async function createAuth() {
       },
     },
     socialProviders,
+    // Google verifies emails, so a Google sign-in joins an existing email/password account with the same address.
+    account: { accountLinking: { enabled: true, trustedProviders: ["google", "github"] } },
     user: {
       additionalFields: {
         role: { type: "string", required: false, defaultValue: "user", input: false },

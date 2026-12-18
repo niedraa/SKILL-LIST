@@ -549,7 +549,9 @@
     "passwordUpdated": "Passwort aktualisiert — bitte melde dich an.",
     "newPassword": "Neues Passwort",
     "invalidLink": "Dieser Link ist ungültig oder abgelaufen.",
-    "updatePassword": "Passwort aktualisieren"
+    "updatePassword": "Passwort aktualisieren",
+    "socialUnavailable": "Die Anmeldung mit Google ist noch nicht verfügbar. Nutze vorerst deine E-Mail.",
+    "socialFailed": "Die Anmeldung mit Google wurde nicht abgeschlossen. Versuch es erneut oder nutze deine E-Mail."
   },
   "account": {
     "eyebrow": "Konto",

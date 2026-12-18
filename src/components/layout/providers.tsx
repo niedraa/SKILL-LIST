@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { CommandPaletteProvider } from "./command-palette";
 import { CartDrawer } from "./cart-drawer";
 import { LocaleProvider } from "@/i18n/locale";
+import { StateSync } from "./state-sync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -11,6 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <CommandPaletteProvider>
       {children}
       <CartDrawer />
+      <StateSync />
       <Toaster
         theme="light"
         position="bottom-right"

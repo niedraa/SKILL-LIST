@@ -537,7 +537,9 @@
     "passwordUpdated": "Kata sandi diperbarui — silakan masuk.",
     "newPassword": "Kata sandi baru",
     "invalidLink": "Tautan ini tidak valid atau sudah kedaluwarsa.",
-    "updatePassword": "Perbarui kata sandi"
+    "updatePassword": "Perbarui kata sandi",
+    "socialUnavailable": "Masuk dengan Google belum tersedia. Untuk sementara, gunakan email Anda.",
+    "socialFailed": "Masuk dengan Google tidak selesai. Coba lagi atau gunakan email Anda."
   },
   "account": {
     "eyebrow": "Akun",
