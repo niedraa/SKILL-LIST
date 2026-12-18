@@ -31,7 +31,7 @@
     "POLAR_PRODUCT_ID": "7f154753-88d5-4be5-8819-e7fdcb7c4d18",
     "POLAR_PRODUCT_MONTHLY": "ad50f5d6-21ef-43c5-90e8-a6a78f0b08ee",
     "POLAR_PRODUCT_YEARLY": "daac4707-4dbe-481a-ae94-57afdd737266",
-    "EMAIL_FROM": "SkillList <skilllist@siteinone.app>",
+    "EMAIL_FROM": "SkillList <skilllist@lockieapp.com>",
     "ADMIN_EMAILS": "penra.contact@gmail.com"
   },
   // Keep variables set in the Cloudflare dashboard across deploys (secrets are always kept).
