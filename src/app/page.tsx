@@ -60,44 +60,29 @@ export default async function Home() {
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        <section className="mx-auto flex max-w-4xl flex-col items-center pb-14 pt-16 text-center md:pb-20 md:pt-24">
-          <a href="/docs#verification" className="group inline-flex items-center gap-2 rounded-full border border-border bg-bg-elev py-1 pl-1 pr-3 text-[12.5px] text-fg-soft shadow-sm transition-colors hover:border-fg/25">
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-              <T k="home.badgeTag" />
-            </span>
-            <T k="home.badge" />
-            <span className="arrow text-muted">→</span>
-          </a>
-          <h1 className="mt-7 text-[clamp(2.6rem,7vw,5.25rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
-            <span className="hero-soft block">
+        <section className="mx-auto flex max-w-3xl flex-col items-center pb-8 pt-9 text-center md:pb-10 md:pt-12">
+          <h1 className="text-[clamp(1.9rem,4.2vw,3.1rem)] font-semibold leading-[1.04] tracking-[-0.04em]">
+            <span className="hero-soft">
               <T k="home.titleA" />
             </span>{" "}
-            <span className="block">
+            <span>
               <T k="home.titleB" />
             </span>
           </h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted md:text-[18px]">
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">
             <T k="home.lead" vars={{ n: skills.length }} />
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a href="#catalogue" className="inline-flex h-11 items-center rounded-full bg-fg px-6 text-[14.5px] font-medium text-bg transition-opacity hover:opacity-85">
-              <T k="home.browse" />
-            </a>
-            <a href="/pricing" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-bg-elev px-6 text-[14.5px] font-medium shadow-sm transition-colors hover:border-fg/25" data-testid="hero-all-access">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
+            <a href="/pricing" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-fg px-4 text-[13.5px] font-medium text-bg transition-opacity hover:opacity-85" data-testid="hero-all-access">
               <T k="home.allAccess" /> <Price kind="monthly" />
-              <span className="text-muted">
+              <span className="opacity-60">
                 <T k="common.perMonth" />
               </span>
             </a>
-          </div>
-          <p className="mt-5 text-[13px] text-muted">
-            <T k="home.fine" /> <Price kind="skill" className="text-fg-soft" />
-          </p>
-          <div className="mt-10 flex flex-col items-center gap-3">
-            <span className="eyebrow">
-              <T k="home.worksWith" />
+            <span className="text-[13px] text-muted">
+              <T k="home.fine" /> <Price kind="skill" className="text-fg-soft" />
             </span>
-            <AiStrip max={9} />
+            <AiStrip max={9} className="hidden md:flex" />
           </div>
         </section>
         <div id="catalogue" className="scroll-mt-20" />
