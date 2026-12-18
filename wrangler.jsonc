@@ -5,7 +5,7 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-10",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "80edaa8415ff4dde83a4756547922057" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "80edaa8415ff4dde83a4756547922057", "localConnectionString": "postgres://postgres:postgres@localhost:5432/postgres" }],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
