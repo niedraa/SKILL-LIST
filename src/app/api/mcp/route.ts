@@ -4,17 +4,17 @@ import { handleRpc, type RpcRequest, type RpcResponse } from "@/lib/mcp/server";
 import { site } from "@/lib/config";
 
 /**
- * POST /api/mcp — SkillList MCP server (Streamable HTTP transport, JSON responses, stateless).
+ * POST /api/mcp — Yoda Skills MCP server (Streamable HTTP transport, JSON responses, stateless).
  * Auth: `Authorization: Bearer skl_…` (Account → API tokens).
  */
 export async function POST(req: Request) {
   if (!/^Bearer\s+skl_/.test(req.headers.get("authorization") ?? ""))
     return Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32001, message: `Unauthorized: create an API token at ${site.url}/account and send it as "Authorization: Bearer skl_…".` } },
-      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="SkillList MCP"' } },
+      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="Yoda Skills MCP"' } },
     );
   const caller = await resolveCaller(req);
-  if (!caller) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Invalid or revoked API token." } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="SkillList MCP", error="invalid_token"' } });
+  if (!caller) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Invalid or revoked API token." } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="Yoda Skills MCP", error="invalid_token"' } });
 
   const limited = rateLimit(`mcp:${caller.user.id}`, 120, 60_000);
   if (!limited.ok) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32029, message: "Rate limited" } }, { status: 429, headers: { "Retry-After": String(limited.retryAfter) } });

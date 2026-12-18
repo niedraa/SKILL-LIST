@@ -152,7 +152,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
                   { href: "/workshop", label: t("palette.workshop") },
                   { href: "/library", label: t("palette.library") },
                   { href: "/wishlist", label: t("palette.wishlist") },
-                  { href: "/cart", label: t("palette.cart") },
+                  { href: "/?cart=1", label: t("palette.cart") },
                   { href: "/docs", label: t("palette.docs") },
                 ].map((l) => (
                   <Item key={l.href} value={`nav-${l.href}`} onSelect={() => go(l.href)}>

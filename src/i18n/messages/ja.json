@@ -211,7 +211,7 @@
     },
     "source": {
       "all": "すべて",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "コミュニティ"
     },
     "everything": "すべて",
@@ -320,8 +320,8 @@
     },
     "mcp": {
       "s1": "アカウント → API トークン：トークンを作成します。",
-      "s2": "SkillList MCP サーバーを Claude Desktop、Claude Code、Cursor、VS Code に追加します（設定はアカウント → MCP サーバーからコピー＆ペースト）。",
-      "s3": "「SkillList の {slug} スキルを使って」と頼むだけ — AI が必要に応じて読み込みます。"
+      "s2": "Yoda Skills MCP サーバーを Claude Desktop、Claude Code、Cursor、VS Code に追加します（設定はアカウント → MCP サーバーからコピー＆ペースト）。",
+      "s3": "「Yoda Skills の {slug} スキルを使って」と頼むだけ — AI が必要に応じて読み込みます。"
     }
   },
   "export": {
@@ -439,7 +439,7 @@
       "skills": "公式スキル全 {count} 件 — 新しいスキルもすべて",
       "updates": "購読中はすべてのアップデートを永久に",
       "exports": "Claude、ChatGPT、Gemini、Cursor、Copilot、Codex 向けエクスポート",
-      "mcp": "SkillList MCP サーバー：どの MCP クライアントからでもスキルを読み込み",
+      "mcp": "Yoda Skills MCP サーバー：どの MCP クライアントからでもスキルを読み込み",
       "proof": "すべてのスキルに検証済みの実証",
       "cancel": "アカウントからいつでも解約可能"
     },
@@ -447,7 +447,7 @@
     "faqTitle": "よくある質問",
     "faq": {
       "includeQ": "All-access には何が含まれますか？",
-      "includeA": "SkillList の公式スキルすべて（現在 {count} 件、毎月追加）、すべてのエクスポート形式、そして Claude Desktop、Claude Code、Cursor、VS Code から必要に応じてスキルを読み込める MCP サーバーです。",
+      "includeA": "Yoda Skills の公式スキルすべて（現在 {count} 件、毎月追加）、すべてのエクスポート形式、そして Claude Desktop、Claude Code、Cursor、VS Code から必要に応じてスキルを読み込める MCP サーバーです。",
       "aisQ": "どの AI に対応していますか？",
       "aisA": "スキルは Claude のネイティブな Agent Skill です。さらにすべてのスキルを ChatGPT（カスタム GPT / プロジェクト）、Gemini（Gem）、Cursor ルール、GitHub Copilot のプロンプトファイル、Codex & Gemini CLI 向けの AGENTS.md、あらゆるアシスタント向けのユニバーサルプロンプトにエクスポートできます。",
       "cancelQ": "解約するとどうなりますか？",
@@ -488,7 +488,15 @@
     "count_other": "{n} スキル",
     "often": "一緒によく購入されています",
     "viewFull": "カートをすべて見る",
-    "fine": "即ダウンロード · 14 日間返金保証 · 安全な決済"
+    "fine": "即ダウンロード · 14 日間返金保証 · 安全な決済",
+    "emailLabel": "メールアドレス — スキルはこちらに届きます",
+    "emailPlaceholder": "メールアドレス",
+    "emailInvalid": "スキルをお届けするため、有効なメールアドレスを入力してください。",
+    "payingAs": "{email} として支払い",
+    "pay": "今すぐ支払う",
+    "noAccount": "アカウント不要 · カード、Apple Pay、Google Pay · 14日間返金保証",
+    "continueToPayment": "支払いへ進む",
+    "alreadyOwned": "購入済み"
   },
   "checkout": {
     "complete": "注文完了",
@@ -499,11 +507,15 @@
     "processingBody": "通常は数秒で完了します。このページを更新するか、しばらくしてからライブラリをご確認ください。",
     "download": ".zip をダウンロード",
     "openLibrary": "ライブラリを開く",
-    "howInstall": "インストール方法"
+    "howInstall": "インストール方法",
+    "guestPaidTitle": "お支払いを受け付けました — スキルはあなたのものです",
+    "guestPaidBody": "{email} のライブラリに追加されました。このアドレスに送られたリンクからワンクリックでログインできます。",
+    "sendLink": "ログインリンクをメールで受け取る",
+    "linkSent": "リンクを送信しました — 受信トレイをご確認ください"
   },
   "auth": {
     "genericError": "問題が発生しました",
-    "welcomeNew": "SkillList へようこそ！",
+    "welcomeNew": "Yoda Skills へようこそ！",
     "welcomeBackToast": "おかえりなさい！",
     "signInTitle": "おかえりなさい",
     "signUpTitle": "アカウントを作成",
@@ -539,7 +551,9 @@
     "invalidLink": "このリンクは無効か期限切れです。",
     "updatePassword": "パスワードを更新",
     "socialUnavailable": "Google でのログインはまだご利用いただけません。今はメールアドレスをご利用ください。",
-    "socialFailed": "Google でのログインが完了しませんでした。もう一度お試しいただくか、メールアドレスをご利用ください。"
+    "socialFailed": "Google でのログインが完了しませんでした。もう一度お試しいただくか、メールアドレスをご利用ください。",
+    "emailMeLink": "代わりにログインリンクをメールで受け取る",
+    "linkSent": "リンクを送信しました — 受信トレイをご確認ください"
   },
   "account": {
     "eyebrow": "アカウント",
@@ -562,8 +576,8 @@
     "tokens": "API トークン",
     "tokensDesc": "購入済みのスキルをスクリプト、CI、dotfiles からダウンロードできます。トークンは一度しか表示されません — 安全に保管してください。",
     "mcp": "MCP サーバー",
-    "mcpDesc": "Claude、Cursor、VS Code から SkillList を検索し、必要に応じてスキルを読み込めます。",
-    "mcpActive": "このアカウントで MCP が有効です：AI が SkillList を検索し、利用可能なスキルを読み込めます。",
+    "mcpDesc": "Claude、Cursor、VS Code から Yoda Skills を検索し、必要に応じてスキルを読み込めます。",
+    "mcpActive": "このアカウントで MCP が有効です：AI が Yoda Skills を検索し、利用可能なスキルを読み込めます。",
     "mcpInactive": "MCP 経由のカタログ検索は無料です。MCP 経由でスキルを読み込むには All-access か、購入済みスキルが 1 つ以上必要です。",
     "mcpReplace": "YOUR_TOKEN を上のセクションの API トークンに置き換えてください。ツール：search_skills、list_my_skills、get_skill、get_skill_file。",
     "orders": "注文",
@@ -656,7 +670,7 @@
     "title": "スキルのインストールと使い方",
     "lead": "すべてのスキルは標準的な Agent Skill フォルダです。Claude が動くあらゆる場所での使い方を紹介します。",
     "anyAi": "あらゆる AI でスキルを使う",
-    "mcp": "SkillList MCP サーバー",
+    "mcp": "Yoda Skills MCP サーバー",
     "verification": "スキルの検証方法",
     "inside": "スキルの中身",
     "automate": "API トークンで自動化",

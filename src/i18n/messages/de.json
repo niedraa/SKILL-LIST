@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "Alle",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Community"
     },
     "everything": "Alles",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "Konto → API-Tokens: Token erstellen.",
-      "s2": "Füge den SkillList-MCP-Server zu Claude Desktop, Claude Code, Cursor oder VS Code hinzu (Konfiguration zum Kopieren unter Konto → MCP-Server).",
-      "s3": "Frag: „Nutze den SkillList-Skill {slug}“ — deine KI lädt ihn bei Bedarf."
+      "s2": "Füge den Yoda-Skills-MCP-Server zu Claude Desktop, Claude Code, Cursor oder VS Code hinzu (Konfiguration zum Kopieren unter Konto → MCP-Server).",
+      "s3": "Frag: „Nutze den Yoda-Skills-Skill {slug}“ — deine KI lädt ihn bei Bedarf."
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "Alle {count} offiziellen Skills — und jeder neue",
       "updates": "Jedes Update, solange dein Abo läuft",
       "exports": "Exporte für Claude, ChatGPT, Gemini, Cursor, Copilot & Codex",
-      "mcp": "SkillList-MCP-Server: Skills aus jedem MCP-Client laden",
+      "mcp": "Yoda-Skills-MCP-Server: Skills aus jedem MCP-Client laden",
       "proof": "Verifizierter Nachweis für jeden Skill",
       "cancel": "Jederzeit in deinem Konto kündbar"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "Fragen",
     "faq": {
       "includeQ": "Was ist in All-access enthalten?",
-      "includeA": "Jeder offizielle SkillList-Skill ({count} heute, jeden Monat mehr), jedes Exportformat und der MCP-Server, über den Claude Desktop, Claude Code, Cursor oder VS Code Skills bei Bedarf laden.",
+      "includeA": "Jeder offizielle Yoda-Skills-Skill ({count} heute, jeden Monat mehr), jedes Exportformat und der MCP-Server, über den Claude Desktop, Claude Code, Cursor oder VS Code Skills bei Bedarf laden.",
       "aisQ": "Mit welchen KIs funktioniert es?",
       "aisA": "Skills sind native Agent Skills für Claude, und jeder Skill lässt sich außerdem exportieren für ChatGPT (Custom GPTs / Projekte), Gemini (Gems), Cursor-Regeln, GitHub-Copilot-Prompt-Dateien, AGENTS.md für Codex & Gemini CLI sowie als Universal-Prompt für jeden Assistenten.",
       "cancelQ": "Was passiert, wenn ich kündige?",
@@ -500,7 +500,15 @@
     "count_other": "{n} Skills",
     "often": "Oft zusammen gekauft",
     "viewFull": "Ganzen Warenkorb ansehen",
-    "fine": "Sofortiger Download · 14 Tage Rückerstattung · sicherer Checkout"
+    "fine": "Sofortiger Download · 14 Tage Rückerstattung · sicherer Checkout",
+    "emailLabel": "E-Mail — hierhin senden wir deine Skills",
+    "emailPlaceholder": "Deine E-Mail",
+    "emailInvalid": "Gib eine gültige E-Mail ein, damit wir dir deine Skills senden können.",
+    "payingAs": "Du zahlst als {email}",
+    "pay": "Jetzt bezahlen",
+    "noAccount": "Kein Konto nötig · Karte, Apple Pay, Google Pay · 14 Tage Rückerstattung",
+    "continueToPayment": "Weiter zur Zahlung",
+    "alreadyOwned": "Bereits gekauft"
   },
   "checkout": {
     "complete": "Bestellung abgeschlossen",
@@ -511,11 +519,15 @@
     "processingBody": "Das dauert meist nur wenige Sekunden. Lade die Seite neu oder schau gleich in deine Bibliothek.",
     "download": ".zip herunterladen",
     "openLibrary": "Meine Bibliothek öffnen",
-    "howInstall": "So installierst du"
+    "howInstall": "So installierst du",
+    "guestPaidTitle": "Zahlung erhalten — die Skills gehören dir",
+    "guestPaidBody": "Sie liegen in der Bibliothek von {email}. Melde dich mit einem Ein-Klick-Link an, den wir an diese Adresse senden.",
+    "sendLink": "Anmeldelink per E-Mail senden",
+    "linkSent": "Link gesendet — schau in dein Postfach"
   },
   "auth": {
     "genericError": "Etwas ist schiefgelaufen",
-    "welcomeNew": "Willkommen bei SkillList!",
+    "welcomeNew": "Willkommen bei Yoda Skills!",
     "welcomeBackToast": "Willkommen zurück!",
     "signInTitle": "Willkommen zurück",
     "signUpTitle": "Konto erstellen",
@@ -551,7 +563,9 @@
     "invalidLink": "Dieser Link ist ungültig oder abgelaufen.",
     "updatePassword": "Passwort aktualisieren",
     "socialUnavailable": "Die Anmeldung mit Google ist noch nicht verfügbar. Nutze vorerst deine E-Mail.",
-    "socialFailed": "Die Anmeldung mit Google wurde nicht abgeschlossen. Versuch es erneut oder nutze deine E-Mail."
+    "socialFailed": "Die Anmeldung mit Google wurde nicht abgeschlossen. Versuch es erneut oder nutze deine E-Mail.",
+    "emailMeLink": "Stattdessen Anmeldelink per E-Mail senden",
+    "linkSent": "Link gesendet — schau in dein Postfach"
   },
   "account": {
     "eyebrow": "Konto",
@@ -574,8 +588,8 @@
     "tokens": "API-Tokens",
     "tokensDesc": "Lade deine Skills aus Skripten, CI oder Dotfiles herunter. Tokens werden nur einmal angezeigt — bewahre sie sicher auf.",
     "mcp": "MCP-Server",
-    "mcpDesc": "Lass Claude, Cursor oder VS Code SkillList durchsuchen und deine Skills bei Bedarf laden.",
-    "mcpActive": "MCP ist für dieses Konto aktiv: Deine KI kann SkillList durchsuchen und die Skills laden, auf die du Zugriff hast.",
+    "mcpDesc": "Lass Claude, Cursor oder VS Code Yoda Skills durchsuchen und deine Skills bei Bedarf laden.",
+    "mcpActive": "MCP ist für dieses Konto aktiv: Deine KI kann Yoda Skills durchsuchen und die Skills laden, auf die du Zugriff hast.",
     "mcpInactive": "Den Katalog über MCP zu durchsuchen ist kostenlos. Zum Laden von Skills über MCP brauchst du All-access oder mindestens einen gekauften Skill.",
     "mcpReplace": "Ersetze YOUR_TOKEN durch ein API-Token aus dem Abschnitt oben. Tools: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Bestellungen",
@@ -672,7 +686,7 @@
     "title": "Skills installieren & nutzen",
     "lead": "Jeder Skill ist ein standardmäßiger Agent-Skill-Ordner. So nutzt du ihn überall, wo Claude läuft.",
     "anyAi": "Skills in jeder KI nutzen",
-    "mcp": "SkillList-MCP-Server",
+    "mcp": "Yoda-Skills-MCP-Server",
     "verification": "So wird jeder Skill getestet",
     "inside": "Was in einem Skill steckt",
     "automate": "Mit API-Tokens automatisieren",

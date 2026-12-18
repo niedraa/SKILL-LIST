@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signUp, signIn, uid } from "./helpers";
 
-test("guest cart → sign up → checkout → library → download → review → API token", async ({ page, request }) => {
+test("guest cart → pay with just an email → signed in → library → download → review → API token", async ({ page, request }) => {
   await page.goto("/?category=seo");
   const firstCard = page.getByTestId("skill-card").first();
   const title = ((await firstCard.getByRole("heading").textContent()) ?? "").trim();
@@ -20,22 +20,21 @@ test("guest cart → sign up → checkout → library → download → review �
   await page.goto("/wishlist");
   await expect(page.getByTestId("skill-card")).toHaveCount(1);
 
-  // Checkout requires auth
-  await page.goto("/cart");
-  await expect(page.getByTestId("cart-total")).toHaveText("€2.99");
-  await page.getByTestId("checkout").click();
-  await expect(page).toHaveURL(/sign-in\?next=%2Fcart|sign-in\?next=\/cart/);
+  // Pay without an account: the cart widget only asks for an email.
+  await page.goto("/");
+  await page.getByTestId("cart-button").click();
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByTestId("drawer-checkout")).toContainText("€2.99");
+  await drawer.getByTestId("drawer-checkout").click();
+  await expect(drawer.getByRole("alert")).toBeVisible(); // email required
   const email = `buyer-${uid()}@e2e.test`;
-  await page.getByRole("link", { name: "Create an account" }).click();
-  await page.getByRole("textbox", { name: "Name" }).fill("Buyer");
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.locator('input[name="password"]:visible').fill("correct-horse-42");
-  await page.locator("[data-testid=auth-submit]:visible").click();
-  await expect(page).toHaveURL(/\/cart/);
+  await drawer.getByTestId("cart-email").fill(email);
+  await drawer.getByTestId("drawer-checkout").click();
 
-  await page.getByTestId("checkout").click();
-  await expect(page.getByTestId("checkout-success")).toContainText("Your skills are ready");
-  await expect(page.getByTestId("checkout-success")).toContainText(title);
+  // Paid → this browser is signed in to the new account and lands on its order.
+  await expect(page.getByTestId("checkout-success").first()).toContainText("Your skills are ready");
+  await expect(page.getByTestId("checkout-success").first()).toContainText(title);
+  await expect(page.getByTestId("user-menu")).toBeVisible();
   await expect(page.getByTestId("cart-count")).toHaveCount(0);
 
   // Library + download
@@ -74,7 +73,11 @@ test("guest cart → sign up → checkout → library → download → review �
   await page.getByTestId("user-menu").click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-  await signIn(page, email);
+  // A guest buyer has no password: they come back with a one-click email link.
+  await page.goto(`/sign-in?email=${encodeURIComponent(email)}`);
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(email);
+  await page.getByTestId("magic-link").click();
+  await expect(page.getByTestId("magic-link")).toHaveText("Link sent — check your inbox");
 });
 
 test("unauthenticated download is rejected", async ({ request }) => {
@@ -98,4 +101,33 @@ test("wrong password shows an error", async ({ page }) => {
   await page.locator('input[name="password"]:visible').fill("wrong-password");
   await page.locator("[data-testid=auth-submit]:visible").click();
   await expect(page.getByRole("alert")).toBeVisible();
+});
+
+test("paying as a guest with an existing account's email never signs in to that account", async ({ browser, baseURL }) => {
+  const owner = await browser.newContext({ baseURL, locale: "en-IE" });
+  const op = await owner.newPage();
+  const email = `owner-${uid()}@e2e.test`;
+  await signUp(op, email, "Owner", "correct-horse-77");
+  await owner.close();
+
+  const stranger = await browser.newContext({ baseURL, locale: "en-IE" });
+  const page = await stranger.newPage();
+  await page.goto("/?category=seo");
+  const card = page.getByTestId("skill-card").nth(2);
+  const title = ((await card.getByRole("heading").textContent()) ?? "").trim();
+  await card.getByRole("button", { name: /Add .* to cart/ }).click();
+  await page.getByTestId("cart-email").fill(email);
+  await page.getByTestId("drawer-checkout").click();
+  await expect(page.getByTestId("guest-paid")).toContainText(email);
+  await expect(page.getByTestId("user-menu")).toHaveCount(0);
+  expect((await page.request.get("/api/me/state")).status()).toBe(401);
+  await stranger.close();
+
+  // The real owner finds it in their library.
+  const back = await browser.newContext({ baseURL, locale: "en-IE" });
+  const bp = await back.newPage();
+  await signIn(bp, email, "correct-horse-77");
+  await bp.goto("/library");
+  await expect(bp.getByTestId("library-list")).toContainText(title);
+  await back.close();
 });

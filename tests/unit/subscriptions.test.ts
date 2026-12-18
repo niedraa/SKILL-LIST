@@ -70,7 +70,7 @@ describe("Polar subscription webhooks", () => {
     expect(await hasAllAccess(free.id)).toBe(false);
   });
 
-  it("ignores subscriptions that are not SkillList's", async () => {
+  it("ignores subscriptions that are not Yoda Skills's", async () => {
     await handlePolarEvent({ type: "subscription.active", data: { id: "other", product_id: "someone-elses-product", status: "active", current_period_end: null, cancel_at_period_end: false, customer: { external_id: free.id } } as never });
     const db = await getDb();
     expect((await db.select().from(schema.subscription).where(eq(schema.subscription.providerSubscriptionId, "other"))).length).toBe(0);
@@ -82,7 +82,7 @@ describe("exports for other AIs", () => {
     const meta = (await getSkill("technical-seo-audit-pro"))!;
     const full = { ...meta, ...(await getSkillContent(meta)) };
     for (const f of Object.keys(EXPORT_FORMATS).filter((k) => k !== "claude") as ExportFormat[]) {
-      const out = buildExport(full, f, "https://skilllist.test");
+      const out = buildExport(full, f, "https://yodaskills.test");
       if (typeof out.body === "string") {
         expect(out.body, f).toContain("Workflow");
         continue;

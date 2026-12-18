@@ -13,7 +13,7 @@ export const COMMUNITY_TAG = "community-skills";
 type OfficialMeta = Omit<Skill, "no" | "source" | "author">;
 
 /** Official catalogue index (metadata + free preview). Full bodies are loaded on demand. */
-const official: Skill[] = (officialMeta as OfficialMeta[]).map((s, i) => ({ ...s, no: i + 1, source: "official", author: { name: "SkillList Studio" } }));
+const official: Skill[] = (officialMeta as OfficialMeta[]).map((s, i) => ({ ...s, no: i + 1, source: "official", author: { name: "Yoda Skills Studio" } }));
 const officialBySlug = new Map(official.map((s) => [s.slug, s]));
 
 export function getOfficialSkills(): Skill[] {

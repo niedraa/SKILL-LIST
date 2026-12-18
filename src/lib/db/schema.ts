@@ -240,4 +240,29 @@ export const userState = pgTable("user_state", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken, subscription, userState };
+/* ───────────────────────── Guest checkout ───────────────────────── */
+
+/**
+ * Pay-without-an-account: the checkout is tied to the buyer's browser by a one-time token (cookie, only
+ * its hash is stored). Once the payment is confirmed the token signs that browser in — only when the
+ * account was created by this checkout (autoLogin); an existing account must sign in itself.
+ */
+export const guestClaim = pgTable(
+  "guest_claim",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    kind: text("kind", { enum: ["order", "subscription"] }).notNull(),
+    /** order.id, or subscription.id */
+    refId: text("ref_id").notNull(),
+    autoLogin: boolean("auto_login").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    usedAt: timestamp("used_at"),
+  },
+  (t) => [index("guest_claim_user_idx").on(t.userId)],
+);
+
+export const schema = { user, session, account, verification, order, purchase, download, review, favorite, workshopSkill, apiToken, subscription, userState, guestClaim };

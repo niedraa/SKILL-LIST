@@ -22,7 +22,7 @@ describe("self-migration (Workers)", () => {
     expect(await selfMigrate(exec)).toBe(0);
     const tables = (await exec(`SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'`)) as { relname: string; relrowsecurity: boolean }[];
     expect(tables.map((t) => t.relname).sort()).toEqual(
-      ["account", "api_token", "download", "favorite", "order", "purchase", "review", "session", "subscription", "user", "user_state", "verification", "workshop_skill"].sort(),
+      ["account", "api_token", "download", "favorite", "guest_claim", "order", "purchase", "review", "session", "subscription", "user", "user_state", "verification", "workshop_skill"].sort(),
     );
     expect(tables.every((t) => t.relrowsecurity)).toBe(true);
     await pg.close();

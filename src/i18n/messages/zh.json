@@ -211,7 +211,7 @@
     },
     "source": {
       "all": "全部",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "社区"
     },
     "everything": "全部",
@@ -320,8 +320,8 @@
     },
     "mcp": {
       "s1": "账户 → API 令牌：创建一个令牌。",
-      "s2": "将 SkillList MCP 服务器添加到 Claude Desktop、Claude Code、Cursor 或 VS Code（在账户 → MCP 服务器中复制粘贴配置）。",
-      "s3": "提问：“使用 SkillList 的 {slug} 技能” — 你的 AI 会按需加载。"
+      "s2": "将 Yoda Skills MCP 服务器添加到 Claude Desktop、Claude Code、Cursor 或 VS Code（在账户 → MCP 服务器中复制粘贴配置）。",
+      "s3": "提问：“使用 Yoda Skills 的 {slug} 技能” — 你的 AI 会按需加载。"
     }
   },
   "export": {
@@ -439,7 +439,7 @@
       "skills": "全部 {count} 个官方技能 — 以及所有新技能",
       "updates": "订阅期间永久享受所有更新",
       "exports": "导出到 Claude、ChatGPT、Gemini、Cursor、Copilot 和 Codex",
-      "mcp": "SkillList MCP 服务器：从任意 MCP 客户端加载技能",
+      "mcp": "Yoda Skills MCP 服务器：从任意 MCP 客户端加载技能",
       "proof": "每个技能都有已验证的成果",
       "cancel": "随时在账户中取消"
     },
@@ -447,7 +447,7 @@
     "faqTitle": "常见问题",
     "faq": {
       "includeQ": "All-access 包含什么？",
-      "includeA": "所有 SkillList 官方技能（目前 {count} 个，每月持续新增）、所有导出格式，以及让 Claude Desktop、Claude Code、Cursor 或 VS Code 按需加载技能的 MCP 服务器。",
+      "includeA": "所有 Yoda Skills 官方技能（目前 {count} 个，每月持续新增）、所有导出格式，以及让 Claude Desktop、Claude Code、Cursor 或 VS Code 按需加载技能的 MCP 服务器。",
       "aisQ": "适用于哪些 AI？",
       "aisA": "技能是 Claude 的原生 Agent Skill，并且每个技能都可导出到 ChatGPT（自定义 GPT / 项目）、Gemini（Gem）、Cursor 规则、GitHub Copilot 提示词文件、适用于 Codex 和 Gemini CLI 的 AGENTS.md，以及适用于任何助手的通用提示词。",
       "cancelQ": "取消后会怎样？",
@@ -488,7 +488,15 @@
     "count_other": "{n} 个技能",
     "often": "经常一起购买",
     "viewFull": "查看完整购物车",
-    "fine": "即时下载 · 14 天退款 · 安全结账"
+    "fine": "即时下载 · 14 天退款 · 安全结账",
+    "emailLabel": "邮箱 — 技能将发送到这里",
+    "emailPlaceholder": "你的邮箱",
+    "emailInvalid": "请输入有效邮箱，以便我们发送你的技能。",
+    "payingAs": "以 {email} 付款",
+    "pay": "立即支付",
+    "noAccount": "无需账户 · 银行卡、Apple Pay、Google Pay · 14 天退款",
+    "continueToPayment": "继续付款",
+    "alreadyOwned": "已拥有"
   },
   "checkout": {
     "complete": "订单完成",
@@ -499,11 +507,15 @@
     "processingBody": "通常只需几秒钟。请刷新此页面或稍后查看你的技能库。",
     "download": "下载 .zip",
     "openLibrary": "打开我的技能库",
-    "howInstall": "如何安装"
+    "howInstall": "如何安装",
+    "guestPaidTitle": "付款成功 — 技能已归你所有",
+    "guestPaidBody": "技能已添加到 {email} 的资料库。点击发送到该邮箱的链接即可一键登录。",
+    "sendLink": "发送登录链接到我的邮箱",
+    "linkSent": "链接已发送 — 请查收邮件"
   },
   "auth": {
     "genericError": "出了点问题",
-    "welcomeNew": "欢迎来到 SkillList！",
+    "welcomeNew": "欢迎来到 Yoda Skills！",
     "welcomeBackToast": "欢迎回来！",
     "signInTitle": "欢迎回来",
     "signUpTitle": "创建账户",
@@ -539,7 +551,9 @@
     "invalidLink": "此链接无效或已过期。",
     "updatePassword": "更新密码",
     "socialUnavailable": "暂不支持使用 Google 登录，请先使用邮箱。",
-    "socialFailed": "Google 登录未完成，请重试或使用邮箱。"
+    "socialFailed": "Google 登录未完成，请重试或使用邮箱。",
+    "emailMeLink": "改为发送登录链接到我的邮箱",
+    "linkSent": "链接已发送 — 请查收邮件"
   },
   "account": {
     "eyebrow": "账户",
@@ -562,8 +576,8 @@
     "tokens": "API 令牌",
     "tokensDesc": "通过脚本、CI 或 dotfiles 下载你拥有的技能。令牌只显示一次 — 请妥善保存。",
     "mcp": "MCP 服务器",
-    "mcpDesc": "让 Claude、Cursor 或 VS Code 搜索 SkillList 并按需加载你的技能。",
-    "mcpActive": "此账户已启用 MCP：你的 AI 可以搜索 SkillList 并加载你有权使用的技能。",
+    "mcpDesc": "让 Claude、Cursor 或 VS Code 搜索 Yoda Skills 并按需加载你的技能。",
+    "mcpActive": "此账户已启用 MCP：你的 AI 可以搜索 Yoda Skills 并加载你有权使用的技能。",
     "mcpInactive": "通过 MCP 搜索目录是免费的。通过 MCP 加载技能需要 All-access 或至少购买一个技能。",
     "mcpReplace": "将 YOUR_TOKEN 替换为上方生成的 API 令牌。工具：search_skills、list_my_skills、get_skill、get_skill_file。",
     "orders": "订单",
@@ -656,7 +670,7 @@
     "title": "安装和使用你的技能",
     "lead": "每个技能都是标准的 Agent Skill 文件夹。以下是在 Claude 运行的任何地方使用它的方法。",
     "anyAi": "在任何 AI 中使用技能",
-    "mcp": "SkillList MCP 服务器",
+    "mcp": "Yoda Skills MCP 服务器",
     "verification": "每个技能如何测试",
     "inside": "技能包含什么",
     "automate": "使用 API 令牌自动化",

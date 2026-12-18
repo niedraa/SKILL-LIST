@@ -5,12 +5,12 @@ import { T } from "@/i18n/locale";
 export function McpSetup({ origin, entitled }: { origin: string; entitled: boolean }) {
   const url = `${origin}/api/mcp`;
   const snippets: [string, string][] = [
-    ["Claude Code", `claude mcp add --transport http skilllist ${url} --header "Authorization: Bearer YOUR_TOKEN"`],
+    ["Claude Code", `claude mcp add --transport http yoda-skills ${url} --header "Authorization: Bearer YOUR_TOKEN"`],
     [
       "Claude Desktop / Cursor / Windsurf (mcp.json)",
-      JSON.stringify({ mcpServers: { skilllist: { url, headers: { Authorization: "Bearer YOUR_TOKEN" } } } }, null, 2),
+      JSON.stringify({ mcpServers: { "yoda-skills": { url, headers: { Authorization: "Bearer YOUR_TOKEN" } } } }, null, 2),
     ],
-    ["VS Code (.vscode/mcp.json)", JSON.stringify({ servers: { skilllist: { type: "http", url, headers: { Authorization: "Bearer YOUR_TOKEN" } } } }, null, 2)],
+    ["VS Code (.vscode/mcp.json)", JSON.stringify({ servers: { "yoda-skills": { type: "http", url, headers: { Authorization: "Bearer YOUR_TOKEN" } } } }, null, 2)],
   ];
   return (
     <div className="space-y-4" data-testid="mcp-setup">

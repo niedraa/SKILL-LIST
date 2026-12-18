@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins";
 import { getDb, schema } from "./db";
 import { site } from "./config";
 import { escapeHtml, layout, sendEmail } from "./email";
@@ -35,6 +36,8 @@ async function createAuth() {
   return betterAuth({
     appName: site.name,
     baseURL: process.env.BETTER_AUTH_URL ?? site.url,
+    // The site answers on its own domain and on the Workers preview host.
+    trustedOrigins: [site.url, "https://www.yodaskills.com", "https://skill-list.penra-contact.workers.dev"],
     secret: secret(),
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
@@ -79,11 +82,65 @@ async function createAuth() {
         },
       },
     },
-    plugins: [nextCookies()],
+    plugins: [
+      // Passwordless sign-in by email link: how guest buyers come back to their library.
+      magicLink({
+        expiresIn: 15 * 60,
+        sendMagicLink: async ({ email, url }) => {
+          // Links are created one call at a time, so waiters for an email are served in order.
+          const take = captured.get(email.toLowerCase())?.shift();
+          if (take) {
+            take(url);
+            return;
+          }
+          await sendEmail({
+            to: email,
+            subject: `Your ${site.name} sign-in link`,
+            text: `Sign in to ${site.name}: ${url}\nThe link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`,
+            html: layout(
+              "Sign in to your library",
+              `<p style="color:#b4b4c4">Click below to sign in. The link works once and expires in 15 minutes.</p>
+               <a href="${url}" style="display:inline-block;margin-top:12px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Sign in</a>`,
+            ),
+          });
+        },
+      }),
+      nextCookies(),
+    ],
   });
 }
 
 export type Auth = Awaited<ReturnType<typeof createAuth>>;
+
+/**
+ * Emails whose next magic link is handed back to the caller instead of being emailed. On globalThis:
+ * pages and the auth route are separate bundles, each with its own copy of this module.
+ */
+type Waiter = (url: string) => void;
+const captured: Map<string, Waiter[]> = ((globalThis as { __yodaMagicCapture?: Map<string, Waiter[]> }).__yodaMagicCapture ??= new Map());
+
+/**
+ * A one-time sign-in URL for `email`, without sending an email. Only for a browser that has just proven
+ * it owns the checkout of a freshly created account (see lib/guest.ts).
+ */
+export async function signInUrlFor(email: string, callbackURL: string): Promise<string | null> {
+  const key = email.toLowerCase();
+  // Better Auth may deliver the link after the call returns, so wait for it (briefly).
+  let waiter!: Waiter;
+  const got = new Promise<string | null>((resolve) => {
+    waiter = resolve;
+    setTimeout(() => resolve(null), 5000);
+  });
+  captured.set(key, [...(captured.get(key) ?? []), waiter]);
+  try {
+    await (await getAuth()).api.signInMagicLink({ body: { email, callbackURL }, headers: await headers() });
+    return await got;
+  } finally {
+    const rest = (captured.get(key) ?? []).filter((w) => w !== waiter);
+    if (rest.length) captured.set(key, rest);
+    else captured.delete(key);
+  }
+}
 
 declare global {
   var __skilllistAuth: Promise<Auth> | undefined;

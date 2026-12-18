@@ -15,7 +15,7 @@ const mk = (p: Partial<SkillSummary>): SkillSummary => ({
   publishedAt: "2026-01-01",
   featured: false,
   source: "official",
-  author: "SkillList Studio",
+  author: "Yoda Skills Studio",
   fileCount: 1,
   wordCount: 100,
   ...p,

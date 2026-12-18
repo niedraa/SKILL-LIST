@@ -2,7 +2,7 @@
  * Writes brand-coloured AI assistant logos to public/ai/<id>.svg from Simple Icons, plus neutral
  * glyphs for assistants Simple Icons does not ship (ChatGPT) and for generic targets.
  *   tsx scripts/export-ai-logos.ts
- * Logos identify compatibility only; SkillList is not affiliated with these companies.
+ * Logos identify compatibility only; Yoda Skills is not affiliated with these companies.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

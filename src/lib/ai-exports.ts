@@ -63,7 +63,7 @@ How to work:
 3. Ask for missing inputs that SKILL.md lists as required instead of guessing. Never invent facts, numbers or sources.
 4. ${scriptsNote(skill)}
 
-Answer in the user's language. (${assistant} edition, from SkillList.)
+Answer in the user's language. (${assistant} edition, from Yoda Skills.)
 `;
 }
 

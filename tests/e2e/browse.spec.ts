@@ -73,8 +73,8 @@ test("categories and collections", async ({ page }) => {
   await page.goto("/collections");
   await page.getByRole("link", { name: /AI Search Domination/ }).click();
   await page.getByTestId("add-all").click();
-  await expect(page).toHaveURL(/\/cart/);
-  await expect(page.getByTestId("cart-items").locator("li")).toHaveCount(8);
+  await expect(page.getByTestId("cart-drawer")).toBeVisible();
+  await expect(page.getByTestId("cart-item")).toHaveCount(8);
 });
 
 test("SEO endpoints", async ({ request }) => {
@@ -84,7 +84,7 @@ test("SEO endpoints", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Sitemap:");
   const llms = await (await request.get("/llms.txt")).text();
-  expect(llms).toContain("# SkillList");
+  expect(llms).toContain("# Yoda Skills");
   const api = await (await request.get("/api/skills")).json();
   expect(api.count).toBeGreaterThanOrEqual(180);
   expect(api.price).toEqual({ amount: 299, currency: "eur" });

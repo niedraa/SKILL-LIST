@@ -5,7 +5,7 @@ import { site } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: "Install guide — how to use Claude Skills",
-  description: "Install SkillList skills in Claude Code, Claude.ai, Claude Desktop and the Claude API in under a minute. Plus API tokens and automation.",
+  description: "Install Yoda Skills skills in Claude Code, Claude.ai, Claude Desktop and the Claude API in under a minute. Plus API tokens and automation.",
   alternates: { canonical: "/docs" },
 };
 
@@ -42,7 +42,7 @@ export default function DocsPage() {
         <T k="docs.mcp" />
       </h2>
       <p>
-        Connect SkillList to Claude Desktop, Claude Code, Cursor, Windsurf or VS Code over MCP (Streamable HTTP) at <code>{site.url}/api/mcp</code>, using an API token from your account. Copy-paste configurations are in{" "}
+        Connect Yoda Skills to Claude Desktop, Claude Code, Cursor, Windsurf or VS Code over MCP (Streamable HTTP) at <code>{site.url}/api/mcp</code>, using an API token from your account. Copy-paste configurations are in{" "}
         <Link href="/account">Account → MCP server</Link>.
       </p>
       <ul>

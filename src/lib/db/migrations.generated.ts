@@ -76,5 +76,15 @@ export const MIGRATIONS: { hash: string; createdAt: number; statements: string[]
       "ALTER TABLE \"subscription\" ENABLE ROW LEVEL SECURITY;",
       "ALTER TABLE \"user_state\" ENABLE ROW LEVEL SECURITY;"
     ]
+  },
+  {
+    "hash": "d61083d3edbd84f26ccc3316ba5e74a9e590cb114a74b5ecb9d823d4fa66def3",
+    "createdAt": 1797619089907,
+    "statements": [
+      "CREATE TABLE \"guest_claim\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL,\n\t\"token_hash\" text NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"ref_id\" text NOT NULL,\n\t\"auto_login\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" timestamp DEFAULT now() NOT NULL,\n\t\"used_at\" timestamp\n);",
+      "ALTER TABLE \"guest_claim\" ADD CONSTRAINT \"guest_claim_user_id_user_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"user\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "CREATE INDEX \"guest_claim_user_idx\" ON \"guest_claim\" USING btree (\"user_id\");",
+      "ALTER TABLE \"guest_claim\" ENABLE ROW LEVEL SECURITY;"
+    ]
   }
 ];

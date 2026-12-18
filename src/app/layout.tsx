@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ArtDefs } from "@/components/art/art-defs";
-import { Inter, IBM_Plex_Mono } from "next/font/google";
+import { Geist, Inter, IBM_Plex_Mono } from "next/font/google";
 import { LocaleScript } from "@/i18n/locale";
 import { site } from "@/lib/config";
 import { Header } from "@/components/layout/header";
@@ -8,7 +8,9 @@ import { Footer } from "@/components/layout/footer";
 import { Providers } from "@/components/layout/providers";
 import "./globals.css";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans-face", display: "swap" });
+const sans = Inter({ subsets: ["latin", "latin-ext", "cyrillic", "greek", "vietnamese"], variable: "--font-sans-face", display: "swap" });
+// Headings: Geist, an open-source grotesk close to Revolut's (licensed) Aeonik Pro; body: Inter, like Revolut.
+const display = Geist({ subsets: ["latin", "latin-ext", "cyrillic"], variable: "--font-display-face", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono-face", display: "swap" });
 
 export const metadata: Metadata = {
@@ -31,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <LocaleScript />
       </head>

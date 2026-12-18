@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "Iedereen",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Community"
     },
     "everything": "Alles",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "Account → API-tokens: maak een token aan.",
-      "s2": "Voeg de SkillList MCP-server toe aan Claude Desktop, Claude Code, Cursor of VS Code (kant-en-klare config in Account → MCP-server).",
-      "s3": "Vraag: \"Gebruik de {slug}-skill van SkillList\" — je AI laadt hem wanneer nodig."
+      "s2": "Voeg de Yoda Skills MCP-server toe aan Claude Desktop, Claude Code, Cursor of VS Code (kant-en-klare config in Account → MCP-server).",
+      "s3": "Vraag: \"Gebruik de {slug}-skill van Yoda Skills\" — je AI laadt hem wanneer nodig."
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "Alle {count} officiële skills — en elke nieuwe",
       "updates": "Elke update, zolang je abonnement loopt",
       "exports": "Exports voor Claude, ChatGPT, Gemini, Cursor, Copilot & Codex",
-      "mcp": "SkillList MCP-server: laad skills vanuit elke MCP-client",
+      "mcp": "Yoda Skills MCP-server: laad skills vanuit elke MCP-client",
       "proof": "Geverifieerd bewijs bij elke skill",
       "cancel": "Altijd opzegbaar via je account"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "Vragen",
     "faq": {
       "includeQ": "Wat zit er in All-access?",
-      "includeA": "Elke officiële SkillList-skill ({count} vandaag, elke maand meer), elk exportformaat en de MCP-server waarmee Claude Desktop, Claude Code, Cursor of VS Code skills laden wanneer nodig.",
+      "includeA": "Elke officiële Yoda Skills-skill ({count} vandaag, elke maand meer), elk exportformaat en de MCP-server waarmee Claude Desktop, Claude Code, Cursor of VS Code skills laden wanneer nodig.",
       "aisQ": "Met welke AI's werkt het?",
       "aisA": "Skills zijn native Agent Skills voor Claude, en elke skill exporteert ook naar ChatGPT (Custom GPT / Projects), Gemini (Gems), Cursor-regels, GitHub Copilot-promptbestanden, AGENTS.md voor Codex & Gemini CLI, en een universele prompt voor elke assistent.",
       "cancelQ": "Wat gebeurt er als ik opzeg?",
@@ -500,7 +500,15 @@
     "count_other": "{n} skills",
     "often": "Vaak samen gekocht",
     "viewFull": "Bekijk volledige winkelwagen",
-    "fine": "Direct downloaden · 14 dagen geld terug · veilig afrekenen"
+    "fine": "Direct downloaden · 14 dagen geld terug · veilig afrekenen",
+    "emailLabel": "E-mail — hier sturen we je skills naartoe",
+    "emailPlaceholder": "Je e-mailadres",
+    "emailInvalid": "Vul een geldig e-mailadres in zodat we je skills kunnen sturen.",
+    "payingAs": "Je betaalt als {email}",
+    "pay": "Nu betalen",
+    "noAccount": "Geen account nodig · Kaart, Apple Pay, Google Pay · 14 dagen geld terug",
+    "continueToPayment": "Doorgaan naar betalen",
+    "alreadyOwned": "Al in bezit"
   },
   "checkout": {
     "complete": "Bestelling voltooid",
@@ -511,11 +519,15 @@
     "processingBody": "Dit duurt meestal een paar seconden. Ververs deze pagina of kijk zo in je bibliotheek.",
     "download": ".zip downloaden",
     "openLibrary": "Mijn bibliotheek openen",
-    "howInstall": "Zo installeer je"
+    "howInstall": "Zo installeer je",
+    "guestPaidTitle": "Betaling ontvangen — de skills zijn van jou",
+    "guestPaidBody": "Ze staan in de bibliotheek van {email}. Log in met een link die we naar dat adres sturen — één klik volstaat.",
+    "sendLink": "Stuur me een inloglink",
+    "linkSent": "Link verstuurd — kijk in je inbox"
   },
   "auth": {
     "genericError": "Er ging iets mis",
-    "welcomeNew": "Welkom bij SkillList!",
+    "welcomeNew": "Welkom bij Yoda Skills!",
     "welcomeBackToast": "Welkom terug!",
     "signInTitle": "Welkom terug",
     "signUpTitle": "Maak je account aan",
@@ -551,7 +563,9 @@
     "invalidLink": "Deze link is ongeldig of verlopen.",
     "updatePassword": "Wachtwoord bijwerken",
     "socialUnavailable": "Inloggen met Google is nog niet beschikbaar. Gebruik voorlopig je e-mail.",
-    "socialFailed": "Inloggen met Google is niet gelukt. Probeer het opnieuw of gebruik je e-mail."
+    "socialFailed": "Inloggen met Google is niet gelukt. Probeer het opnieuw of gebruik je e-mail.",
+    "emailMeLink": "Stuur me liever een inloglink",
+    "linkSent": "Link verstuurd — kijk in je inbox"
   },
   "account": {
     "eyebrow": "Account",
@@ -574,8 +588,8 @@
     "tokens": "API-tokens",
     "tokensDesc": "Download je skills vanuit scripts, CI of dotfiles. Tokens worden één keer getoond — bewaar ze veilig.",
     "mcp": "MCP-server",
-    "mcpDesc": "Laat Claude, Cursor of VS Code in SkillList zoeken en je skills laden wanneer nodig.",
-    "mcpActive": "MCP is actief op dit account: je AI kan in SkillList zoeken en de skills laden waar je toegang toe hebt.",
+    "mcpDesc": "Laat Claude, Cursor of VS Code in Yoda Skills zoeken en je skills laden wanneer nodig.",
+    "mcpActive": "MCP is actief op dit account: je AI kan in Yoda Skills zoeken en de skills laden waar je toegang toe hebt.",
     "mcpInactive": "Zoeken in de catalogus via MCP is gratis. Skills laden via MCP vereist All-access of minstens één gekochte skill.",
     "mcpReplace": "Vervang YOUR_TOKEN door een API-token uit het gedeelte hierboven. Tools: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Bestellingen",
@@ -672,7 +686,7 @@
     "title": "Je skills installeren en gebruiken",
     "lead": "Elke skill is een standaard Agent Skill-map. Zo gebruik je hem overal waar Claude draait.",
     "anyAi": "Skills gebruiken in elke AI",
-    "mcp": "SkillList MCP-server",
+    "mcp": "Yoda Skills MCP-server",
     "verification": "Hoe elke skill getest wordt",
     "inside": "Wat zit er in een skill",
     "automate": "Automatiseren met API-tokens",

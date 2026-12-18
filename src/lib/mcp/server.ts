@@ -10,11 +10,11 @@ import { site } from "@/lib/config";
 import { categories } from "@/content/categories";
 
 /**
- * SkillList MCP server (Streamable HTTP, stateless JSON responses).
+ * Yoda Skills MCP server (Streamable HTTP, stateless JSON responses).
  * Free: search the catalogue. Paid: read the skills you own (or every official skill with All-access).
  */
 
-export const SERVER_INFO = { name: "skilllist", title: "SkillList", version: "1.0.0" };
+export const SERVER_INFO = { name: "yoda-skills", title: "Yoda Skills", version: "1.0.0" };
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
@@ -25,8 +25,8 @@ export type McpUser = { id: string; email: string; name: string };
 export const TOOLS = [
   {
     name: "search_skills",
-    title: "Search SkillList skills",
-    description: "Search the SkillList catalogue of expert AI skills by task, tool or outcome. Returns slugs, titles, what each skill does and whether you already own it.",
+    title: "Search Yoda Skills skills",
+    description: "Search the Yoda Skills catalogue of expert AI skills by task, tool or outcome. Returns slugs, titles, what each skill does and whether you already own it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -141,7 +141,7 @@ export async function handleRpc(user: McpUser, msg: RpcRequest): Promise<RpcResp
         protocolVersion: PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
-        instructions: "Search SkillList for an expert skill that fits the task (search_skills), load it (get_skill) and follow its instructions exactly. Read bundled scripts or templates with get_skill_file.",
+        instructions: "Search Yoda Skills for an expert skill that fits the task (search_skills), load it (get_skill) and follow its instructions exactly. Read bundled scripts or templates with get_skill_file.",
       });
     }
     case "ping":

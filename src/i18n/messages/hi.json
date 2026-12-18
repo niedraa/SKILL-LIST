@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "सभी",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "कम्युनिटी"
     },
     "everything": "सब कुछ",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "अकाउंट → API टोकन: एक टोकन बनाएँ।",
-      "s2": "SkillList MCP सर्वर को Claude Desktop, Claude Code, Cursor या VS Code में जोड़ें (कॉपी-पेस्ट कॉन्फ़िग अकाउंट → MCP सर्वर में है)।",
-      "s3": "पूछें: \"SkillList की {slug} स्किल इस्तेमाल करो\" — आपका AI इसे ज़रूरत पर लोड करेगा।"
+      "s2": "Yoda Skills MCP सर्वर को Claude Desktop, Claude Code, Cursor या VS Code में जोड़ें (कॉपी-पेस्ट कॉन्फ़िग अकाउंट → MCP सर्वर में है)।",
+      "s3": "पूछें: \"Yoda Skills की {slug} स्किल इस्तेमाल करो\" — आपका AI इसे ज़रूरत पर लोड करेगा।"
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "सभी {count} आधिकारिक स्किल्स — और हर नई स्किल",
       "updates": "सब्सक्रिप्शन रहने तक हर अपडेट",
       "exports": "Claude, ChatGPT, Gemini, Cursor, Copilot और Codex के लिए एक्सपोर्ट",
-      "mcp": "SkillList MCP सर्वर: किसी भी MCP क्लाइंट से स्किल्स लोड करें",
+      "mcp": "Yoda Skills MCP सर्वर: किसी भी MCP क्लाइंट से स्किल्स लोड करें",
       "proof": "हर स्किल पर वेरिफ़ाइड प्रमाण",
       "cancel": "अपने अकाउंट से कभी भी रद्द करें"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "सवाल",
     "faq": {
       "includeQ": "All-access में क्या शामिल है?",
-      "includeA": "हर आधिकारिक SkillList स्किल (आज {count}, हर महीने और), हर एक्सपोर्ट फ़ॉर्मैट, और MCP सर्वर जिससे Claude Desktop, Claude Code, Cursor या VS Code ज़रूरत पर स्किल्स लोड कर सकते हैं।",
+      "includeA": "हर आधिकारिक Yoda Skills स्किल (आज {count}, हर महीने और), हर एक्सपोर्ट फ़ॉर्मैट, और MCP सर्वर जिससे Claude Desktop, Claude Code, Cursor या VS Code ज़रूरत पर स्किल्स लोड कर सकते हैं।",
       "aisQ": "यह किन AI के साथ काम करती है?",
       "aisA": "स्किल्स Claude के लिए नेटिव Agent Skills हैं, और हर स्किल ChatGPT (Custom GPT / Projects), Gemini (Gems), Cursor नियमों, GitHub Copilot प्रॉम्प्ट फ़ाइलों, Codex और Gemini CLI के लिए AGENTS.md, और किसी भी असिस्टेंट के लिए यूनिवर्सल प्रॉम्प्ट में भी एक्सपोर्ट होती है।",
       "cancelQ": "रद्द करने पर क्या होगा?",
@@ -500,7 +500,15 @@
     "count_other": "{n} स्किल्स",
     "often": "अक्सर इनके साथ जोड़ी जाती हैं",
     "viewFull": "पूरा कार्ट देखें",
-    "fine": "तुरंत डाउनलोड · 14 दिन में रिफ़ंड · सुरक्षित चेकआउट"
+    "fine": "तुरंत डाउनलोड · 14 दिन में रिफ़ंड · सुरक्षित चेकआउट",
+    "emailLabel": "ईमेल — आपकी स्किल्स यहीं भेजी जाएँगी",
+    "emailPlaceholder": "आपका ईमेल",
+    "emailInvalid": "सही ईमेल डालें ताकि हम आपकी स्किल्स भेज सकें।",
+    "payingAs": "{email} के रूप में भुगतान",
+    "pay": "अभी भुगतान करें",
+    "noAccount": "अकाउंट की ज़रूरत नहीं · कार्ड, Apple Pay, Google Pay · 14 दिन में रिफ़ंड",
+    "continueToPayment": "भुगतान जारी रखें",
+    "alreadyOwned": "पहले से आपकी"
   },
   "checkout": {
     "complete": "ऑर्डर पूरा हुआ",
@@ -511,11 +519,15 @@
     "processingBody": "आमतौर पर इसमें कुछ सेकंड लगते हैं। यह पेज रीफ़्रेश करें या थोड़ी देर में अपनी लाइब्रेरी देखें।",
     "download": ".zip डाउनलोड करें",
     "openLibrary": "मेरी लाइब्रेरी खोलें",
-    "howInstall": "कैसे इंस्टॉल करें"
+    "howInstall": "कैसे इंस्टॉल करें",
+    "guestPaidTitle": "भुगतान मिल गया — स्किल्स अब आपकी हैं",
+    "guestPaidBody": "ये {email} की लाइब्रेरी में हैं। उस पते पर भेजे गए लिंक से एक क्लिक में साइन इन करें।",
+    "sendLink": "मुझे साइन-इन लिंक ईमेल करें",
+    "linkSent": "लिंक भेज दिया — अपना इनबॉक्स देखें"
   },
   "auth": {
     "genericError": "कुछ गलत हो गया",
-    "welcomeNew": "SkillList में आपका स्वागत है!",
+    "welcomeNew": "Yoda Skills में आपका स्वागत है!",
     "welcomeBackToast": "फिर से स्वागत है!",
     "signInTitle": "फिर से स्वागत है",
     "signUpTitle": "अपना अकाउंट बनाएँ",
@@ -551,7 +563,9 @@
     "invalidLink": "यह लिंक अमान्य है या एक्सपायर हो चुका है।",
     "updatePassword": "पासवर्ड अपडेट करें",
     "socialUnavailable": "Google से साइन इन अभी उपलब्ध नहीं है। अभी अपने ईमेल का उपयोग करें।",
-    "socialFailed": "Google से साइन इन पूरा नहीं हुआ। फिर से कोशिश करें या अपने ईमेल का उपयोग करें।"
+    "socialFailed": "Google से साइन इन पूरा नहीं हुआ। फिर से कोशिश करें या अपने ईमेल का उपयोग करें।",
+    "emailMeLink": "इसके बजाय मुझे साइन-इन लिंक ईमेल करें",
+    "linkSent": "लिंक भेज दिया — अपना इनबॉक्स देखें"
   },
   "account": {
     "eyebrow": "अकाउंट",
@@ -574,8 +588,8 @@
     "tokens": "API टोकन",
     "tokensDesc": "अपनी स्किल्स स्क्रिप्ट्स, CI या dotfiles से डाउनलोड करें। टोकन सिर्फ़ एक बार दिखते हैं — इन्हें सुरक्षित रखें।",
     "mcp": "MCP सर्वर",
-    "mcpDesc": "Claude, Cursor या VS Code को SkillList में खोजने और ज़रूरत पर आपकी स्किल्स लोड करने दें।",
-    "mcpActive": "इस अकाउंट पर MCP सक्रिय है: आपका AI SkillList में खोज सकता है और आपकी एक्सेस वाली स्किल्स लोड कर सकता है।",
+    "mcpDesc": "Claude, Cursor या VS Code को Yoda Skills में खोजने और ज़रूरत पर आपकी स्किल्स लोड करने दें।",
+    "mcpActive": "इस अकाउंट पर MCP सक्रिय है: आपका AI Yoda Skills में खोज सकता है और आपकी एक्सेस वाली स्किल्स लोड कर सकता है।",
     "mcpInactive": "MCP से कैटलॉग खोजना मुफ़्त है। MCP से स्किल्स लोड करने के लिए All-access या कम से कम एक खरीदी गई स्किल चाहिए।",
     "mcpReplace": "YOUR_TOKEN को ऊपर वाले सेक्शन के API टोकन से बदलें। टूल्स: search_skills, list_my_skills, get_skill, get_skill_file।",
     "orders": "ऑर्डर",
@@ -672,7 +686,7 @@
     "title": "अपनी स्किल्स इंस्टॉल करें और इस्तेमाल करें",
     "lead": "हर स्किल एक स्टैंडर्ड Agent Skill फ़ोल्डर है। Claude जहाँ भी चलता है, वहाँ इसे इस्तेमाल करने का तरीका यह है।",
     "anyAi": "किसी भी AI में स्किल्स इस्तेमाल करें",
-    "mcp": "SkillList MCP सर्वर",
+    "mcp": "Yoda Skills MCP सर्वर",
     "verification": "हर स्किल कैसे टेस्ट होती है",
     "inside": "स्किल के अंदर क्या है",
     "automate": "API टोकन से ऑटोमेट करें",

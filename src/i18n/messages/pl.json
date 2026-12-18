@@ -229,7 +229,7 @@
     },
     "source": {
       "all": "Wszyscy",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Społeczność"
     },
     "everything": "Wszystko",
@@ -341,8 +341,8 @@
     },
     "mcp": {
       "s1": "Konto → Tokeny API: utwórz token.",
-      "s2": "Dodaj serwer MCP SkillList do Claude Desktop, Claude Code, Cursor lub VS Code (gotowa konfiguracja do skopiowania w Konto → Serwer MCP).",
-      "s3": "Poproś: \"Użyj umiejętności {slug} z SkillList\" — Twoja AI wczyta ją na żądanie."
+      "s2": "Dodaj serwer MCP Yoda Skills do Claude Desktop, Claude Code, Cursor lub VS Code (gotowa konfiguracja do skopiowania w Konto → Serwer MCP).",
+      "s3": "Poproś: \"Użyj umiejętności {slug} z Yoda Skills\" — Twoja AI wczyta ją na żądanie."
     }
   },
   "export": {
@@ -469,7 +469,7 @@
       "skills": "Wszystkie oficjalne umiejętności ({count}) — i każda nowa",
       "updates": "Wszystkie aktualizacje, dopóki trwa subskrypcja",
       "exports": "Eksport do Claude, ChatGPT, Gemini, Cursor, Copilot i Codex",
-      "mcp": "Serwer MCP SkillList: wczytuj umiejętności z dowolnego klienta MCP",
+      "mcp": "Serwer MCP Yoda Skills: wczytuj umiejętności z dowolnego klienta MCP",
       "proof": "Zweryfikowany dowód przy każdej umiejętności",
       "cancel": "Zrezygnuj w każdej chwili na swoim koncie"
     },
@@ -477,7 +477,7 @@
     "faqTitle": "Pytania",
     "faq": {
       "includeQ": "Co obejmuje All-access?",
-      "includeA": "Wszystkie oficjalne umiejętności SkillList (dziś {count}, co miesiąc kolejne), wszystkie formaty eksportu oraz serwer MCP, dzięki któremu Claude Desktop, Claude Code, Cursor lub VS Code wczytują umiejętności na żądanie.",
+      "includeA": "Wszystkie oficjalne umiejętności Yoda Skills (dziś {count}, co miesiąc kolejne), wszystkie formaty eksportu oraz serwer MCP, dzięki któremu Claude Desktop, Claude Code, Cursor lub VS Code wczytują umiejętności na żądanie.",
       "aisQ": "Z jakimi AI to działa?",
       "aisA": "Umiejętności to natywne Agent Skills dla Claude, a każdą można też wyeksportować do ChatGPT (Custom GPT / Projekty), Gemini (Gems), reguł Cursor, plików promptów GitHub Copilot, AGENTS.md dla Codex i Gemini CLI oraz jako uniwersalny prompt dla dowolnego asystenta.",
       "cancelQ": "Co się stanie, jeśli zrezygnuję?",
@@ -524,7 +524,15 @@
     "count_other": "{n} umiejętności",
     "often": "Często kupowane razem",
     "viewFull": "Zobacz cały koszyk",
-    "fine": "Natychmiastowe pobranie · zwrot w 14 dni · bezpieczna płatność"
+    "fine": "Natychmiastowe pobranie · zwrot w 14 dni · bezpieczna płatność",
+    "emailLabel": "E-mail — tu wyślemy Twoje umiejętności",
+    "emailPlaceholder": "Twój e-mail",
+    "emailInvalid": "Podaj poprawny e-mail, abyśmy mogli wysłać Ci umiejętności.",
+    "payingAs": "Płacisz jako {email}",
+    "pay": "Zapłać teraz",
+    "noAccount": "Bez konta · Karta, Apple Pay, Google Pay · Zwrot do 14 dni",
+    "continueToPayment": "Przejdź do płatności",
+    "alreadyOwned": "Już posiadasz"
   },
   "checkout": {
     "complete": "Zamówienie zrealizowane",
@@ -535,11 +543,15 @@
     "processingBody": "Zwykle trwa to kilka sekund. Odśwież stronę lub za chwilę zajrzyj do biblioteki.",
     "download": "Pobierz .zip",
     "openLibrary": "Otwórz moją bibliotekę",
-    "howInstall": "Jak zainstalować"
+    "howInstall": "Jak zainstalować",
+    "guestPaidTitle": "Płatność otrzymana — umiejętności są Twoje",
+    "guestPaidBody": "Znajdziesz je w bibliotece konta {email}. Zaloguj się jednym kliknięciem przez link wysłany na ten adres.",
+    "sendLink": "Wyślij mi link do logowania",
+    "linkSent": "Link wysłany — sprawdź skrzynkę"
   },
   "auth": {
     "genericError": "Coś poszło nie tak",
-    "welcomeNew": "Witaj w SkillList!",
+    "welcomeNew": "Witaj w Yoda Skills!",
     "welcomeBackToast": "Witaj ponownie!",
     "signInTitle": "Witaj ponownie",
     "signUpTitle": "Załóż konto",
@@ -575,7 +587,9 @@
     "invalidLink": "Ten link jest nieprawidłowy lub wygasł.",
     "updatePassword": "Zmień hasło",
     "socialUnavailable": "Logowanie przez Google nie jest jeszcze dostępne. Na razie użyj adresu e-mail.",
-    "socialFailed": "Logowanie przez Google nie powiodło się. Spróbuj ponownie lub użyj adresu e-mail."
+    "socialFailed": "Logowanie przez Google nie powiodło się. Spróbuj ponownie lub użyj adresu e-mail.",
+    "emailMeLink": "Zamiast tego wyślij mi link do logowania",
+    "linkSent": "Link wysłany — sprawdź skrzynkę"
   },
   "account": {
     "eyebrow": "Konto",
@@ -598,8 +612,8 @@
     "tokens": "Tokeny API",
     "tokensDesc": "Pobieraj posiadane umiejętności ze skryptów, CI lub dotfiles. Tokeny są wyświetlane tylko raz — przechowuj je bezpiecznie.",
     "mcp": "Serwer MCP",
-    "mcpDesc": "Pozwól Claude, Cursor lub VS Code przeszukiwać SkillList i wczytywać Twoje umiejętności na żądanie.",
-    "mcpActive": "MCP jest aktywny na tym koncie: Twoja AI może przeszukiwać SkillList i wczytywać umiejętności, do których masz dostęp.",
+    "mcpDesc": "Pozwól Claude, Cursor lub VS Code przeszukiwać Yoda Skills i wczytywać Twoje umiejętności na żądanie.",
+    "mcpActive": "MCP jest aktywny na tym koncie: Twoja AI może przeszukiwać Yoda Skills i wczytywać umiejętności, do których masz dostęp.",
     "mcpInactive": "Przeszukiwanie katalogu przez MCP jest darmowe. Wczytywanie umiejętności przez MCP wymaga All-access lub co najmniej jednej kupionej umiejętności.",
     "mcpReplace": "Zastąp YOUR_TOKEN tokenem API z sekcji powyżej. Narzędzia: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Zamówienia",
@@ -704,7 +718,7 @@
     "title": "Instaluj i używaj umiejętności",
     "lead": "Każda umiejętność to standardowy folder Agent Skill. Oto jak używać jej wszędzie tam, gdzie działa Claude.",
     "anyAi": "Umiejętności w dowolnej AI",
-    "mcp": "Serwer MCP SkillList",
+    "mcp": "Serwer MCP Yoda Skills",
     "verification": "Jak testujemy każdą umiejętność",
     "inside": "Co jest w środku umiejętności",
     "automate": "Automatyzacja z tokenami API",

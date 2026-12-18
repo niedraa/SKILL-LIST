@@ -17,7 +17,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("text-[15px] font-semibold leading-none tracking-[-0.02em]", className)}>
-      SkillList
+      Yoda Skills
     </span>
   );
 }

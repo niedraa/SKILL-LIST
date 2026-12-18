@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/locale";
 
-/** Assistants SkillList exports to, in display order. Logos are used to show compatibility only. */
+/** Assistants Yoda Skills exports to, in display order. Logos are used to show compatibility only. */
 export const AI_TARGETS = [
   { id: "claude", name: "Claude" },
   { id: "chatgpt", name: "ChatGPT" },

@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Logo } from "./logo";
 import { useCommandPalette } from "./command-palette";
-import { useCart } from "@/lib/local-store";
 import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/locale";
@@ -62,7 +61,6 @@ function HeaderInner({ pathname }: { pathname: string }) {
             {t("header.search")}
           </button>
           <LocalePicker className="hidden sm:block" />
-          <CartLink />
           <UserMenu pathname={pathname} />
           <Link href="/pricing" className="hidden h-8 items-center rounded-full bg-fg px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-85 xl:inline-flex" data-testid="header-all-access" suppressHydrationWarning>
             {t("header.allAccess", { price: price("monthly") })}
@@ -88,19 +86,6 @@ function HeaderInner({ pathname }: { pathname: string }) {
         </nav>
       )}
     </header>
-  );
-}
-
-function CartLink() {
-  const { items } = useCart();
-  const { t } = useLocale();
-  return (
-    <Link href="/cart" className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 tabular-nums text-fg hover:bg-bg-sunken" aria-label={t("header.cartAria", { n: items.length })} data-testid="cart-button">
-      {t("header.cart")}
-      <span data-testid={items.length ? "cart-count" : undefined} className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold", items.length ? "bg-fg text-bg" : "bg-bg-sunken text-muted")}>
-        {items.length}
-      </span>
-    </Link>
   );
 }
 

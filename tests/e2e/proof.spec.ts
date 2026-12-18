@@ -47,7 +47,7 @@ test("sticky buy bar appears after the buy box and buys (mobile)", async ({ page
   await page.mouse.wheel(0, 600);
   await expect(bar).toHaveAttribute("aria-hidden", "false");
   await bar.getByRole("button", { name: /Buy now/ }).click();
-  await expect(page).toHaveURL(/\/cart$/);
+  await expect(page.getByTestId("cart-drawer")).toBeVisible();
   await expect(page.getByTestId("cart-items")).toContainText("Blender Procedural Building Generator");
 });
 

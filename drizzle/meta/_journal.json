@@ -29,6 +29,13 @@
       "when": 1797562263225,
       "tag": "0003_lock_public_api",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797619089907,
+      "tag": "0004_guest_checkout",
+      "breakpoints": true
     }
   ]
 }

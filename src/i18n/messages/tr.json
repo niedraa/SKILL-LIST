@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "Herkes",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Topluluk"
     },
     "everything": "Tümü",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "Hesap → API belirteçleri: bir belirteç oluştur.",
-      "s2": "SkillList MCP sunucusunu Claude Desktop, Claude Code, Cursor veya VS Code'a ekle (kopyala-yapıştır yapılandırma: Hesap → MCP sunucusu).",
-      "s3": "Şunu iste: \"SkillList'in {slug} becerisini kullan\" — yapay zekân onu ihtiyaç anında yükler."
+      "s2": "Yoda Skills MCP sunucusunu Claude Desktop, Claude Code, Cursor veya VS Code'a ekle (kopyala-yapıştır yapılandırma: Hesap → MCP sunucusu).",
+      "s3": "Şunu iste: \"Yoda Skills'in {slug} becerisini kullan\" — yapay zekân onu ihtiyaç anında yükler."
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "{count} resmi becerinin tamamı — ve her yenisi",
       "updates": "Abonelik sürdükçe tüm güncellemeler",
       "exports": "Claude, ChatGPT, Gemini, Cursor, Copilot ve Codex için dışa aktarma",
-      "mcp": "SkillList MCP sunucusu: becerileri herhangi bir MCP istemcisinden yükle",
+      "mcp": "Yoda Skills MCP sunucusu: becerileri herhangi bir MCP istemcisinden yükle",
       "proof": "Her beceride doğrulanmış kanıt",
       "cancel": "Hesabından istediğin zaman iptal et"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "Sorular",
     "faq": {
       "includeQ": "All-access neleri kapsar?",
-      "includeA": "Tüm resmi SkillList becerileri (bugün {count}, her ay daha fazlası), tüm dışa aktarma biçimleri ve Claude Desktop, Claude Code, Cursor veya VS Code'un becerileri ihtiyaç anında yüklemesini sağlayan MCP sunucusu.",
+      "includeA": "Tüm resmi Yoda Skills becerileri (bugün {count}, her ay daha fazlası), tüm dışa aktarma biçimleri ve Claude Desktop, Claude Code, Cursor veya VS Code'un becerileri ihtiyaç anında yüklemesini sağlayan MCP sunucusu.",
       "aisQ": "Hangi yapay zekâlarla çalışır?",
       "aisA": "Beceriler Claude için yerel Agent Skill'lerdir; ayrıca her beceri ChatGPT (Custom GPT / Projeler), Gemini (Gems), Cursor kuralları, GitHub Copilot istem dosyaları, Codex ve Gemini CLI için AGENTS.md ve her asistan için evrensel bir istem olarak dışa aktarılabilir.",
       "cancelQ": "İptal edersem ne olur?",
@@ -500,7 +500,15 @@
     "count_other": "{n} beceri",
     "often": "Bunlarla sık birlikte alınanlar",
     "viewFull": "Sepetin tamamını gör",
-    "fine": "Anında indirme · 14 gün iade · güvenli ödeme"
+    "fine": "Anında indirme · 14 gün iade · güvenli ödeme",
+    "emailLabel": "E-posta — becerilerin buraya gönderilir",
+    "emailPlaceholder": "E-postan",
+    "emailInvalid": "Becerilerini gönderebilmemiz için geçerli bir e-posta gir.",
+    "payingAs": "{email} olarak ödüyorsun",
+    "pay": "Şimdi öde",
+    "noAccount": "Hesap gerekmez · Kart, Apple Pay, Google Pay · 14 gün iade",
+    "continueToPayment": "Ödemeye devam et",
+    "alreadyOwned": "Zaten sende"
   },
   "checkout": {
     "complete": "Sipariş tamamlandı",
@@ -511,11 +519,15 @@
     "processingBody": "Bu genellikle birkaç saniye sürer. Sayfayı yenile ya da birazdan kitaplığına bak.",
     "download": ".zip indir",
     "openLibrary": "Kitaplığımı aç",
-    "howInstall": "Nasıl kurulur"
+    "howInstall": "Nasıl kurulur",
+    "guestPaidTitle": "Ödeme alındı — beceriler artık senin",
+    "guestPaidBody": "{email} kütüphanesindeler. Bu adrese gönderilen tek tıklık bağlantıyla giriş yap.",
+    "sendLink": "Bana giriş bağlantısı gönder",
+    "linkSent": "Bağlantı gönderildi — gelen kutunu kontrol et"
   },
   "auth": {
     "genericError": "Bir şeyler ters gitti",
-    "welcomeNew": "SkillList'e hoş geldin!",
+    "welcomeNew": "Yoda Skills'e hoş geldin!",
     "welcomeBackToast": "Tekrar hoş geldin!",
     "signInTitle": "Tekrar hoş geldin",
     "signUpTitle": "Hesabını oluştur",
@@ -551,7 +563,9 @@
     "invalidLink": "Bu bağlantı geçersiz ya da süresi dolmuş.",
     "updatePassword": "Şifreyi güncelle",
     "socialUnavailable": "Google ile giriş henüz kullanılamıyor. Şimdilik e-postanı kullan.",
-    "socialFailed": "Google ile giriş tamamlanamadı. Tekrar dene veya e-postanı kullan."
+    "socialFailed": "Google ile giriş tamamlanamadı. Tekrar dene veya e-postanı kullan.",
+    "emailMeLink": "Bunun yerine bana giriş bağlantısı gönder",
+    "linkSent": "Bağlantı gönderildi — gelen kutunu kontrol et"
   },
   "account": {
     "eyebrow": "Hesap",
@@ -574,8 +588,8 @@
     "tokens": "API belirteçleri",
     "tokensDesc": "Sahip olduğun becerileri betiklerden, CI'dan veya dotfile'lardan indir. Belirteçler yalnızca bir kez gösterilir — güvenle sakla.",
     "mcp": "MCP sunucusu",
-    "mcpDesc": "Claude, Cursor veya VS Code'un SkillList'te arama yapmasına ve becerilerini ihtiyaç anında yüklemesine izin ver.",
-    "mcpActive": "Bu hesapta MCP aktif: yapay zekân SkillList'te arama yapabilir ve erişimin olan becerileri yükleyebilir.",
+    "mcpDesc": "Claude, Cursor veya VS Code'un Yoda Skills'de arama yapmasına ve becerilerini ihtiyaç anında yüklemesine izin ver.",
+    "mcpActive": "Bu hesapta MCP aktif: yapay zekân Yoda Skills'de arama yapabilir ve erişimin olan becerileri yükleyebilir.",
     "mcpInactive": "MCP üzerinden katalogda arama ücretsizdir. MCP üzerinden beceri yüklemek için All-access veya en az bir satın alınmış beceri gerekir.",
     "mcpReplace": "YOUR_TOKEN yerine yukarıdaki bölümden bir API belirteci koy. Araçlar: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Siparişler",
@@ -672,7 +686,7 @@
     "title": "Becerilerini kur ve kullan",
     "lead": "Her beceri standart bir Agent Skill klasörüdür. Claude'un çalıştığı her yerde nasıl kullanacağın burada.",
     "anyAi": "Becerileri her yapay zekâda kullan",
-    "mcp": "SkillList MCP sunucusu",
+    "mcp": "Yoda Skills MCP sunucusu",
     "verification": "Her beceri nasıl test edilir",
     "inside": "Bir becerinin içinde neler var",
     "automate": "API belirteçleriyle otomatikleştir",

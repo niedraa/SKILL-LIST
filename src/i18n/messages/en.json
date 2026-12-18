@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "Everyone",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Community"
     },
     "everything": "Everything",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "Account → API tokens: create a token.",
-      "s2": "Add the SkillList MCP server to Claude Desktop, Claude Code, Cursor or VS Code (copy-paste config in Account → MCP server).",
-      "s3": "Ask: \"Use SkillList's {slug} skill\" — your AI loads it on demand."
+      "s2": "Add the Yoda Skills MCP server to Claude Desktop, Claude Code, Cursor or VS Code (copy-paste config in Account → MCP server).",
+      "s3": "Ask: \"Use Yoda Skills's {slug} skill\" — your AI loads it on demand."
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "All {count} official skills — and every new one",
       "updates": "Every update, forever while subscribed",
       "exports": "Exports for Claude, ChatGPT, Gemini, Cursor, Copilot & Codex",
-      "mcp": "SkillList MCP server: load skills from any MCP client",
+      "mcp": "Yoda Skills MCP server: load skills from any MCP client",
       "proof": "Verified proof on every skill",
       "cancel": "Cancel anytime from your account"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "Questions",
     "faq": {
       "includeQ": "What does All-access include?",
-      "includeA": "Every official SkillList skill ({count} today, more every month), every export format, and the MCP server that lets Claude Desktop, Claude Code, Cursor or VS Code load skills on demand.",
+      "includeA": "Every official Yoda Skills skill ({count} today, more every month), every export format, and the MCP server that lets Claude Desktop, Claude Code, Cursor or VS Code load skills on demand.",
       "aisQ": "Which AIs does it work with?",
       "aisA": "Skills are native Agent Skills for Claude, and every skill also exports to ChatGPT (Custom GPT / Projects), Gemini (Gems), Cursor rules, GitHub Copilot prompt files, AGENTS.md for Codex & Gemini CLI, and a universal prompt for any assistant.",
       "cancelQ": "What happens if I cancel?",
@@ -500,7 +500,15 @@
     "count_other": "{n} skills",
     "often": "Often added with these",
     "viewFull": "View full cart",
-    "fine": "Instant download · 14-day refund · secure checkout"
+    "fine": "Instant download · 14-day refund · secure checkout",
+    "emailLabel": "Email — your skills are sent here",
+    "emailPlaceholder": "Your email",
+    "emailInvalid": "Enter a valid email so we can send you your skills.",
+    "payingAs": "Paying as {email}",
+    "pay": "Pay now",
+    "noAccount": "No account needed · Card, Apple Pay, Google Pay · 14-day refund",
+    "continueToPayment": "Continue to payment",
+    "alreadyOwned": "Already owned"
   },
   "checkout": {
     "complete": "Order complete",
@@ -511,11 +519,15 @@
     "processingBody": "This usually takes a few seconds. Refresh this page or check your library shortly.",
     "download": "Download .zip",
     "openLibrary": "Open my library",
-    "howInstall": "How to install"
+    "howInstall": "How to install",
+    "guestPaidTitle": "Payment received — your skills are yours",
+    "guestPaidBody": "They're in the library of {email}. Sign in with a one-click link sent to that address.",
+    "sendLink": "Email me a sign-in link",
+    "linkSent": "Link sent — check your inbox"
   },
   "auth": {
     "genericError": "Something went wrong",
-    "welcomeNew": "Welcome to SkillList!",
+    "welcomeNew": "Welcome to Yoda Skills!",
     "welcomeBackToast": "Welcome back!",
     "signInTitle": "Welcome back",
     "signUpTitle": "Create your account",
@@ -551,7 +563,9 @@
     "invalidLink": "This link is invalid or expired.",
     "updatePassword": "Update password",
     "socialUnavailable": "Google sign-in isn't available yet. Please use your email for now.",
-    "socialFailed": "Sign-in with Google didn't complete. Please try again or use your email."
+    "socialFailed": "Sign-in with Google didn't complete. Please try again or use your email.",
+    "emailMeLink": "Email me a sign-in link instead",
+    "linkSent": "Link sent — check your inbox"
   },
   "account": {
     "eyebrow": "Account",
@@ -574,8 +588,8 @@
     "tokens": "API tokens",
     "tokensDesc": "Download skills you own from scripts, CI or dotfiles. Tokens are shown once — store them safely.",
     "mcp": "MCP server",
-    "mcpDesc": "Let Claude, Cursor or VS Code search SkillList and load your skills on demand.",
-    "mcpActive": "MCP is active on this account: your AI can search SkillList and load the skills you have access to.",
+    "mcpDesc": "Let Claude, Cursor or VS Code search Yoda Skills and load your skills on demand.",
+    "mcpActive": "MCP is active on this account: your AI can search Yoda Skills and load the skills you have access to.",
     "mcpInactive": "Searching the catalogue over MCP is free. Loading skills over MCP needs All-access or at least one purchased skill.",
     "mcpReplace": "Replace YOUR_TOKEN with an API token from the section above. Tools: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Orders",
@@ -672,7 +686,7 @@
     "title": "Install & use your skills",
     "lead": "Every skill is a standard Agent Skill folder. Here is how to use it everywhere Claude runs.",
     "anyAi": "Use skills in any AI",
-    "mcp": "SkillList MCP server",
+    "mcp": "Yoda Skills MCP server",
     "verification": "How every skill is tested",
     "inside": "What’s inside a skill",
     "automate": "Automate with API tokens",

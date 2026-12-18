@@ -28,7 +28,7 @@ async function main() {
     console.log("  The signing secret is unchanged (Dashboard → Developers → Webhooks → reveal secret).");
     return;
   }
-  const created = await stripe.webhookEndpoints.create({ url, enabled_events: EVENTS, description: "SkillList orders" });
+  const created = await stripe.webhookEndpoints.create({ url, enabled_events: EVENTS, description: "Yoda Skills orders" });
   console.log(`✓ Created webhook ${created.id} → ${url}`);
   console.log(`\nSet this environment variable on your host (shown once):\nSTRIPE_WEBHOOK_SECRET=${created.secret}`);
   console.log(`\nMode: ${key.startsWith("sk_live_") ? "LIVE" : "TEST"}`);

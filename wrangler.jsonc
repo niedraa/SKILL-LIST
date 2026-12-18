@@ -27,11 +27,11 @@
     // Workers have no filesystem: run `npm run db:migrate` against Neon instead of migrating on boot.
     "AUTO_MIGRATE": "false",
     // Public, non-secret production settings (secrets live in Cloudflare → Variables and Secrets).
-    "NEXT_PUBLIC_SITE_URL": "https://skill-list.penra-contact.workers.dev",
+    "NEXT_PUBLIC_SITE_URL": "https://yodaskills.com",
     "POLAR_PRODUCT_ID": "7f154753-88d5-4be5-8819-e7fdcb7c4d18",
     "POLAR_PRODUCT_MONTHLY": "ad50f5d6-21ef-43c5-90e8-a6a78f0b08ee",
     "POLAR_PRODUCT_YEARLY": "daac4707-4dbe-481a-ae94-57afdd737266",
-    "EMAIL_FROM": "SkillList <skilllist@lockieapp.com>",
+    "EMAIL_FROM": "Yoda Skills <skilllist@lockieapp.com>",
     "ADMIN_EMAILS": "penra.contact@gmail.com"
   },
   // Keep variables set in the Cloudflare dashboard across deploys (secrets are always kept).

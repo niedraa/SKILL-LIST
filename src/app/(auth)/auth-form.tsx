@@ -20,6 +20,23 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
   const id = useId();
   const { t } = useLocale();
   const [social, setSocial] = useState<string | null>(null);
+  const [linkState, setLinkState] = useState<"idle" | "sending" | "sent">("idle");
+  const prefill = params.get("email") ?? "";
+
+  async function sendLink(form: HTMLFormElement | null) {
+    const email = String(new FormData(form ?? undefined).get("email") ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setError(t("cart.emailInvalid"));
+      return;
+    }
+    setError(null);
+    setLinkState("sending");
+    const res = await authClient.signIn.magicLink({ email, callbackURL: next });
+    if (res.error) {
+      setLinkState("idle");
+      setError(res.error.message ?? t("auth.genericError"));
+    } else setLinkState("sent");
+  }
 
   async function continueWith(provider: "google" | "github") {
     setError(null);
@@ -94,7 +111,7 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
         )}
         <div>
           <Label htmlFor={`${id}-email`}>{t("auth.email")}</Label>
-          <Input id={`${id}-email`} name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
+          <Input id={`${id}-email`} name="email" type="email" autoComplete="email" required placeholder="you@example.com" defaultValue={prefill} />
         </div>
         <div>
           <Label
@@ -121,6 +138,17 @@ export function AuthForm({ mode, providers }: { mode: "sign-in" | "sign-up"; pro
         <Button type="submit" size="lg" className="w-full" loading={loading} data-testid="auth-submit">
           {mode === "sign-in" ? t("auth.signIn") : t("auth.createAccount")}
         </Button>
+        {mode === "sign-in" && (
+          <button
+            type="button"
+            onClick={(e) => sendLink(e.currentTarget.form)}
+            disabled={linkState !== "idle"}
+            className="w-full rounded-full py-2 text-[13.5px] text-fg-soft underline-offset-4 hover:underline disabled:no-underline disabled:opacity-70"
+            data-testid="magic-link"
+          >
+            {linkState === "sent" ? t("auth.linkSent") : linkState === "sending" ? t("common.loading") : t("auth.emailMeLink")}
+          </button>
+        )}
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         {mode === "sign-in" ? t("auth.newHere") : t("auth.haveAccount")}{" "}

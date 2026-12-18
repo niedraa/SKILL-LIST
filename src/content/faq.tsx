@@ -22,8 +22,8 @@ export const faqItems = [
     a: "If a skill doesn’t work as described, tell us within 14 days with your order ID and we refund you in full. Every official skill page shows a verified run on sample input before you buy.",
   },
   {
-    q: "Is SkillList affiliated with Anthropic?",
-    a: "No. SkillList is an independent marketplace built on the open Agent Skills format. Claude is a trademark of Anthropic, PBC.",
+    q: "Is Yoda Skills affiliated with Anthropic?",
+    a: "No. Yoda Skills is an independent marketplace built on the open Agent Skills format. Claude is a trademark of Anthropic, PBC.",
   },
   {
     q: "Can I automate downloads?",

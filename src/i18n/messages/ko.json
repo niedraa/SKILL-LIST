@@ -211,7 +211,7 @@
     },
     "source": {
       "all": "전체",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "커뮤니티"
     },
     "everything": "전체",
@@ -320,8 +320,8 @@
     },
     "mcp": {
       "s1": "계정 → API 토큰: 토큰을 생성합니다.",
-      "s2": "Claude Desktop, Claude Code, Cursor 또는 VS Code에 SkillList MCP 서버를 추가합니다(계정 → MCP 서버에서 설정을 복사해 붙여넣기).",
-      "s3": "\"SkillList의 {slug} 스킬을 사용해 줘\"라고 요청하세요 — AI가 필요할 때 로드합니다."
+      "s2": "Claude Desktop, Claude Code, Cursor 또는 VS Code에 Yoda Skills MCP 서버를 추가합니다(계정 → MCP 서버에서 설정을 복사해 붙여넣기).",
+      "s3": "\"Yoda Skills의 {slug} 스킬을 사용해 줘\"라고 요청하세요 — AI가 필요할 때 로드합니다."
     }
   },
   "export": {
@@ -439,7 +439,7 @@
       "skills": "공식 스킬 {count}개 전부 — 그리고 모든 신규 스킬",
       "updates": "구독 기간 동안 모든 업데이트 제공",
       "exports": "Claude, ChatGPT, Gemini, Cursor, Copilot, Codex용 내보내기",
-      "mcp": "SkillList MCP 서버: 모든 MCP 클라이언트에서 스킬 로드",
+      "mcp": "Yoda Skills MCP 서버: 모든 MCP 클라이언트에서 스킬 로드",
       "proof": "모든 스킬에 검증된 결과 제공",
       "cancel": "계정에서 언제든 해지"
     },
@@ -447,7 +447,7 @@
     "faqTitle": "자주 묻는 질문",
     "faq": {
       "includeQ": "All-access에는 무엇이 포함되나요?",
-      "includeA": "SkillList의 모든 공식 스킬(현재 {count}개, 매달 추가), 모든 내보내기 형식, 그리고 Claude Desktop, Claude Code, Cursor, VS Code에서 필요할 때 스킬을 로드할 수 있는 MCP 서버가 포함됩니다.",
+      "includeA": "Yoda Skills의 모든 공식 스킬(현재 {count}개, 매달 추가), 모든 내보내기 형식, 그리고 Claude Desktop, Claude Code, Cursor, VS Code에서 필요할 때 스킬을 로드할 수 있는 MCP 서버가 포함됩니다.",
       "aisQ": "어떤 AI와 호환되나요?",
       "aisA": "스킬은 Claude용 네이티브 Agent Skill이며, 모든 스킬을 ChatGPT(맞춤형 GPT / 프로젝트), Gemini(Gem), Cursor 규칙, GitHub Copilot 프롬프트 파일, Codex 및 Gemini CLI용 AGENTS.md, 그리고 모든 어시스턴트용 범용 프롬프트로 내보낼 수 있습니다.",
       "cancelQ": "해지하면 어떻게 되나요?",
@@ -488,7 +488,15 @@
     "count_other": "스킬 {n}개",
     "often": "함께 자주 담는 스킬",
     "viewFull": "장바구니 전체 보기",
-    "fine": "즉시 다운로드 · 14일 환불 · 안전한 결제"
+    "fine": "즉시 다운로드 · 14일 환불 · 안전한 결제",
+    "emailLabel": "이메일 — 스킬이 이 주소로 전송됩니다",
+    "emailPlaceholder": "이메일",
+    "emailInvalid": "스킬을 보내드릴 수 있도록 올바른 이메일을 입력하세요.",
+    "payingAs": "{email}(으)로 결제",
+    "pay": "지금 결제",
+    "noAccount": "계정 불필요 · 카드, Apple Pay, Google Pay · 14일 환불",
+    "continueToPayment": "결제 계속하기",
+    "alreadyOwned": "보유 중"
   },
   "checkout": {
     "complete": "주문 완료",
@@ -499,11 +507,15 @@
     "processingBody": "보통 몇 초면 완료됩니다. 이 페이지를 새로고침하거나 잠시 후 라이브러리를 확인하세요.",
     "download": ".zip 다운로드",
     "openLibrary": "내 라이브러리 열기",
-    "howInstall": "설치 방법"
+    "howInstall": "설치 방법",
+    "guestPaidTitle": "결제 완료 — 이제 스킬은 회원님의 것입니다",
+    "guestPaidBody": "{email} 라이브러리에 추가되었습니다. 해당 주소로 보낸 링크로 한 번에 로그인하세요.",
+    "sendLink": "로그인 링크 이메일로 받기",
+    "linkSent": "링크를 보냈습니다 — 받은편지함을 확인하세요"
   },
   "auth": {
     "genericError": "문제가 발생했습니다",
-    "welcomeNew": "SkillList에 오신 것을 환영합니다!",
+    "welcomeNew": "Yoda Skills에 오신 것을 환영합니다!",
     "welcomeBackToast": "다시 오신 것을 환영합니다!",
     "signInTitle": "다시 오신 것을 환영합니다",
     "signUpTitle": "계정 만들기",
@@ -539,7 +551,9 @@
     "invalidLink": "이 링크는 유효하지 않거나 만료되었습니다.",
     "updatePassword": "비밀번호 변경",
     "socialUnavailable": "Google 로그인은 아직 사용할 수 없습니다. 지금은 이메일을 이용해 주세요.",
-    "socialFailed": "Google 로그인이 완료되지 않았습니다. 다시 시도하거나 이메일을 이용해 주세요."
+    "socialFailed": "Google 로그인이 완료되지 않았습니다. 다시 시도하거나 이메일을 이용해 주세요.",
+    "emailMeLink": "대신 로그인 링크 이메일로 받기",
+    "linkSent": "링크를 보냈습니다 — 받은편지함을 확인하세요"
   },
   "account": {
     "eyebrow": "계정",
@@ -562,8 +576,8 @@
     "tokens": "API 토큰",
     "tokensDesc": "보유한 스킬을 스크립트, CI, dotfiles에서 다운로드하세요. 토큰은 한 번만 표시되니 안전하게 보관하세요.",
     "mcp": "MCP 서버",
-    "mcpDesc": "Claude, Cursor, VS Code에서 SkillList를 검색하고 필요할 때 스킬을 로드하세요.",
-    "mcpActive": "이 계정에서 MCP가 활성화되어 있습니다: AI가 SkillList를 검색하고 이용 가능한 스킬을 로드할 수 있습니다.",
+    "mcpDesc": "Claude, Cursor, VS Code에서 Yoda Skills를 검색하고 필요할 때 스킬을 로드하세요.",
+    "mcpActive": "이 계정에서 MCP가 활성화되어 있습니다: AI가 Yoda Skills를 검색하고 이용 가능한 스킬을 로드할 수 있습니다.",
     "mcpInactive": "MCP를 통한 카탈로그 검색은 무료입니다. MCP로 스킬을 로드하려면 All-access 또는 구매한 스킬이 1개 이상 필요합니다.",
     "mcpReplace": "YOUR_TOKEN을 위 섹션의 API 토큰으로 바꾸세요. 도구: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "주문",
@@ -656,7 +670,7 @@
     "title": "스킬 설치 및 사용",
     "lead": "모든 스킬은 표준 Agent Skill 폴더입니다. Claude가 실행되는 모든 곳에서 사용하는 방법을 알려드립니다.",
     "anyAi": "모든 AI에서 스킬 사용하기",
-    "mcp": "SkillList MCP 서버",
+    "mcp": "Yoda Skills MCP 서버",
     "verification": "스킬 테스트 방식",
     "inside": "스킬 구성",
     "automate": "API 토큰으로 자동화",

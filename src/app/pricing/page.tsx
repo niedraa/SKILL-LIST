@@ -6,7 +6,7 @@ import { PricingPlans } from "./pricing-plans";
 
 export const metadata: Metadata = {
   title: "Pricing — one skill or All-access",
-  description: "Buy any skill from €2.99, or get every skill, every AI export format and the SkillList MCP server for €9.99/month or €89.99/year. Prices in your currency.",
+  description: "Buy any skill from €2.99, or get every skill, every AI export format and the Yoda Skills MCP server for €9.99/month or €89.99/year. Prices in your currency.",
   alternates: { canonical: "/pricing" },
 };
 

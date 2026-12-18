@@ -3,7 +3,7 @@
 
 
 /*
- * SkillList — monochrome Swiss index.
+ * Yoda Skills — monochrome Swiss index.
  * Two inks only: paper and ink. Hierarchy comes from type, rules and space — never colour.
  */
 :root {
@@ -46,9 +46,9 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans-face), "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Hiragino Sans", "Noto Sans", sans-serif;
+  --font-sans: var(--font-sans-face), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Hiragino Sans", "Noto Sans", sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-sans-face), "Segoe UI", sans-serif;
+  --font-display: var(--font-display-face), var(--font-sans-face), -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", sans-serif;
   --shadow-soft: var(--shadow);
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -94,6 +94,12 @@
     font-feature-settings: "cv11", "ss01";
     font-size: 14.5px;
     letter-spacing: -0.006em;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
   }
   ::selection {
     background: var(--fg);

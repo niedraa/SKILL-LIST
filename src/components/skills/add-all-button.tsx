@@ -1,5 +1,7 @@
 "use client";
 
+import { openCartDrawer } from "@/components/layout/cart-drawer";
+
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,7 +23,7 @@ export function AddAllButton({ slugs, label, count }: { slugs: string[]; label?:
       onClick={() => {
         cart.addMany(slugs);
         toast(t("skill.addedToast", { n: slugs.length }));
-        router.push("/cart");
+        openCartDrawer();
       }}
       data-testid="add-all"
       suppressHydrationWarning

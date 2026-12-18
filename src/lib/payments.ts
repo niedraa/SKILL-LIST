@@ -85,7 +85,7 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[], raw
       orderId,
       skills: items,
       successUrl: `${site.url}/checkout/success?checkout_id={CHECKOUT_ID}`,
-      returnUrl: `${site.url}/cart`,
+      returnUrl: `${site.url}/?cart=1`,
     });
     await db.update(schema.order).set({ providerSessionId: checkout.id }).where(eq(schema.order.id, orderId));
     return { url: checkout.url, orderId };
@@ -112,7 +112,7 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[], raw
     automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
     allow_promotion_codes: process.env.STRIPE_PROMO_CODES === "true",
     success_url: `${site.url}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${site.url}/cart?canceled=1`,
+    cancel_url: `${site.url}/?cart=1`,
   });
   await db.update(schema.order).set({ providerSessionId: session.id }).where(eq(schema.order.id, orderId));
   if (!session.url) throw new CheckoutError("Could not start checkout.");
@@ -153,15 +153,18 @@ async function sendReceipt(userId: string, orderId: string, items: string[], tot
   if (!u) return;
   const all = await getAllSkills();
   const titles = items.map((s) => all.find((x) => x.slug === s)?.title ?? s);
+  // Guests have no password: send them to a one-click email sign-in instead of a login form.
+  const [acct] = await db.select({ id: schema.account.id }).from(schema.account).where(eq(schema.account.userId, userId)).limit(1);
+  const library = acct ? `${site.url}/library` : `${site.url}/sign-in?next=/library&email=${encodeURIComponent(u.email)}`;
   await sendEmail({
     to: u.email,
     subject: `Your ${site.name} skills are ready (${items.length})`,
-    text: `Thanks for your purchase!\n\n${titles.map((t) => `• ${t}`).join("\n")}\n\nTotal: ${total}\nOrder: ${orderId}\nDownload: ${site.url}/library`,
+    text: `Thanks for your purchase!\n\n${titles.map((t) => `• ${t}`).join("\n")}\n\nTotal: ${total}\nOrder: ${orderId}\nYour library: ${library}${acct ? "" : " (choose “Email me a sign-in link”)"}`,
     html: layout(
       "Your skills are ready ✨",
       `<ul style="color:#b4b4c4;padding-left:18px">${titles.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
        <p style="color:#b4b4c4">Total: <b>${total}</b> · Order ${orderId}</p>
-       <a href="${site.url}/library" style="display:inline-block;margin-top:8px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Open my library</a>`,
+       <a href="${library}" style="display:inline-block;margin-top:8px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Open my library</a>`,
     ),
   });
 }

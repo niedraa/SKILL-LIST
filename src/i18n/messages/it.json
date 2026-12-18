@@ -217,7 +217,7 @@
     },
     "source": {
       "all": "Tutti",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Community"
     },
     "everything": "Tutto",
@@ -327,8 +327,8 @@
     },
     "mcp": {
       "s1": "Account → Token API: crea un token.",
-      "s2": "Aggiungi il server MCP di SkillList a Claude Desktop, Claude Code, Cursor o VS Code (configurazione da copiare in Account → Server MCP).",
-      "s3": "Chiedi: «Usa la skill {slug} di SkillList» — la tua IA la carica quando serve."
+      "s2": "Aggiungi il server MCP di Yoda Skills a Claude Desktop, Claude Code, Cursor o VS Code (configurazione da copiare in Account → Server MCP).",
+      "s3": "Chiedi: «Usa la skill {slug} di Yoda Skills» — la tua IA la carica quando serve."
     }
   },
   "export": {
@@ -449,7 +449,7 @@
       "skills": "Tutte le {count} skill ufficiali — e ogni nuova",
       "updates": "Ogni aggiornamento, finché sei abbonato",
       "exports": "Esportazioni per Claude, ChatGPT, Gemini, Cursor, Copilot e Codex",
-      "mcp": "Server MCP di SkillList: carica le skill da qualsiasi client MCP",
+      "mcp": "Server MCP di Yoda Skills: carica le skill da qualsiasi client MCP",
       "proof": "Prova verificata su ogni skill",
       "cancel": "Disdici quando vuoi dal tuo account"
     },
@@ -457,7 +457,7 @@
     "faqTitle": "Domande",
     "faq": {
       "includeQ": "Cosa include All-access?",
-      "includeA": "Tutte le skill ufficiali di SkillList ({count} oggi, di più ogni mese), tutti i formati di esportazione e il server MCP che permette a Claude Desktop, Claude Code, Cursor o VS Code di caricare le skill quando servono.",
+      "includeA": "Tutte le skill ufficiali di Yoda Skills ({count} oggi, di più ogni mese), tutti i formati di esportazione e il server MCP che permette a Claude Desktop, Claude Code, Cursor o VS Code di caricare le skill quando servono.",
       "aisQ": "Con quali IA funziona?",
       "aisA": "Le skill sono Agent Skills native per Claude, e ognuna si esporta anche per ChatGPT (GPT personalizzati / Progetti), Gemini (Gem), regole Cursor, file prompt di GitHub Copilot, AGENTS.md per Codex e Gemini CLI, e un prompt universale per qualsiasi assistente.",
       "cancelQ": "Cosa succede se disdico?",
@@ -500,7 +500,15 @@
     "count_other": "{n} skill",
     "often": "Spesso aggiunte insieme",
     "viewFull": "Vedi carrello completo",
-    "fine": "Download immediato · rimborso entro 14 giorni · pagamento sicuro"
+    "fine": "Download immediato · rimborso entro 14 giorni · pagamento sicuro",
+    "emailLabel": "Email — qui ti inviamo le tue skill",
+    "emailPlaceholder": "La tua email",
+    "emailInvalid": "Inserisci un’email valida per ricevere le tue skill.",
+    "payingAs": "Paghi come {email}",
+    "pay": "Paga ora",
+    "noAccount": "Nessun account · Carta, Apple Pay, Google Pay · Rimborso entro 14 giorni",
+    "continueToPayment": "Continua al pagamento",
+    "alreadyOwned": "Già tua"
   },
   "checkout": {
     "complete": "Ordine completato",
@@ -511,11 +519,15 @@
     "processingBody": "Di solito bastano pochi secondi. Aggiorna la pagina o controlla la tua libreria tra poco.",
     "download": "Scarica .zip",
     "openLibrary": "Apri la mia libreria",
-    "howInstall": "Come installare"
+    "howInstall": "Come installare",
+    "guestPaidTitle": "Pagamento ricevuto — le skill sono tue",
+    "guestPaidBody": "Sono nella libreria di {email}. Accedi con un link a un clic inviato a quell’indirizzo.",
+    "sendLink": "Inviami un link di accesso",
+    "linkSent": "Link inviato — controlla la tua casella di posta"
   },
   "auth": {
     "genericError": "Qualcosa è andato storto",
-    "welcomeNew": "Benvenuto su SkillList!",
+    "welcomeNew": "Benvenuto su Yoda Skills!",
     "welcomeBackToast": "Bentornato!",
     "signInTitle": "Bentornato",
     "signUpTitle": "Crea il tuo account",
@@ -551,7 +563,9 @@
     "invalidLink": "Questo link non è valido o è scaduto.",
     "updatePassword": "Aggiorna password",
     "socialUnavailable": "L'accesso con Google non è ancora disponibile. Per ora usa la tua email.",
-    "socialFailed": "L'accesso con Google non è stato completato. Riprova o usa la tua email."
+    "socialFailed": "L'accesso con Google non è stato completato. Riprova o usa la tua email.",
+    "emailMeLink": "Inviami invece un link di accesso",
+    "linkSent": "Link inviato — controlla la tua casella di posta"
   },
   "account": {
     "eyebrow": "Account",
@@ -574,8 +588,8 @@
     "tokens": "Token API",
     "tokensDesc": "Scarica le tue skill da script, CI o dotfile. I token vengono mostrati una sola volta — conservali al sicuro.",
     "mcp": "Server MCP",
-    "mcpDesc": "Permetti a Claude, Cursor o VS Code di cercare su SkillList e caricare le tue skill quando servono.",
-    "mcpActive": "MCP è attivo su questo account: la tua IA può cercare su SkillList e caricare le skill a cui hai accesso.",
+    "mcpDesc": "Permetti a Claude, Cursor o VS Code di cercare su Yoda Skills e caricare le tue skill quando servono.",
+    "mcpActive": "MCP è attivo su questo account: la tua IA può cercare su Yoda Skills e caricare le skill a cui hai accesso.",
     "mcpInactive": "Cercare nel catalogo via MCP è gratis. Caricare skill via MCP richiede All-access o almeno una skill acquistata.",
     "mcpReplace": "Sostituisci YOUR_TOKEN con un token API della sezione sopra. Strumenti: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Ordini",
@@ -672,7 +686,7 @@
     "title": "Installa e usa le tue skill",
     "lead": "Ogni skill è una cartella Agent Skill standard. Ecco come usarla ovunque funzioni Claude.",
     "anyAi": "Usa le skill con qualsiasi IA",
-    "mcp": "Server MCP di SkillList",
+    "mcp": "Server MCP di Yoda Skills",
     "verification": "Come viene testata ogni skill",
     "inside": "Cosa c’è dentro una skill",
     "automate": "Automatizza con i token API",

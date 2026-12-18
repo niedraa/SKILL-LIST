@@ -1,4 +1,4 @@
-# SkillList — the workshop for Claude Skills
+# Yoda Skills — the workshop for Claude Skills
 
 A production-ready marketplace and creator workshop for **Claude Agent Skills**. It ships with 180 expert skills across 18 crafts (SEO, AEO/GEO, marketing, social media, Blender, Figma, books, frontend, backend, data, AI agents, video, business, legal, productivity, education, e-commerce, game dev). Every skill costs **€2.99**.
 
@@ -90,4 +90,4 @@ Add an entry to the right `src/content/skills/<category>.ts` (see `scripts/CONTE
 
 ---
 
-SkillList is an independent marketplace and is not affiliated with Anthropic. Claude is a trademark of Anthropic, PBC.
+Yoda Skills is an independent marketplace and is not affiliated with Anthropic. Claude is a trademark of Anthropic, PBC.

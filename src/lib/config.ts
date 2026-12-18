@@ -1,10 +1,10 @@
 export const site = {
-  name: "SkillList",
+  name: "Yoda Skills",
   tagline: "Expert AI skills for Claude, ChatGPT, Gemini & every AI",
   description:
     "Expert-built AI skills for Claude, ChatGPT, Gemini, Cursor, Copilot and any AI — SEO, Blender, Figma, books, code, careers and more. Each tested on a real task. From €2.99 each or €9.99/month for everything, MCP included. Prices in your currency.",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
-  twitter: "@skilllist",
+  twitter: "@yodaskills",
 } as const;
 
 /** Every skill on the marketplace has the same flat price. */

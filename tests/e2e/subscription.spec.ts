@@ -4,18 +4,16 @@ import { signUp, uid } from "./helpers";
 test("pricing → All-access → every skill unlocked, exports for other AIs, MCP works", async ({ page, request }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  // Anonymous visitor sees plans and is asked to create an account
+  // Anonymous visitor subscribes with just an email: no account to create first.
   await page.goto("/pricing");
   await expect(page.getByTestId("pricing-plans")).toContainText("€9.99");
   await expect(page.getByTestId("pricing-plans")).toContainText("€89.99");
   await page.getByTestId("subscribe-monthly").click();
-  await expect(page).toHaveURL(/\/sign-up\?next=\/pricing/);
-
   const email = `sub-${uid()}@e2e.test`;
-  await signUp(page, email, "Subscriber");
-  await page.goto("/pricing");
+  await page.getByTestId("subscribe-email-monthly").fill(email);
   await page.getByTestId("subscribe-monthly").click();
   await expect(page).toHaveURL(/\/account\?subscribed=1/);
+  await expect(page.getByTestId("user-menu")).toBeVisible();
   await expect(page.getByTestId("subscription-active")).toContainText("Monthly");
 
   // Library holds the whole official catalogue
@@ -52,7 +50,7 @@ test("pricing → All-access → every skill unlocked, exports for other AIs, MC
   const rpc = (body: unknown, auth = true) => request.post("/api/mcp", { data: body, headers: auth ? { Authorization: `Bearer ${token}` } : {} });
   expect((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, false)).status()).toBe(401);
   const init = await (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } } })).json();
-  expect(init.result.serverInfo.name).toBe("skilllist");
+  expect(init.result.serverInfo.name).toBe("yoda-skills");
   expect((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status()).toBe(202);
   const tools = await (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
   expect(tools.result.tools.map((t: { name: string }) => t.name)).toContain("get_skill");

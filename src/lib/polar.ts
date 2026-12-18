@@ -4,7 +4,7 @@ import "server-only";
  * Minimal Polar (polar.sh) client: checkout sessions + webhook verification.
  * Uses fetch and WebCrypto only, so it runs on Node and Cloudflare Workers.
  *
- * One Polar product ("SkillList — Claude Skills", POLAR_PRODUCT_ID) is sold with an ad-hoc fixed
+ * One Polar product ("Yoda Skills — Claude Skills", POLAR_PRODUCT_ID) is sold with an ad-hoc fixed
  * price per checkout (N skills × unit price), and the order id travels in the checkout metadata.
  */
 

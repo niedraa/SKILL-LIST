@@ -211,7 +211,7 @@
     },
     "source": {
       "all": "Semua",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "Komunitas"
     },
     "everything": "Semua",
@@ -320,8 +320,8 @@
     },
     "mcp": {
       "s1": "Akun → Token API: buat token.",
-      "s2": "Tambahkan server MCP SkillList ke Claude Desktop, Claude Code, Cursor, atau VS Code (salin-tempel konfigurasi di Akun → Server MCP).",
-      "s3": "Minta: \"Gunakan skill {slug} dari SkillList\" — AI Anda memuatnya sesuai kebutuhan."
+      "s2": "Tambahkan server MCP Yoda Skills ke Claude Desktop, Claude Code, Cursor, atau VS Code (salin-tempel konfigurasi di Akun → Server MCP).",
+      "s3": "Minta: \"Gunakan skill {slug} dari Yoda Skills\" — AI Anda memuatnya sesuai kebutuhan."
     }
   },
   "export": {
@@ -439,7 +439,7 @@
       "skills": "Semua {count} skill resmi — dan setiap skill baru",
       "updates": "Semua pembaruan, selama berlangganan",
       "exports": "Ekspor untuk Claude, ChatGPT, Gemini, Cursor, Copilot & Codex",
-      "mcp": "Server MCP SkillList: muat skill dari klien MCP mana pun",
+      "mcp": "Server MCP Yoda Skills: muat skill dari klien MCP mana pun",
       "proof": "Bukti terverifikasi di setiap skill",
       "cancel": "Batalkan kapan saja dari akun Anda"
     },
@@ -447,7 +447,7 @@
     "faqTitle": "Pertanyaan",
     "faq": {
       "includeQ": "Apa saja yang termasuk dalam All-access?",
-      "includeA": "Semua skill resmi SkillList ({count} saat ini, bertambah setiap bulan), semua format ekspor, dan server MCP yang memungkinkan Claude Desktop, Claude Code, Cursor, atau VS Code memuat skill sesuai kebutuhan.",
+      "includeA": "Semua skill resmi Yoda Skills ({count} saat ini, bertambah setiap bulan), semua format ekspor, dan server MCP yang memungkinkan Claude Desktop, Claude Code, Cursor, atau VS Code memuat skill sesuai kebutuhan.",
       "aisQ": "AI apa saja yang didukung?",
       "aisA": "Skill adalah Agent Skill native untuk Claude, dan setiap skill juga dapat diekspor ke ChatGPT (Custom GPT / Project), Gemini (Gem), aturan Cursor, file prompt GitHub Copilot, AGENTS.md untuk Codex & Gemini CLI, serta prompt universal untuk asisten apa pun.",
       "cancelQ": "Apa yang terjadi jika saya membatalkan?",
@@ -488,7 +488,15 @@
     "count_other": "{n} skill",
     "often": "Sering dibeli bersama",
     "viewFull": "Lihat keranjang lengkap",
-    "fine": "Unduh instan · refund 14 hari · checkout aman"
+    "fine": "Unduh instan · refund 14 hari · checkout aman",
+    "emailLabel": "Email — skill Anda dikirim ke sini",
+    "emailPlaceholder": "Email Anda",
+    "emailInvalid": "Masukkan email yang valid agar kami bisa mengirim skill Anda.",
+    "payingAs": "Membayar sebagai {email}",
+    "pay": "Bayar sekarang",
+    "noAccount": "Tanpa akun · Kartu, Apple Pay, Google Pay · Refund 14 hari",
+    "continueToPayment": "Lanjut ke pembayaran",
+    "alreadyOwned": "Sudah dimiliki"
   },
   "checkout": {
     "complete": "Pesanan selesai",
@@ -499,11 +507,15 @@
     "processingBody": "Biasanya hanya butuh beberapa detik. Muat ulang halaman ini atau cek pustaka Anda sebentar lagi.",
     "download": "Unduh .zip",
     "openLibrary": "Buka pustaka saya",
-    "howInstall": "Cara instal"
+    "howInstall": "Cara instal",
+    "guestPaidTitle": "Pembayaran diterima — skill kini milik Anda",
+    "guestPaidBody": "Skill ada di pustaka {email}. Masuk dengan sekali klik lewat tautan yang dikirim ke alamat itu.",
+    "sendLink": "Kirimi saya tautan masuk",
+    "linkSent": "Tautan terkirim — cek kotak masuk Anda"
   },
   "auth": {
     "genericError": "Terjadi kesalahan",
-    "welcomeNew": "Selamat datang di SkillList!",
+    "welcomeNew": "Selamat datang di Yoda Skills!",
     "welcomeBackToast": "Selamat datang kembali!",
     "signInTitle": "Selamat datang kembali",
     "signUpTitle": "Buat akun Anda",
@@ -539,7 +551,9 @@
     "invalidLink": "Tautan ini tidak valid atau sudah kedaluwarsa.",
     "updatePassword": "Perbarui kata sandi",
     "socialUnavailable": "Masuk dengan Google belum tersedia. Untuk sementara, gunakan email Anda.",
-    "socialFailed": "Masuk dengan Google tidak selesai. Coba lagi atau gunakan email Anda."
+    "socialFailed": "Masuk dengan Google tidak selesai. Coba lagi atau gunakan email Anda.",
+    "emailMeLink": "Kirimi saya tautan masuk saja",
+    "linkSent": "Tautan terkirim — cek kotak masuk Anda"
   },
   "account": {
     "eyebrow": "Akun",
@@ -562,8 +576,8 @@
     "tokens": "Token API",
     "tokensDesc": "Unduh skill yang Anda miliki dari skrip, CI, atau dotfiles. Token hanya ditampilkan sekali — simpan dengan aman.",
     "mcp": "Server MCP",
-    "mcpDesc": "Biarkan Claude, Cursor, atau VS Code mencari di SkillList dan memuat skill Anda sesuai kebutuhan.",
-    "mcpActive": "MCP aktif di akun ini: AI Anda dapat mencari di SkillList dan memuat skill yang bisa Anda akses.",
+    "mcpDesc": "Biarkan Claude, Cursor, atau VS Code mencari di Yoda Skills dan memuat skill Anda sesuai kebutuhan.",
+    "mcpActive": "MCP aktif di akun ini: AI Anda dapat mencari di Yoda Skills dan memuat skill yang bisa Anda akses.",
     "mcpInactive": "Mencari katalog lewat MCP gratis. Memuat skill lewat MCP memerlukan All-access atau minimal satu skill yang dibeli.",
     "mcpReplace": "Ganti YOUR_TOKEN dengan token API dari bagian di atas. Tools: search_skills, list_my_skills, get_skill, get_skill_file.",
     "orders": "Pesanan",
@@ -656,7 +670,7 @@
     "title": "Instal & gunakan skill Anda",
     "lead": "Setiap skill adalah folder Agent Skill standar. Berikut cara menggunakannya di mana pun Claude berjalan.",
     "anyAi": "Gunakan skill di AI mana pun",
-    "mcp": "Server MCP SkillList",
+    "mcp": "Server MCP Yoda Skills",
     "verification": "Cara setiap skill diuji",
     "inside": "Isi sebuah skill",
     "automate": "Otomatisasi dengan token API",

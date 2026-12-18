@@ -1,4 +1,4 @@
-# Deploying SkillList
+# Deploying Yoda Skills
 
 The app is a standard Next.js 16 server. Supported targets: **Cloudflare Workers (OpenNext)**, **Vercel (fra1)** or any **Docker** host — with Neon Postgres (eu-central-1), Stripe and Resend.
 
@@ -86,7 +86,7 @@ The image is a multi-stage, non-root, standalone build with a `/api/health` heal
 3. Rehearse first with `sk_test_…` keys and the card `4242 4242 4242 4242`.
 
 ## 5. Email (Resend)
-Add and verify your domain in Resend (SPF/DKIM DNS records), create an API key, set `RESEND_API_KEY` and `EMAIL_FROM="SkillList <noreply@your-domain.com>"`.
+Add and verify your domain in Resend (SPF/DKIM DNS records), create an API key, set `RESEND_API_KEY` and `EMAIL_FROM="Yoda Skills <noreply@your-domain.com>"`.
 
 ## 6. Go-live checklist
 - [ ] `https://your-domain.com/api/health` returns `{"status":"ok","db":"ok","payments":"stripe"}`
@@ -105,7 +105,7 @@ Add and verify your domain in Resend (SPF/DKIM DNS records), create an API key, 
 
 Polar is used automatically when `POLAR_ACCESS_TOKEN` and `POLAR_PRODUCT_ID` are set (Stripe stays as a fallback).
 
-- **Product:** one one-time product, "SkillList — Claude Skills". Each checkout uses an ad-hoc fixed price (number of skills × €2.99), and the order id travels in the checkout metadata.
+- **Product:** one one-time product, "Yoda Skills — Claude Skills". Each checkout uses an ad-hoc fixed price (number of skills × €2.99), and the order id travels in the checkout metadata.
 - **Webhook:** `https://<site>/api/polar/webhook`, Raw format, with the events `order.paid`, `order.refunded` and `checkout.updated`. Put its secret in `POLAR_WEBHOOK_SECRET`.
 - **Without the webhook:** `/checkout/success?checkout_id=…` asks Polar for the checkout status, so purchases are granted even before the webhook is configured.
 - **Refunds:** a full refund in Polar revokes the skills of that order.

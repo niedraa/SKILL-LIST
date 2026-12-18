@@ -56,7 +56,7 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
           type="button"
           onClick={() => {
             cart.add(slug);
-            router.push("/cart");
+            openCartDrawer();
           }}
           className="group flex h-10 items-center gap-2.5 rounded-full bg-fg px-5 text-sm font-medium text-bg transition-opacity hover:opacity-90"
         >

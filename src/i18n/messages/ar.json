@@ -241,7 +241,7 @@
     },
     "source": {
       "all": "الجميع",
-      "official": "SkillList Studio",
+      "official": "Yoda Skills Studio",
       "community": "المجتمع"
     },
     "everything": "الكل",
@@ -355,8 +355,8 @@
     },
     "mcp": {
       "s1": "الحساب ← رموز API: أنشئ رمزًا.",
-      "s2": "أضف خادم SkillList MCP إلى Claude Desktop أو Claude Code أو Cursor أو VS Code (إعدادات جاهزة للنسخ في الحساب ← خادم MCP).",
-      "s3": "اطلب: \"استخدم مهارة {slug} من SkillList\" — وسيحمّلها الذكاء الاصطناعي عند الطلب."
+      "s2": "أضف خادم Yoda Skills MCP إلى Claude Desktop أو Claude Code أو Cursor أو VS Code (إعدادات جاهزة للنسخ في الحساب ← خادم MCP).",
+      "s3": "اطلب: \"استخدم مهارة {slug} من Yoda Skills\" — وسيحمّلها الذكاء الاصطناعي عند الطلب."
     }
   },
   "export": {
@@ -489,7 +489,7 @@
       "skills": "كل المهارات الرسمية ({count}) — وكل مهارة جديدة",
       "updates": "كل التحديثات، طوال مدة الاشتراك",
       "exports": "تصدير إلى Claude وChatGPT وGemini وCursor وCopilot وCodex",
-      "mcp": "خادم SkillList MCP: حمّل المهارات من أي عميل MCP",
+      "mcp": "خادم Yoda Skills MCP: حمّل المهارات من أي عميل MCP",
       "proof": "إثبات موثّق لكل مهارة",
       "cancel": "ألغِ في أي وقت من حسابك"
     },
@@ -497,7 +497,7 @@
     "faqTitle": "أسئلة",
     "faq": {
       "includeQ": "ماذا يشمل All-access؟",
-      "includeA": "كل مهارات SkillList الرسمية ({count} اليوم، والمزيد كل شهر)، وكل صيغ التصدير، وخادم MCP الذي يتيح لـ Claude Desktop أو Claude Code أو Cursor أو VS Code تحميل المهارات عند الطلب.",
+      "includeA": "كل مهارات Yoda Skills الرسمية ({count} اليوم، والمزيد كل شهر)، وكل صيغ التصدير، وخادم MCP الذي يتيح لـ Claude Desktop أو Claude Code أو Cursor أو VS Code تحميل المهارات عند الطلب.",
       "aisQ": "مع أي أنظمة ذكاء اصطناعي يعمل؟",
       "aisA": "المهارات هي Agent Skills أصلية لـ Claude، وكل مهارة تُصدَّر أيضًا إلى ChatGPT (Custom GPT / المشاريع) وGemini (Gems) وقواعد Cursor وملفات أوامر GitHub Copilot و AGENTS.md لـ Codex وGemini CLI، وأمر شامل لأي مساعد.",
       "cancelQ": "ماذا يحدث إذا ألغيت؟",
@@ -548,7 +548,15 @@
     "count_other": "{n} مهارة",
     "often": "غالبًا ما تُضاف معها",
     "viewFull": "عرض السلة كاملة",
-    "fine": "تنزيل فوري · استرداد خلال 14 يومًا · دفع آمن"
+    "fine": "تنزيل فوري · استرداد خلال 14 يومًا · دفع آمن",
+    "emailLabel": "البريد الإلكتروني — ستُرسل مهاراتك إليه",
+    "emailPlaceholder": "بريدك الإلكتروني",
+    "emailInvalid": "أدخل بريدًا إلكترونيًا صالحًا لنرسل إليك مهاراتك.",
+    "payingAs": "الدفع باسم {email}",
+    "pay": "ادفع الآن",
+    "noAccount": "بلا حساب · بطاقة، Apple Pay، Google Pay · استرداد خلال 14 يومًا",
+    "continueToPayment": "المتابعة إلى الدفع",
+    "alreadyOwned": "مملوكة بالفعل"
   },
   "checkout": {
     "complete": "اكتمل الطلب",
@@ -559,11 +567,15 @@
     "processingBody": "يستغرق هذا عادةً بضع ثوانٍ. حدّث هذه الصفحة أو تحقّق من مكتبتك بعد قليل.",
     "download": "تنزيل .zip",
     "openLibrary": "افتح مكتبتي",
-    "howInstall": "طريقة التثبيت"
+    "howInstall": "طريقة التثبيت",
+    "guestPaidTitle": "تم استلام الدفعة — المهارات أصبحت لك",
+    "guestPaidBody": "إنها في مكتبة {email}. سجّل الدخول بنقرة واحدة عبر الرابط المرسل إلى هذا العنوان.",
+    "sendLink": "أرسل لي رابط تسجيل الدخول",
+    "linkSent": "تم إرسال الرابط — تحقّق من بريدك الوارد"
   },
   "auth": {
     "genericError": "حدث خطأ ما",
-    "welcomeNew": "مرحبًا بك في SkillList!",
+    "welcomeNew": "مرحبًا بك في Yoda Skills!",
     "welcomeBackToast": "مرحبًا بعودتك!",
     "signInTitle": "مرحبًا بعودتك",
     "signUpTitle": "أنشئ حسابك",
@@ -599,7 +611,9 @@
     "invalidLink": "هذا الرابط غير صالح أو منتهي الصلاحية.",
     "updatePassword": "تحديث كلمة المرور",
     "socialUnavailable": "تسجيل الدخول عبر Google غير متاح بعد. استخدم بريدك الإلكتروني حاليًا.",
-    "socialFailed": "لم يكتمل تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني."
+    "socialFailed": "لم يكتمل تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.",
+    "emailMeLink": "أرسل لي رابط تسجيل الدخول بدلًا من ذلك",
+    "linkSent": "تم إرسال الرابط — تحقّق من بريدك الوارد"
   },
   "account": {
     "eyebrow": "الحساب",
@@ -622,8 +636,8 @@
     "tokens": "رموز API",
     "tokensDesc": "نزّل المهارات التي تملكها من السكربتات أو CI أو dotfiles. تُعرض الرموز مرة واحدة — احفظها بأمان.",
     "mcp": "خادم MCP",
-    "mcpDesc": "اسمح لـ Claude أو Cursor أو VS Code بالبحث في SkillList وتحميل مهاراتك عند الطلب.",
-    "mcpActive": "MCP مفعّل على هذا الحساب: يمكن لذكائك الاصطناعي البحث في SkillList وتحميل المهارات المتاحة لك.",
+    "mcpDesc": "اسمح لـ Claude أو Cursor أو VS Code بالبحث في Yoda Skills وتحميل مهاراتك عند الطلب.",
+    "mcpActive": "MCP مفعّل على هذا الحساب: يمكن لذكائك الاصطناعي البحث في Yoda Skills وتحميل المهارات المتاحة لك.",
     "mcpInactive": "البحث في الكتالوج عبر MCP مجاني. أما تحميل المهارات عبر MCP فيتطلب All-access أو مهارة واحدة مشتراة على الأقل.",
     "mcpReplace": "استبدل YOUR_TOKEN برمز API من القسم أعلاه. الأدوات: search_skills وlist_my_skills وget_skill وget_skill_file.",
     "orders": "الطلبات",
@@ -736,7 +750,7 @@
     "title": "ثبّت مهاراتك واستخدمها",
     "lead": "كل مهارة هي مجلد Agent Skill قياسي. إليك طريقة استخدامها في كل مكان يعمل فيه Claude.",
     "anyAi": "استخدم المهارات في أي ذكاء اصطناعي",
-    "mcp": "خادم SkillList MCP",
+    "mcp": "خادم Yoda Skills MCP",
     "verification": "كيف تُختبَر كل مهارة",
     "inside": "ما الذي تحتويه المهارة",
     "automate": "الأتمتة باستخدام رموز API",

@@ -68,7 +68,7 @@ export function BuyBox({ slug, title }: { slug: string; title: string }) {
         className="h-12 w-full justify-between rounded-full px-6 text-[15px]"
         onClick={() => {
           cart.add(slug);
-          router.push("/cart");
+          openCartDrawer();
         }}
         data-testid="buy-now"
       >

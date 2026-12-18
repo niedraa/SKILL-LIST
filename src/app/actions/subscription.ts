@@ -2,15 +2,25 @@
 
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { Email, findOrCreateGuest, issueClaim } from "@/lib/guest";
+import { rateLimit } from "@/lib/rate-limit";
 import { billingPortalUrl, cancelDemoSubscription, getSubscription, startSubscription, SubscriptionError } from "@/lib/subscriptions";
 
-export async function subscribe(plan: string, currency?: string): Promise<{ url?: string; error?: string; needsAuth?: boolean }> {
+export async function subscribe(plan: string, currency?: string, email?: string): Promise<{ url?: string; error?: string; needsEmail?: boolean }> {
   const parsed = z.enum(["monthly", "yearly"]).safeParse(plan);
   if (!parsed.success) return { error: "Unknown plan." };
+  const cur = typeof currency === "string" ? currency.slice(0, 3) : undefined;
   const user = await getCurrentUser();
-  if (!user) return { needsAuth: true };
   try {
-    return { url: (await startSubscription(user, parsed.data, typeof currency === "string" ? currency.slice(0, 3) : undefined)).url };
+    if (user) return { url: (await startSubscription(user, parsed.data, cur)).url };
+    // No account needed: an email is enough (see lib/guest.ts).
+    const mail = Email.safeParse(email ?? "");
+    if (!mail.success) return { needsEmail: true, error: "Enter your email to continue." };
+    if (process.env.DISABLE_RATE_LIMIT !== "true" && !rateLimit(`guest-sub:${mail.data}`, 10, 10 * 60_000).ok) return { error: "Too many attempts. Please wait a few minutes." };
+    const guest = await findOrCreateGuest(mail.data);
+    const { url, id } = await startSubscription(guest, parsed.data, cur);
+    await issueClaim(guest, "subscription", id);
+    return { url: url.startsWith("/") ? "/checkout/success?subscribed=1" : url };
   } catch (e) {
     if (e instanceof SubscriptionError) return { error: e.message };
     console.error("[subscribe]", e);

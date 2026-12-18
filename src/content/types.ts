@@ -1,5 +1,5 @@
 /**
- * Core content model for SkillList. Every skill sold on the marketplace is a
+ * Core content model for Yoda Skills. Every skill sold on the marketplace is a
  * Claude Agent Skill: a folder containing a SKILL.md (YAML frontmatter + body)
  * plus optional supporting files (scripts, templates, references).
  */

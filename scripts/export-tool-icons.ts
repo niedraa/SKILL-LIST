@@ -3,7 +3,7 @@
  * used only to indicate which tool a skill works with) for the tools referenced by the catalogue:
  *  - public/tools/<slug>.svg
  *  - src/content/generated/tool-icons.json  ({ "Tool name": "slug" })
- * Claude/Anthropic marks are deliberately excluded (SkillList is not affiliated with Anthropic).
+ * Claude/Anthropic marks are deliberately excluded (Yoda Skills is not affiliated with Anthropic).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

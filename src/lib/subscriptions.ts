@@ -56,7 +56,7 @@ function addPeriod(plan: PlanId, from = new Date()) {
 }
 
 /** Starts a subscription checkout and returns the URL to send the user to. */
-export async function startSubscription(user: { id: string; email: string }, plan: PlanId, currency?: string): Promise<{ url: string }> {
+export async function startSubscription(user: { id: string; email: string }, plan: PlanId, currency?: string): Promise<{ url: string; id: string }> {
   if (!(plan in PLANS)) throw new SubscriptionError("Unknown plan.");
   const mode = subscriptionsMode();
   if (mode === "disabled") throw new SubscriptionError("Subscriptions are not available yet. Please try again later.");
@@ -64,9 +64,10 @@ export async function startSubscription(user: { id: string; email: string }, pla
   const db = await getDb();
 
   if (mode === "demo") {
-    await db.insert(schema.subscription).values({ id: newId("sub_"), userId: user.id, provider: "demo", plan, status: "active", currentPeriodEnd: addPeriod(plan) });
+    const id = newId("sub_");
+    await db.insert(schema.subscription).values({ id, userId: user.id, provider: "demo", plan, status: "active", currentPeriodEnd: addPeriod(plan) });
     bust();
-    return { url: "/account?subscribed=1" };
+    return { url: "/account?subscribed=1", id };
   }
 
   const productId = productFor(plan)!;
@@ -87,8 +88,9 @@ export async function startSubscription(user: { id: string; email: string }, pla
     if (!(e instanceof Error && /customer_email/.test(e.message))) throw e;
     checkout = await polarFetch("/v1/checkouts/", { method: "POST", body: body(false) });
   }
-  await db.insert(schema.subscription).values({ id: newId("sub_"), userId: user.id, provider: "polar", providerCheckoutId: checkout.id, plan, status: "pending" });
-  return { url: checkout.url };
+  const id = newId("sub_");
+  await db.insert(schema.subscription).values({ id, userId: user.id, provider: "polar", providerCheckoutId: checkout.id, plan, status: "pending" });
+  return { url: checkout.url, id };
 }
 
 type PolarSubscription = {
@@ -136,7 +138,7 @@ export async function upsertPolarSubscription(sub: PolarSubscription, revoked = 
     [row] = await db.update(schema.subscription).set(patch).where(eq(schema.subscription.id, existing.id)).returning();
   } else {
     const plan = planFromProduct(sub.product_id) ?? ((sub.metadata?.plan as PlanId) in PLANS ? (sub.metadata!.plan as PlanId) : null);
-    if (!userId || !plan) return null; // not a SkillList subscription
+    if (!userId || !plan) return null; // not a Yoda Skills subscription
     const [u] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId));
     if (!u) return null;
     [row] = await db
