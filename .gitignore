@@ -55,3 +55,4 @@ next-env.d.ts
 
 # Paid skill content exported at build time (scripts/export-content.ts)
 /public/_skill-content
+public/i18n

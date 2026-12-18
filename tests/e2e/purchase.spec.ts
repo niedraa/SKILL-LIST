@@ -4,7 +4,7 @@ import { signUp, signIn, uid } from "./helpers";
 test("guest cart → sign up → checkout → library → download → review → API token", async ({ page, request }) => {
   await page.goto("/?category=seo");
   const firstCard = page.getByTestId("skill-card").first();
-  const title = (await firstCard.getByRole("heading").innerText()).trim();
+  const title = ((await firstCard.getByRole("heading").textContent()) ?? "").trim();
   await firstCard.getByRole("button", { name: /Add .* to cart/ }).click();
   await expect(page.getByTestId("cart-count")).toHaveText("1");
   // Adding opens the cart drawer with the item in it

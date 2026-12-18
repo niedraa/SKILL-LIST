@@ -3,28 +3,40 @@ import { Suspense } from "react";
 import { desc, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
-import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { formatPrice, site } from "@/lib/config";
-import { formatDate } from "@/lib/utils";
+import { site } from "@/lib/config";
+import { formatMoney } from "@/lib/pricing";
+import { cn, formatDate } from "@/lib/utils";
+import { T } from "@/i18n/locale";
 import { ProfileForm, TokenManager } from "./account-forms";
 import { getSubscription, isEntitled } from "@/lib/subscriptions";
 import { getOwnedSlugs } from "@/lib/purchases";
-import { ManageSubscriptionButton, UpgradeCta } from "./subscription-panel";
+import { ManageSubscriptionButton, UpgradeCta, UpgradeNote } from "./subscription-panel";
 import { McpSetup } from "./mcp-setup";
 
 export const metadata: Metadata = { title: "Account", robots: { index: false } };
 
 export default function AccountPage() {
   return (
-    <div className="container-page max-w-4xl">
-      <PageHeader eyebrow="Account" title="Settings" />
-      <Suspense fallback={<div className="skeleton h-96" />}>
+    <div className="container-page max-w-5xl pb-20">
+      <header className="pb-8 pt-12 md:pt-16">
+        <span className="eyebrow">
+          <T k="account.eyebrow" />
+        </span>
+        <h1 className="mt-3 text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.04em]">
+          <T k="account.title" />
+        </h1>
+      </header>
+      <Suspense fallback={<div className="skeleton h-96 rounded-3xl" />}>
         <Account />
       </Suspense>
     </div>
   );
 }
+
+const STATUS_TONE: Record<string, string> = {
+  paid: "bg-emerald-50 text-emerald-700",
+  pending: "bg-amber-50 text-amber-700",
+};
 
 async function Account() {
   const user = await requireUser();
@@ -41,61 +53,79 @@ async function Account() {
   const ownsAny = allAccess || (await getOwnedSlugs(user.id)).length > 0;
 
   return (
-    <div>
-      <Section title="Profile" description="Your public creator name appears on skills you publish in the Workshop.">
+    <div className="space-y-5">
+      <Section title="account.profile" description="account.profileDesc">
         <ProfileForm name={me.name} bio={me.bio ?? ""} email={me.email} />
       </Section>
-      <Section title="Subscription" description="All-access: every official skill, every AI export and the MCP server." id="subscription">
+      <Section title="account.subscription" description="account.subscriptionDesc" id="subscription">
         {allAccess && sub ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-indigo-600 p-5 text-white" data-testid="subscription-active">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-fg p-5 text-white" data-testid="subscription-active">
             <div>
-              <div className="text-[15px] font-semibold">All-access · {sub.plan === "yearly" ? "Yearly" : "Monthly"}</div>
-              <div className="text-[13px] text-white/80">
-                {sub.currentPeriodEnd ? `${sub.cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatDate(sub.currentPeriodEnd)}` : "Active"}
+              <div className="text-[15px] font-semibold">
+                <T k="account.allAccess" /> · <T k={sub.plan === "yearly" ? "account.yearly" : "account.monthly"} />
+              </div>
+              <div className="mt-0.5 text-[13px] text-white/65">
+                {sub.currentPeriodEnd ? (
+                  <T k={sub.cancelAtPeriodEnd ? "account.ends" : "account.renews"} vars={{ date: formatDate(sub.currentPeriodEnd) }} />
+                ) : (
+                  <T k="account.active" />
+                )}
               </div>
             </div>
-            <div className="[&_button]:border-white/30 [&_button]:bg-white/15 [&_button]:text-white">
+            <div className="[&_button]:border-white/20 [&_button]:bg-white/10 [&_button]:text-white [&_button]:shadow-none">
               <ManageSubscriptionButton />
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border p-5">
-            <p className="text-sm text-muted">{sub?.status === "canceled" ? "Your All-access subscription has ended." : "You're on pay-per-skill. Unlock every skill for €20/month or €192/year."}</p>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-bg-sunken p-5">
+            <p className="max-w-md text-[14px] text-fg-soft">{sub?.status === "canceled" ? <T k="account.ended" /> : <UpgradeNote />}</p>
             <UpgradeCta />
           </div>
         )}
       </Section>
-      <Section title="API tokens" description="Download skills you own from scripts, CI or dotfiles. Tokens are shown once — store them safely.">
+      <Section title="account.tokens" description="account.tokensDesc">
         <TokenManager
           origin={site.url}
           tokens={tokens.map((t) => ({ ...t, createdAt: formatDate(t.createdAt), lastUsedAt: t.lastUsedAt ? formatDate(t.lastUsedAt) : null }))}
         />
       </Section>
-      <Section title="MCP server" description="Let Claude, Cursor or VS Code search SkillList and load your skills on demand.">
+      <Section title="account.mcp" description="account.mcpDesc">
         <McpSetup origin={site.url} entitled={ownsAny} />
       </Section>
-      <Section title="Orders" description="Your purchase history.">
+      <Section title="account.orders" description="account.ordersDesc">
         {orders.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wider text-muted">
+            <table className="w-full text-[14px]">
+              <thead className="text-left text-[11.5px] uppercase tracking-[0.12em] text-muted">
                 <tr>
-                  <th className="pb-3 font-medium">Order</th>
-                  <th className="pb-3 font-medium">Date</th>
-                  <th className="pb-3 font-medium">Items</th>
-                  <th className="pb-3 font-medium">Total</th>
-                  <th className="pb-3 font-medium">Status</th>
+                  <th className="pb-3 font-medium">
+                    <T k="account.colOrder" />
+                  </th>
+                  <th className="pb-3 font-medium">
+                    <T k="account.colDate" />
+                  </th>
+                  <th className="pb-3 font-medium">
+                    <T k="account.colItems" />
+                  </th>
+                  <th className="pb-3 font-medium">
+                    <T k="account.colTotal" />
+                  </th>
+                  <th className="pb-3 font-medium">
+                    <T k="account.colStatus" />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {orders.map((o) => (
                   <tr key={o.id}>
-                    <td className="py-3 font-mono text-xs">{o.id}</td>
-                    <td className="py-3 text-fg-soft">{formatDate(o.createdAt)}</td>
-                    <td className="py-3 text-fg-soft">{o.items.length}</td>
-                    <td className="py-3 tabular-nums">{formatPrice(o.totalCents)}</td>
+                    <td className="py-3 pr-3 font-mono text-xs text-fg-soft">{o.id}</td>
+                    <td className="py-3 pr-3 text-fg-soft">{formatDate(o.createdAt)}</td>
+                    <td className="py-3 pr-3 text-fg-soft">{o.items.length}</td>
+                    <td className="py-3 pr-3 tabular-nums">{formatMoney(o.totalCents, o.currency)}</td>
                     <td className="py-3">
-                      <Badge tone={o.status === "paid" ? "success" : o.status === "pending" ? "warning" : "danger"}>{o.status}</Badge>
+                      <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium", STATUS_TONE[o.status] ?? "bg-bg-sunken text-muted")}>
+                        <T k={`account.status.${o.status}`} />
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -103,19 +133,26 @@ async function Account() {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-muted">No orders yet.</p>
+          <p className="text-[14px] text-muted">
+            <T k="account.noOrders" />
+          </p>
         )}
       </Section>
     </div>
   );
 }
 
+/** title / description are message keys. */
 function Section({ title, description, children, id }: { title: string; description: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className="grid scroll-mt-20 gap-6 border-b border-border py-10 md:grid-cols-[220px_1fr]">
+    <section id={id} className="card-soft grid scroll-mt-24 gap-6 p-6 md:grid-cols-[220px_1fr] md:p-8">
       <div>
-        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
-        <p className="mt-1 text-sm text-muted">{description}</p>
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em]">
+          <T k={title} />
+        </h2>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
+          <T k={description} />
+        </p>
       </div>
       <div className="min-w-0">{children}</div>
     </section>

@@ -5,8 +5,8 @@ import { collections, resolveCollection } from "@/content/collections";
 import { getOfficialSkills, summarize } from "@/lib/catalog";
 import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { AddAllButton } from "@/components/skills/add-all-button";
-import { PageHeader } from "@/components/page-header";
-import { formatPrice, PRICE_CENTS } from "@/lib/config";
+import { formatMoney, priceOf } from "@/lib/pricing";
+import { T } from "@/i18n/locale";
 
 export function generateStaticParams() {
   return collections.map((c) => ({ slug: c.slug }));
@@ -24,19 +24,24 @@ export default async function CollectionPage({ params }: PageProps<"/collections
   if (!c) notFound();
   const items = resolveCollection(c, getOfficialSkills());
   return (
-    <div className="container-page">
-      <PageHeader
-        eyebrow={
-          <Link href="/collections" className="hover:text-fg">
-            Collections
+    <div className="container-page pb-20">
+      <header className="flex flex-col items-start gap-6 pb-10 pt-12 md:flex-row md:items-end md:justify-between md:pt-16">
+        <div className="max-w-2xl">
+          <Link href="/collections" className="eyebrow transition-colors hover:text-fg">
+            <T k="collections.eyebrow" />
           </Link>
-        }
-        title={c.title}
-        description={c.description}
-      >
-        <AddAllButton slugs={items.map((s) => s.slug)} label={`Add all ${items.length} — ${formatPrice(items.length * PRICE_CENTS)}`} />
-      </PageHeader>
-      <SkillGrid className="mt-10">
+          <h1 className="mt-3 text-[clamp(2.2rem,5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.045em]">{c.title}</h1>
+          <p className="mt-4 text-[16px] leading-relaxed text-muted">{c.description}</p>
+        </div>
+        <div className="shrink-0">
+          <AddAllButton
+            slugs={items.map((s) => s.slug)}
+            count={items.length}
+            label={`Add all ${items.length} — ${formatMoney(priceOf("skill", "EUR") * items.length, "EUR")}`}
+          />
+        </div>
+      </header>
+      <SkillGrid>
         {items.map((s) => (
           <SkillCard key={s.slug} skill={summarize(s)} />
         ))}

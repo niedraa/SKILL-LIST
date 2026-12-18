@@ -3,11 +3,11 @@ import Link, { type LinkProps } from "next/link";
 import { cn } from "@/lib/utils";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium tracking-[-0.01em] transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium tracking-[-0.01em] transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants = {
   primary: "bg-fg text-bg border border-fg hover:opacity-90",
-  secondary: "bg-bg-elev text-fg border border-border hover:border-fg",
+  secondary: "bg-bg-elev text-fg border border-border shadow-sm hover:border-fg/30",
   ghost: "text-muted hover:text-fg",
   outline: "border border-border text-fg hover:border-fg",
   gradient: "bg-fg text-bg border border-fg hover:opacity-90",
@@ -15,9 +15,9 @@ const variants = {
 } as const;
 
 const sizes = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-sm",
+  sm: "h-8 px-3.5 text-xs",
+  md: "h-10 px-5 text-sm",
+  lg: "h-12 px-7 text-[15px]",
   icon: "size-9",
 } as const;
 

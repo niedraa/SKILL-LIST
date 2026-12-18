@@ -3,17 +3,20 @@
 import { Toaster } from "sonner";
 import { CommandPaletteProvider } from "./command-palette";
 import { CartDrawer } from "./cart-drawer";
+import { LocaleProvider } from "@/i18n/locale";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
+    <LocaleProvider>
     <CommandPaletteProvider>
       {children}
       <CartDrawer />
       <Toaster
         theme="light"
         position="bottom-right"
-        toastOptions={{ classNames: { toast: "!rounded-none !border !border-fg !bg-bg !text-fg !shadow-none !font-sans", description: "!text-muted", actionButton: "!rounded-none !bg-fg !text-bg" } }}
+        toastOptions={{ classNames: { toast: "!rounded-2xl !border !border-border !bg-bg-elev !text-fg !shadow-lg !font-sans", description: "!text-muted", actionButton: "!rounded-full !bg-fg !text-bg" } }}
       />
     </CommandPaletteProvider>
+    </LocaleProvider>
   );
 }

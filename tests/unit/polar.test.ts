@@ -7,6 +7,7 @@ import { createCheckout, handlePolarEvent, paymentsMode, syncPolarCheckout } fro
 import { getOfficialSkills } from "@/lib/catalog";
 import { ownsSkill } from "@/lib/purchases";
 import { PRICE_CENTS } from "@/lib/config";
+import { priceOf } from "@/lib/pricing";
 
 const SECRET = "polar_whs_test_secret_value";
 
@@ -66,6 +67,43 @@ describe("Polar checkout flow", () => {
     const [o] = await db.select().from(schema.order).where(eq(schema.order.id, orderId));
     expect(o.status).toBe("refunded");
     expect(await ownsSkill(user.id, skills[0].slug)).toBe(false);
+  });
+
+  it("charges in the visitor's currency (JPY) with the required EUR entry, and stores the order in that currency", async () => {
+    vi.stubEnv("POLAR_ACCESS_TOKEN", "polar_oat_test");
+    vi.stubEnv("POLAR_PRODUCT_ID", "11111111-1111-1111-1111-111111111111");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ id: "33333333-3333-3333-3333-333333333333", url: "https://polar.sh/checkout/jp", status: "open", metadata: {} }), { status: 201 });
+    });
+    calls.length = 0;
+    const skills = getOfficialSkills().slice(50, 52);
+    const { orderId } = await createCheckout(user, skills.map((s) => s.slug), "jpy");
+    const sent = calls[0].body as { currency: string; prices: Record<string, { price_amount: number; price_currency: string }[]> };
+    expect(sent.currency).toBe("jpy");
+    const entries = sent.prices["11111111-1111-1111-1111-111111111111"];
+    expect(entries).toEqual([
+      expect.objectContaining({ price_currency: "jpy", price_amount: 2 * priceOf("skill", "JPY") }),
+      expect.objectContaining({ price_currency: "eur" }),
+    ]);
+    const db = await getDb();
+    const [o] = await db.select().from(schema.order).where(eq(schema.order.id, orderId));
+    expect(o.currency).toBe("jpy");
+    expect(o.totalCents).toBe(900);
+  });
+
+  it("falls back to EUR for an unknown currency", async () => {
+    vi.stubEnv("POLAR_ACCESS_TOKEN", "polar_oat_test");
+    vi.stubEnv("POLAR_PRODUCT_ID", "11111111-1111-1111-1111-111111111111");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ id: "44444444-4444-4444-4444-444444444444", url: "u", status: "open", metadata: {} }), { status: 201 });
+    });
+    calls.length = 0;
+    await createCheckout(user, [getOfficialSkills()[60].slug], "xyz");
+    const sent = calls[0].body as { currency: string; prices: Record<string, unknown[]> };
+    expect(sent.currency).toBe("eur");
+    expect(sent.prices["11111111-1111-1111-1111-111111111111"]).toHaveLength(1);
   });
 
   it("success-page sync only trusts a succeeded checkout of the same user", async () => {

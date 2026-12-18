@@ -1,14 +1,15 @@
-export function Faq({ items }: { items: { q: string; a: React.ReactNode }[] }) {
+export function Faq({ items }: { items: { q: React.ReactNode; a: React.ReactNode; id?: string }[] }) {
   return (
-    <div className="divide-y divide-border border-y border-fg">
+    <div className="card-soft divide-y divide-border px-6 md:px-8">
       {items.map((it, i) => (
-        <details key={it.q} className="faq-item group py-4 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="grid cursor-pointer list-none grid-cols-[3rem_1fr_auto] items-baseline text-[15px] tracking-tight transition-[padding] duration-200 hover:pl-1">
-            <span className="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
+        <details key={it.id ?? (typeof it.q === "string" ? it.q : i)} className="faq-item group py-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium tracking-[-0.01em]">
             {it.q}
-            <span className="inline-block font-mono text-muted transition-transform duration-300 group-open:rotate-45">+</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-bg-sunken text-muted transition-transform duration-300 group-open:rotate-45" aria-hidden>
+              +
+            </span>
           </summary>
-          <div className="mt-2 max-w-2xl pl-12 text-[13.5px] leading-relaxed text-muted">{it.a}</div>
+          <div className="mt-2.5 max-w-2xl pr-10 text-[14px] leading-relaxed text-muted">{it.a}</div>
         </details>
       ))}
     </div>

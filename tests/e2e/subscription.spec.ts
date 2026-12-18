@@ -6,8 +6,8 @@ test("pricing → All-access → every skill unlocked, exports for other AIs, MC
   page.on("pageerror", (e) => errors.push(e.message));
   // Anonymous visitor sees plans and is asked to create an account
   await page.goto("/pricing");
-  await expect(page.getByTestId("pricing-plans")).toContainText("€20");
-  await expect(page.getByTestId("pricing-plans")).toContainText("€192");
+  await expect(page.getByTestId("pricing-plans")).toContainText("€9.99");
+  await expect(page.getByTestId("pricing-plans")).toContainText("€89.99");
   await page.getByTestId("subscribe-monthly").click();
   await expect(page).toHaveURL(/\/sign-up\?next=\/pricing/);
 

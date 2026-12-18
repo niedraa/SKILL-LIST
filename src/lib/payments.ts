@@ -3,7 +3,8 @@ import { revalidateTag } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import type Stripe from "stripe";
 import { getDb, schema } from "./db";
-import { CURRENCY, PRICE_CENTS, formatPrice, site } from "./config";
+import { site } from "./config";
+import { formatMoney, normCurrency, priceOf } from "./pricing";
 import { getAllSkills } from "./catalog";
 import { newId } from "./ids";
 import { STATS_TAG } from "./stats";
@@ -31,7 +32,9 @@ export class CheckoutError extends Error {}
 export type CheckoutUser = { id: string; email: string; name: string };
 
 /** Creates an order for the given slugs and returns where to send the buyer next. */
-export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Promise<{ url: string; orderId: string }> {
+export async function createCheckout(user: CheckoutUser, rawSlugs: string[], rawCurrency?: string): Promise<{ url: string; orderId: string }> {
+  const currency = normCurrency(rawCurrency);
+  const unit = priceOf("skill", currency);
   const mode = paymentsMode();
   if (mode === "disabled") throw new CheckoutError("Payments are not configured yet. Please try again later.");
 
@@ -63,8 +66,8 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
     id: orderId,
     userId: user.id,
     items,
-    totalCents: items.length * PRICE_CENTS,
-    currency: CURRENCY,
+    totalCents: items.length * unit,
+    currency: currency.toLowerCase(),
     provider: mode === "demo" ? "demo" : mode,
   });
 
@@ -75,8 +78,8 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
 
   if (mode === "polar") {
     const checkout = await createPolarCheckout({
-      amountCents: items.length * PRICE_CENTS,
-      currency: CURRENCY,
+      amountCents: items.length * unit,
+      currency,
       email: user.email,
       userId: user.id,
       orderId,
@@ -100,8 +103,8 @@ export async function createCheckout(user: CheckoutUser, rawSlugs: string[]): Pr
       return {
         quantity: 1,
         price_data: {
-          currency: CURRENCY,
-          unit_amount: PRICE_CENTS,
+          currency: currency.toLowerCase(),
+          unit_amount: unit,
           product_data: { name: `${s.title} — Claude Skill`, description: s.tagline, metadata: { slug } },
         },
       };
@@ -127,7 +130,8 @@ export async function fulfillOrder(orderId: string): Promise<boolean> {
     .where(and(eq(schema.order.id, orderId), inArray(schema.order.status, ["pending", "failed"])))
     .returning();
   if (granted?.items.length) {
-    const per = Math.round(granted.totalCents / Math.max(1, granted.items.length));
+    // Creator earnings are tracked in EUR: non-EUR orders count at the EUR list price.
+    const per = granted.currency.toLowerCase() === "eur" ? Math.round(granted.totalCents / Math.max(1, granted.items.length)) : priceOf("skill", "EUR");
     await db
       .insert(schema.purchase)
       .values(granted.items.map((slug) => ({ userId: granted.userId, skillSlug: slug, orderId: granted.id, priceCents: per })))
@@ -139,11 +143,11 @@ export async function fulfillOrder(orderId: string): Promise<boolean> {
   } catch {
     /* outside a request scope (tests / scripts) */
   }
-  void sendReceipt(granted.userId, granted.id, granted.items, granted.totalCents).catch((e) => console.error("[receipt]", e));
+  void sendReceipt(granted.userId, granted.id, granted.items, formatMoney(granted.totalCents, granted.currency)).catch((e) => console.error("[receipt]", e));
   return true;
 }
 
-async function sendReceipt(userId: string, orderId: string, items: string[], totalCents: number) {
+async function sendReceipt(userId: string, orderId: string, items: string[], total: string) {
   const db = await getDb();
   const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
   if (!u) return;
@@ -152,11 +156,11 @@ async function sendReceipt(userId: string, orderId: string, items: string[], tot
   await sendEmail({
     to: u.email,
     subject: `Your ${site.name} skills are ready (${items.length})`,
-    text: `Thanks for your purchase!\n\n${titles.map((t) => `• ${t}`).join("\n")}\n\nTotal: ${formatPrice(totalCents)}\nOrder: ${orderId}\nDownload: ${site.url}/library`,
+    text: `Thanks for your purchase!\n\n${titles.map((t) => `• ${t}`).join("\n")}\n\nTotal: ${total}\nOrder: ${orderId}\nDownload: ${site.url}/library`,
     html: layout(
       "Your skills are ready ✨",
       `<ul style="color:#b4b4c4;padding-left:18px">${titles.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
-       <p style="color:#b4b4c4">Total: <b>${formatPrice(totalCents)}</b> · Order ${orderId}</p>
+       <p style="color:#b4b4c4">Total: <b>${total}</b> · Order ${orderId}</p>
        <a href="${site.url}/library" style="display:inline-block;margin-top:8px;background:#fff;color:#0b0b10;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:600">Open my library</a>`,
     ),
   });

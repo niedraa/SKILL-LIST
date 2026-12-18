@@ -5,16 +5,18 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import { useLocale } from "@/i18n/locale";
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { t } = useLocale();
   return (
     <div>
-      <h1 className="text-[1.6rem] font-semibold tracking-[-0.03em]">Reset your password</h1>
+      <h1 className="text-[1.75rem] font-semibold tracking-[-0.035em]">{t("auth.resetTitle")}</h1>
       {sent ? (
-        <p className="mt-6 rounded-xl border border-border bg-bg-sunken p-4 text-sm" role="status">
-          If an account exists for that email, a reset link is on its way. It expires in 1 hour.
+        <p className="mt-6 rounded-2xl bg-bg-sunken p-4 text-sm" role="status">
+          {t("auth.resetSent")}
         </p>
       ) : (
         <form
@@ -29,17 +31,17 @@ export default function ForgotPasswordPage() {
           }}
         >
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("auth.email")}</Label>
             <Input id="email" name="email" type="email" required autoComplete="email" />
           </div>
           <Button type="submit" size="lg" className="w-full" loading={loading}>
-            Send reset link
+            {t("auth.sendLink")}
           </Button>
         </form>
       )}
       <p className="mt-6 text-center text-sm text-muted">
         <Link href="/sign-in" className="hover:text-fg">
-          ← Back to sign in
+          {t("auth.backToSignIn")}
         </Link>
       </p>
     </div>

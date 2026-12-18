@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ProsePage } from "@/components/prose-page";
+import { T } from "@/i18n/locale";
 import { site } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -11,8 +11,22 @@ export const metadata: Metadata = {
 
 export default function DocsPage() {
   return (
-    <ProsePage eyebrow="Docs" title="Install & use your skills" description="Every skill is a standard Agent Skill folder. Here is how to use it everywhere Claude runs.">
-      <h2 id="any-ai">Use skills in any AI</h2>
+    <div className="container-page max-w-3xl pb-24">
+      <header className="pb-10 pt-12 md:pt-16">
+        <span className="eyebrow">
+          <T k="docs.eyebrow" />
+        </span>
+        <h1 className="mt-3 text-[clamp(2rem,4.4vw,3rem)] font-semibold leading-[1.04] tracking-[-0.04em]">
+          <T k="docs.title" />
+        </h1>
+        <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">
+          <T k="docs.lead" />
+        </p>
+      </header>
+      <article className="prose prose-skill prose-numbered max-w-none prose-headings:tracking-tight prose-h2:mt-12">
+      <h2 id="any-ai">
+        <T k="docs.anyAi" />
+      </h2>
       <p>Every skill is a native Agent Skill for Claude, and you can download it from your library (<em>Use in other AIs</em>) in these formats:</p>
       <ul>
         <li><strong>ChatGPT</strong>: instructions and knowledge files for a Custom GPT or a Project. Turn on Code Interpreter for skills with scripts.</li>
@@ -24,7 +38,9 @@ export default function DocsPage() {
       </ul>
       <p>Scripts bundled with a skill need an environment that can run code. Without one, the skill&rsquo;s manual steps still apply.</p>
 
-      <h2 id="mcp">SkillList MCP server</h2>
+      <h2 id="mcp">
+        <T k="docs.mcp" />
+      </h2>
       <p>
         Connect SkillList to Claude Desktop, Claude Code, Cursor, Windsurf or VS Code over MCP (Streamable HTTP) at <code>{site.url}/api/mcp</code>, using an API token from your account. Copy-paste configurations are in{" "}
         <Link href="/account">Account → MCP server</Link>.
@@ -34,7 +50,9 @@ export default function DocsPage() {
         <li><code>list_my_skills</code>, <code>get_skill</code>, <code>get_skill_file</code>: load the skills you have access to. Requires <Link href="/pricing">All-access</Link> or a purchased skill.</li>
       </ul>
 
-      <h2 id="verification">How every skill is tested</h2>
+      <h2 id="verification">
+        <T k="docs.verification" />
+      </h2>
       <p>
         Each official skill page has a <strong>Proof</strong> section: a real run of the skill on sample input, recorded as numbered exhibits — the input we gave it,
         the exact command, the terminal output, and the files, renders or screenshots it produced.
@@ -51,7 +69,9 @@ export default function DocsPage() {
         <li>Anything we could not run (a paid API, a GPU) is stated under “Limits” on the proof.</li>
       </ul>
 
-      <h2>What’s inside a skill</h2>
+      <h2>
+        <T k="docs.inside" />
+      </h2>
       <pre>{`my-skill/
 ├── SKILL.md        # frontmatter (name, description) + instructions
 ├── README.md       # install notes & example prompts
@@ -82,7 +102,9 @@ export default function DocsPage() {
         Upload the skill folder with the Skills API and reference it in the container configuration of your Messages request (code execution tool required), or place the folder in <code>.claude/skills/</code> of an Agent SDK project. See Anthropic’s documentation for the current API shape.
       </p>
 
-      <h2>Automate with API tokens</h2>
+      <h2>
+        <T k="docs.automate" />
+      </h2>
       <p>
         Create a token in <Link href="/account">Account → API tokens</Link>, then download any skill you own:
       </p>
@@ -97,12 +119,15 @@ curl -H "Authorization: Bearer $SKILLLIST_TOKEN" "${site.url}/api/v1/skills/<slu
         Responses: <code>401</code> invalid token, <code>402</code> skill not owned, <code>404</code> unknown slug, <code>429</code> rate limited (60/min). The public catalog is available at <code>/api/skills</code>.
       </p>
 
-      <h2>Tips for best results</h2>
+      <h2>
+        <T k="docs.tips" />
+      </h2>
       <ul>
         <li>Phrase requests the way the skill’s example prompts do — they match its description.</li>
         <li>Skills with scripts need an environment that can run code (Claude Code, or code execution enabled).</li>
         <li>Combine skills: a keyword clustering skill + a content brief skill + a schema skill make a full SEO pipeline.</li>
       </ul>
-    </ProsePage>
+      </article>
+    </div>
   );
 }

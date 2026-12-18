@@ -4,7 +4,7 @@ import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { categories } from "@/content/categories";
-import { categoryBySlug } from "@/content/categories";
+import { useLocale } from "@/i18n/locale";
 import { scoreSkill } from "@/lib/search";
 import type { SkillSummary } from "@/lib/skill-types";
 
@@ -28,6 +28,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
   const [q, setQ] = useState("");
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const router = useRouter();
+  const { t } = useLocale();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,64 +92,68 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
           if (!o) setQ("");
         }}
         shouldFilter={false}
-        label="Search skills"
-        overlayClassName="fixed inset-0 z-[90] bg-bg/80"
-        contentClassName="fixed left-1/2 top-[12vh] z-[100] w-[min(680px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden border border-fg bg-bg animate-fade-up"
+        label={t("palette.label")}
+        overlayClassName="fixed inset-0 z-[90] bg-black/20 backdrop-blur-sm"
+        contentClassName="fixed left-1/2 top-[12vh] z-[100] w-[min(680px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-3xl border border-border bg-bg-elev shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] animate-fade-up"
       >
-        <div className="flex items-center gap-3 border-b border-border px-4">
+        <div className="flex items-center gap-3 border-b border-border px-5">
+          <svg viewBox="0 0 20 20" className="size-4 shrink-0 text-muted" aria-hidden>
+            <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <path d="m13 13 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
           <Command.Input
             value={q}
             onValueChange={setQ}
-            placeholder="Search skills, tools, categories…"
-            className="h-14 flex-1 bg-transparent text-lg tracking-tight outline-none placeholder:text-muted"
+            placeholder={t("palette.placeholder")}
+            className="h-14 flex-1 bg-transparent text-[17px] tracking-tight outline-none placeholder:text-muted"
           />
-          <span className="kbd">ESC</span>
+          <span className="kbd">esc</span>
         </div>
-        <Command.List className="max-h-[60vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:text-muted">
+        <Command.List className="max-h-[60vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.12em] [&_[cmdk-group-heading]]:text-muted">
           <Command.Empty className="px-4 py-10 text-center text-sm text-muted">
-            No skill matches “{q}”.{" "}
-            <button className="text-fg underline underline-offset-4" onClick={() => go(`/workshop/new?title=${encodeURIComponent(q)}`)}>
-              Build it in the Workshop →
+            {t("palette.empty", { q })}{" "}
+            <button className="font-medium text-fg underline underline-offset-4" onClick={() => go(`/workshop/new?title=${encodeURIComponent(q)}`)}>
+              {t("palette.build")}
             </button>
           </Command.Empty>
           {results.length > 0 && (
-            <Command.Group heading={q ? "Skills" : "Featured skills"}>
+            <Command.Group heading={q ? t("palette.skills") : t("palette.featured")}>
               {results.map((s) => (
                 <Item key={s.slug} value={`skill-${s.slug}`} onSelect={() => go(`/skills/${s.slug}`)}>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{s.title}</div>
                     <div className="truncate text-xs text-muted">{s.tagline}</div>
                   </div>
-                  <span className="meta shrink-0">{categoryBySlug[s.category].name}</span>
+                  <span className="meta shrink-0">{t(`cat.${s.category}`)}</span>
                 </Item>
               ))}
             </Command.Group>
           )}
           {q.trim() && (
-            <Command.Group heading="Search">
+            <Command.Group heading={t("palette.search")}>
               <Item value="search-all" onSelect={() => go(`/?q=${encodeURIComponent(q)}`)}>
-                See all results for “{q}” →
+                {t("palette.seeAll", { q })}
               </Item>
             </Command.Group>
           )}
           {!q && (
             <>
-              <Command.Group heading="Categories">
+              <Command.Group heading={t("palette.categories")}>
                 {categories.map((c) => (
                   <Item key={c.slug} value={`cat-${c.slug}`} onSelect={() => go(`/categories/${c.slug}`)}>
-                    {c.name}
-                    <span className="ml-auto text-xs text-muted">{c.short}</span>
+                    {t(`cat.${c.slug}`)}
+                    <span className="ml-auto text-xs text-muted">{t(`cat.${c.slug}_short`)}</span>
                   </Item>
                 ))}
               </Command.Group>
-              <Command.Group heading="Go to">
+              <Command.Group heading={t("palette.goTo")}>
                 {[
-                  { href: "/", label: "Catalog" },
-                  { href: "/workshop", label: "Workshop — build & sell a skill" },
-                  { href: "/library", label: "Library" },
-                  { href: "/wishlist", label: "Wishlist" },
-                  { href: "/cart", label: "Cart" },
-                  { href: "/docs", label: "How to install skills" },
+                  { href: "/", label: t("palette.catalog") },
+                  { href: "/workshop", label: t("palette.workshop") },
+                  { href: "/library", label: t("palette.library") },
+                  { href: "/wishlist", label: t("palette.wishlist") },
+                  { href: "/cart", label: t("palette.cart") },
+                  { href: "/docs", label: t("palette.docs") },
                 ].map((l) => (
                   <Item key={l.href} value={`nav-${l.href}`} onSelect={() => go(l.href)}>
                     {l.label}
@@ -168,7 +173,7 @@ function Item({ children, value, onSelect }: { children: React.ReactNode; value:
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm text-fg-soft data-[selected=true]:bg-fg data-[selected=true]:text-bg [&_.meta]:data-[selected=true]:text-bg/60 [&_.text-muted]:data-[selected=true]:text-bg/60"
+      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-fg-soft data-[selected=true]:bg-bg-sunken data-[selected=true]:text-fg"
     >
       {children}
     </Command.Item>

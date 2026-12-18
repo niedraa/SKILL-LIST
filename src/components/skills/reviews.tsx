@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatDate } from "@/lib/utils";
 import { ReviewForm } from "./review-form";
+import { useLocale } from "@/i18n/locale";
 
 type Review = { id: string; rating: number; title: string | null; body: string; createdAt: string; name: string };
 type Data = { signedIn: boolean; canReview: boolean; mine: { rating: number; title: string; body: string } | null; reviews: Review[] };
 
 export function Stars({ value, size = "text-sm" }: { value: number; size?: string }) {
+  const { t } = useLocale();
   return (
-    <span className={`font-mono tracking-[0.1em] ${size}`} aria-label={`${value.toFixed(1)} out of 5 stars`}>
+    <span className={`tracking-[0.08em] text-amber-500 ${size}`} aria-label={t("reviews.starsAria", { value: value.toFixed(1) })}>
       {"★★★★★".slice(0, Math.round(value))}
       <span className="text-border">{"★★★★★".slice(Math.round(value))}</span>
     </span>
@@ -19,6 +21,7 @@ export function Stars({ value, size = "text-sm" }: { value: number; size?: strin
 
 /** Client-loaded so the skill page itself can be served as a static file. */
 export function Reviews({ slug }: { slug: string }) {
+  const { t } = useLocale();
   const [data, setData] = useState<Data | null>(null);
   const load = useCallback(() => {
     fetch(`/api/reviews/${slug}`, { cache: "no-store" })
@@ -28,7 +31,7 @@ export function Reviews({ slug }: { slug: string }) {
   }, [slug]);
   useEffect(load, [load]);
 
-  if (!data) return <div className="skeleton h-32" />;
+  if (!data) return <div className="skeleton h-32 rounded-2xl" />;
   const rows = data.reviews;
   const avg = rows.length ? rows.reduce((a, x) => a + x.rating, 0) / rows.length : 0;
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: rows.filter((x) => x.rating === n).length }));
@@ -38,17 +41,17 @@ export function Reviews({ slug }: { slug: string }) {
       <div>
         {rows.length ? (
           <>
-            <div className="font-display text-4xl">{avg.toFixed(1)}</div>
+            <div className="text-4xl font-semibold tracking-[-0.03em]">{avg.toFixed(1)}</div>
             <Stars value={avg} />
             <div className="mt-1 text-sm text-muted">
-              {rows.length} verified review{rows.length > 1 ? "s" : ""}
+              {t("reviews.count", { n: rows.length })}
             </div>
             <div className="mt-5 space-y-1.5">
               {dist.map((d) => (
                 <div key={d.n} className="flex items-center gap-2 text-xs text-muted">
                   <span className="w-3">{d.n}</span>
-                  <div className="h-1 flex-1 bg-border">
-                    <div className="h-full bg-fg" style={{ width: `${(d.c / rows.length) * 100}%` }} />
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-sunken">
+                    <div className="h-full rounded-full bg-fg" style={{ width: `${(d.c / rows.length) * 100}%` }} />
                   </div>
                   <span className="w-5 text-right tabular-nums">{d.c}</span>
                 </div>
@@ -56,21 +59,21 @@ export function Reviews({ slug }: { slug: string }) {
             </div>
           </>
         ) : (
-          <div className="text-sm text-muted">No reviews yet. Buyers can leave the first one.</div>
+          <div className="text-sm text-muted">{t("reviews.none")}</div>
         )}
       </div>
       <div className="space-y-4">
         {data.canReview ? (
           <ReviewForm slug={slug} initial={data.mine ?? undefined} onSaved={load} />
         ) : (
-          <p className="border border-border px-4 py-3 text-sm text-muted">
-            Only verified buyers can review.{" "}
+          <p className="rounded-2xl bg-bg-sunken px-4 py-3 text-sm text-muted">
+            {t("reviews.onlyBuyers")}{" "}
             {!data.signedIn && (
               <>
                 <Link href="/sign-in" className="text-fg underline underline-offset-4">
-                  Sign in
+                  {t("header.signIn")}
                 </Link>{" "}
-                if you own this skill.
+                {t("reviews.ifOwn")}
               </>
             )}
           </p>
@@ -80,7 +83,7 @@ export function Reviews({ slug }: { slug: string }) {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-medium">{r.name}</div>
-                <div className="text-xs text-muted">Verified buyer · {formatDate(r.createdAt)}</div>
+                <div className="text-xs text-muted">{t("reviews.verifiedBuyer", { date: formatDate(r.createdAt) })}</div>
               </div>
               <Stars value={r.rating} size="text-xs" />
             </div>

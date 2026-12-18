@@ -7,12 +7,13 @@ import { getDb, schema } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CREATOR_SHARE, PRICE_CENTS, PRICE_LABEL, formatPrice } from "@/lib/config";
+import { CREATOR_SHARE, formatPrice } from "@/lib/config";
+import { T } from "@/i18n/locale";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Workshop — build & sell Claude Skills",
-  description: `Write, lint, preview and publish Claude Skills. Keep ${Math.round(CREATOR_SHARE * 100)}% of every ${PRICE_LABEL} sale.`,
+  description: `Write, lint, preview and publish Claude Skills. Keep ${Math.round(CREATOR_SHARE * 100)}% of every sale.`,
   alternates: { canonical: "/workshop" },
 };
 
@@ -51,7 +52,7 @@ export default function WorkshopPage() {
             { t: "Write", d: "Start from a proven template or import your SKILL.md. Attach scripts, templates and references." },
             { t: "Lint & preview", d: "Live quality score, best-practice checks, secret-leak detection and a listing preview." },
             { t: "Submit", d: "Reviewers test your skill on real tasks and reply within 48 hours." },
-            { t: "Earn", d: `Every sale pays you ${formatPrice(Math.round(PRICE_CENTS * CREATOR_SHARE))} (${Math.round(CREATOR_SHARE * 100)}%). Monthly payouts.` },
+            { t: "Earn", d: <T k="workshop.earn" vars={{ pct: Math.round(CREATOR_SHARE * 100) }} /> },
           ].map((s, i) => (
             <li key={s.t} className="lift reveal border border-border bg-bg-elev p-5" style={{ "--i": i } as React.CSSProperties}>
               <div className="font-display text-3xl text-muted">{String(i + 1).padStart(2, "0")}</div>

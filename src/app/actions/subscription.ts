@@ -4,13 +4,13 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { billingPortalUrl, cancelDemoSubscription, getSubscription, startSubscription, SubscriptionError } from "@/lib/subscriptions";
 
-export async function subscribe(plan: string): Promise<{ url?: string; error?: string; needsAuth?: boolean }> {
+export async function subscribe(plan: string, currency?: string): Promise<{ url?: string; error?: string; needsAuth?: boolean }> {
   const parsed = z.enum(["monthly", "yearly"]).safeParse(plan);
   if (!parsed.success) return { error: "Unknown plan." };
   const user = await getCurrentUser();
   if (!user) return { needsAuth: true };
   try {
-    return { url: (await startSubscription(user, parsed.data)).url };
+    return { url: (await startSubscription(user, parsed.data, typeof currency === "string" ? currency.slice(0, 3) : undefined)).url };
   } catch (e) {
     if (e instanceof SubscriptionError) return { error: e.message };
     console.error("[subscribe]", e);

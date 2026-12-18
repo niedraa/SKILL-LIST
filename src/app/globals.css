@@ -8,13 +8,13 @@
  */
 :root {
   /* Paper & ink — the whole system is two tones plus their mixes. */
-  --bg: #fafaf9;
+  --bg: #fafafa;
   --bg-elev: #ffffff;
-  --bg-sunken: #f2f2f0;
-  --fg: #0a0a0a;
-  --fg-soft: #262626;
-  --muted: #5c5c57;
-  --border: #e4e4e0;
+  --bg-sunken: #f3f3f4;
+  --fg: #0b0b0c;
+  --fg-soft: #2c2c2e;
+  --muted: #6e6e73;
+  --border: #e8e8ea;
   --border-strong: #0a0a0a;
   --card: #ffffff;
   --ring: #0c0c0b;
@@ -24,7 +24,7 @@
   --success: #0c0c0b;
   --danger: #0c0c0b;
   --warning: #0c0c0b;
-  --shadow: none;
+  --shadow: 0 1px 2px rgba(15, 15, 20, 0.04), 0 8px 24px -12px rgba(15, 15, 20, 0.1);
   color-scheme: light;
 }
 
@@ -46,9 +46,9 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
-  --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans-face), "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Hiragino Sans", "Noto Sans", sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
-  --font-display: var(--font-display-face), var(--font-sans-face), sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-sans-face), "Segoe UI", sans-serif;
   --shadow-soft: var(--shadow);
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -91,8 +91,9 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "ss01", "cv05", "cv11", "tnum";
-    font-size: 14px;
+    font-feature-settings: "cv11", "ss01";
+    font-size: 14.5px;
+    letter-spacing: -0.006em;
   }
   ::selection {
     background: var(--fg);
@@ -124,10 +125,25 @@
       padding-inline: 1.75rem;
     }
   }
-  /* Bordered panel — hairline, square, flat. */
+  /* Bordered panel — hairline, soft. */
   .surface {
-    background: var(--bg);
+    background: var(--bg-elev);
     border: 1px solid var(--border);
+  }
+  /* Soft card: white, rounded, barely-there border and shadow. */
+  .card-soft {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  /* Small uppercase section label. */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
   .text-gradient {
     color: var(--muted);
@@ -140,9 +156,9 @@
   }
   /* Extended display face — wordmark, catalogue numbers, section numerals. */
   .font-display {
-    font-family: var(--font-sans);
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.03em;
   }
   /* Dotted leader between a label and its value: <span class="leader" /> */
   .leader {
@@ -191,6 +207,7 @@
     font-family: var(--font-mono);
     font-size: 0.65rem;
     border: 1px solid var(--border);
+    border-radius: 0.35rem;
     padding: 0.05rem 0.3rem;
     color: var(--muted);
   }
@@ -226,7 +243,7 @@
 }
 .prose-skill pre {
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: 0.9rem;
   font-size: 0.78rem;
 }
 .prose-skill code:not(pre code) {
@@ -320,9 +337,9 @@
 }
 .lift:hover,
 .lift:focus-within {
-  transform: translate(-3px, -3px);
-  box-shadow: 6px 6px 0 0 var(--fg);
-  border-color: var(--fg);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -16px rgba(15, 15, 20, 0.22);
+  border-color: color-mix(in oklab, var(--fg) 18%, var(--border));
 }
 
 .arrow-nudge:hover .arrow,
@@ -368,7 +385,7 @@
 .prose-numbered > h2 {
   counter-increment: sec;
   display: flex; align-items: baseline; gap: 0.9rem;
-  border-top: 1px solid var(--fg); padding-top: 1rem;
+  border-top: 1px solid var(--border); padding-top: 1rem;
   animation: fade-in 0.6s both;
 }
 .prose-numbered > h2::before {
@@ -376,7 +393,7 @@
   font-family: var(--font-mono);
   font-size: 0.7rem; letter-spacing: 0.12em; color: var(--muted); font-weight: 400;
 }
-.prose-numbered > pre { box-shadow: 6px 6px 0 0 var(--fg); border: 1px solid var(--fg); }
+.prose-numbered > pre { box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: 1rem; }
 
 @media (prefers-reduced-motion: reduce) { .prose-numbered > h2 { animation: none; } }
 
@@ -435,7 +452,18 @@
 
 /* Hand-drawn ink underline on the hero claim */
 .ink-mark {
-  color: #4f46e5;
+  color: var(--fg);
+}
+/* Two-tone hero: first line soft gray, second ink. */
+.hero-soft {
+  color: #a1a1a6;
+}
+/* While a non-English dictionary loads, keep the English shell out of sight (see LocaleScript). */
+html.i18n-pending body {
+  opacity: 0;
+}
+body {
+  transition: opacity 0.18s ease-out;
 }
 @keyframes ink-draw { to { background-size: 100% 0.11em; } }
 @media (prefers-reduced-motion: reduce) { .ink-mark { animation: none; background-size: 100% 0.11em; } }

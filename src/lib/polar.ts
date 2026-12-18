@@ -32,6 +32,12 @@ export async function polarFetch<T>(path: string, init: RequestInit = {}): Promi
 
 export type PolarCheckout = { id: string; url: string; status: "open" | "expired" | "confirmed" | "succeeded" | "failed"; metadata: Record<string, string | number | boolean> };
 
+export function adHocPrices(amount: number, currency: string) {
+  const cur = currency.toLowerCase();
+  const fixed = (c: string) => ({ amount_type: "fixed", price_amount: amount, price_currency: c });
+  return cur === "eur" ? [fixed("eur")] : [fixed(cur), fixed("eur")];
+}
+
 export async function createPolarCheckout(input: {
   amountCents: number;
   currency: string;
@@ -47,7 +53,9 @@ export async function createPolarCheckout(input: {
     JSON.stringify({
       products: [productId],
       // Ad-hoc fixed price for this cart: the buyer cannot change the amount.
-      prices: { [productId]: [{ amount_type: "fixed", price_amount: input.amountCents, price_currency: input.currency.toLowerCase() }] },
+      currency: input.currency.toLowerCase(),
+      // Polar requires an entry in the org's default currency (EUR) next to the buyer's one.
+      prices: { [productId]: adHocPrices(input.amountCents, input.currency) },
       ...(withEmail ? { customer_email: input.email } : {}),
       external_customer_id: input.userId,
       metadata: { orderId: input.orderId, userId: input.userId, skills: input.skills.join(",").slice(0, 500), count: input.skills.length },

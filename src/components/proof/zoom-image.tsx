@@ -2,28 +2,30 @@
 /* eslint-disable @next/next/no-img-element -- pre-sized static WebP proof assets */
 
 import { useRef } from "react";
+import { useLocale } from "@/i18n/locale";
 
 /** Proof image with crop marks; click opens it full-size in a native <dialog>. */
 export function ZoomImage({ src, width, height, alt, label }: { src: string; width: number; height: number; alt: string; label: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
+  const { t } = useLocale();
   return (
     <>
-      <button type="button" onClick={() => dlg.current?.showModal()} className="crop group relative flex w-full cursor-zoom-in justify-center border border-border bg-bg-sunken p-3 md:p-5" aria-label={`Enlarge: ${alt}`}>
-        <img src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async" className="block h-auto max-h-[min(34rem,68vh)] w-auto max-w-full shadow-[0_1px_0_0_var(--border)]" />
-        <span className="absolute bottom-3 right-3 border border-fg bg-bg px-2 py-1 text-[12px] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          Enlarge ⤢
+      <button type="button" onClick={() => dlg.current?.showModal()} className="group relative flex w-full cursor-zoom-in justify-center rounded-2xl bg-bg-sunken p-3 md:p-6" aria-label={t("proof.enlargeAria", { alt })}>
+        <img src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async" className="block h-auto max-h-[min(34rem,68vh)] w-auto max-w-full rounded-lg shadow-sm" />
+        <span className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1 text-[12px] font-medium shadow-sm ring-1 ring-black/5 backdrop-blur opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {t("proof.enlarge")} ⤢
         </span>
       </button>
       <dialog
         ref={dlg}
         onClick={(e) => e.target === dlg.current && dlg.current?.close()}
-        className="lightbox m-auto max-h-[94vh] max-w-[94vw] border border-fg bg-bg p-0 backdrop:bg-black/70"
+        className="lightbox m-auto max-h-[94vh] max-w-[94vw] overflow-hidden rounded-2xl bg-bg-elev p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
         aria-label={label}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-fg px-4 py-2">
-          <span className="truncate font-mono text-[11px]">{label}</span>
-          <button type="button" onClick={() => dlg.current?.close()} className="font-mono text-[11px] underline underline-offset-4" autoFocus>
-            Close ✕
+        <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-2.5">
+          <span className="truncate text-[12.5px] font-medium">{label}</span>
+          <button type="button" onClick={() => dlg.current?.close()} className="rounded-full bg-bg-sunken px-3 py-1 text-[12px] font-medium hover:bg-border" autoFocus>
+            {t("proof.close")} ✕
           </button>
         </div>
         <img src={src} width={width} height={height} alt={alt} className="block h-auto max-h-[86vh] w-auto max-w-full" />

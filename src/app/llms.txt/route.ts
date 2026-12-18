@@ -1,6 +1,6 @@
 import { getAllSkills } from "@/lib/catalog";
 import { categories } from "@/content/categories";
-import { PRICE_LABEL, site } from "@/lib/config";
+import { PLANS, PRICE_LABEL, site } from "@/lib/config";
 
 /** llms.txt — a concise, LLM-friendly map of the site (AEO / GEO). */
 export async function GET() {
@@ -10,7 +10,7 @@ export async function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} sells Claude Agent Skills (SKILL.md packages with scripts and templates). Every skill costs ${PRICE_LABEL}, one-time. Skills work in Claude Code, Claude.ai/Desktop and the Claude API. Creators can build and sell skills in the Workshop.`,
+    `${site.name} sells Claude Agent Skills (SKILL.md packages with scripts and templates). Every skill costs ${PRICE_LABEL} one-time (local prices: $2.99, £2.49, ¥450…), or ${PLANS.monthly.label}/month (${PLANS.yearly.label}/year) for All-access to every skill, every AI export format and the paid MCP server. The site is available in 17 languages. Skills work in Claude Code, Claude.ai/Desktop and the Claude API. Creators can build and sell skills in the Workshop.`,
     "",
     "## Key pages",
     `- [Catalog](${site.url}/): search and filter all skills`,

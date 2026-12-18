@@ -1,5 +1,7 @@
+"use client";
 /* eslint-disable @next/next/no-img-element -- tiny static SVG logos */
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/i18n/locale";
 
 /** Assistants SkillList exports to, in display order. Logos are used to show compatibility only. */
 export const AI_TARGETS = [
@@ -23,10 +25,11 @@ export function AiLogo({ id, className }: { id: string; className?: string }) {
 
 /** "Works with" strip of AI logos (optionally labelled). */
 export function AiStrip({ className, labels = false, max = AI_TARGETS.length }: { className?: string; labels?: boolean; max?: number }) {
+  const { t } = useLocale();
   return (
-    <ul className={cn("flex flex-wrap items-center gap-2", className)} aria-label="Works with" data-testid="ai-strip">
+    <ul className={cn("flex flex-wrap items-center gap-2", className)} aria-label={t("ui.worksWith")} data-testid="ai-strip">
       {AI_TARGETS.slice(0, max).map((a) => (
-        <li key={a.id} className={cn("flex items-center gap-1.5 rounded-full border border-border bg-bg-elev text-[12.5px] font-medium", labels ? "py-1 pl-1.5 pr-2.5" : "p-1.5")} title={a.name}>
+        <li key={a.id} className={cn("flex items-center gap-1.5 rounded-full border border-border bg-bg-elev text-[12.5px] font-medium shadow-sm", labels ? "py-1 pl-1.5 pr-2.5" : "p-1.5")} title={a.name}>
           <AiLogo id={a.id} className="size-4" />
           {labels ? a.name : <span className="sr-only">{a.name}</span>}
         </li>

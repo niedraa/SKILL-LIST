@@ -108,7 +108,7 @@ export async function callTool(user: McpUser, name: string, args: Record<string,
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return text("Invalid slug.", true);
       const skill = await getSkill(slug);
       if (!skill) return text(`Unknown skill "${slug}". Use search_skills first.`, true);
-      if (!(await ownsSkill(user.id, slug))) return text(`You don't own "${skill.title}" yet. Buy it (€2.99) at ${site.url}/skills/${slug} or get every skill with All-access at ${site.url}/pricing.`, true);
+      if (!(await ownsSkill(user.id, slug))) return text(`You don't own "${skill.title}" yet. Buy it (from €2.99) at ${site.url}/skills/${slug} or get every skill with All-access (from €9.99/month) at ${site.url}/pricing.`, true);
       const full = { ...skill, ...(await getSkillContent(skill)) };
       const db = await getDb();
       await db.insert(schema.download).values({ id: newId("dl_"), userId: user.id, skillSlug: slug, via: "api" });

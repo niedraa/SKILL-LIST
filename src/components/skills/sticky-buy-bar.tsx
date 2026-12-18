@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useOwned } from "@/lib/client-data";
 import { useCart } from "@/lib/local-store";
 import { openCartDrawer } from "@/components/layout/cart-drawer";
-import { PRICE_LABEL } from "@/lib/config";
+import { useLocale } from "@/i18n/locale";
 
 /** Slides up once the main buy box scrolls out of view, so the purchase is always one tap away. */
 export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slug: string; title: string; claim?: string; targetId?: string }) {
@@ -13,6 +13,7 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
   const owned = useOwned();
   const cart = useCart();
   const router = useRouter();
+  const { t, price } = useLocale();
   const inCart = cart.has(slug);
 
   useEffect(() => {
@@ -26,17 +27,19 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
   if (owned.has(slug)) return null;
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border lg:hidden bg-bg transition-transform duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg-elev/90 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-md transition-transform lg:hidden duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
       aria-hidden={!show}
       inert={!show}
       data-testid="sticky-buy"
     >
-      <div className="container-page flex items-center gap-4 py-3">
+      <div className="container-page flex items-center gap-3 py-3">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-medium tracking-tight">{title}</div>
-          {claim && <div className="hidden truncate font-mono text-[10.5px] text-muted sm:block">✓ {claim}</div>}
+          {claim && <div className="hidden truncate text-[12px] text-emerald-700 sm:block">✓ {claim}</div>}
         </div>
-        <span className="font-display hidden text-lg sm:block">{PRICE_LABEL}</span>
+        <span className="hidden text-lg font-semibold tracking-tight sm:block" suppressHydrationWarning>
+          {price("skill")}
+        </span>
         <button
           type="button"
           onClick={() => {
@@ -45,9 +48,9 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
               openCartDrawer();
             } else openCartDrawer();
           }}
-          className="hidden h-10 border border-fg px-4 text-sm transition-colors hover:bg-bg-sunken md:block"
+          className="hidden h-10 rounded-full border border-border bg-bg-elev px-4 text-sm font-medium shadow-sm transition-colors hover:border-fg/30 md:block"
         >
-          {inCart ? "In cart ✓" : "Add to cart"}
+          {inCart ? `${t("card.inCart")} ✓` : t("card.addToCart")}
         </button>
         <button
           type="button"
@@ -55,9 +58,12 @@ export function StickyBuyBar({ slug, title, claim, targetId = "buy-box" }: { slu
             cart.add(slug);
             router.push("/cart");
           }}
-          className="group flex h-10 items-center gap-3 bg-fg px-5 text-sm text-bg transition-opacity hover:opacity-90"
+          className="group flex h-10 items-center gap-2.5 rounded-full bg-fg px-5 text-sm font-medium text-bg transition-opacity hover:opacity-90"
         >
-          Buy now <span className="font-mono sm:hidden">{PRICE_LABEL}</span>
+          {t("card.buyNow")}{" "}
+          <span className="opacity-80 sm:hidden" suppressHydrationWarning>
+            {price("skill")}
+          </span>
           <span className="arrow hidden sm:inline">→</span>
         </button>
       </div>

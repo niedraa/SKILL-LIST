@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <span className="auth-blob auth-blob-3" />
         <span className="auth-dots" />
       </div>
-      <div className="w-full max-w-[25rem] rounded-2xl border border-border bg-bg-elev/95 p-7 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] sm:p-8">{children}</div>
+      <div className="w-full max-w-[26rem] rounded-3xl border border-border bg-bg-elev/95 p-7 shadow-[0_30px_80px_-30px_rgba(15,15,20,0.25)] sm:p-9">{children}</div>
     </div>
   );
 }

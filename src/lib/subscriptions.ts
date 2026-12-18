@@ -4,6 +4,7 @@ import { revalidateTag } from "next/cache";
 import { getDb, schema } from "./db";
 import { newId } from "./ids";
 import { PLANS, site, type PlanId } from "./config";
+import { normCurrency } from "./pricing";
 import { paymentsMode } from "./payments-mode";
 import { polarFetch } from "./polar";
 import { STATS_TAG } from "./stats";
@@ -55,7 +56,7 @@ function addPeriod(plan: PlanId, from = new Date()) {
 }
 
 /** Starts a subscription checkout and returns the URL to send the user to. */
-export async function startSubscription(user: { id: string; email: string }, plan: PlanId): Promise<{ url: string }> {
+export async function startSubscription(user: { id: string; email: string }, plan: PlanId, currency?: string): Promise<{ url: string }> {
   if (!(plan in PLANS)) throw new SubscriptionError("Unknown plan.");
   const mode = subscriptionsMode();
   if (mode === "disabled") throw new SubscriptionError("Subscriptions are not available yet. Please try again later.");
@@ -72,6 +73,7 @@ export async function startSubscription(user: { id: string; email: string }, pla
   const body = (withEmail: boolean) =>
     JSON.stringify({
       products: [productId],
+      currency: normCurrency(currency).toLowerCase(),
       ...(withEmail ? { customer_email: user.email } : {}),
       external_customer_id: user.id,
       metadata: { kind: "subscription", userId: user.id, plan },

@@ -3,40 +3,36 @@ import { renderMarkdown } from "@/lib/markdown";
 import { formatDate } from "@/lib/utils";
 import { ExhibitTabs } from "./exhibit-tabs";
 import { ZoomImage } from "./zoom-image";
+import { T } from "@/i18n/locale";
 
-const roleLabel = { input: "Input", run: "Run", output: "Output" } as const;
-const methodLabel = {
-  script: "Bundled scripts, run headless",
-  claude: "Claude following this SKILL.md",
-  "script+claude": "Bundled scripts + Claude following the SKILL.md",
-} as const;
 
 export const exhibitLetter = (i: number) => String.fromCharCode(65 + i);
 
+/** i18n key of the exhibit kind, or the file name for file exhibits. */
 export function kindLabel(it: ProofItem) {
-  if (it.kind === "terminal") return "Terminal";
-  if (it.kind === "image") return "Image";
-  if (it.kind === "compare") return "Before / after";
-  return it.filename.split("/").pop() ?? "File";
+  if (it.kind === "file") return it.filename.split("/").pop() ?? "File";
+  return `proof.kind.${it.kind}`;
 }
 
 /** Full proof block for a skill page: claim, measured stats, then the exhibits (input → run → output). */
 export function ProofSection({ proof, title }: { proof: ProofDoc; title: string }) {
   const cover = proof.cover ?? Math.max(0, proof.items.findIndex((i) => i.kind === "image"));
   return (
-    <section id="proof" className="reveal scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-bg-elev" aria-labelledby="proof-title" data-testid="proof">
+    <section id="proof" className="reveal card-soft scroll-mt-20 overflow-hidden" aria-labelledby="proof-title" data-testid="proof">
       {/* Masthead */}
-      <div className="border-b border-border p-5 md:p-6">
+      <div className="border-b border-border p-6 md:p-7">
         <div>
           <div className="meta flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-fg px-2.5 py-0.5 text-bg">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700 ring-1 ring-emerald-100">
               <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                 <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="1.8" />
               </svg>
-              Verified run
+              <T k="proof.verifiedRun" />
             </span>
             <span>{formatDate(proof.verifiedAt)}</span>
-            <span>{methodLabel[proof.method]}</span>
+            <span>
+              <T k={`proof.method.${proof.method}`} />
+            </span>
           </div>
           <h2 id="proof-title" className="mt-3 max-w-2xl text-[clamp(1.2rem,1.9vw,1.6rem)] font-semibold leading-[1.15] tracking-[-0.025em]">
             {proof.headline}
@@ -47,7 +43,7 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
 
       <ExhibitTabs
         initial={cover}
-        tabs={proof.items.map((it, i) => ({ id: `ex-${i}`, letter: exhibitLetter(i), role: roleLabel[it.role], title: it.title, kind: kindLabel(it) }))}
+        tabs={proof.items.map((it, i) => ({ id: `ex-${i}`, letter: exhibitLetter(i), role: `proof.role.${it.role}`, title: it.title, kind: kindLabel(it) }))}
       >
         {proof.items.map((it, i) => (
           <Exhibit key={i} item={it} letter={exhibitLetter(i)} skillTitle={title} />
@@ -55,14 +51,18 @@ export function ProofSection({ proof, title }: { proof: ProofDoc; title: string 
       </ExhibitTabs>
 
       <dl className="grid gap-px border-t border-border bg-border text-[12.5px] md:grid-cols-3">
-        {[
-          ["Sample input", proof.input],
-          ["Environment", proof.environment],
-          ["Limits", proof.limitations ?? "None noted for this run."],
-        ].map(([k, v]) => (
-          <div key={k} className="bg-bg-elev p-4 md:p-5">
-            <dt className="meta">{k}</dt>
-            <dd className="mt-1.5 leading-relaxed">{v}</dd>
+        {(
+          [
+            ["proof.sampleInput", proof.input],
+            ["proof.environment", proof.environment],
+            ["proof.limits", proof.limitations ?? null],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="bg-bg-elev p-5 md:p-6">
+            <dt className="eyebrow !text-[11px]">
+              <T k={k} />
+            </dt>
+            <dd className="mt-2 leading-relaxed text-fg-soft">{v ?? <T k="proof.noLimits" />}</dd>
           </div>
         ))}
       </dl>
@@ -75,7 +75,9 @@ function Exhibit({ item, letter, skillTitle }: { item: ProofItem; letter: string
     <figure className="grid gap-3">
       <div className="min-w-0">{body(item, skillTitle)}</div>
       <figcaption className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px]">
-        <span className="text-[12px] font-medium text-muted">Exhibit {letter}</span>
+        <span className="text-[12px] font-medium text-muted">
+          <T k="proof.exhibit" vars={{ letter }} />
+        </span>
         <span className="font-medium">{item.title}</span>
         {item.caption && <span className="basis-full text-muted md:basis-auto">{item.caption}</span>}
       </figcaption>
@@ -93,10 +95,12 @@ function body(it: ProofItem, skillTitle: string) {
       return (
         <div className="grid gap-3 md:grid-cols-2">
           {[it.before, it.after].map((side, i) => (
-            <div key={i} className={`border ${i ? "border-fg" : "border-border"} bg-bg`}>
-              <div className={`flex items-center justify-between px-3 py-1.5 text-[12px] font-medium ${i ? "bg-fg text-bg" : "border-b border-border text-muted"}`}>
+            <div key={i} className={`overflow-hidden rounded-2xl border bg-bg ${i ? "border-emerald-200 shadow-sm" : "border-border"}`}>
+              <div className={`flex items-center justify-between border-b px-4 py-2 text-[12px] font-medium ${i ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-border bg-bg-sunken text-muted"}`}>
                 <span>{side.label}</span>
-                <span>{i ? "After" : "Before"}</span>
+                <span>
+                  <T k={i ? "proof.after" : "proof.before"} />
+                </span>
               </div>
               <Content lang={it.lang} content={side.content} />
             </div>
@@ -105,13 +109,23 @@ function body(it: ProofItem, skillTitle: string) {
       );
     case "file":
       return (
-        <div className="border border-border bg-bg">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-1.5 font-mono text-[10.5px] text-muted">
+        <div className="overflow-hidden rounded-2xl border border-border bg-bg">
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-bg-sunken px-4 py-2 text-[11.5px] text-muted">
             <span className="flex min-w-0 items-center gap-2">
-              <span className={`shrink-0 px-1 uppercase tracking-[0.08em] ${it.role === "input" ? "border border-border" : "bg-fg text-bg"}`}>{roleLabel[it.role]}</span>
-              <span className="truncate text-fg">{it.filename}</span>
+              <span className={`shrink-0 rounded-full px-2 py-px text-[11px] font-medium ${it.role === "input" ? "bg-bg-elev ring-1 ring-border" : "bg-fg text-bg"}`}>
+                <T k={`proof.role.${it.role}`} />
+              </span>
+              <span className="truncate font-mono text-fg">{it.filename}</span>
             </span>
-            <span className="shrink-0 uppercase">{it.elided ? `${it.lang} · excerpt` : it.lang}</span>
+            <span className="shrink-0 uppercase">
+              {it.lang}
+              {it.elided && (
+                <>
+                  {" · "}
+                  <T k="proof.excerpt" />
+                </>
+              )}
+            </span>
           </div>
           <Content lang={it.lang} content={it.content} />
         </div>
@@ -132,7 +146,7 @@ function Content({ lang, content }: { lang: string; content: string }) {
             <thead className="sticky top-0 bg-bg-sunken">
               <tr>
                 {rows[0].map((h, i) => (
-                  <th key={i} className="whitespace-nowrap border-b border-fg px-3 py-2 text-left font-medium">
+                  <th key={i} className="whitespace-nowrap border-b border-border px-3 py-2 text-left font-medium">
                     {h}
                   </th>
                 ))}
@@ -169,11 +183,11 @@ function Content({ lang, content }: { lang: string; content: string }) {
 export function Terminal({ command, output, durationMs, compact }: { command: string; output: string; durationMs?: number; compact?: boolean }) {
   const lines = output.replace(/\n$/, "").split("\n");
   return (
-    <div className="terminal overflow-hidden border border-fg bg-[#0e0e0c] text-[#e8e6dd] shadow-[6px_6px_0_0_var(--fg)]">
+    <div className="terminal overflow-hidden rounded-2xl bg-[#111113] text-[#e8e6dd] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.45)] ring-1 ring-black/10">
       <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
-        <span className="size-2 rounded-full border border-white/40" />
-        <span className="size-2 rounded-full border border-white/40" />
-        <span className="size-2 rounded-full bg-white/70" />
+        <span className="size-2.5 rounded-full bg-white/15" />
+        <span className="size-2.5 rounded-full bg-white/15" />
+        <span className="size-2.5 rounded-full bg-white/15" />
         <span className="ml-3 font-mono text-[10.5px] text-white/45">bash</span>
       </div>
       <pre className={`overflow-auto px-4 py-3 font-mono text-[11.5px] leading-[1.7] ${compact ? "max-h-64" : "max-h-[34rem]"}`}>
@@ -187,7 +201,7 @@ export function Terminal({ command, output, durationMs, compact }: { command: st
           </span>
         ))}
         <span className="mt-1 block select-none text-white/40">
-          {durationMs ? `took ${durationMs >= 1000 ? `${(durationMs / 1000).toFixed(1)} s` : `${durationMs} ms`}` : ""} <span className="caret" />
+          {durationMs ? <T k="proof.took" vars={{ time: durationMs >= 1000 ? `${(durationMs / 1000).toFixed(1)} s` : `${durationMs} ms` }} /> : ""} <span className="caret" />
         </span>
       </pre>
     </div>

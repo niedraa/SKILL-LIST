@@ -1,18 +1,30 @@
 import Link from "next/link";
+import { T } from "@/i18n/locale";
 
 export default function NotFound() {
   return (
-    <div className="container-page py-24">
-      <div className="meta">Error 404</div>
-      <h1 className="mt-4 max-w-3xl text-[clamp(1.8rem,3.4vw,2.8rem)] font-medium leading-[0.95] tracking-[-0.045em]">This page wandered off.</h1>
-      <p className="mt-5 text-lg text-muted">The skill or page you’re looking for doesn’t exist — yet.</p>
-      <div className="mt-8 flex gap-6 text-sm">
-        <Link href="/" className="underline underline-offset-4">
-          Browse the catalog
-        </Link>
-        <Link href="/workshop/new" className="underline underline-offset-4">
-          Build it yourself
-        </Link>
+    <div className="container-page grid min-h-[60vh] place-items-center py-24 text-center">
+      <div className="flex flex-col items-center">
+        <span className="eyebrow">
+          <T k="errors.notFoundEyebrow" />
+        </span>
+        <h1 className="mt-4 max-w-2xl text-[clamp(2.2rem,5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+          <T k="errors.notFoundTitle" />
+        </h1>
+        <p className="mt-5 max-w-md text-[17px] leading-relaxed text-muted">
+          <T k="errors.notFoundBody" />
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/" className="inline-flex h-11 items-center rounded-full bg-fg px-6 text-[14.5px] font-medium text-bg transition-opacity hover:opacity-85">
+            <T k="errors.browse" />
+          </Link>
+          <Link
+            href="/workshop/new"
+            className="inline-flex h-11 items-center rounded-full border border-border bg-bg-elev px-6 text-[14.5px] font-medium shadow-sm transition-colors hover:border-fg/25"
+          >
+            <T k="errors.build" />
+          </Link>
+        </div>
       </div>
     </div>
   );

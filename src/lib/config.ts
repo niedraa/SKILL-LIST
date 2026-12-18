@@ -2,7 +2,7 @@ export const site = {
   name: "SkillList",
   tagline: "Expert AI skills for Claude, ChatGPT, Gemini & every AI",
   description:
-    "Expert-built AI skills for Claude, ChatGPT, Gemini, Cursor, Copilot and any AI — SEO, Blender, Figma, books, code, careers and more. Each tested on a real task. €2.99 each or €20/month for everything, MCP included.",
+    "Expert-built AI skills for Claude, ChatGPT, Gemini, Cursor, Copilot and any AI — SEO, Blender, Figma, books, code, careers and more. Each tested on a real task. From €2.99 each or €9.99/month for everything, MCP included. Prices in your currency.",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   twitter: "@skilllist",
 } as const;
@@ -21,7 +21,7 @@ export const PRICE_LABEL = formatPrice(PRICE_CENTS);
 
 /** All-access subscription: every official skill, every export format and the MCP server. */
 export const PLANS = {
-  monthly: { cents: 2000, interval: "month", label: "€20", per: "/ month" },
-  yearly: { cents: 19200, interval: "year", label: "€192", per: "/ year", monthlyEquivalent: "€16" },
+  monthly: { cents: 999, interval: "month", label: "€9.99", per: "/ month" },
+  yearly: { cents: 8999, interval: "year", label: "€89.99", per: "/ year", monthlyEquivalent: "€7.50" },
 } as const;
 export type PlanId = keyof typeof PLANS;

@@ -11,7 +11,7 @@ import { SkillCard, SkillGrid } from "@/components/skills/skill-card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { renderMarkdown } from "@/lib/markdown";
 import { PRICE_CENTS, PRICE_LABEL, site } from "@/lib/config";
-import { compatLabel, formatDate, levelLabel } from "@/lib/utils";
+import { compatLabel, formatDate } from "@/lib/utils";
 import { catNo } from "@/lib/format";
 import { SkillArt, ToolLogo, primaryTool } from "@/components/skill-art";
 import { getProofSummary, loadProof } from "@/lib/proof";
@@ -20,6 +20,8 @@ import { StickyBuyBar } from "@/components/skills/sticky-buy-bar";
 import { AddAllButton } from "@/components/skills/add-all-button";
 import { AiStrip } from "@/components/ai-logos";
 import { TrustList } from "@/components/skills/trust-list";
+import { TPrice } from "@/components/skills/t-price";
+import { Price, T } from "@/i18n/locale";
 
 export async function generateStaticParams() {
   return getOfficialSkills().map((s) => ({ slug: s.slug }));
@@ -90,102 +92,115 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
     <div className="container-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <nav aria-label="Breadcrumb" className="meta flex gap-2 border-b border-border py-3">
+      <nav aria-label="Breadcrumb" className="meta flex gap-2 py-4">
         <Link href="/" className="hover:text-fg">
-          Catalogue
+          <T k="nav.catalogue" />
         </Link>
-        <span>/</span>
+        <span aria-hidden>/</span>
         <Link href={`/categories/${cat.slug}`} className="hover:text-fg">
-          {cat.name}
+          <T k={`cat.${cat.slug}`} />
         </Link>
-        <span>/</span>
+        <span aria-hidden>/</span>
         <span className="text-fg">{catNo(skill.no)}</span>
       </nav>
 
       {/* ── Product layout: media | sticky buy card | details ── */}
-      <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10">
+      <div className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-10">
         {/* Media */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           {cover ? (
-            <a href="#proof" className="group relative block overflow-hidden rounded-2xl border border-border bg-bg-sunken" aria-label="See the verified run">
+            <a href="#proof" className="group relative block overflow-hidden rounded-3xl border border-border bg-bg-elev shadow-sm" aria-label="See the verified run">
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static proof asset */}
               <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} className="mx-auto block h-auto max-h-[34rem] w-auto max-w-full transition-transform duration-500 group-hover:scale-[1.01]" />
-              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-200">
+              <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-emerald-700 shadow-sm ring-1 ring-black/5 backdrop-blur">
                 <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                   <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
                 </svg>
-                Real output from the test run
+                <T k="skill.realOutput" />
               </span>
             </a>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-border">
+            <div className="overflow-hidden rounded-3xl border border-border shadow-sm">
               <SkillArt slug={skill.slug} category={skill.category} tools={skill.tools} title={skill.title} size="hero" proof={summary ?? null} />
             </div>
           )}
         </div>
 
         {/* Buy card */}
-        <aside className="lg:sticky lg:top-16 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <div id="buy-box" className="rounded-2xl border border-border bg-bg-elev p-5 shadow-[0_12px_40px_-20px_rgba(0,0,0,0.35)] md:p-6">
-            <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-lg border border-border bg-bg p-1.5">
+        <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <div id="buy-box" className="card-soft p-6 md:p-7">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-bg-sunken p-2">
                 <ToolLogo icon={tool.icon} name={tool.name || cat.name} className="size-full" />
               </span>
               <div className="min-w-0 text-[12.5px] leading-tight text-muted">
-                <Link href={`/categories/${cat.slug}`} className="hover:text-fg">
-                  {cat.name}
+                <Link href={`/categories/${cat.slug}`} className="font-medium text-fg-soft hover:text-fg">
+                  <T k={`cat.${cat.slug}`} />
                 </Link>
-                <div>
-                  {levelLabel[skill.level]}
+                <div className="mt-0.5">
+                  <T k={`market.level.${skill.level}`} />
                   {skill.source === "community" && (
                     <>
                       {" · "}
-                      <span>By {skill.author.name}</span>
+                      <span>
+                        <T k="skill.byAuthor" vars={{ name: skill.author.name }} />
+                      </span>
                     </>
                   )}
                 </div>
               </div>
             </div>
-            <h1 className="mt-4 text-[clamp(1.6rem,2.4vw,2.1rem)] font-semibold leading-[1.08] tracking-[-0.035em]">{skill.title}</h1>
+            <h1 className="mt-5 text-[clamp(1.6rem,2.4vw,2.1rem)] font-semibold leading-[1.08] tracking-[-0.035em]">{skill.title}</h1>
             <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{skill.tagline}</p>
             {proof && (
-              <a href="#proof" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-bg-sunken px-2.5 py-1 text-[12px] font-medium hover:bg-border">
+              <a href="#proof" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[12px] font-medium text-emerald-700 ring-1 ring-emerald-100 transition-colors hover:bg-emerald-100">
                 <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden>
                   <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="2" />
                 </svg>
-                Tested {formatDate(proof.verifiedAt)} · see the run
+                <T k="skill.testedSeeRun" vars={{ date: formatDate(proof.verifiedAt) }} />
               </a>
             )}
-            <div className="mt-5 flex items-baseline gap-2 border-t border-border pt-5">
-              <span className="text-[2rem] font-semibold leading-none tracking-[-0.03em]">{PRICE_LABEL}</span>
-              <span className="text-[12.5px] text-muted">one-time · lifetime updates</span>
+            <div className="mt-6 flex items-baseline gap-2 border-t border-border pt-5">
+              <Price kind="skill" className="text-[2rem] font-semibold leading-none tracking-[-0.03em]" testId="skill-price" />
+              <span className="text-[12.5px] text-muted">
+                <T k="skill.oneTime" />
+              </span>
             </div>
             <div className="mt-4">
               <PurchasePanel slug={skill.slug} title={skill.title} />
             </div>
             {skill.source === "official" && (
-              <Link href="/pricing" className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-[13px] ring-1 ring-indigo-200 hover:ring-indigo-400" data-testid="all-access-upsell">
-                <span>
-                  <span className="font-semibold text-indigo-700">All-access</span> · every skill + MCP
+              <Link href="/pricing" className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-bg-sunken px-4 py-3 text-[13px] transition-colors hover:bg-border/60" data-testid="all-access-upsell">
+                <span className="text-fg-soft">
+                  <span className="font-semibold text-fg">
+                    <T k="skill.allAccess" />
+                  </span>{" "}
+                  · <T k="skill.allAccessBody" />
                 </span>
-                <span className="font-semibold text-indigo-700">€20/mo →</span>
+                <TPrice k="skill.perMonthArrow" kind="monthly" className="shrink-0 font-semibold text-indigo-600" />
               </Link>
             )}
-            <TrustList compact className="mt-4 border-t border-border pt-4" />
-            <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 text-center">
-              {[
-                ["Files", String(files.length)],
-                ["Words", words.toLocaleString("en")],
-                ["Level", levelLabel[skill.level]],
-              ].map(([k, v]) => (
+            <TrustList compact className="mt-5 border-t border-border pt-5" />
+            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-bg-sunken p-3 text-center">
+              {(
+                [
+                  ["skill.files", String(files.length), null],
+                  ["skill.words", words.toLocaleString("en"), null],
+                  ["skill.level", null, `market.level.${skill.level}`],
+                ] as const
+              ).map(([k, v, vk]) => (
                 <div key={k}>
-                  <dt className="text-[11px] text-muted">{k}</dt>
-                  <dd className="text-[13.5px] font-medium">{v}</dd>
+                  <dt className="text-[11px] text-muted">
+                    <T k={k} />
+                  </dt>
+                  <dd className="text-[13.5px] font-medium">{vk ? <T k={vk} /> : v}</dd>
                 </div>
               ))}
             </dl>
-            <div className="mt-4 border-t border-border pt-4">
-              <div className="mb-2 text-center text-[11.5px] text-muted">Works with</div>
+            <div className="mt-5 border-t border-border pt-5">
+              <div className="eyebrow mb-3 text-center !text-[11px]">
+                <T k="home.worksWith" />
+              </div>
               <AiStrip className="justify-center gap-1.5" max={8} />
             </div>
           </div>
@@ -196,7 +211,7 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
           {proof && proof.stats.length > 0 && (
             <a href="#proof" className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="proof-claim">
               {proof.stats.slice(0, 4).map((s) => (
-                <span key={s.label} className="rounded-xl border border-border bg-bg-elev px-4 py-3 transition-colors hover:border-fg/40">
+                <span key={s.label} className="rounded-2xl border border-border bg-bg-elev px-4 py-3.5 shadow-sm transition-shadow hover:shadow-soft">
                   <span className="block text-[11.5px] text-muted">{s.label}</span>
                   <span className="mt-0.5 block text-[17px] font-semibold tracking-[-0.01em]">{s.value}</span>
                 </span>
@@ -205,11 +220,11 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
           )}
           {proof && <ProofSection proof={proof} title={skill.title} />}
 
-          <Section title="What you get" aside={`${skill.outcomes.length} deliverables`}>
+          <Section title={<T k="skill.whatYouGet" />} aside={<T k="skill.deliverables" vars={{ n: skill.outcomes.length }} />}>
             <ul className="grid gap-2.5 sm:grid-cols-2">
               {skill.outcomes.map((o) => (
-                <li key={o} className="flex gap-2.5 rounded-xl bg-bg-sunken px-3.5 py-3 text-[14px] leading-snug">
-                  <svg viewBox="0 0 12 12" className="mt-1 size-3 shrink-0" aria-hidden>
+                <li key={o} className="flex gap-2.5 rounded-2xl bg-bg-sunken px-4 py-3 text-[14px] leading-snug">
+                  <svg viewBox="0 0 12 12" className="mt-1 size-3 shrink-0 text-emerald-600" aria-hidden>
                     <path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" strokeWidth="1.8" />
                   </svg>
                   {o}
@@ -218,24 +233,26 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             </ul>
           </Section>
 
-          <Section title="What’s in the .zip" aside={`${files.length} files`}>
-            <ul className="font-mono text-[12.5px] leading-7" data-testid="package-tree">
+          <Section title={<T k="skill.zip" />} aside={<T k="skill.fileCount" vars={{ n: files.length }} />}>
+            <ul className="rounded-2xl bg-bg-sunken px-4 py-3 font-mono text-[12.5px] leading-7" data-testid="package-tree">
               <li className="text-fg">{skill.slug}/</li>
               {files.map((f, i) => (
                 <li key={f} className="flex items-baseline gap-2 pl-3">
                   <span className="text-muted">{i === files.length - 1 ? "└─" : "├─"}</span>
                   <span className="truncate">{f}</span>
                   <span className="leader" aria-hidden />
-                  <span className="shrink-0 text-[11px] text-muted">{fileRole(f, words)}</span>
+                  <span className="shrink-0 font-sans text-[11.5px] text-muted">
+                    <T k={`skill.role.${fileRole(f)}`} vars={{ words: words.toLocaleString("en") }} />
+                  </span>
                 </li>
               ))}
             </ul>
           </Section>
 
-          <Section title="Try these prompts" aside="Copy and paste into Claude">
+          <Section title={<T k="skill.prompts" />} aside={<T k="skill.promptsAside" />}>
             <ul className="grid gap-2">
               {skill.examplePrompts.map((p) => (
-                <li key={p} className="group flex items-center gap-3 rounded-xl border border-border px-3.5 py-2.5 text-[14px]">
+                <li key={p} className="group flex items-center gap-3 rounded-2xl border border-border bg-bg-elev px-4 py-3 text-[14px] transition-colors hover:bg-bg-sunken">
                   <span className="text-muted">›</span>
                   <span className="flex-1">{p}</span>
                   <CopyButton value={p} className="opacity-60 transition-opacity group-hover:opacity-100 focus:opacity-100" />
@@ -244,45 +261,59 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
             </ul>
           </Section>
 
-          <Section title="Preview the SKILL.md" aside={truncated ? `${100 - locked}% free preview` : "Full skill"}>
-            <div id="preview" className="relative overflow-hidden rounded-xl border border-border bg-bg">
-              <div className="flex justify-between border-b border-border px-4 py-2 font-mono text-[11px] text-muted">
-                <span>{skill.slug}/SKILL.md</span>
-                <span>{words.toLocaleString("en")} words</span>
+          <Section
+            title={<T k="skill.preview" />}
+            aside={truncated ? <T k="skill.freePreview" vars={{ n: 100 - locked }} /> : <T k="skill.fullSkill" />}
+          >
+            <div id="preview" className="relative overflow-hidden rounded-2xl border border-border bg-bg">
+              <div className="flex justify-between border-b border-border px-4 py-2.5 text-[11.5px] text-muted">
+                <span className="font-mono">{skill.slug}/SKILL.md</span>
+                <span>
+                  <T k="skill.wordCount" vars={{ n: words, count: words.toLocaleString("en") }} />
+                </span>
               </div>
               <div className="prose prose-sm prose-skill max-h-[36rem] max-w-none overflow-hidden px-5 py-5 text-[13.5px] md:px-7" dangerouslySetInnerHTML={{ __html: renderMarkdown(preview, { demote: true }) }} />
               {truncated && (
                 <div className="absolute inset-x-0 bottom-0 flex h-44 items-end justify-center bg-gradient-to-t from-bg via-bg/95 to-transparent pb-6">
-                  <a href="#buy-box" className="rounded-full bg-fg px-4 py-2 text-[13px] font-medium text-bg hover:opacity-90">
-                    Unlock the full skill — {PRICE_LABEL} or All-access
+                  <a href="#buy-box" className="rounded-full bg-fg px-5 py-2.5 text-[13px] font-medium text-bg shadow-sm hover:opacity-90">
+                    <TPrice k="skill.unlock" />
                   </a>
                 </div>
               )}
             </div>
           </Section>
 
-          <Section title="Use it in any AI" aside="Claude, ChatGPT, Gemini, Cursor, Copilot, MCP…">
+          <Section title={<T k="skill.anyAi" />} aside={<T k="skill.anyAiAside" />}>
             <InstallTabs slug={skill.slug} />
           </Section>
 
-          <Section title="Reviews" id="reviews">
+          <Section title={<T k="skill.reviews" />} id="reviews">
             <Reviews slug={skill.slug} />
           </Section>
 
-          <Section title="Before you buy">
+          <Section title={<T k="skill.beforeBuy" />}>
             <div className="divide-y divide-border">
               {[
-                ["What exactly do I download?", `A .zip with SKILL.md (${words.toLocaleString("en")} words of instructions)${skill.filePaths.length ? ` plus ${skill.filePaths.length} bundled file${skill.filePaths.length > 1 ? "s" : ""}` : ""}. It is a standard Agent Skill folder.`],
-                ["Where does it work?", `${skill.compatibility.map((c) => compatLabel[c]).join(", ")}. Install takes under a minute.`],
-                ["What if it doesn’t fit my work?", "If it doesn’t work as described, contact support with your order ID within 14 days for a full refund."],
-                ["Do I pay again for updates?", `No. ${PRICE_LABEL} once — every future version is in your library.`],
-              ].map(([q, a]) => (
-                <details key={q} className="faq-item group py-3.5 first:pt-0 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 text-[14.5px] font-medium">
-                    {q}
-                    <span className="inline-block text-muted transition-transform duration-300 group-open:rotate-45">+</span>
+                {
+                  q: "skill.faqDownloadQ",
+                  a: skill.filePaths.length ? (
+                    <T k="skill.faqDownloadFilesA" vars={{ words: words.toLocaleString("en"), n: skill.filePaths.length }} />
+                  ) : (
+                    <T k="skill.faqDownloadA" vars={{ words: words.toLocaleString("en") }} />
+                  ),
+                },
+                { q: "skill.faqWhereQ", a: <T k="skill.faqWhereA" vars={{ list: skill.compatibility.map((c) => compatLabel[c]).join(", ") }} /> },
+                { q: "skill.faqRefundQ", a: <T k="skill.faqRefundA" /> },
+                { q: "skill.faqUpdatesQ", a: <TPrice k="skill.faqUpdatesA" /> },
+              ].map(({ q, a }) => (
+                <details key={q} className="faq-item group py-4 first:pt-0 last:pb-0 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14.5px] font-medium">
+                    <T k={q} />
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-bg-sunken text-muted transition-transform duration-300 group-open:rotate-45" aria-hidden>
+                      +
+                    </span>
                   </summary>
-                  <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-muted">{a}</p>
+                  <p className="mt-2 max-w-2xl pr-10 text-[13.5px] leading-relaxed text-muted">{a}</p>
                 </details>
               ))}
             </div>
@@ -292,25 +323,27 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
 
       {/* ── Category set ── */}
       {siblings.length > 2 && (
-        <section className="reveal mt-12 grid items-center gap-6 rounded-2xl bg-fg p-6 text-bg md:grid-cols-[1fr_auto] md:p-8">
+        <section className="reveal card-soft mt-14 grid items-center gap-6 p-7 md:grid-cols-[1fr_auto] md:p-10">
           <div>
-            <div className="text-[12px] font-medium text-bg/60">The complete {cat.name} set</div>
-            <p className="mt-2 max-w-2xl text-[clamp(1.2rem,2vw,1.6rem)] font-medium leading-tight tracking-[-0.02em]">
-              All {siblings.length} {cat.name} skills, each with its own verified run. Add them in one click.
+            <div className="eyebrow">
+              <TPrice k="skill.setEyebrow" cat={cat.slug} />
+            </div>
+            <p className="mt-2 max-w-2xl text-[clamp(1.2rem,2vw,1.6rem)] font-semibold leading-tight tracking-[-0.025em]">
+              <TPrice k="skill.setBody" vars={{ n: siblings.length }} cat={cat.slug} />
             </p>
           </div>
-          <div className="[&_button]:border-bg [&_button]:bg-bg [&_button]:text-fg">
-            <AddAllButton slugs={siblings.map((s) => s.slug)} label={`Add all ${siblings.length} — €${((PRICE_CENTS * siblings.length) / 100).toFixed(2)}`} />
-          </div>
+          <AddAllButton slugs={siblings.map((s) => s.slug)} count={siblings.length} />
         </section>
       )}
 
       {related.length > 0 && (
         <section className="mt-20">
-          <div className="mb-5 flex items-baseline justify-between border-b border-fg pb-2">
-            <h2 className="meta text-fg">Pairs well with</h2>
-            <Link href={`/categories/${cat.slug}`} className="meta underline underline-offset-4 hover:text-fg">
-              All {cat.name}
+          <div className="mb-6 flex items-baseline justify-between">
+            <h2 className="text-[clamp(1.3rem,2vw,1.6rem)] font-semibold tracking-[-0.025em]">
+              <T k="skill.pairs" />
+            </h2>
+            <Link href={`/categories/${cat.slug}`} className="text-[13px] font-medium text-muted hover:text-fg">
+              <TPrice k="skill.allCat" cat={cat.slug} /> →
             </Link>
           </div>
           <SkillGrid className="lg:grid-cols-4 2xl:grid-cols-4">
@@ -326,10 +359,10 @@ export default async function SkillPage({ params }: PageProps<"/skills/[slug]">)
   );
 }
 
-function fileRole(path: string, words: number) {
-  if (path === "SKILL.md") return `instructions · ${words.toLocaleString("en")} words`;
-  if (path === "README.md") return "install & prompts";
-  if (/^scripts\//.test(path)) return /\.py$/.test(path) ? "Python script" : /\.(m?js|ts)$/.test(path) ? "Node script" : /\.sh$/.test(path) ? "shell script" : "script";
+function fileRole(path: string) {
+  if (path === "SKILL.md") return "instructions";
+  if (path === "README.md") return "readme";
+  if (/^scripts\//.test(path)) return /\.py$/.test(path) ? "python" : /\.(m?js|ts)$/.test(path) ? "node" : /\.sh$/.test(path) ? "shell" : "script";
   if (/^templates\//.test(path)) return "template";
   if (/^references\//.test(path)) return "reference";
   if (/^assets\//.test(path)) return "asset";
@@ -337,11 +370,11 @@ function fileRole(path: string, words: number) {
 }
 
 
-function Section({ title, aside, id, children }: { title: string; aside?: string; id?: string; children: React.ReactNode }) {
+function Section({ title, aside, id, children }: { title: React.ReactNode; aside?: React.ReactNode; id?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="reveal scroll-mt-20 rounded-2xl border border-border bg-bg-elev p-5 md:p-6">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
+    <section id={id} className="reveal card-soft scroll-mt-20 p-6 md:p-7">
+      <div className="mb-5 flex items-baseline justify-between gap-4">
+        <h2 className="text-[18px] font-semibold tracking-[-0.02em]">{title}</h2>
         {aside && <span className="text-[12.5px] text-muted">{aside}</span>}
       </div>
       {children}

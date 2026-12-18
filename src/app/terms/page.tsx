@@ -11,7 +11,7 @@ export default function TermsPage() {
       <p>{site.name} is a marketplace where you can buy digital Claude Agent Skills (“Skills”) and, as a creator, publish your own Skills for sale.</p>
       <h2>2. Purchases & license</h2>
       <p>
-        Each Skill costs {PRICE_LABEL} (VAT included where applicable). A purchase grants you a personal, non-transferable, perpetual license to use the Skill, including in commercial work. You may modify it for your own use but may not resell, redistribute or publish it.
+        Each Skill costs {PRICE_LABEL} in the euro area, with fixed local prices in other currencies shown before checkout (VAT included where applicable). A purchase grants you a personal, non-transferable, perpetual license to use the Skill, including in commercial work. You may modify it for your own use but may not resell, redistribute or publish it.
       </p>
       <h2>3. Refunds</h2>
       <p>

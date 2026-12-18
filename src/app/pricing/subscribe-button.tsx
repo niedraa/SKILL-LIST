@@ -5,22 +5,39 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { subscribe } from "@/app/actions/subscription";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/i18n/locale";
+import { cn } from "@/lib/utils";
 
-export function SubscribeButton({ plan, children, variant = "primary", accent = false }: { plan: "monthly" | "yearly"; children: React.ReactNode; variant?: "primary" | "secondary"; accent?: boolean }) {
+export function SubscribeButton({
+  plan,
+  children,
+  variant = "primary",
+  inverse = false,
+  className,
+}: {
+  plan: "monthly" | "yearly";
+  children: React.ReactNode;
+  variant?: "primary" | "secondary";
+  /** White pill, for use on a dark card. */
+  inverse?: boolean;
+  className?: string;
+}) {
   const [pending, start] = useTransition();
   const router = useRouter();
+  const { t, currency } = useLocale();
   return (
     <Button
       size="lg"
       variant={variant}
-      className={accent ? "w-full border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700" : "w-full"}
+      className={cn("w-full", inverse && "border-bg bg-bg text-fg hover:opacity-90", className)}
       loading={pending}
       data-testid={`subscribe-${plan}`}
+      suppressHydrationWarning
       onClick={() =>
         start(async () => {
-          const res = await subscribe(plan);
+          const res = await subscribe(plan, currency);
           if (res.needsAuth) {
-            toast("Create a free account to start All-access");
+            toast(t("pricing.needsAccount"));
             router.push(`/sign-up?next=/pricing`);
           } else if (res.error) toast.error(res.error);
           else if (res.url) {

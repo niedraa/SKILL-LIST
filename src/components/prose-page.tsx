@@ -4,7 +4,7 @@ export function ProsePage({ eyebrow, title, description, children }: { eyebrow?:
   return (
     <div className="container-page max-w-3xl">
       <PageHeader eyebrow={eyebrow} title={title} description={description} />
-      <article className="prose prose-skill prose-numbered max-w-none prose-headings:tracking-tight prose-h2:mt-12">{children}</article>
+      <article className="card-soft prose prose-skill prose-numbered max-w-none px-6 py-8 prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-12 first:prose-h2:mt-0 md:px-10 md:py-10">{children}</article>
     </div>
   );
 }

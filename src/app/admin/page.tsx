@@ -7,6 +7,7 @@ import { getDb, schema } from "@/lib/db";
 import { getAllSkills } from "@/lib/catalog";
 import { PageHeader } from "@/components/page-header";
 import { formatPrice } from "@/lib/config";
+import { formatMoney } from "@/lib/pricing";
 import { formatDate } from "@/lib/utils";
 import { paymentsMode } from "@/lib/payments";
 import { ModerationItem } from "./moderation-item";
@@ -31,7 +32,7 @@ async function Admin() {
   const [[users], [orders], [revenue], top, pending, recent] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int` }).from(schema.user),
     db.select({ n: sql<number>`count(*)::int` }).from(schema.order).where(eq(schema.order.status, "paid")),
-    db.select({ c: sql<number>`coalesce(sum(${schema.order.totalCents}),0)::int` }).from(schema.order).where(eq(schema.order.status, "paid")),
+    db.select({ c: sql<number>`coalesce(sum(${schema.purchase.priceCents}),0)::int` }).from(schema.purchase),
     db
       .select({ slug: schema.purchase.skillSlug, n: sql<number>`count(*)::int` })
       .from(schema.purchase)
@@ -49,7 +50,7 @@ async function Admin() {
   const skills = await getAllSkills();
   const titles = new Map(skills.map((s) => [s.slug, s.title]));
   const kpis = [
-    { k: "Revenue", v: formatPrice(Number(revenue.c)) },
+    { k: "Revenue (EUR eq.)", v: formatPrice(Number(revenue.c)) },
     { k: "Paid orders", v: Number(orders.n) },
     { k: "Users", v: Number(users.n) },
     { k: "Listed skills", v: skills.length },
@@ -100,7 +101,7 @@ async function Admin() {
               <li key={o.id} className="flex justify-between gap-3">
                 <span className="font-mono text-xs text-muted">{o.id}</span>
                 <span className="text-fg-soft">
-                  {o.items.length} · {formatPrice(o.totalCents)} · {o.status} · {o.provider}
+                  {o.items.length} · {formatMoney(o.totalCents, o.currency)} · {o.status} · {o.provider}
                 </span>
               </li>
             ))}
