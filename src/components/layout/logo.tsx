@@ -2,14 +2,13 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { site } from "@/lib/config";
 
-/** The mark: an index card holding a list — three rules of decreasing length. */
+/** The mark: a Y-shaped skill tree; the green node is a tested skill. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" className={cn("size-[22px]", className)} aria-hidden>
-      <rect width="20" height="20" rx="5.5" fill="currentColor" />
-      <rect x="5" y="5.6" width="10" height="1.9" rx="0.95" fill="var(--bg-elev, #fff)" />
-      <rect x="5" y="9.05" width="7" height="1.9" rx="0.95" fill="var(--bg-elev, #fff)" />
-      <rect x="5" y="12.5" width="4" height="1.9" rx="0.95" fill="var(--bg-elev, #fff)" />
+    <svg viewBox="0 0 32 32" className={cn("size-[26px]", className)} aria-hidden>
+      <rect width="32" height="32" rx="9" fill="currentColor" />
+      <path d="M9.5 9 L16 17 L22.5 9 M16 17 V24" stroke="var(--bg-elev, #fff)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <circle cx="22.5" cy="9" r="2.6" fill="#34d399" />
     </svg>
   );
 }

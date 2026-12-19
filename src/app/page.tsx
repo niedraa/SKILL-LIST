@@ -82,7 +82,7 @@ export default async function Home() {
             <span className="text-[13px] text-muted">
               <T k="home.fine" /> <Price kind="skill" className="text-fg-soft" />
             </span>
-            <AiStrip max={9} className="hidden md:flex" />
+            <AiStrip max={9} className="w-full justify-center md:w-auto" />
           </div>
         </section>
         <div id="catalogue" className="scroll-mt-20" />
